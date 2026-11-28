@@ -4,6 +4,8 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { kbRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { getCollabState, applyCollabUpdate } from "@/lib/collab/y-state";
 import { withApiTrace } from "@/lib/obs/trace";
+import { CollabUpdateRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -47,14 +49,9 @@ async function handlePOST(req: Request, { params }: Params) {
   if (!canEditDoc(r.kb, r.doc, r.u.id, r.u.workspaceId)) {
     return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
   }
-  let body: { update?: unknown };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (typeof body.update !== "string" || !body.update) {
-    return NextResponse.json({ error: "缺少 update" }, { status: 400 });
-  }
-  const result = applyCollabUpdate(docId, body.update, r.u.name || r.u.email);
+  const parsed = await parseBody(req, CollabUpdateRequest);
+  if (!parsed.ok) return parsed.response;
+  const result = applyCollabUpdate(docId, parsed.data.update, r.u.name || r.u.email);
   if (!result.ok) {
     if (result.reason === "not_found") {
       return NextResponse.json({ error: "文档不存在" }, { status: 404 });

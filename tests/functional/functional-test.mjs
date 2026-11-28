@@ -163,7 +163,7 @@ async function main() {
   const enrolled = !!enroll2fa.secret && !!enroll2fa.qrCodeDataUrl && enroll2fa.qrCodeDataUrl.startsWith("data:image/");
   const disable2fa = await api("/api/security/2fa", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ enable: false }),
+    body: JSON.stringify({ action: "disable" }),
   }).then(r => r.json());
   const disableGuarded = !!disable2fa.error; // P3-1: 关闭两步验证需要验证码
   log("流程: 2FA开关", "security flow", 200, enrolled && disableGuarded, "enroll 开启 + 无码关闭被拦截");

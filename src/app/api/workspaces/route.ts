@@ -8,6 +8,8 @@ import {
 import { getRequestIdentity, getRequestUser } from "@/lib/auth/guard";
 import { isValidBrandColor, DEFAULT_BRAND_COLOR } from "@kai/shared/theme/brand-colors";
 import { recordAudit } from "@/lib/security/audit";
+import { CreateWorkspaceRequest, UpdateWorkspaceRequest } from "@kai/shared/contracts/team";
+import { parseBody } from "@/lib/http/body";
 import { withApiTrace } from "@/lib/obs/trace";
 
 export const dynamic = "force-dynamic";
@@ -46,19 +48,14 @@ async function handlePOST(req: Request) {
   // with no tenant needs to do; requiring a resolved tenant would deadlock it.
   const u = await getRequestIdentity(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
-  let body: { name?: string; memberEmails?: string[] };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.name?.trim()) {
-    return NextResponse.json({ error: "工作区名称不能为空" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, CreateWorkspaceRequest);
+  if (!parsed.ok) return parsed.response;
   const ws = createWorkspace({
-    name: body.name,
+    name: parsed.data.name,
     ownerId: u.id,
     ownerEmail: u.email,
     ownerName: u.name,
-    memberEmails: Array.isArray(body.memberEmails) ? body.memberEmails : [],
+    memberEmails: parsed.data.memberEmails ?? [],
   });
   return NextResponse.json({ workspace: ws }, { status: 201 });
 }
@@ -69,12 +66,10 @@ async function handlePOST(req: Request) {
 async function handlePATCH(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
-  let body: { brandColor?: unknown };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const brandColor = body.brandColor;
-  if (typeof brandColor !== "string" || !isValidBrandColor(brandColor)) {
+  const parsed = await parseBody(req, UpdateWorkspaceRequest);
+  if (!parsed.ok) return parsed.response;
+  const { brandColor } = parsed.data;
+  if (!isValidBrandColor(brandColor)) {
     return NextResponse.json({ error: "无效的品牌色" }, { status: 400 });
   }
   const ws = getWorkspace(u.workspaceId);

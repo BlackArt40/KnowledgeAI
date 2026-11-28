@@ -112,7 +112,7 @@ async function main() {
   // already persisted when the stream opens)
   const taskRes = await req("POST", "/api/agent/run", {
     token: owner,
-    body: { topic: "P52 全局搜索调研主题：移动端框架对比", outputFormat: "outline", maxSteps: 2 },
+    body: { topic: "P52 全局搜索调研主题：移动端框架对比", outputFormat: "report", maxSteps: 2 },
     signal: AbortSignal.timeout(3000),
   });
   const taskSearch = await req("GET", `/api/search?q=${encodeURIComponent("P52 全局搜索调研")}`, { token: owner });
@@ -148,7 +148,7 @@ async function main() {
     // agent task in ws-B must not leak into default-ws task list (P4-3 gap fix)
     const taskB = await req("POST", "/api/agent/run", {
       token: owner, ws: wsB,
-      body: { topic: "P52-WSB 专属调研主题", outputFormat: "outline", maxSteps: 2 },
+      body: { topic: "P52-WSB 专属调研主题", outputFormat: "report", maxSteps: 2 },
       signal: AbortSignal.timeout(3000),
     });
     const tasksDefault = await req("GET", "/api/agent/tasks", { token: owner });

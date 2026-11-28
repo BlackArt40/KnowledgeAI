@@ -9,9 +9,9 @@ import {
   isValidWebhookUrl,
   auditWebhook,
 } from "@/lib/webhooks/store";
-import type { WebhookEvent } from "@/lib/webhooks/types";
-import { WEBHOOK_EVENTS } from "@/lib/webhooks/types";
 import { withApiTrace } from "@/lib/obs/trace";
+import { CreateWebhookRequest } from "@kai/shared/contracts/webhooks";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -50,13 +50,10 @@ async function handlePOST(req: Request) {
     return NextResponse.json({ error: "权限不足" }, { status: 403 });
   }
 
-  let body: { name?: string; url?: string; secret?: string; events?: string[] };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.url || !isValidWebhookUrl(body.url)) {
+  const parsed = await parseBody(req, CreateWebhookRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
+  if (!isValidWebhookUrl(body.url)) {
     return NextResponse.json({ error: "Webhook 地址必须是 http/https URL" }, { status: 400 });
   }
   // P1-4 / F6: reject private / loopback / link-local targets (SSRF via webhook
@@ -69,13 +66,6 @@ async function handlePOST(req: Request) {
   } catch {
     return NextResponse.json({ error: "Webhook 地址禁止指向内网/回环地址" }, { status: 400 });
   }
-  const events = (body.events ?? []) as WebhookEvent[];
-  if (events.length === 0 || events.some((e) => !WEBHOOK_EVENTS.includes(e))) {
-    return NextResponse.json(
-      { error: `events 必须是非空数组，可选值: ${WEBHOOK_EVENTS.join(", ")}` },
-      { status: 400 }
-    );
-  }
 
   const sub = createWebhookSubscription({
     userId: u.id,
@@ -83,7 +73,7 @@ async function handlePOST(req: Request) {
     name: body.name ?? "未命名",
     url: body.url,
     secret: body.secret,
-    events,
+    events: body.events,
   });
   if (!sub) return NextResponse.json({ error: "创建失败" }, { status: 400 });
 

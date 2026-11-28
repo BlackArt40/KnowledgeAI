@@ -6,11 +6,11 @@ import {
   createBotBinding,
   listBotBindings,
   auditBot,
-  BOT_PLATFORMS,
-  type BotPlatform,
 } from "@/lib/integrations/bots";
 import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { withApiTrace } from "@/lib/obs/trace";
+import { CreateBotRequest } from "@kai/shared/contracts/integrations";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -38,20 +38,10 @@ async function handlePOST(req: Request) {
     return NextResponse.json({ error: "权限不足" }, { status: 403 });
   }
 
-  let body: { name?: string; platform?: string; kbId?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const platform = body.platform as BotPlatform | undefined;
-  if (!platform || !BOT_PLATFORMS.includes(platform)) {
-    return NextResponse.json(
-      { error: `platform 必须为 ${BOT_PLATFORMS.join(" / ")} 之一` },
-      { status: 400 }
-    );
-  }
-  if (!body.kbId) return NextResponse.json({ error: "kbId 必填" }, { status: 400 });
+  const parsed = await parseBody(req, CreateBotRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
+  const platform = body.platform;
 
   const kb = getKb(body.kbId);
   if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });

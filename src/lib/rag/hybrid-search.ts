@@ -29,6 +29,12 @@ export interface HybridSearchOptions {
   docIdFilter?: string[];
   /** Only return chunks from documents uploaded after this timestamp (ms epoch) */
   createdAfter?: number;
+  /**
+   * 跳过向量召回，只用 BM25。用于“query 向量与知识库索引不在同一向量空间”
+   * 的情况（见 vector-index.ts 的 embedding space 记录）：宁可少召回，也不
+   * 拿不同空间的向量算相似度。
+   */
+  skipVector?: boolean;
 }
 
 /**
@@ -67,9 +73,9 @@ export async function hybridSearch(
   // Fetch more candidates than topK for better fusion
   const candidateK = Math.max(topK * 3, 15);
 
-  // Run both searches in parallel
+  // Run both searches in parallel（skipVector: 向量与索引不同空间，只走 BM25）
   const [vectorResults, bm25Results] = await Promise.all([
-    search(kbId, queryVec, candidateK),
+    options?.skipVector ? Promise.resolve([]) : search(kbId, queryVec, candidateK),
     Promise.resolve(searchBM25(kbId, query, candidateK)),
   ]);
 

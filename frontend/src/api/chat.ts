@@ -1,6 +1,7 @@
 // 聊天 API（V4，契约与 /api/chat* 冻结一致）。SSE 流式（POST /api/chat 与
 // 共享会话事件流）在视图内用 @kai/shared/sse 的 consumeSseStream 消费——事件名
 // sources/token/done 冻结，勿在此层重命名。
+import type { UpdateConversationInput, MessageFeedbackInput } from "@kai/shared/contracts/chat";
 import { request } from "./client";
 
 export interface Citation {
@@ -70,7 +71,7 @@ export function deleteConversation(id: string): Promise<unknown> {
 }
 
 /** PATCH 归档（archived）/ 标签（tags）/ 共享（shared）。 */
-export function patchConversation(id: string, body: Record<string, unknown>): Promise<unknown> {
+export function patchConversation(id: string, body: UpdateConversationInput): Promise<unknown> {
   return request(`/api/chat/conversations/${encodeURIComponent(id)}`, { method: "PATCH", body });
 }
 
@@ -82,8 +83,9 @@ export function submitFeedback(
   value: "up" | "down" | null,
   note?: string
 ): Promise<unknown> {
+  const body: MessageFeedbackInput = { value, ...(note ? { note } : {}) };
   return request(
     `/api/chat/conversations/${encodeURIComponent(convId)}/messages/${encodeURIComponent(messageId)}/feedback`,
-    { method: "POST", body: { value, ...(note ? { note } : {}) } }
+    { method: "POST", body }
   );
 }

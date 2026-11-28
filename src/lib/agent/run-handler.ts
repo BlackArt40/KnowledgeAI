@@ -11,7 +11,6 @@ import { createTask, saveTask, getTask } from "@/lib/agent/store";
 import { recordAgentTask } from "@/lib/billing/store";
 import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
-import type { OutputFormat } from "@kai/shared/agent/types";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
 import { runWithUser } from "@/lib/models/context";
@@ -20,6 +19,8 @@ import { agentRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { reportError } from "@/lib/obs/errors";
 import { log } from "@/lib/obs/log";
 import { createSseResponse } from "@/lib/sse-produce";
+import { AgentRunRequest } from "@kai/shared/contracts/agent";
+import { parseBody } from "@/lib/http/body";
 
 /** SSE keep-alive interval; matches the split business service's 25s ping. */
 const SSE_PING_INTERVAL_MS = 25_000;
@@ -53,14 +54,9 @@ export async function handleAgentRun(
   const rl = await agentRateLimit(authUser.id);
   if (!rl.allowed) return rateLimitResponse(rl, "agent");
 
-  let body: {
-    topic?: string; kbId?: string; outputFormat?: OutputFormat;
-    agents?: string[]; maxSteps?: number; template?: string;
-  };
-  try { body = await req.json(); } catch {
-    return Response.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.topic?.trim()) return Response.json({ error: "调研主题不能为空" }, { status: 400 });
+  const parsed = await parseBody(req, AgentRunRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   // M-2: any team member with KB view permission (same workspace) can run an
   // Agent against a shared KB - the old owner-only check blocked members from
@@ -74,8 +70,8 @@ export async function handleAgentRun(
       topic: body.topic.trim(),
       kbId: body.kbId,
       kbName: kb?.name,
-      outputFormat: (body.outputFormat as OutputFormat) ?? "report",
-      agents: (body.agents as never[]) ?? ["planner", "searcher", "analyzer", "writer"],
+      outputFormat: body.outputFormat ?? "report",
+      agents: body.agents ?? ["planner", "searcher", "analyzer", "writer"],
       maxSteps: body.maxSteps ?? 5,
       template: body.template ?? "default",
     },

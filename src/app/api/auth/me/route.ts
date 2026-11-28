@@ -10,6 +10,8 @@ import { recordAudit } from "@/lib/security/audit";
 import { deleteBillingData } from "@/lib/billing/store";
 import { effectiveWorkspacePlan, getWorkspace } from "@/lib/workspace/store";
 import { withApiTrace } from "@/lib/obs/trace";
+import { UpdateProfileRequest } from "@kai/shared/contracts/auth";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 /** Extract the JWT from cookie (kai-token) or Authorization: Bearer header. */
@@ -84,12 +86,9 @@ async function handlePATCH(req: Request) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
 
-  let body: { name?: string; currentPassword?: string; newPassword?: string; locale?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, UpdateProfileRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   // Nothing to update
   if (body.name === undefined && !body.newPassword && body.locale === undefined) {

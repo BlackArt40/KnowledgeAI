@@ -8,32 +8,20 @@ import { clientInfoFromRequest } from "@/lib/security/ua";
 import { ensurePersonalWorkspace } from "@/lib/workspace/store";
 import { isEmailEnabled } from "@/lib/email";
 import { authLink, demoLinksAllowed, enqueueEmailSend } from "@/lib/email/deliver";
+import { RegisterRequest } from "@kai/shared/contracts/auth";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 // POST /api/auth/register { name, email, password }
 export async function POST(req: Request) {
-  let body: { name?: string; email?: string; password?: string };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, RegisterRequest);
+  if (!parsed.ok) return parsed.response;
   // Check if registration is allowed (admin config).
   if (!getConfig().allowSignup) {
     return NextResponse.json({ error: "管理员已关闭新用户注册" }, { status: 403 });
   }
 
-  const name = body.name?.trim();
-  const email = body.email?.trim().toLowerCase();
-  const password = body.password;
-
-  if (!name || !email || !password) {
-    return NextResponse.json({ error: "昵称、邮箱、密码必填" }, { status: 400 });
-  }
-  if (password.length < 8) {
-    return NextResponse.json({ error: "密码至少 8 位" }, { status: 400 });
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return NextResponse.json({ error: "邮箱格式不正确" }, { status: 400 });
-  }
+  const { name, email, password } = parsed.data;
 
   const result = await createUser(name, email, password, "editor");
   if ("error" in result) {

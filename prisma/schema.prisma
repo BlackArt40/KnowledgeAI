@@ -189,25 +189,28 @@ model KnowledgeBase {
 }
 
 model KbDocument {
-  id         String        @id @default(cuid())
-  kbId       String
-  name       String
-  size       Int
-  type       String
-  status     String        @default("queued")
-  progress   Int           @default(0)
-  content    String?
-  url        String?
-  chunks     Int           @default(0)
+  id            String        @id @default(cuid())
+  kbId          String
+  name          String
+  size          Int
+  type          String
+  status        String        @default("queued")
+  progress      Int           @default(0)
+  content       String?
+  url           String?
+  chunks        Int           @default(0)
+  /// 2026-11-28: 向量缺失标记。正文与 BM25 索引已在，但向量写入被跳过
+  /// （跨 embedding 空间或向量后端故障）——检索退化为纯关键词。重建索引后清零。
+  vectorMissing Boolean       @default(false)
   /// P4-2: document-level override (view/edit/private). NULL = inherit KB.
-  access     String?
+  access        String?
   /// P3: in-app body edits use optimistic concurrency on this counter.
-  version    Int           @default(1)
+  version       Int           @default(1)
   /// P3: display name of the last editor of the body.
-  editedBy   String?
-  kb         KnowledgeBase @relation(fields: [kbId], references: [id], onDelete: Cascade)
-  uploadedAt DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  editedBy      String?
+  kb            KnowledgeBase @relation(fields: [kbId], references: [id], onDelete: Cascade)
+  uploadedAt    DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@index([kbId])
 }

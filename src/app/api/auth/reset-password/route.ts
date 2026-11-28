@@ -2,23 +2,17 @@ import { NextResponse } from "next/server";
 import { resetPassword } from "@/lib/auth/password-reset";
 import { recordAudit } from "@/lib/security/audit";
 import { clientInfoFromRequest } from "@/lib/security/ua";
+import { ResetPasswordRequest } from "@kai/shared/contracts/auth";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 // POST /api/auth/reset-password { token, password }
 // Consumes the reset token: rehashes the password, clears the token,
 // revokes every session (forced re-login) and lifts any login lockout.
 export async function POST(req: Request) {
-  let body: { token?: string; password?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const token = body.token?.trim();
-  const password = body.password;
-  if (!token || !password) {
-    return NextResponse.json({ error: "参数不完整" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, ResetPasswordRequest);
+  if (!parsed.ok) return parsed.response;
+  const { token, password } = parsed.data;
 
   const result = await resetPassword(token, password);
   if ("error" in result) {

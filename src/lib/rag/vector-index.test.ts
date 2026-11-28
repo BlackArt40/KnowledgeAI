@@ -1,6 +1,6 @@
 // P6-3 unit tests: rag/vector-index (public API over the memory backend).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { indexChunks, clearDoc, clearKb, search, chunkCount } from "./vector-index";
+import { indexChunks, clearDoc, clearKb, search, chunkCount, getKbEmbeddingSpace } from "./vector-index";
 import { embed } from "@/lib/llm/embeddings";
 
 const env = process.env;
@@ -9,6 +9,8 @@ const KB = "vs-test-kb";
 beforeEach(() => {
   delete (globalThis as Record<string, unknown>).__KAI_VS__;
   delete (globalThis as Record<string, unknown>).__KAI_BM25__;
+  // 空间记录：保键存在（用例直接读写），但清空内容
+  globalThis.__KAI_KB_EMBED_SPACE__ = new Map();
   vi.unstubAllEnvs();
 });
 
@@ -47,5 +49,35 @@ describe("vector-index public API", () => {
     vi.stubEnv("OPENAI_API_KEY", "");
     await indexChunks(KB, "doc-a", "Doc A", ["本地嵌入回退测试内容"]);
     expect(await chunkCount(KB)).toBe(1);
+  });
+
+  describe("embedding space guard", () => {
+    it("records the space on the first successful index", async () => {
+      await indexChunks(KB, "doc-a", "Doc A", ["第一条切片"]);
+      const space = getKbEmbeddingSpace(KB);
+      expect(space?.dim).toBe(embed("任意文本").length);
+      expect(space?.model).toBeTypeOf("string");
+    });
+
+    it("skips the vector write when the dimension changes (no cross-space pollution)", async () => {
+      // 模拟：索引建立于另一个向量空间（例如 LLM 正常时 1536 维）
+      globalThis.__KAI_KB_EMBED_SPACE__!.set(KB, { dim: 1536, model: "text-embedding-3-small", at: Date.now() });
+
+      const res = await indexChunks(KB, "doc-b", "Doc B", ["降级后的切片"]);
+
+      expect(res).toEqual({ indexed: false, dim: embed("x").length, skipped: "space-mismatch" });
+      expect(await chunkCount(KB)).toBe(0); // 未写入，已有索引不被污染
+      expect(getKbEmbeddingSpace(KB)?.dim).toBe(1536); // 记录保持原空间
+    });
+
+    it("clearKb resets the space so a new embedding model can rebuild", async () => {
+      globalThis.__KAI_KB_EMBED_SPACE__!.set(KB, { dim: 1536, model: "old-model", at: Date.now() });
+      await clearKb(KB);
+      expect(getKbEmbeddingSpace(KB)).toBeUndefined();
+
+      const res = await indexChunks(KB, "doc-c", "Doc C", ["重建后的切片"]);
+      expect(res.indexed).toBe(true);
+      expect(await chunkCount(KB)).toBe(1);
+    });
   });
 });

@@ -5,7 +5,8 @@ import { authLink, demoLinksAllowed, enqueueEmailSend } from "@/lib/email/delive
 import { emailRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { recordAudit } from "@/lib/security/audit";
 import { clientInfoFromRequest } from "@/lib/security/ua";
-import { EMAIL_RE } from "@/lib/validation/email";
+import { ForgotPasswordRequest } from "@kai/shared/contracts/auth";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -23,16 +24,9 @@ export const dynamic = "force-dynamic";
 // and triggers an outbound email, so the IP tiers alone don't stop someone
 // mail-bombing one inbox from many addresses.
 export async function POST(req: Request) {
-  let body: { email?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const email = body.email?.trim().toLowerCase();
-  if (!email || !EMAIL_RE.test(email)) {
-    return NextResponse.json({ error: "邮箱格式不正确" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, ForgotPasswordRequest);
+  if (!parsed.ok) return parsed.response;
+  const { email } = parsed.data;
 
   const throttle = await emailRateLimit("reset", email);
   if (!throttle.allowed) {

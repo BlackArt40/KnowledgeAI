@@ -4,6 +4,8 @@ import { canAccessKb } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { kbRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { recordAudit } from "@/lib/security/audit";
+import { UpdateKbRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -68,13 +70,9 @@ export async function PATCH(req: Request, { params }: Params) {
   if ("error" in r) return r.error;
   if (!canAccessKb(r.u, r.kb, "edit"))
     return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
-  let body: { baseVersion?: number } & Record<string, unknown>;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const { baseVersion, ...settings } = body;
+  const parsed = await parseBody(req, UpdateKbRequest);
+  if (!parsed.ok) return parsed.response;
+  const { baseVersion, ...settings } = parsed.data;
   const result = updateKbSettings(id, settings, { baseVersion, actor: r.u.name });
   if (!result) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
   if (result.conflict) {

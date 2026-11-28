@@ -244,16 +244,18 @@ export async function processDocInQueue(docId: string): Promise<void> {
     void persistDoc(d);
 
     if (kb) {
-      const actualChunks = await indexDocument(d, kb.settings).catch((e) => {
+      const outcome = await indexDocument(d, kb.settings).catch((e) => {
         log.error({ err: e }, "[kb] index error");
-        return undefined;
+        return null;
       });
       // 索引完成后用真实切片数覆盖估算值（estimateChunks 只用于处理中的进度展示）
-      if (typeof actualChunks === "number" && actualChunks > 0) {
-        d.chunks = actualChunks;
-        store.docs.set(docId, d);
-        void persistDoc(d);
-      }
+      if (outcome && outcome.chunks > 0) d.chunks = outcome.chunks;
+      // 向量缺失：正文与 BM25 已写入、但向量没写进索引（跨 embedding 空间，
+      // 或索引整体抛错导致 outcome 为 null）。此时检索退化为纯 BM25，标记经 API
+      // 暴露给 UI 提示「重建索引」。`skipped: "empty"`（没有可索引正文）不算缺失。
+      d.vectorMissing = !outcome?.vectorIndexed && outcome?.skipped !== "empty";
+      store.docs.set(docId, d);
+      void persistDoc(d);
       // P7-3: knowledge-graph extraction (entities + relations) for GraphRAG
       // and the graph visualization. Fire-and-forget - graph is auxiliary.
       void indexDocGraph(kb.id, d.id, d.content ?? "").catch((e) =>
@@ -736,6 +738,9 @@ export function resetDocsForReindex(docIds: string[]): KbDocument[] {
     doc.progress = 0;
     doc.chunks = 0;
     doc.error = undefined;
+    // 重建会重写向量（入口处已清空向量与空间记录），旧标记先清掉；
+    // 处理完成时按实际结果重新置位。
+    doc.vectorMissing = false;
     store.docs.set(docId, doc);
     docs.push(doc);
     publish(`kb:${doc.kbId}`, {

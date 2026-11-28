@@ -7,6 +7,8 @@ import {
   auditBot,
 } from "@/lib/integrations/bots";
 import { withApiTrace } from "@/lib/obs/trace";
+import { UpdateBotRequest } from "@kai/shared/contracts/integrations";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -20,13 +22,9 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
   if (!bot || bot.workspaceId !== u.workspaceId) {
     return NextResponse.json({ error: "机器人不存在" }, { status: 404 });
   }
-  let body: { name?: string; active?: boolean };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const updated = updateBotBinding(id, body);
+  const parsed = await parseBody(req, UpdateBotRequest);
+  if (!parsed.ok) return parsed.response;
+  const updated = updateBotBinding(id, parsed.data);
   if (!updated) return NextResponse.json({ error: "更新失败" }, { status: 400 });
   auditBot(u.id, u.name, "bot.update", id, `active=${updated.active}`);
   const { tokenHash: _t, ...rest } = updated;

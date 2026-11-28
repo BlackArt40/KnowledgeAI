@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getTask, editReport, canAccessTask } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
+import { TaskReportRequest } from "@kai/shared/contracts/agent";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -22,10 +24,9 @@ export async function PUT(req: Request, { params }: Params) {
   if (!can(u.role, "agent.run"))
     return NextResponse.json({ error: "权限不足：只读角色不能编辑报告" }, { status: 403 });
 
-  const body = await req.json().catch(() => ({}));
-  if (typeof body.report !== "string" || !body.report.trim())
-    return NextResponse.json({ error: "报告内容无效" }, { status: 400 });
+  const parsed = await parseBody(req, TaskReportRequest, { lenient: true });
+  if (!parsed.ok) return parsed.response;
 
-  const updated = editReport(id, body.report, u.name || u.email);
+  const updated = editReport(id, parsed.data.report, u.name || u.email);
   return NextResponse.json({ task: updated });
 }

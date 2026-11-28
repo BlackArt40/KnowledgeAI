@@ -6,19 +6,49 @@
 // API surface under /api/*, and the operations below are the documented
 // (public) subset of it. Undocumented routes stay internal-only.
 //
+// 2026-11-28: 请求体 schema 不再手写 —— 直接从 @kai/shared/contracts 的 zod
+// schema 生成（与路由校验、前端类型同一事实源）。响应 schema 仍是本文件的
+// JSON Schema 字面量（服务端没有 zod 响应模型，这一层没有第二份来源）。
+//
 // Auth: either an API key (`Authorization: Bearer kai_sk_...`, scope-gated
 // per operation) or a session JWT (same header). Swagger UI's "Authorize"
 // button accepts both.
 // ---------------------------------------------------------------------------
+import { z } from "zod";
+import { CreateKbRequest } from "@kai/shared/contracts/kb";
+import { AskRequest } from "@kai/shared/contracts/chat";
+import { AgentRunRequest } from "@kai/shared/contracts/agent";
+import { CreateWebhookRequest, UpdateWebhookRequest } from "@kai/shared/contracts/webhooks";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Spec = Record<string, any>;
+
+/**
+ * zod -> OpenAPI 3.0 JSON Schema（io: "input"：描述客户端该发什么，
+ * 带 .default() 的字段在 input 侧保持可选）。
+ */
+function requestSchema(schema: z.ZodType<unknown>): Record<string, unknown> {
+  return z.toJSONSchema(schema, {
+    target: "openapi-3.0",
+    io: "input",
+    unrepresentable: "any",
+  }) as Record<string, unknown>;
+}
 
 const bearerAuth = {
   type: "http",
   scheme: "bearer",
   bearerFormat: "kai_sk_... (API key) or session JWT",
   description: "API 密钥（Bearer kai_sk_...，按 scope 授权）或登录会话 JWT",
+};
+
+/** 文档化的请求体 schema：zod 契约 -> OpenAPI components.schemas。 */
+const REQUEST_SCHEMAS: Record<string, Record<string, unknown>> = {
+  CreateKbRequest: requestSchema(CreateKbRequest),
+  ChatRequest: requestSchema(AskRequest),
+  AgentRunRequest: requestSchema(AgentRunRequest),
+  CreateWebhookRequest: requestSchema(CreateWebhookRequest),
+  UpdateWebhookRequest: requestSchema(UpdateWebhookRequest),
 };
 
 export const OPENAPI_SPEC: Spec = {
@@ -365,15 +395,6 @@ export const OPENAPI_SPEC: Spec = {
           },
         },
       },
-      CreateKbRequest: {
-        type: "object",
-        required: ["name"],
-        properties: {
-          name: { type: "string", description: "知识库名称", example: "产品文档" },
-          desc: { type: "string", description: "描述" },
-          color: { type: "string", description: "主题色" },
-        },
-      },
       KbStats: {
         type: "object",
         properties: {
@@ -391,7 +412,7 @@ export const OPENAPI_SPEC: Spec = {
             properties: {
               id: { type: "string" },
               name: { type: "string" },
-              description: { type: "string" },
+              desc: { type: "string", description: "描述" },
               ownerId: { type: "string" },
               stats: { $ref: "#/components/schemas/KbStats" },
             },
@@ -408,6 +429,7 @@ export const OPENAPI_SPEC: Spec = {
               properties: {
                 id: { type: "string" },
                 name: { type: "string" },
+                desc: { type: "string", description: "描述" },
                 shared: { type: "boolean" },
                 ownerName: { type: "string" },
                 stats: { $ref: "#/components/schemas/KbStats" },
@@ -416,65 +438,8 @@ export const OPENAPI_SPEC: Spec = {
           },
         },
       },
-      ChatRequest: {
-        type: "object",
-        required: ["kbId", "query"],
-        properties: {
-          kbId: { type: "string", description: "知识库 ID", example: "kb_xxxxxxxx" },
-          query: { type: "string", description: "问题", example: "产品支持哪些格式？" },
-          conversationId: { type: "string", description: "续接会话 ID（可选）" },
-          webSearch: { type: "boolean", description: "开启联网搜索（默认 false）" },
-          temperature: { type: "number", minimum: 0, maximum: 2 },
-          topK: { type: "number", minimum: 1, maximum: 20, description: "检索条数" },
-          regenerate: { type: "boolean", description: "重新生成上一条回答（P5-3）" },
-        },
-      },
-      AgentRunRequest: {
-        type: "object",
-        required: ["topic"],
-        properties: {
-          topic: { type: "string", description: "调研主题", example: "2026 年大模型行业趋势" },
-          kbId: { type: "string", description: "限定知识库（须为本人所有）" },
-          outputFormat: { type: "string", enum: ["report", "ppt", "mindmap"] },
-          agents: {
-            type: "array",
-            items: { type: "string", enum: ["planner", "searcher", "analyzer", "writer"] },
-          },
-          maxSteps: { type: "number", default: 5 },
-        },
-      },
-      CreateWebhookRequest: {
-        type: "object",
-        required: ["url", "events"],
-        properties: {
-          name: { type: "string" },
-          url: {
-            type: "string",
-            format: "uri",
-            description: "接收端 HTTPS 地址",
-            example: "https://example.com/webhooks/kai",
-          },
-          secret: { type: "string", description: "签名密钥（不填则无签名）" },
-          events: {
-            type: "array",
-            items: { type: "string", enum: ["kb.ready", "agent.completed", "usage.alert"] },
-            description: "订阅事件",
-          },
-        },
-      },
-      UpdateWebhookRequest: {
-        type: "object",
-        properties: {
-          name: { type: "string" },
-          url: { type: "string", format: "uri" },
-          secret: { type: "string" },
-          events: {
-            type: "array",
-            items: { type: "string", enum: ["kb.ready", "agent.completed", "usage.alert"] },
-          },
-          active: { type: "boolean" },
-        },
-      },
+      // 请求体 schema 由 zod 契约生成（见文件头 REQUEST_SCHEMAS），不要在这里手写。
+      ...REQUEST_SCHEMAS,
       WebhookResponse: {
         type: "object",
         properties: {

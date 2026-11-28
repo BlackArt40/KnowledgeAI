@@ -10,6 +10,8 @@ import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { syncConfluenceToKb } from "@/lib/integrations/sync";
 import { isConfluenceConfigured } from "@/lib/integrations/sync/confluence";
 import { withApiTrace } from "@/lib/obs/trace";
+import { ConfluenceSyncRequest } from "@kai/shared/contracts/integrations";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 async function handlePOST(req: Request) {
@@ -18,15 +20,9 @@ async function handlePOST(req: Request) {
   const scope = await requireApiKeyScope(req, "kb:write");
   if (scope.error) return scope.error;
 
-  let body: { kbId?: string; spaceKey?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.spaceKey?.trim()) {
-    return NextResponse.json({ error: "spaceKey 不能为空" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, ConfluenceSyncRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   if (!isConfluenceConfigured()) {
     return NextResponse.json(
       { error: "未配置 Confluence（CONFLUENCE_BASE_URL / EMAIL / TOKEN）" },

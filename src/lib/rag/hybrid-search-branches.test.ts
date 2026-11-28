@@ -18,6 +18,7 @@ vi.mock("@/lib/kb/store", () => ({
 }));
 
 import { hybridSearch } from "./hybrid-search";
+import { search } from "./vector-index";
 import { listDocuments } from "@/lib/kb/store";
 
 function chunk(docId: string, chunkIndex = 0, score = 0.5): RetrievedChunk {
@@ -36,6 +37,18 @@ beforeEach(() => {
 });
 
 describe("hybridSearch shortcuts", () => {
+  it("skipVector: BM25-only，且完全不调用向量检索", async () => {
+    bm25.push(chunk("b1"), chunk("b2"));
+
+    const out = await hybridSearch("kb", "q", new Float32Array([1]), {
+      topK: 2,
+      skipVector: true,
+    });
+
+    expect(out.map((r) => r.docId)).toEqual(["b1", "b2"]);
+    expect(search).not.toHaveBeenCalled();
+  });
+
   it("returns vector results when the BM25 index is empty", async () => {
     vector.push(chunk("v1"), chunk("v2"));
 

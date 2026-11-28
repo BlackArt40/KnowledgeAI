@@ -12,6 +12,8 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { enqueue } from "@/lib/queue";
 import { recordAudit } from "@/lib/security/audit";
 import { withApiTrace } from "@/lib/obs/trace";
+import { SaveDocContentRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -43,13 +45,9 @@ async function handlePUT(req: Request, { params }: Params) {
     return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
   }
 
-  let body: { content?: unknown; baseVersion?: unknown };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (typeof body.content !== "string" || !body.content.trim()) {
-    return NextResponse.json({ error: "正文不能为空" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, SaveDocContentRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   if (body.content.length > MAX_DOC_CONTENT) {
     return NextResponse.json(
       { error: `正文过大（上限 ${Math.floor(MAX_DOC_CONTENT / 1024)} KB）` },

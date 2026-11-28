@@ -9,6 +9,8 @@ import { validateFile, saveDocFile } from "@/lib/storage";
 import { fetchUrlContent } from "@/lib/rag/fetcher";
 import { withApiTrace } from "@/lib/obs/trace";
 import { log } from "@/lib/obs/log";
+import { ImportUrlRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -29,15 +31,9 @@ async function handleUpload(req: Request, { params }: Params) {
 
   // ---- web link via JSON ----
   if (contentType.includes("application/json")) {
-    let body: { url?: string; name?: string };
-    try {
-      body = await req.json();
-    } catch {
-      return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-    }
-    if (!body.url?.trim()) {
-      return NextResponse.json({ error: "URL 不能为空" }, { status: 400 });
-    }
+    const parsed = await parseBody(req, ImportUrlRequest);
+    if (!parsed.ok) return parsed.response;
+    const body = parsed.data;
     const link = body.url.trim();
     // Fetch the page content so the link can be chunked + indexed like a file.
     const fetched = await fetchUrlContent(link);

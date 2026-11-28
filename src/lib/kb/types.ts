@@ -32,6 +32,9 @@ export interface KbDocument {
   editedBy?: string;
   /** P3: last body-edit timestamp (ms); uploadedAt stays the upload time. */
   updatedAt?: number;
+  /** 2026-11-28: 向量缺失。正文与 BM25 索引已在，但向量写入被跳过（跨
+   *  embedding 空间 / 向量后端故障），检索退化为纯关键词；重建索引后清除。 */
+  vectorMissing?: boolean;
 }
 
 export interface KbSettings {

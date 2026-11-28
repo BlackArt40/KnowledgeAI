@@ -10,8 +10,9 @@ import {
   auditWebhook,
 } from "@/lib/webhooks/store";
 import { resolveSafeUrl } from "@/lib/security/ssrf";
-import { WEBHOOK_EVENTS, type WebhookEvent } from "@/lib/webhooks/types";
 import { withApiTrace } from "@/lib/obs/trace";
+import { UpdateWebhookRequest } from "@kai/shared/contracts/webhooks";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -33,17 +34,14 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
     return NextResponse.json({ error: "Webhook 不存在" }, { status: 404 });
   }
 
-  let body: { name?: string; url?: string; secret?: string; events?: string[]; active?: boolean };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, UpdateWebhookRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   if (body.url !== undefined && !isValidWebhookUrl(body.url)) {
     return NextResponse.json({ error: "Webhook 地址必须是 http/https URL" }, { status: 400 });
   }
   // P1-4 / F6: SSRF - a subscription URL must never point at internal targets.
-  // No caller-side opt-out: the dev-only relaxation lives in resolveSafeUrl.
+  // No caller-side opt-out: the dev-only relaxation lives inside resolveSafeUrl.
   if (body.url !== undefined) {
     try {
       await resolveSafeUrl(body.url);
@@ -51,17 +49,8 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
       return NextResponse.json({ error: "Webhook 地址禁止指向内网/回环地址" }, { status: 400 });
     }
   }
-  if (body.events !== undefined) {
-    const events = body.events as WebhookEvent[];
-    if (events.length === 0 || events.some((e) => !WEBHOOK_EVENTS.includes(e))) {
-      return NextResponse.json({ error: "events 非法" }, { status: 400 });
-    }
-  }
 
-  const updated = updateWebhookSubscription(id, {
-    ...body,
-    events: body.events as WebhookEvent[] | undefined,
-  });
+  const updated = updateWebhookSubscription(id, body);
   if (!updated) return NextResponse.json({ error: "更新失败" }, { status: 400 });
   auditWebhook(u.id, u.name, "webhook.update", id, `active=${updated.active}`);
   return NextResponse.json({ webhook: updated });

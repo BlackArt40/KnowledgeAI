@@ -11,7 +11,9 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
 import { recordAudit } from "@/lib/security/audit";
 import { notifyManagers, notifyMember, notifyTeam } from "@/lib/team/notify";
-import type { KbAccess, KbMemberRole } from "@/lib/team/types";
+import type { KbAccess } from "@/lib/team/types";
+import { KbAccessRequest } from "@kai/shared/contracts/team";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -34,13 +36,9 @@ export async function PATCH(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
 
-  let body: { kbId?: string; access?: KbAccess; email?: string; role?: KbMemberRole | null };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.kbId) {
-    return NextResponse.json({ error: "kbId 必填" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, KbAccessRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   const kb = getKb(body.kbId);
   if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
   // P4-3: tenant boundary. The KB comes from a caller-supplied id, so this

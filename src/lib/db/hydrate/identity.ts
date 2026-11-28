@@ -181,6 +181,10 @@ export function hydrateDoc(d: PrismaDoc): void {
     version: (d as unknown as { version?: number }).version ?? 1,
     editedBy: (d as unknown as { editedBy?: string | null }).editedBy ?? undefined,
     updatedAt: (d as unknown as { updatedAt?: Date }).updatedAt?.getTime(),
+    // 2026-11-28: 向量缺失标记。只认显式 true - 旧行的 SQL 默认值就是 false，
+    // 内存侧用 undefined 表示「不缺」，免得给每个文档对象都挂一个 false。
+    vectorMissing:
+      (d as unknown as { vectorMissing?: boolean | null }).vectorMissing === true ? true : undefined,
     uploadedAt: d.uploadedAt.getTime(),
   });
 }

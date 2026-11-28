@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { listConversations, listAllConversations, createConversation } from "@/lib/chat/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { withApiTrace } from "@/lib/obs/trace";
+import { CreateConversationRequest } from "@kai/shared/contracts/chat";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -30,14 +32,9 @@ async function handleGET(req: Request) {
 async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
-  let body: { kbId?: string; title?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.kbId) return NextResponse.json({ error: "kbId 必填" }, { status: 400 });
-  const conv = createConversation(body.kbId, body.title, u.id, u.workspaceId);
+  const parsed = await parseBody(req, CreateConversationRequest);
+  if (!parsed.ok) return parsed.response;
+  const conv = createConversation(parsed.data.kbId, parsed.data.title, u.id, u.workspaceId);
   return NextResponse.json({ conversation: conv }, { status: 201 });
 }
 

@@ -10,6 +10,8 @@ import {
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { notifyManagers } from "@/lib/team/notify";
+import { KbShareRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -45,40 +47,18 @@ export async function POST(req: Request, { params }: Params) {
   const r = await loadKb(req, id);
   if ("error" in r) return r.error;
 
-  let body: { expiresAt?: unknown; password?: unknown; maxViews?: unknown };
-  try { body = await req.json(); } catch { body = {}; }
+  const parsed = await parseBody(req, KbShareRequest, { lenient: true });
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   // expiresAt: epoch ms, or null/absent for "never"
-  let expiresAt: number | undefined;
-  if (body.expiresAt !== undefined && body.expiresAt !== null) {
-    if (typeof body.expiresAt !== "number" || !Number.isFinite(body.expiresAt)) {
-      return NextResponse.json({ error: "expiresAt 必须是时间戳或 null" }, { status: 400 });
-    }
-    expiresAt = body.expiresAt;
-  }
+  const expiresAt = body.expiresAt ?? undefined;
 
   // password: empty string clears it
-  let password: string | undefined;
-  if (body.password !== undefined && body.password !== null) {
-    if (typeof body.password !== "string") {
-      return NextResponse.json({ error: "password 必须是字符串" }, { status: 400 });
-    }
-    const pwd = body.password.trim();
-    if (pwd.length > 128) {
-      return NextResponse.json({ error: "密码最长 128 个字符" }, { status: 400 });
-    }
-    password = pwd || undefined;
-  }
+  const password = body.password?.trim() || undefined;
 
   // maxViews: positive integer, null/absent = unlimited
-  let maxViews: number | undefined;
-  if (body.maxViews !== undefined && body.maxViews !== null && body.maxViews !== "") {
-    const n = Number(body.maxViews);
-    if (!Number.isInteger(n) || n < 1) {
-      return NextResponse.json({ error: "maxViews 必须是正整数" }, { status: 400 });
-    }
-    maxViews = n;
-  }
+  const maxViews = body.maxViews ?? undefined;
 
   const share = createKbShare({ kbId: id, createdBy: r.u.id, expiresAt, password, maxViews });
   recordAudit({

@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { updateModel, deleteModel, sanitize } from "@/lib/models/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { resolveSafeModelBaseUrl } from "@/lib/security/ssrf";
+import { UpdateModelRequest } from "@kai/shared/contracts/admin";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 // PATCH /api/models/[id] - update THIS USER's model config
@@ -10,10 +12,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const { id } = await params;
 
-  let body: Record<string, unknown>;
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, UpdateModelRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   // F1: re-validate whenever the update carries a baseUrl - PATCH was the
   // second way to plant an internal target after the create-path check.

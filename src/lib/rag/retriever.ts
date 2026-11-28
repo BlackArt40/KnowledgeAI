@@ -11,14 +11,39 @@
 
 import { embedText } from "@/lib/llm/provider";
 import { hybridSearch } from "./hybrid-search";
+import { getKbEmbeddingSpace } from "./vector-index";
 import { rewriteQuery } from "./query-rewrite";
 import { rerank } from "./reranker";
 import { getParentText } from "./indexer";
 import { recordRag } from "@/lib/obs/metrics";
 import { withSpan } from "@/lib/obs/trace";
+import { log } from "@/lib/obs/log";
 import type { RetrievedChunk } from "./types";
 
 const MULTI_QUERY_RRF_K = 60;
+
+/** 已经告警过的 KB（避免每次检索都刷一条 warn）。 */
+const warnedSpaceMismatch = new Set<string>();
+
+/**
+ * query 向量是否与知识库的索引向量同空间。
+ *
+ * 不同空间时只走 BM25：拿不同维度的向量算余弦相似度没有意义（pgvector 还会
+ * 直接抛维度错误），而且这通常意味着 embedding 服务抖动过一次，属于需要
+ * 重建索引的状态，不是可以静默兜底的场景。
+ */
+function spaceMismatch(kbId: string, queryDim: number): boolean {
+  const space = getKbEmbeddingSpace(kbId);
+  if (!space || space.dim === queryDim) return false;
+  if (!warnedSpaceMismatch.has(kbId)) {
+    warnedSpaceMismatch.add(kbId);
+    log.warn(
+      `[rag] kb=${kbId} 向量空间不一致（索引 dim=${space.dim} model=${space.model}，query dim=${queryDim}）：` +
+        `本次检索跳过向量召回，只用关键词（BM25）。请重建该知识库的索引。`
+    );
+  }
+  return true;
+}
 
 function candidatePoolSize(): number {
   const v = parseInt(process.env.RERANK_CANDIDATES || "20", 10);
@@ -34,7 +59,12 @@ async function multiQueryRetrieve(
   const perQueryResults = await Promise.all(
     queries.map(async (q) => {
       const qv = await embedText(q);
-      return hybridSearch(kbId, q, qv, { topK: candidateK });
+      // 只在跨空间时显式传 skipVector，保证普通路径的调用形状不变。
+      const mismatch = spaceMismatch(kbId, qv.length);
+      return hybridSearch(kbId, q, qv, {
+        topK: candidateK,
+        ...(mismatch ? { skipVector: true } : {}),
+      });
     })
   );
 

@@ -53,8 +53,14 @@ async function main() {
   r = await req("GET", `/api/knowledge-base/${kbId}/documents/${kbId}`);
   log("KB文档状态", "GET", `/api/knowledge-base/${kbId}/documents/...`, r.status, r.status === 200 || r.status === 404, `status=${r.status}`);
 
-  r = await req("POST", "/api/knowledge-base", { name: "测试知识库", description: "接口测试创建" });
-  log("新建KB", "POST", "/api/knowledge-base", r.status, r.status === 201 && !!r.data?.kb?.id, r.data?.kb?.id);
+  r = await req("POST", "/api/knowledge-base", { name: "测试知识库", desc: "接口测试创建" });
+  const createdKbId = r.data?.kb?.id;
+  log("新建KB", "POST", "/api/knowledge-base", r.status, r.status === 201 && !!createdKbId, createdKbId);
+  if (createdKbId) {
+    // 字段真的落库了（旧写法 description 会被契约剥掉，只看 201 发现不了）
+    const created = await req("GET", `/api/knowledge-base/${createdKbId}`);
+    log("新建KB: desc 落库", "GET", `/api/knowledge-base/${createdKbId}`, created.status, created.data?.kb?.desc === "接口测试创建", `desc=${created.data?.kb?.desc}`);
+  }
 
   // RBAC: viewer 是只读角色（docs: "KB 只读 + 问答"）—— 建库必须被拒
   await login("viewer@knowledgeai.dev");
@@ -181,7 +187,7 @@ async function main() {
   log("安全总览", "GET", "/api/security", r.status, r.status === 200 && !!r.data?.twoFactor, `2FA=${r.data?.twoFactor?.enabled} sessions=${r.data?.sessions?.length}`);
 
   // P3-1 契约: 关闭需验证码（安全门），开启走 enroll 流程返回 secret + QR
-  r = await req("POST", "/api/security/2fa", { enable: false });
+  r = await req("POST", "/api/security/2fa", { action: "disable" });
   log("关闭2FA(无码被拦)", "POST", "/api/security/2fa", r.status, r.status === 400 && !!r.data?.error, `error=${r.data?.error}`);
 
   r = await req("POST", "/api/security/2fa", { action: "enroll" });
@@ -240,19 +246,19 @@ async function main() {
   r = await req("DELETE", "/api/api-keys/nonexistent");
   log("密钥不存在", "DELETE", "/api/api-keys/nonexistent", r.status, r.status === 404, `404`);
 
-  // ── 10. P7-1: v1 API + OpenAPI ──
-  console.log("\n── v1 API + OpenAPI ──");
+  // ── 10. OpenAPI + 单 API 面（2026-11-27 /api/v1 前缀已并入 /api/*） ──
+  console.log("\n── 单 API 面 + OpenAPI ──");
   r = await req("GET", "/api/openapi.json");
   log("OpenAPI规范", "GET", "/api/openapi.json", r.status, r.status === 200 && r.data?.openapi === "3.0.3" && Object.keys(r.data?.paths ?? {}).length >= 7, `paths=${Object.keys(r.data?.paths ?? {}).length}`);
 
-  r = await req("GET", "/api/v1/me");
-  log("v1/me", "GET", "/api/v1/me", r.status, r.status === 200 && !!r.data?.user?.id, r.data?.user?.email);
+  r = await req("GET", "/api/auth/me");
+  log("当前用户", "GET", "/api/auth/me", r.status, r.status === 200 && !!r.data?.user?.id, r.data?.user?.email);
 
-  r = await req("GET", "/api/v1/knowledge-bases");
-  log("v1/KB列表", "GET", "/api/v1/knowledge-bases", r.status, r.status === 200 && Array.isArray(r.data?.kbs));
+  r = await req("GET", "/api/knowledge-base");
+  log("KB列表(单面路径)", "GET", "/api/knowledge-base", r.status, r.status === 200 && Array.isArray(r.data?.kbs));
 
   // API Key scope 强制（chat:read 密钥不能调 agent）
-  const keyRes = await req("POST", "/api/api-keys", { name: "itest-v1", scopes: ["kb:read", "chat:read"] });
+  const keyRes = await req("POST", "/api/api-keys", { name: "itest-scope", scopes: ["kb:read", "chat:read"] });
   const keySecret = keyRes.data?.key?.secret;
   const v1KeyId = keyRes.data?.key?.id;
   log("创建API密钥", "POST", "/api/api-keys", keyRes.status, keyRes.status === 201 && !!keySecret);
@@ -268,16 +274,16 @@ async function main() {
   const legacyTeam = await fetch(`${BASE}/api/team`, { headers: keyHeaders });
   log("API Key不能访问内部团队接口", "GET", "/api/team", legacyTeam.status, legacyTeam.status === 401);
 
-  const keyMe = await fetch(`${BASE}/api/v1/me`, { headers: keyHeaders });
+  const keyMe = await fetch(`${BASE}/api/auth/me`, { headers: keyHeaders });
   const keyMeBody = await keyMe.json().catch(() => ({}));
-  log("API Key仍可用于v1", "GET", "/api/v1/me", keyMe.status, keyMe.status === 200 && keyMeBody.user?.id === "usr_owner");
+  log("API Key可用于 /api/auth/me", "GET", "/api/auth/me", keyMe.status, keyMe.status === 200 && keyMeBody.user?.id === "usr_owner");
 
-  const agentRes = await fetch(`${BASE}/api/v1/agent/run`, {
+  const agentRes = await fetch(`${BASE}/api/agent/run`, {
     method: "POST",
     headers: { ...keyHeaders, "Content-Type": "application/json" },
     body: JSON.stringify({ topic: "x" }),
   });
-  log("v1/agent scope强制", "POST", "/api/v1/agent/run", agentRes.status, agentRes.status === 403, `403 (缺 agent:run)`);
+  log("agent scope强制", "POST", "/api/agent/run", agentRes.status, agentRes.status === 403, `403 (缺 agent:run)`);
 
   if (v1KeyId) {
     r = await req("DELETE", `/api/api-keys/${v1KeyId}`);
@@ -286,37 +292,37 @@ async function main() {
 
   // ── 11. P7-1: Webhook ──
   console.log("\n── Webhook ──");
-  r = await req("POST", "/api/v1/webhooks", { name: "itest", url: "https://example.com/hook", events: ["kb.ready"] });
+  r = await req("POST", "/api/webhooks", { name: "itest", url: "https://example.com/hook", events: ["kb.ready"] });
   const whId = r.data?.webhook?.id;
-  log("创建Webhook", "POST", "/api/v1/webhooks", r.status, r.status === 201 && !!whId);
-  r = await req("GET", "/api/v1/webhooks");
-  log("Webhook列表", "GET", "/api/v1/webhooks", r.status, r.status === 200 && Array.isArray(r.data?.webhooks));
-  r = await req("POST", "/api/v1/webhooks", { name: "bad", url: "ftp://x", events: ["kb.ready"] });
-  log("Webhook非法URL", "POST", "/api/v1/webhooks", r.status, r.status === 400);
-  r = await req("DELETE", `/api/v1/webhooks/${whId}`);
-  log("删除Webhook", "DELETE", `/api/v1/webhooks/${whId}`, r.status, r.status === 200);
+  log("创建Webhook", "POST", "/api/webhooks", r.status, r.status === 201 && !!whId);
+  r = await req("GET", "/api/webhooks");
+  log("Webhook列表", "GET", "/api/webhooks", r.status, r.status === 200 && Array.isArray(r.data?.webhooks));
+  r = await req("POST", "/api/webhooks", { name: "bad", url: "ftp://x", events: ["kb.ready"] });
+  log("Webhook非法URL", "POST", "/api/webhooks", r.status, r.status === 400);
+  r = await req("DELETE", `/api/webhooks/${whId}`);
+  log("删除Webhook", "DELETE", `/api/webhooks/${whId}`, r.status, r.status === 200);
 
   // ── 12. P7-2: 群机器人 ──
   console.log("\n── 群机器人 ──");
-  r = await req("POST", "/api/v1/integrations/bot", { name: "itest-bot", platform: "test", kbId });
+  r = await req("POST", "/api/integrations/bot", { name: "itest-bot", platform: "test", kbId });
   const botToken = r.data?.bot?.token;
   const botId = r.data?.bot?.id;
-  log("创建机器人", "POST", "/api/v1/integrations/bot", r.status, r.status === 201 && !!botToken && botToken.startsWith("kai_bot_"));
-  const botRes = await fetch(`${BASE}/api/v1/integrations/bot/m/${botToken}`, {
+  log("创建机器人", "POST", "/api/integrations/bot", r.status, r.status === 201 && !!botToken && botToken.startsWith("kai_bot_"));
+  const botRes = await fetch(`${BASE}/api/integrations/bot/m/${botToken}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: "你好" }),
   });
   const botData = await botRes.json();
-  log("机器人问答", "POST", `/api/v1/integrations/bot/m/<token>`, botRes.status, botRes.status === 200 && typeof botData?.answer === "string" && botData.answer.length > 0);
-  const badBot = await fetch(`${BASE}/api/v1/integrations/bot/m/kai_bot_wrongtoken000000000000000000000000`, {
+  log("机器人问答", "POST", `/api/integrations/bot/m/<token>`, botRes.status, botRes.status === 200 && typeof botData?.answer === "string" && botData.answer.length > 0);
+  const badBot = await fetch(`${BASE}/api/integrations/bot/m/kai_bot_wrongtoken000000000000000000000000`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ text: "hi" }),
   });
-  log("机器人坏令牌", "POST", "/api/v1/integrations/bot/m/<bad>", badBot.status, badBot.status === 401);
-  r = await req("DELETE", `/api/v1/integrations/bot/${botId}`);
-  log("删除机器人", "DELETE", `/api/v1/integrations/bot/${botId}`, r.status, r.status === 200);
+  log("机器人坏令牌", "POST", "/api/integrations/bot/m/<bad>", badBot.status, badBot.status === 401);
+  r = await req("DELETE", `/api/integrations/bot/${botId}`);
+  log("删除机器人", "DELETE", `/api/integrations/bot/${botId}`, r.status, r.status === 200);
 
   // ── 13. P7-3: 知识图谱 ──
   console.log("\n── 知识图谱 ──");

@@ -5,6 +5,8 @@ import { listAllKbs, listDocuments } from "@/lib/kb/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { getUserById } from "@/lib/auth/store";
 import { can, ROLE_PERMS } from "@/lib/team/rbac";
+import { TeamSettingsRequest } from "@kai/shared/contracts/team";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -79,10 +81,8 @@ export async function PATCH(req: Request) {
     return NextResponse.json({ error: "权限不足：仅 Owner 可修改团队设置" }, { status: 403 });
   }
 
-  let body: { name?: string; logoInitial?: string };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const team = updateTeam(body);
+  const parsed = await parseBody(req, TeamSettingsRequest);
+  if (!parsed.ok) return parsed.response;
+  const team = updateTeam(parsed.data);
   return NextResponse.json({ team });
 }

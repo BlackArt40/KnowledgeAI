@@ -7,6 +7,8 @@ import { canAccessKb } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { withApiTrace } from "@/lib/obs/trace";
+import { CreateDocumentRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +27,9 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
     return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
   }
 
-  let body: { name?: string; content?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const name = body.name?.trim();
-  const content = body.content ?? "";
-  if (!name) return NextResponse.json({ error: "文档名不能为空" }, { status: 400 });
-  if (!content.trim()) return NextResponse.json({ error: "文档内容不能为空" }, { status: 400 });
+  const parsed = await parseBody(req, CreateDocumentRequest);
+  if (!parsed.ok) return parsed.response;
+  const { name, content } = parsed.data;
   if (content.length > MAX_CONTENT_CHARS) {
     return NextResponse.json({ error: "文档内容过大" }, { status: 413 });
   }

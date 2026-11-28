@@ -10,6 +10,8 @@ import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { withApiTrace } from "@/lib/obs/trace";
+import { UpdateConversationRequest } from "@kai/shared/contracts/chat";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -50,8 +52,9 @@ async function handlePATCH(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const { id } = await params;
-  let body: { shared?: boolean; archived?: boolean; tags?: string[] };
-  try { body = await req.json(); } catch { body = {}; }
+  const parsed = await parseBody(req, UpdateConversationRequest, { lenient: true });
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   const conv = getConversation(id);
   if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
   if (!owns(conv, u.id, u.workspaceId)) return NextResponse.json({ error: "无权访问" }, { status: 403 });

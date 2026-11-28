@@ -10,6 +10,8 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { enqueueBulk } from "@/lib/queue";
 import { recordAudit } from "@/lib/security/audit";
 import { withApiTrace } from "@/lib/obs/trace";
+import { clearKb } from "@/lib/rag/vector-index";
+import { log } from "@/lib/obs/log";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +43,13 @@ async function handlePOST(req: Request, { params }: Params) {
     (d) => !PROCESSING.includes(d.status) && !!d.content?.trim()
   );
   const skipped = docs.length - eligible.length;
+
+  // 重建 = 换一次向量空间：必须先把旧向量和“空间记录”一起清掉，否则
+  // indexChunks 会因为维度不同继续跳过写入（换 embedding 模型后就永远恢复
+  // 不了）。清理失败只记日志 —— 复位/入队仍应继续，让用户至少能重试。
+  await clearKb(id).catch((err) => {
+    log.warn({ err, kbId: id }, "[kb] reindex: clear vector index failed");
+  });
 
   // 先复位（queued/进度/切片数清零），再一次性批量入队 —— 复位是同步内存写，
   // 入队走 enqueueBulk（BullMQ 单次 addBulk，避免逐篇 Redis 往返）

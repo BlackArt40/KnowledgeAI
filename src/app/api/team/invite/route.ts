@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { findMemberByEmail, inviteMember } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
-import { can, isRole, outranks } from "@/lib/team/rbac";
+import { can, outranks } from "@/lib/team/rbac";
 import { notifyMember, roleLabel } from "@/lib/team/notify";
 import { INVITE_TTL_MS, signInviteToken } from "@/lib/team/invite-token";
 import { listPendingInviteEmails, reserveInviteSeat } from "@/lib/team/invite-seats";
 import { getWorkspace } from "@/lib/workspace/store";
 import { getPlan } from "@kai/shared/billing/plans";
 import { isEmailEnabled, sendInviteEmail } from "@/lib/email";
-import { EMAIL_RE } from "@/lib/validation/email";
+import { InviteMemberRequest } from "@kai/shared/contracts/team";
+import { parseBody } from "@/lib/http/body";
 import type { Role } from "@/lib/team/types";
 
 export const dynamic = "force-dynamic";
@@ -21,16 +22,11 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "权限不足：仅 Owner/Admin 可邀请成员" }, { status: 403 });
   }
 
-  let body: { name?: string; email?: string; role?: Role };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const email = (body.email?.trim() ?? "").toLowerCase();
-  if (!email) return NextResponse.json({ error: "邮箱不能为空" }, { status: 400 });
-  if (!EMAIL_RE.test(email)) return NextResponse.json({ error: "邮箱格式不正确" }, { status: 400 });
+  const parsed = await parseBody(req, InviteMemberRequest);
+  if (!parsed.ok) return parsed.response;
+  const { email, name } = parsed.data;
 
-  const role: Role = body.role ?? "viewer";
-  if (!isRole(role)) return NextResponse.json({ error: "角色不正确" }, { status: 400 });
+  const role: Role = parsed.data.role ?? "viewer";
   // A manager can only hand out roles below their own rank. Owner is
   // deliberately excluded: the team stays single-owner until an explicit
   // ownership-transfer flow exists, otherwise the extra owner is unremovable.
@@ -64,7 +60,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const member = inviteMember({ name: body.name ?? "", email, role }, u.name);
+  const member = inviteMember({ name: name ?? "", email, role }, u.name);
   reserveInviteSeat(u.workspaceId, email, role, Date.now() + INVITE_TTL_MS);
   const token = signInviteToken({ email, role, workspaceId: u.workspaceId });
   const inviteUrl = `${new URL(req.url).origin}/invite?token=${encodeURIComponent(token)}`;

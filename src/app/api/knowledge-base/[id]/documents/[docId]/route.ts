@@ -3,7 +3,8 @@ import { getKb, getDocument, deleteDocument, canViewDoc, canEditDoc, setDocument
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { notifyKbOwner } from "@/lib/team/notify";
-import type { DocAccess } from "@/lib/team/types";
+import { SetDocAccessRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -41,28 +42,24 @@ export async function PATCH(req: Request, { params }: Params) {
   if ("error" in r) return r.error;
   if (!canEditDoc(r.kb, r.doc, r.u.id, r.u.workspaceId))
     return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
-  let body: { access?: DocAccess | null };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (body.access !== "view" && body.access !== "edit" && body.access !== "private" && body.access !== null) {
-    return NextResponse.json({ error: "access 必须是 view / edit / private / null" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, SetDocAccessRequest);
+  if (!parsed.ok) return parsed.response;
+  const { access } = parsed.data;
   const prev = r.doc.access ?? null;
-  const updated = setDocumentAccess(docId, body.access);
+  const updated = setDocumentAccess(docId, access);
   if (!updated) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
   recordAudit({
     actorId: r.u.id,
     actor: r.u.name,
     action: "doc.access_change",
     target: r.doc.name,
-    detail: `文档权限由 ${prev ?? "继承"} 调整为 ${body.access ?? "继承"}`,
+    detail: `文档权限由 ${prev ?? "继承"} 调整为 ${access ?? "继承"}`,
   });
   notifyKbOwner(
     r.kb.ownerId,
     {
       title: "文档权限已更新",
-      body: `${r.u.name} 将「${r.doc.name}」的权限调整为 ${body.access ?? "继承"}`,
+      body: `${r.u.name} 将「${r.doc.name}」的权限调整为 ${access ?? "继承"}`,
       link: `/knowledge-base/${r.kb.id}`,
     },
     { exceptUserId: r.u.id }
