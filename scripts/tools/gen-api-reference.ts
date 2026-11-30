@@ -7,9 +7,9 @@
  * 由 @kai/shared/contracts 的 zod 契约生成）。
  * 产物：docs/api/reference.md（禁止手写，API 变更后重跑本脚本）。
  *
- * 确定性约束：产物必须与运行日期无关（CI 漂移检查依赖 git diff），
- * 因此 frontmatter 的 reviewed_at 与修订记录日期使用固定初始值，
- * 后续由人工复审时更新。
+ * 确定性约束：产物必须与运行日期无关（人工/脚本用 git diff 对比新旧产物；
+ * CI 随 docs job 移除已不再校验），因此 frontmatter 的 reviewed_at 与修订记录
+ * 日期使用固定初始值，后续由人工复审时更新。
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";

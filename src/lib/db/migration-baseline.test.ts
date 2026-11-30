@@ -22,7 +22,7 @@ describe("Flyway → Prisma 迁移基线映射", () => {
     expect(new Set(Object.values(FLYWAY_TO_PRISMA)).size).toBe(21);
   });
 
-  it("保留 Flyway 未覆盖的 6 个 Prisma 迁移", () => {
+  it("保留 Flyway 未覆盖的 7 个 Prisma 迁移", () => {
     const mapped = new Set(Object.values(FLYWAY_TO_PRISMA));
     const remaining = prismaMigrations().filter((d) => !mapped.has(d));
     expect(remaining).toEqual([
@@ -32,6 +32,7 @@ describe("Flyway → Prisma 迁移基线映射", () => {
       "20261104120000_document_version",
       "20261119120000_tenant_indexes_owner_cascade",
       "20261128120000_document_vector_missing",
+      "20261130120000_drop_user_plan",
     ]);
   });
 });

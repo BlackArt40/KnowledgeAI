@@ -10,7 +10,6 @@ export interface PrismaUser {
   passwordHash: string | null;
   role: string;
   status: string;
-  plan: string;
   twoFactorEnabled: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;

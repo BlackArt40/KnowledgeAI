@@ -9,6 +9,7 @@ import crypto from "crypto";
 import type { Role } from "@/lib/roles";
 import { persistUser, deleteUserFromDb } from "@/lib/db/persist";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
+import { hashPasswordSync } from "@/lib/auth/password-format";
 import { uid } from "@/lib/ids";
 import { ROLE_LABEL, ROLE_DESC } from "@/lib/roles";
 
@@ -18,13 +19,9 @@ export interface User {
   name: string;
   passwordHash: string | null;
   role: Role;
-  /**
-   * @deprecated 历史字段（种子/展示兼容）。套餐自 P4-3 起属于工作区
-   * （Workspace.plan，升级写 setWorkspacePlan），读取一律用
-   * `workspace/store.ts: effectiveWorkspacePlan()`；本列不再更新，
-   * 仅保留给 DB schema 与旧数据。
-   */
-  plan: "free" | "pro" | "enterprise";
+  /** 套餐属于工作区（Workspace.plan）：读取一律走 `workspace/store.ts:
+   *  effectiveWorkspacePlan()` / `resolveWorkspace()`。用户级 plan 列已于
+   *  2026-11-30 随 migration `20261130120000_drop_user_plan` 删除。 */
   status: "active" | "banned";
   createdAt: number;
   lastLoginAt: number | null;
@@ -77,10 +74,10 @@ function store(): Store {
 }
 
 const SEED_USERS: Omit<User, "id" | "passwordHash" | "createdAt" | "lastLoginAt">[] = [
-  { email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "owner", plan: "enterprise", status: "active" },
-  { email: "admin@knowledgeai.dev", name: "李芳（Admin）", role: "admin", plan: "pro", status: "active" },
-  { email: "editor@knowledgeai.dev", name: "王浩（Editor）", role: "editor", plan: "pro", status: "active" },
-  { email: "viewer@knowledgeai.dev", name: "赵琳（Viewer）", role: "viewer", plan: "free", status: "active" },
+  { email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "owner", status: "active" },
+  { email: "admin@knowledgeai.dev", name: "李芳（Admin）", role: "admin", status: "active" },
+  { email: "editor@knowledgeai.dev", name: "王浩（Editor）", role: "editor", status: "active" },
+  { email: "viewer@knowledgeai.dev", name: "赵琳（Viewer）", role: "viewer", status: "active" },
 ];
 
 export function seed() {
@@ -88,7 +85,9 @@ export function seed() {
   if (s.seeded) return;
   s.seeded = true;
   const now = Date.now();
-  const pwdHash = legacyHash(DEMO_PASSWORD);
+  // 演示账号同样写新格式（PBKDF2）：旧的无盐 SHA-256 只保留在 passwordMatches
+  // 的兼容分支里，用来读历史行，不再由任何写路径生产。
+  const pwdHash = hashPasswordSync(DEMO_PASSWORD);
   for (const u of SEED_USERS) {
     const user: User = {
       ...u,
@@ -197,7 +196,6 @@ export async function createUser(name: string, email: string, password: string, 
     email,
     passwordHash: await hashPassword(password),
     role,
-    plan: "free",
     status: "active",
     createdAt: Date.now(),
     lastLoginAt: null,
@@ -229,7 +227,6 @@ export async function createOAuthUser(
     email,
     passwordHash: null,
     role: "editor",
-    plan: "free",
     status: "active",
     createdAt: Date.now(),
     lastLoginAt: null,

@@ -3,12 +3,12 @@
 // branches in `src/lib` can be removed.
 //
 // Why: several code paths exist only to keep pre-migration rows working:
-//   - `auth/store.ts`  `passwordMatches()` accepts unsalted SHA-256 (seed /
-//     pre-P3-4 rows) next to PBKDF2
+//   - `auth/store.ts`  `passwordMatches()` accepts unsalted SHA-256 next to
+//     PBKDF2. Only pre-P3-4 rows need it: since 2026-11-30 both `prisma/seed.ts`
+//     and the in-memory demo seed write PBKDF2 (`auth/password-format.ts`), so
+//     the branch is removable once this count reaches 0.
 //   - `apikeys/store.ts` accepts legacy AES-GCM ciphertext and pre-P3-4
 //     plaintext next to `sha256$<hex>`
-//   - `User.plan` is `@deprecated` (plan lives on Workspace) but the column
-//     still carries historical values
 //   - `AgentTask.shareConfig` is NULL on pre-P2-3 rows; the public report
 //     endpoint default-denies them (403) instead of treating them as public
 //   - `pnpm db:baseline` (Flyway -> Prisma) is only needed while some deployed
@@ -36,7 +36,7 @@ const CHECKS: Check[] = [
   {
     id: "legacy-password-hash",
     label: "User.passwordHash 存在且不是 pbkdf2$ 前缀（旧无盐 SHA-256）",
-    unlocks: "删除 auth/store.ts 的 legacyHash/passwordMatches 旧分支，并让 seed 改用 PBKDF2",
+    unlocks: "删除 auth/store.ts 的 legacyHash/passwordMatches 旧分支（seed 与演示账号已改用 PBKDF2，新库不再产生旧格式行）",
     sql: `select count(*)::int as n from "User" where "passwordHash" is not null and "passwordHash" not like 'pbkdf2$%'`,
     blocking: true,
   },
@@ -46,17 +46,6 @@ const CHECKS: Check[] = [
     unlocks: "删除 apikeys/store.ts 的 AES/明文校验分支与 db/persist/apikey.ts 的旧前缀注释",
     sql: `select count(*)::int as n from "ApiKey" where "keyHash" not like 'sha256$%'`,
     blocking: true,
-  },
-  {
-    id: "deprecated-user-plan",
-    // NOT a row-count gate: the column is still read on the demo path
-    // (billing/store.ts defaultSubscription) and round-tripped by
-    // db/persist/identity.ts, so deleting it is blocked by *code references*,
-    // not by how many rows carry a non-free value. The count is informational.
-    label: "User.plan 不是 free（@deprecated 列，代码仍引用）",
-    unlocks: "先把 billing/store.ts 的 defaultSubscription 改为读工作区套餐，并让 identity 水合/写穿不再搬运该列，再生成删列迁移（不需要数据迁移）",
-    sql: `select count(*)::int as n from "User" where plan <> 'free'`,
-    blocking: false,
   },
   {
     id: "never-expiring-api-keys",

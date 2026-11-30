@@ -95,9 +95,7 @@ export function hydrateUser(u: PrismaUser): void {
     name: u.name,
     passwordHash: u.passwordHash || "",
     role: u.role.toLowerCase(),
-    // M-1: restore the persisted plan tier (was hardcoded "free", silently
-    // downgrading paid users after every restart).
-    plan: ((u as unknown as { plan?: string | null }).plan || "free").toLowerCase(),
+    // 2026-11-30: users.plan 列已删除（套餐只在 Workspace 上），不再水合该字段。
     status: u.status.toLowerCase(),
     createdAt: u.createdAt.getTime(),
     lastLoginAt: (u as unknown as { lastLoginAt?: Date | null }).lastLoginAt?.getTime() ?? null,

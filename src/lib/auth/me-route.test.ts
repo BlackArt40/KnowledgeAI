@@ -31,7 +31,7 @@ describe("GET /api/auth/me", () => {
     await expect(res.json()).resolves.toEqual({ user: null });
   });
 
-  it("返回工作区生效套餐而不是 users.plan（种子 owner 的 user.plan=enterprise，工作区=pro）", async () => {
+  it("返回工作区生效套餐（种子 owner 落在 ws_default，套餐 pro）", async () => {
     const res = await GET(meRequest(await cookieFor(OWNER)));
     const body = (await res.json()) as { user: { plan: string } };
 

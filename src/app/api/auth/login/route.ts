@@ -149,7 +149,7 @@ export async function POST(req: Request) {
     role: user.role,
   }, 7 * 86400, { jti: sessions[0]?.id });
 
-  // `plan` 与 /api/auth/me 同口径：返回当前工作区的生效套餐（users.plan 只更新付款人）
+  // `plan` 与 /api/auth/me 同口径：返回当前工作区的生效套餐（用户级 plan 列已删除）
   const res = NextResponse.json({
     user: { ...sanitize(user), plan: effectiveWorkspacePlan(req, user) },
     token,

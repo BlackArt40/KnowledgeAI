@@ -11,6 +11,7 @@ import {
   type AuthUser,
 } from "./session";
 import { __setJtiRedisForTest, __resetJtiStateForTest } from "./jti-shared";
+import { hashPasswordSync } from "./password-format";
 
 const user: AuthUser = { id: "usr_1", email: "a@b.dev", name: "A", role: "editor" };
 
@@ -158,5 +159,14 @@ describe("password hashing", () => {
   it("rejects malformed stored hashes", async () => {
     expect(await verifyPassword("x", "not-a-hash")).toBe(false);
     expect(await verifyPassword("x", "sha1$abc")).toBe(false);
+  });
+
+  // seed / 演示账号走同步实现（auth/password-format.ts）：格式必须与异步版本
+  // 完全一致，否则 db:audit-legacy 的「非 pbkdf2$ 即 legacy」判据会把新行判成旧行。
+  it("accepts hashes produced by the sync seed helper", async () => {
+    const hash = hashPasswordSync("s3cret-pass");
+    expect(hash.startsWith("pbkdf2$100000$")).toBe(true);
+    expect(await verifyPassword("s3cret-pass", hash)).toBe(true);
+    expect(await verifyPassword("wrong-pass", hash)).toBe(false);
   });
 });

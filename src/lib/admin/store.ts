@@ -21,8 +21,8 @@ import {
 import { persistSystemConfig } from "@/lib/db/persist";
 
 /**
- * 用户所处工作区的生效套餐。P4-3 起套餐是工作区级（升级 → setWorkspacePlan），
- * users.plan 只在支付时写给付款人，直接读会把其他已付费成员显示成 free。
+ * 用户所处工作区的生效套餐。P4-3 起套餐是工作区级（升级 → setWorkspacePlan）；
+ * 用户级 users.plan 列已删除（2026-11-30），这里是唯一口径。
  */
 function effectivePlan(u: { id: string; email: string }): WorkspacePlan {
   return resolveWorkspace(u.id, u.email)?.plan ?? "free";

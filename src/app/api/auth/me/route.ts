@@ -69,10 +69,10 @@ async function handleGET(req: Request) {
 
 /**
  * `plan` in API responses is the **effective** plan of the caller's current
- * workspace, not `users.plan`: multi-tenant upgrades are written to the
- * workspace (P4-3 `setWorkspacePlan`), and `users.plan` is only updated for the
- * payer (`payOrder` → `updateUserPlan`) - so the per-user column would report
- * every other member as "free".
+ * workspace: multi-tenant upgrades are written to the workspace (P4-3
+ * `setWorkspacePlan`). 2026-11-30: the per-user `users.plan` column is gone, so
+ * the workspace is the only source (a user-level column reported every member
+ * except the payer as "free").
  */
 function withEffectivePlan(req: Request, user: User) {
   return { ...sanitize(user), plan: effectiveWorkspacePlan(req, user) };

@@ -110,7 +110,6 @@ suite("real PostgreSQL semantics", () => {
       passwordHash: null,
       role: "editor",
       status: "active",
-      plan: "pro",
       createdAt: now,
       lastLoginAt: null,
     });
