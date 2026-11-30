@@ -68,6 +68,13 @@ async function main() {
 
     // Subscription：只有付费档位才建订阅行。free 用户（viewer）作为工作区成员
     // 由 defaultSubscription 继承工作区套餐，否则账单页会显示 free 而界面是 pro。
+    //
+    // update 故意留空：演示环境里通过收银台产生的升级不该被下一次 compose up
+    // 覆盖。代价是**已 seed 过的库不会自动收敛**——老库若出现「账单 enterprise /
+    // 界面 pro」或 viewer 仍有一条 free 订阅，执行一次
+    //   UPDATE "Subscription" SET plan = 'pro'
+    //     WHERE "userId" IN ('usr_owner','usr_admin','usr_editor');
+    //   DELETE FROM "Subscription" WHERE "userId" = 'usr_viewer';
     if (u.plan !== "free") {
       await prisma.subscription.upsert({
         where: { userId: u.id },

@@ -1,18 +1,19 @@
 // P0-5 regression test: "create → restart → validate" contract for API keys.
 //
-// The bug: persistApiKey() stores the AES-GCM ciphertext in the `keyHash`
-// column (schema has no `secret` column), but hydrateApiKeys() read a
-// non-existent `r.secret` (a cast tricked the type checker; runtime value was
-// `undefined`). After a DB-mode restart every key's stored secret was
-// undefined → validateApiKey() could never match → all keys silently dead.
+// The bug: persistApiKey() stores the secret in the `keyHash` column (schema
+// has no `secret` column), but hydrateApiKeys() read a non-existent `r.secret`
+// (a cast tricked the type checker; runtime value was `undefined`). After a
+// DB-mode restart every key's stored secret was undefined → validateApiKey()
+// could never match → all keys silently dead.
 //
 // This test simulates a restart: persist a key, "reload" it via
 // hydrateFromDb() from a fake DB row, and assert the in-memory secret is the
-// ciphertext from the keyHash column and that the plaintext secret still
-// validates.
+// `keyHash` value and that the plaintext secret still validates.
+// (2026-11-30: the column now always holds `sha256$<hex>`; the AES-ciphertext
+// format this test used to exercise was retired.)
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { encryptToString } from "@/lib/crypto";
+import { createHash } from "node:crypto";
 import { persistApiKey } from "./persist";
 import { hydrateFromDb } from "./hydrate";
 import { validateApiKey } from "@/lib/apikeys/store";
@@ -25,6 +26,7 @@ vi.mock("@/lib/db/prisma", () => ({
 import { getDb } from "./prisma";
 
 const PLAINTEXT = "kai_sk_persist_hydrate_contract_test_secret";
+const KEY_HASH = "sha256$" + createHash("sha256").update(PLAINTEXT, "utf-8").digest("hex");
 
 function makeDb() {
   const db: Record<string, { findMany: ReturnType<typeof vi.fn>; findUnique?: ReturnType<typeof vi.fn>; upsert: ReturnType<typeof vi.fn> }> = {};
@@ -60,16 +62,14 @@ beforeEach(() => {
 });
 
 describe("API key persist → hydrate round-trip (P0-5)", () => {
-  it("persists the ciphertext into keyHash (never a plaintext `secret` column)", async () => {
+  it("persists the sha256$ hash into keyHash (never a plaintext `secret` column)", async () => {
     const { db, upsert } = makeDb();
     vi.mocked(getDb).mockResolvedValue(db as never);
-    // GCM uses a random IV - encrypt once and compare against the same blob.
-    const ciphertext = encryptToString(PLAINTEXT);
     await persistApiKey({
       id: "key_roundtrip",
       userId: "usr_1",
       name: "roundtrip",
-      secret: ciphertext,
+      secret: KEY_HASH,
       prefix: "kai_sk_persist…",
       scopes: ["chat:read"],
       status: "active",
@@ -82,20 +82,21 @@ describe("API key persist → hydrate round-trip (P0-5)", () => {
     expect(upsert).toHaveBeenCalledTimes(1);
     const [options] = upsert.mock.calls[0];
     // persistApiKey: upsert({ where, update: data, create }) - data is `update`.
-    expect(options.update.keyHash).toBe(ciphertext);
+    expect(options.update.keyHash).toBe(KEY_HASH);
     expect(options.update).not.toHaveProperty("secret");
-    expect(options.create.keyHash).toBe(ciphertext);
+    expect(options.create.keyHash).toBe(KEY_HASH);
+    // 落库的只能是哈希，绝不能是明文
+    expect(options.update.keyHash).not.toContain(PLAINTEXT);
   });
 
   it("hydrates keys from the keyHash column and they still validate after restart", async () => {
     const { db, findMany } = makeDb();
-    const ciphertext = encryptToString(PLAINTEXT);
     // Simulate the row persisted by persistApiKey() surviving a restart.
     findMany.mockResolvedValue([{
       id: "key_roundtrip",
       userId: "usr_1",
       name: "roundtrip",
-      keyHash: ciphertext, // <-- the column hydrate MUST read (was r.secret)
+      keyHash: KEY_HASH, // <-- the column hydrate MUST read (was r.secret)
       prefix: "kai_sk_persist…",
       scopes: ["chat:read"],
       status: "active",
@@ -109,8 +110,8 @@ describe("API key persist → hydrate round-trip (P0-5)", () => {
 
     const store = (globalThis as unknown as { __KAI_APIKEY_STORE__?: { keys: Array<{ id: string; secret: string }> } }).__KAI_APIKEY_STORE__!;
     expect(store.keys).toHaveLength(1);
-    // In-memory secret is the ciphertext (consistent with createKey()).
-    expect(store.keys[0].secret).toBe(ciphertext);
+    // In-memory secret is the stored hash (consistent with createKey()).
+    expect(store.keys[0].secret).toBe(KEY_HASH);
     // The plaintext secret still validates after the "restart".
     expect(validateApiKey(PLAINTEXT)?.id).toBe("key_roundtrip");
   });

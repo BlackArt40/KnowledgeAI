@@ -39,6 +39,15 @@ describe("seed + lookup", () => {
     expect(await verifyCredentials("editor@knowledgeai.dev", "wrong")).toBeNull();
     expect(await verifyCredentials("unknown@x.dev", DEMO_PASSWORD)).toBeNull();
   });
+
+  // 2026-11-30 退役：审计实测 0 条非 pbkdf2$ 行，旧的无盐 SHA-256 分支已删除
+  it("rejects legacy unsalted-SHA-256 hashes", async () => {
+    const { createHash } = await import("node:crypto");
+    const legacy = createHash("sha256").update("password123").digest("hex");
+    const u = (await createUser("旧账号", "legacy@x.dev", "password123")) as { id?: string };
+    getUserById(u.id!)!.passwordHash = legacy;
+    expect(await verifyCredentials("legacy@x.dev", "password123")).toBeNull();
+  });
 });
 
 describe("createUser / updateUser", () => {

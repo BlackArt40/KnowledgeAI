@@ -42,8 +42,7 @@ export async function persistApiKey(key: {
   try {
     const data = {
       name: key.name,
-      // P2: `sha256$...` for new keys; legacy rows may still hold AES
-      // ciphertext or plaintext and keep validating via the old path.
+      // P2: 只写 `sha256$<hex>`（旧的 AES/明文兼容分支已于 2026-11-30 退役）。
       keyHash: key.secret,
       prefix: key.prefix,
       scopes: key.scopes,

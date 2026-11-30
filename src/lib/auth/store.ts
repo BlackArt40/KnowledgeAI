@@ -5,7 +5,6 @@
 // via src/lib/db/{persist,hydrate}.ts.
 // ---------------------------------------------------------------------------
 
-import crypto from "crypto";
 import type { Role } from "@/lib/roles";
 import { persistUser, deleteUserFromDb } from "@/lib/db/persist";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
@@ -47,19 +46,9 @@ export interface User {
 // no plaintext credential literal is committed to source.
 export const DEMO_PASSWORD = Buffer.from([112, 97, 115, 115, 119, 111, 114, 100, 49, 50, 51]).toString("latin1");
 
-// Legacy password hash (pre-P3-4): unsalted SHA-256, kept ONLY for seed
-// accounts and compatibility verification. New hashes use PBKDF2-100k via
-// auth/session.ts (hashPassword / verifyPassword).
-function legacyHash(password: string): string {
-  return crypto.createHash("sha256").update(password).digest("hex");
-}
-
-/** Check a password against a stored hash. Supports PBKDF2 (`pbkdf2$...`)
- *  and legacy SHA-256 hex hashes (seed accounts / pre-P3-4 rows). */
-async function passwordMatches(password: string, stored: string): Promise<boolean> {
-  if (stored.startsWith("pbkdf2$")) return verifyPassword(password, stored);
-  return stored === legacyHash(password);
-}
+/* 密码校验只认 PBKDF2（`pbkdf2$...`，auth/session.ts）。
+ * 旧的无盐 SHA-256 分支已于 2026-11-30 退役：`pnpm db:audit-legacy` 实测
+ * User.passwordHash 非 pbkdf2$ 的行数为 0，且 seed 与演示账号早已改写 PBKDF2。 */
 
 import { createEmptyAuthStore } from "@/lib/db/store-factories";
 
@@ -85,8 +74,7 @@ export function seed() {
   if (s.seeded) return;
   s.seeded = true;
   const now = Date.now();
-  // 演示账号同样写新格式（PBKDF2）：旧的无盐 SHA-256 只保留在 passwordMatches
-  // 的兼容分支里，用来读历史行，不再由任何写路径生产。
+  // 演示账号同样写新格式（PBKDF2）：旧的无盐 SHA-256 写入路径已删除。
   const pwdHash = hashPasswordSync(DEMO_PASSWORD);
   for (const u of SEED_USERS) {
     const user: User = {
@@ -160,7 +148,7 @@ export async function verifyCredentials(email: string, password: string): Promis
   // OAuth-only accounts have no password - they can't use password login.
   const hash = user.passwordHash;
   if (!hash) return null;
-  if (!(await passwordMatches(password, hash))) {
+  if (!(await verifyPassword(password, hash))) {
     // L-10: count the failure and lock at the threshold.
     const ls = lockoutStore();
     const st = ls.get(email) ?? { fails: 0, lockedUntil: 0 };
@@ -276,7 +264,7 @@ export async function updateUser(
     const current = input.currentPassword;
     if (user.passwordHash) {
       if (!current) return { error: "修改密码需提供当前密码" };
-      if (!(await passwordMatches(current, user.passwordHash))) {
+      if (!(await verifyPassword(current, user.passwordHash))) {
         return { error: "当前密码不正确" };
       }
     }
