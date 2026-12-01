@@ -3,7 +3,16 @@
 // usage recording, graceful HTTP-error handling - is asserted).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { generateText, streamText, embed, embedMany } from "ai";
-import { chatComplete, chatStream, embedText, embedBatch, isLLMEnabled } from "./provider";
+import {
+  chatComplete,
+  chatStream,
+  embedText,
+  embedBatch,
+  isLLMEnabled,
+  chatModel,
+  embeddingModel,
+  llmLabel,
+} from "./provider";
 import { resetMetrics, getMetricsSnapshot } from "@/lib/obs/metrics";
 import type { ChatMessage } from "./types";
 
@@ -217,5 +226,35 @@ describe("embeddings (embed / embedMany)", () => {
     const v = await embedText("hello");
     expect(v).toBeInstanceOf(Float32Array);
     expect(embed).not.toHaveBeenCalled();
+  });
+
+  it("demo mode embedBatch maps every text through local embeddings", async () => {
+    vi.unstubAllEnvs();
+    const out = await embedBatch(["a", "b"]);
+    expect(out).toHaveLength(2);
+    expect(out.every((v) => v instanceof Float32Array && v.length > 0)).toBe(true);
+    expect(embedMany).not.toHaveBeenCalled();
+  });
+});
+
+// 模型标签读取（管理端 Provider 面板 / 健康检查 / 演示模式提示都读这三个值）。
+// 这两个用例同时锁住「配置了 env」与「未配置」两条分支——CI 没有 .env.local，
+// 之前这两条分支只能靠其他套件在本地环境偶然覆盖，导致 llm 目录的覆盖率闸门
+// 在 CI 上贴着阈值抖动。
+describe("模型标签（chatModel / embeddingModel / llmLabel）", () => {
+  it("配置了 OpenAI 时返回 env 指定的模型名与标签", async () => {
+    vi.stubEnv("EMBEDDING_MODEL", "emb-test");
+    expect(await chatModel()).toBe("gpt-test");
+    expect(await embeddingModel()).toBe("emb-test");
+    expect(await llmLabel()).toBe("gpt-test (OpenAI)");
+    expect(await isLLMEnabled()).toBe(true);
+  });
+
+  it("未配置时回退到本地抽取式（演示模式）", async () => {
+    vi.unstubAllEnvs();
+    expect(await chatModel()).toBe("local");
+    expect(await embeddingModel()).toBe("local");
+    expect(await llmLabel()).toBe("本地抽取式（演示模式）");
+    expect(await isLLMEnabled()).toBe(false);
   });
 });
