@@ -1,5 +1,8 @@
 /**
- * check-env-parity — CI 文档门禁：校验 .env.example 与 docs/ops/env-vars.md 的变量名集合一致。
+ * check-env-parity — 本地检查（非 CI 门禁）：校验 .env.example 与 docs/ops/env-vars.md 的变量名集合一致。
+ *
+ * LOCAL-ONLY：docs/ 已移出版本控制，CI 的 docs job 已移除；仓库内环境变量的事实源
+ * 现在是 .env.example，本脚本只在本机维护文档时手动运行。
  *
  * 用法：npx tsx scripts/tools/check-env-parity.ts
  *

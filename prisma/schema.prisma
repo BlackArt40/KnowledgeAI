@@ -160,7 +160,9 @@ model KnowledgeBase {
   name        String
   description String?
   desc        String       @default("")
-  color       String       @default("from-primary/15")
+  // 历史列：旧行存 Next 版 Tailwind 类片段；服务端只写合法 CSS 颜色或空串
+  // （kb/store.ts normalizeKbColor），默认值同步改为空串。
+  color       String       @default("")
   initial     String       @default("K")
   ownerId     String
   teamId      String?

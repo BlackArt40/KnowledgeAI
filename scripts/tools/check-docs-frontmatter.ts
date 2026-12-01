@@ -1,5 +1,8 @@
 /**
- * check-docs-frontmatter — CI 文档门禁：校验 docs/ 下所有文档的 Frontmatter 完整性。
+ * check-docs-frontmatter — 本地文档检查（非 CI 门禁）：校验 docs/ 下所有文档的 Frontmatter 完整性。
+ *
+ * LOCAL-ONLY：docs/ 已随「文档不入库」策略移出版本控制，CI 的 docs job 已移除；
+ * 本脚本只在本机维护 docs/ 时手动运行，没有 package.json 入口。
  *
  * 用法：npx tsx scripts/tools/check-docs-frontmatter.ts
  *

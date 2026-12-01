@@ -1,6 +1,9 @@
 /**
  * docs-openapi-gen — 从 OpenAPI 规范自动生成 API 参考文档。
  *
+ * LOCAL-ONLY：产物写在 gitignore 的 docs/api/reference.md，CI 不再校验或使用；
+ * 只在本机维护文档时手动运行，没有 package.json 入口。
+ *
  * 用法：npx tsx scripts/tools/gen-api-reference.ts
  *
  * 数据源：src/lib/openapi/spec.ts（公开 API 面的单一事实源；请求体 schema

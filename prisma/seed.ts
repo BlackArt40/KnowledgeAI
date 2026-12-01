@@ -131,7 +131,8 @@ async function main() {
         name: kbSeed.name,
         description: kbSeed.description,
         desc: kbSeed.description,
-        color: kbSeed.color,
+        // 历史列：旧行是 Tailwind 类片段，水合时不再读取；新库写空串由前端回退。
+        color: "",
         initial: kbSeed.initial,
         ownerId: owner.id,
         teamId: team.id,

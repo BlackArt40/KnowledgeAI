@@ -17,7 +17,6 @@ export interface SeedDoc {
 export interface SeedKb {
   name: string;
   description: string;
-  color: string;
   initial: string;
   docs: SeedDoc[];
 }
@@ -26,7 +25,6 @@ export const SEED_KBS: SeedKb[] = [
   {
     name: "产品文档",
     description: "产品需求、设计稿与迭代记录",
-    color: "from-indigo-500/15",
     initial: "产",
     docs: [
       {
@@ -133,7 +131,6 @@ KnowledgeAI 是面向中小团队的企业知识库问答平台。团队把产�
   {
     name: "API 文档",
     description: "OpenAPI 规范与接口说明",
-    color: "from-emerald-500/15",
     initial: "A",
     docs: [
       {
@@ -190,7 +187,6 @@ SSE 与高频轮询接口（问答、Agent 运行、通知）在豁免名单内�
   {
     name: "财务报告",
     description: "季度财报与预算明细",
-    color: "from-amber-500/15",
     initial: "财",
     docs: [
       {
@@ -223,7 +219,6 @@ SSE 与高频轮询接口（问答、Agent 运行、通知）在豁免名单内�
   {
     name: "运维手册",
     description: "部署、监控与故障排查",
-    color: "from-sky-500/15",
     initial: "运",
     docs: [
       {
@@ -277,7 +272,6 @@ schema 变更必须配套迁移文件，CI 会用 shadow 数据库比对迁移�
   {
     name: "更新日志",
     description: "版本发布与变更记录",
-    color: "from-rose-500/15",
     initial: "更",
     docs: [
       {

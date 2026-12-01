@@ -135,7 +135,9 @@ export function hydrateKb(kb: PrismaKb): void {
     id: kb.id,
     name: kb.name,
     desc: kb.description ?? "",
-    color: "from-primary/15",
+    // 历史列：旧行是 Tailwind 类片段（如 "from-primary/15"），读取侧不解析也不用，
+    // 统一留空由前端 kb-color.ts 回退哈希调色板。
+    color: "",
     initial: kb.name.charAt(0) || "K",
     ownerId: kb.ownerId,
     // D1 (engineering-assurance 2026-09-30): read the real column. This used to

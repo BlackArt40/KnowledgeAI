@@ -50,7 +50,9 @@ export interface KnowledgeBase {
   id: string;
   name: string;
   desc: string;
-  color: string; // tailwind gradient classes e.g. "from-indigo-500/15"
+  // 历史列：旧行存的是 Tailwind 类片段（如 "from-indigo-500/15"）且从水合起就不可用；
+  // 服务端只写合法 CSS 颜色字面量或空串，前端 kb-color.ts 对空/非法值回退哈希调色板。
+  color: string;
   initial: string;
   ownerId: string; // per-user isolation: which user owns this KB
   createdAt: number;

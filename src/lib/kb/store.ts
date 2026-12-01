@@ -293,13 +293,13 @@ function seed() {
   store.seeded = true;
 
   const now = Date.now();
-  const seeds: Array<{ name: string; desc: string; color: string; initial: string }> = [
-    { name: "产品文档", desc: "产品需求、设计稿与迭代记录", color: "from-indigo-500/15", initial: "产" },
-    { name: "API 文档", desc: "OpenAPI 规范与接口说明", color: "from-emerald-500/15", initial: "A" },
-    { name: "财务报告", desc: "季度财报与预算明细", color: "from-amber-500/15", initial: "财" },
-    { name: "运维手册", desc: "部署、监控与故障排查", color: "from-sky-500/15", initial: "运" },
-    { name: "更新日志", desc: "版本发布与变更记录", color: "from-fuchsia-500/15", initial: "更" },
-    { name: "HR 政策", desc: "员工手册与制度文件", color: "from-rose-500/15", initial: "H" },
+  const seeds: Array<{ name: string; desc: string; initial: string }> = [
+    { name: "产品文档", desc: "产品需求、设计稿与迭代记录", initial: "产" },
+    { name: "API 文档", desc: "OpenAPI 规范与接口说明", initial: "A" },
+    { name: "财务报告", desc: "季度财报与预算明细", initial: "财" },
+    { name: "运维手册", desc: "部署、监控与故障排查", initial: "运" },
+    { name: "更新日志", desc: "版本发布与变更记录", initial: "更" },
+    { name: "HR 政策", desc: "员工手册与制度文件", initial: "H" },
   ];
 
   const docsSeed: Array<{
@@ -344,7 +344,7 @@ function seed() {
       id: uid("kb"),
       name: s.name,
       desc: s.desc,
-      color: s.color,
+      color: "",
       initial: s.initial,
       ownerId: "usr_owner",
       createdAt: now - 1000 * 60 * 60 * 24 * 30,
@@ -404,6 +404,16 @@ export function getKb(id: string): KnowledgeBase | undefined {
   return getStore().kbs.get(id);
 }
 
+/** 只接受可直接用于 CSS `background` 的颜色字面量。历史行里的 Tailwind 类片段
+ *  （如 `from-indigo-500/15`）不再生成也不透传——统一留空，由前端 kb-color.ts
+ *  回退到哈希调色板；列本身保留读兼容，删列另议。 */
+const CSS_COLOR_RE = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(.+\))$/i;
+
+function normalizeKbColor(raw?: string): string {
+  const value = (raw ?? "").trim();
+  return CSS_COLOR_RE.test(value) ? value : "";
+}
+
 export function createKb(
   input: { name: string; desc: string; color?: string; initial?: string },
   ownerId: string,
@@ -414,7 +424,7 @@ export function createKb(
     id: uid("kb"),
     name: input.name.trim() || "未命名知识库",
     desc: input.desc.trim(),
-    color: input.color ?? "from-primary/15",
+    color: normalizeKbColor(input.color),
     initial: (input.initial ?? input.name.trim()).charAt(0) || "K",
     ownerId,
     createdAt: Date.now(),

@@ -20,7 +20,7 @@
 // Usage:
 //   pnpm db:audit-legacy                 # human summary (SKIP without a DB)
 //   pnpm db:audit-legacy --json          # machine-readable
-//   BASELINE_DATABASE_URL=postgresql://readonly@host/db pnpm db:audit-legacy
+//   AUDIT_DATABASE_URL=postgresql://readonly@host/db pnpm db:audit-legacy
 import { PrismaClient } from "@prisma/client";
 
 interface Check {
@@ -61,10 +61,10 @@ function sanitize(url: string): string {
 }
 
 async function main(): Promise<void> {
-  const url = process.env.BASELINE_DATABASE_URL || process.env.DATABASE_URL;
+  const url = process.env.AUDIT_DATABASE_URL || process.env.DATABASE_URL;
   const json = process.argv.includes("--json");
   if (!url) {
-    log("SKIP: DATABASE_URL / BASELINE_DATABASE_URL 未配置（本机无数据库时预期如此）");
+    log("SKIP: DATABASE_URL / AUDIT_DATABASE_URL 未配置（本机无数据库时预期如此）");
     return;
   }
 
