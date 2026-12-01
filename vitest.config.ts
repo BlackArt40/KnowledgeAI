@@ -41,6 +41,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // 单元测试与部署环境隔离：按 `.env.example` 清空本机 `.env.local` 注入的变量，
+    // 否则本地与 CI 会走进不同代码分支（详见 vitest.setup.ts）。
+    setupFiles: ["./vitest.setup.ts"],
     include: ["src/lib/**/*.test.ts", "packages/shared/**/*.test.ts"],
     // Coverage gates must be deterministic: with one fork per file the V8
     // reports of modules exercised by several test files drifted between runs
