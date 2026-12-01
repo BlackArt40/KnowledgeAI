@@ -50,3 +50,7 @@ overrides:
   'brace-expansion@>=4.0.0': 5.0.12
   'dompurify@<3.4.17': 3.4.17
   'vue@<3.5.42': 3.5.43
+  # 2026-12-01: cross-spawn <7.1.0 命令注入（GHSA-ghv9-86vm-4v8m，critical，经
+  # eslint / @eslint-community 传递）；不 pin 会让 quality 的
+  # `pnpm audit --audit-level=critical` 直接阻断合并。
+  'cross-spawn@<7.1.0': 7.1.0
