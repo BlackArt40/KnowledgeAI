@@ -7,6 +7,8 @@ import { clientInfoFromRequest } from "@/lib/security/ua";
 import { recordAudit } from "@/lib/security/audit";
 import { effectiveWorkspacePlan } from "@/lib/workspace/store";
 import { ensureHydrated } from "@/lib/db/hydrate";
+import { LoginRequest } from "@kai/shared/contracts/auth";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 // POST /api/auth/login { email, password, totpCode? }
@@ -20,16 +22,9 @@ export async function POST(req: Request) {
   // after a restart is a login, 2FA state may not be loaded yet and the check
   // below would be skipped - await it before making any auth decision.
   await ensureHydrated();
-  let body: { email?: string; password?: string; totpCode?: string };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const email = body.email?.trim();
-  const password = body.password;
-
-  if (!email || !password) {
-    return NextResponse.json({ error: "邮箱和密码必填" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, LoginRequest);
+  if (!parsed.ok) return parsed.response;
+  const { email, password, totpCode } = parsed.data;
 
   // Client info is needed for failed-login auditing and for the successful
   // login record, so resolve it once up front.
@@ -71,7 +66,7 @@ export async function POST(req: Request) {
 
   // ── 2FA check ──────────────────────────────────────────────────────────
   if (is2FAEnabled(user.id)) {
-    if (!body.totpCode) {
+    if (!totpCode) {
       // First step: password OK, but 2FA required
       return NextResponse.json({
         requires2FA: true,
@@ -89,7 +84,7 @@ export async function POST(req: Request) {
     }
     // Verify TOTP or backup code. A wrong code is a failed login attempt -
     // record it so brute-force tries surface in the user's login history.
-    if (!verify2FALogin(user.id, body.totpCode.trim())) {
+    if (!verify2FALogin(user.id, totpCode.trim())) {
       recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: false });
       recordAudit({
         actorId: user.id,
@@ -154,7 +149,7 @@ export async function POST(req: Request) {
     role: user.role,
   }, 7 * 86400, { jti: sessions[0]?.id });
 
-  // `plan` 与 /api/auth/me 同口径：返回当前工作区的生效套餐（users.plan 只更新付款人）
+  // `plan` 与 /api/auth/me 同口径：返回当前工作区的生效套餐（用户级 plan 列已删除）
   const res = NextResponse.json({
     user: { ...sanitize(user), plan: effectiveWorkspacePlan(req, user) },
     token,

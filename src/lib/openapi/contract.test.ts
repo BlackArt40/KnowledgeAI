@@ -6,7 +6,12 @@
 import { describe, it, expect } from "vitest";
 import { statSync } from "node:fs";
 import { join } from "node:path";
+import { z } from "zod";
 import { OPENAPI_SPEC } from "./spec";
+import { CreateKbRequest } from "@kai/shared/contracts/kb";
+import { AskRequest } from "@kai/shared/contracts/chat";
+import { AgentRunRequest } from "@kai/shared/contracts/agent";
+import { CreateWebhookRequest, UpdateWebhookRequest } from "@kai/shared/contracts/webhooks";
 
 type Op = {
   summary?: string;
@@ -119,6 +124,42 @@ describe("OpenAPI document shape", () => {
             ? spec.components?.responses
             : spec.components?.parameters;
       expect(bucket?.[m![2]], `unresolved $ref: ${ref}`).toBeDefined();
+    }
+  });
+});
+
+describe("spec ↔ contracts", () => {
+  // 请求体 schema 不再手写：文档必须与 @kai/shared/contracts 的 zod schema 完全一致，
+  // 否则路由校验和 API 文档会各自漂移。
+  const cases: [string, z.ZodType][] = [
+    ["CreateKbRequest", CreateKbRequest],
+    ["ChatRequest", AskRequest],
+    ["AgentRunRequest", AgentRunRequest],
+    ["CreateWebhookRequest", CreateWebhookRequest],
+    ["UpdateWebhookRequest", UpdateWebhookRequest],
+  ];
+
+  it("generates every documented request schema from its zod contract", () => {
+    for (const [name, schema] of cases) {
+      const expected = z.toJSONSchema(schema, {
+        target: "openapi-3.0",
+        io: "input",
+        unrepresentable: "any",
+      });
+      expect(spec.components?.schemas?.[name], name).toEqual(expected);
+    }
+  });
+
+  it("points every requestBody at one of those generated schemas", () => {
+    const generated = new Set(cases.map(([name]) => `#/components/schemas/${name}`));
+    for (const path of documented) {
+      for (const method of METHODS) {
+        const op = spec.paths![path][method] as Op | undefined;
+        const ref = (op?.requestBody as { content?: Record<string, { schema?: { $ref?: string } }> } | undefined)
+          ?.content?.["application/json"]?.schema?.$ref;
+        if (!ref) continue;
+        expect(generated.has(ref), `${method.toUpperCase()} ${path} -> ${ref}`).toBe(true);
+      }
     }
   });
 });

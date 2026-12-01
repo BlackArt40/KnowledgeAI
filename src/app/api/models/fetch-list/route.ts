@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getRequestUser } from "@/lib/auth/guard";
 import { resolveSafeModelBaseUrl } from "@/lib/security/ssrf";
+import { FetchModelListRequest } from "@kai/shared/contracts/admin";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 // POST /api/models/fetch-list  { apiKey, baseUrl }
@@ -8,14 +10,12 @@ export async function POST(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
 
-  let body: { apiKey?: string; baseUrl?: string };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, FetchModelListRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
-  const baseUrl = (body.baseUrl ?? "").replace(/\/$/, "");
+  const baseUrl = body.baseUrl.replace(/\/$/, "");
   const apiKey = body.apiKey ?? "";
-  if (!baseUrl) return NextResponse.json({ error: "Base URL 不能为空" }, { status: 400 });
 
   // F1: GET {baseUrl}/models is server-side and user-controlled - SSRF guard.
   // The validated URL object is what we actually request (never the raw input).

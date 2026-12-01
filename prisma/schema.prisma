@@ -21,12 +21,6 @@ model User {
   passwordHash     String?
   role             Role       @default(EDITOR)
   status           UserStatus @default(ACTIVE)
-  /// @deprecated 套餐已迁到 `Workspace.plan`（支付成功只写工作区，见 billing/store.payOrder）。
-  /// 业务代码不得再改这个值；但它仍被两处读取：`db/persist/identity.ts` 随用户
-  /// 写穿（M-1：不写会导致重启后默认降级为 free），以及 `billing/store.ts`
-  /// 的 defaultSubscription 用它推导种子订阅。对外展示一律走
-  /// `workspace/store.effectiveWorkspacePlan()`。删列前先清掉上述两处引用。
-  plan             String     @default("free")
   twoFactorEnabled Boolean    @default(false)
   lastLoginAt      DateTime?
   createdAt        DateTime   @default(now())
@@ -166,7 +160,9 @@ model KnowledgeBase {
   name        String
   description String?
   desc        String       @default("")
-  color       String       @default("from-primary/15")
+  // 历史列：旧行存 Next 版 Tailwind 类片段；服务端只写合法 CSS 颜色或空串
+  // （kb/store.ts normalizeKbColor），默认值同步改为空串。
+  color       String       @default("")
   initial     String       @default("K")
   ownerId     String
   teamId      String?
@@ -189,25 +185,28 @@ model KnowledgeBase {
 }
 
 model KbDocument {
-  id         String        @id @default(cuid())
-  kbId       String
-  name       String
-  size       Int
-  type       String
-  status     String        @default("queued")
-  progress   Int           @default(0)
-  content    String?
-  url        String?
-  chunks     Int           @default(0)
+  id            String        @id @default(cuid())
+  kbId          String
+  name          String
+  size          Int
+  type          String
+  status        String        @default("queued")
+  progress      Int           @default(0)
+  content       String?
+  url           String?
+  chunks        Int           @default(0)
+  /// 2026-11-28: 向量缺失标记。正文与 BM25 索引已在，但向量写入被跳过
+  /// （跨 embedding 空间或向量后端故障）——检索退化为纯关键词。重建索引后清零。
+  vectorMissing Boolean       @default(false)
   /// P4-2: document-level override (view/edit/private). NULL = inherit KB.
-  access     String?
+  access        String?
   /// P3: in-app body edits use optimistic concurrency on this counter.
-  version    Int           @default(1)
+  version       Int           @default(1)
   /// P3: display name of the last editor of the body.
-  editedBy   String?
-  kb         KnowledgeBase @relation(fields: [kbId], references: [id], onDelete: Cascade)
-  uploadedAt DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  editedBy      String?
+  kb            KnowledgeBase @relation(fields: [kbId], references: [id], onDelete: Cascade)
+  uploadedAt    DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   @@index([kbId])
 }

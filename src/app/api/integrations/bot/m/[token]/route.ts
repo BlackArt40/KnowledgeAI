@@ -12,6 +12,8 @@ import {
   type BotPlatform,
 } from "@/lib/integrations/bots";
 import { askOnce } from "@/lib/chat/ask-once";
+import { BotMessageRequest } from "@kai/shared/contracts/integrations";
+import { parseBody } from "@/lib/http/body";
 import { integrationRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { withApiTrace, type ApiTraceHandle } from "@/lib/obs/trace";
 import { log } from "@/lib/obs/log";
@@ -42,12 +44,9 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ token: string }
   const rl = await integrationRateLimit(binding.id);
   if (!rl.allowed) return rateLimitResponse(rl, "integration");
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, BotMessageRequest);
+  if (!parsed.ok) return parsed.response;
+  const body: unknown = parsed.data;
 
   // Platform override header (x-kai-platform) lets a single endpoint serve
   // multiple platform formats - used by tests and shared-endpoint setups.

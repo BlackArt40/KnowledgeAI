@@ -46,7 +46,7 @@ async function refresh() {
     kb.value = d.kb;
     docs.value = d.docs;
     stats.value = d.stats;
-    canEdit.value = d.permissions?.canEdit ?? true;
+    canEdit.value = d.permissions.canEdit;
     notFound.value = false;
     schedulePoll();
   } catch (e) {

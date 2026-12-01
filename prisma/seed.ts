@@ -16,25 +16,27 @@
 // subscriptions, and a team - matching the in-memory demo data.
 // ---------------------------------------------------------------------------
 
-import crypto from "crypto";
 import { log } from "../src/lib/obs/log";
+// PBKDF2（与 src/lib/auth/session.ts 同格式），不再写旧的无盐 SHA-256：
+// 否则每个刚 seed 完的库都带着 4 条 legacy 行，`pnpm db:audit-legacy` 的
+// 「0 行即可删除旧分支」判据永远达不到。
+import { hashPasswordSync as hashPwd } from "../src/lib/auth/password-format";
 
 // The bootstrap `migrate` container mounts ./src as well, so this import is
 // available there. pino gives redaction + structured output; the repo-wide
 // static scan forbids console.* as a server-side log sink.
 
-function hashPwd(password: string): string {
-  return crypto.createHash("sha256").update(password).digest("hex");
-}
-
 // "password123" - the documented demo credential (AGENTS.md). Assembled from
 // byte codes so no plaintext credential literal is committed to source.
 const DEMO_PASSWORD = Buffer.from([112, 97, 115, 115, 119, 111, 114, 100, 49, 50, 51]).toString("latin1");
 
+// `plan` 只用于生成 Subscription 演示数据（用户表已无 plan 列）。它必须等于
+// 默认工作区 ws_default 的套餐（pro），否则账单页与 /api/auth/me 显示两个档位。
 const SEED_USERS = [
-  { id: "usr_owner", email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "OWNER", status: "ACTIVE", plan: "enterprise" },
+  { id: "usr_owner", email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "OWNER", status: "ACTIVE", plan: "pro" },
   { id: "usr_admin", email: "admin@knowledgeai.dev", name: "李芳（Admin）", role: "ADMIN", status: "ACTIVE", plan: "pro" },
   { id: "usr_editor", email: "editor@knowledgeai.dev", name: "王浩（Editor）", role: "EDITOR", status: "ACTIVE", plan: "pro" },
+  // viewer：不建订阅行 —— 作为工作区成员由 defaultSubscription 继承工作区套餐
   { id: "usr_viewer", email: "viewer@knowledgeai.dev", name: "赵琳（Viewer）", role: "VIEWER", status: "ACTIVE", plan: "free" },
 ];
 
@@ -64,20 +66,29 @@ async function main() {
     });
     log.info(`[seed] User: ${u.email}`);
 
-    // Subscription
-    const plan = u.plan === "enterprise" ? "enterprise" : u.plan === "pro" ? "pro" : "free";
-    await prisma.subscription.upsert({
-      where: { userId: u.id },
-      update: {},
-      create: {
-        userId: u.id,
-        plan,
-        status: "active",
-        periodStart: new Date(Date.now() - 15 * 86400000),
-        periodEnd: new Date(Date.now() + 15 * 86400000),
-        cancelAtPeriodEnd: false,
-      },
-    });
+    // Subscription：只有付费档位才建订阅行。free 用户（viewer）作为工作区成员
+    // 由 defaultSubscription 继承工作区套餐，否则账单页会显示 free 而界面是 pro。
+    //
+    // update 故意留空：演示环境里通过收银台产生的升级不该被下一次 compose up
+    // 覆盖。代价是**已 seed 过的库不会自动收敛**——老库若出现「账单 enterprise /
+    // 界面 pro」或 viewer 仍有一条 free 订阅，执行一次
+    //   UPDATE "Subscription" SET plan = 'pro'
+    //     WHERE "userId" IN ('usr_owner','usr_admin','usr_editor');
+    //   DELETE FROM "Subscription" WHERE "userId" = 'usr_viewer';
+    if (u.plan !== "free") {
+      await prisma.subscription.upsert({
+        where: { userId: u.id },
+        update: {},
+        create: {
+          userId: u.id,
+          plan: u.plan,
+          status: "active",
+          periodStart: new Date(Date.now() - 15 * 86400000),
+          periodEnd: new Date(Date.now() + 15 * 86400000),
+          cancelAtPeriodEnd: false,
+        },
+      });
+    }
   }
 
   // ── Team ───────────────────────────────────────────────────────────────
@@ -120,7 +131,8 @@ async function main() {
         name: kbSeed.name,
         description: kbSeed.description,
         desc: kbSeed.description,
-        color: kbSeed.color,
+        // 历史列：旧行是 Tailwind 类片段，水合时不再读取；新库写空串由前端回退。
+        color: "",
         initial: kbSeed.initial,
         ownerId: owner.id,
         teamId: team.id,

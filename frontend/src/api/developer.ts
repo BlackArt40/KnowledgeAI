@@ -1,5 +1,7 @@
 // 开发者门户 API（V5，契约与 /api/webhooks、/api/integrations/*、
 // /api/api-keys/logs 冻结一致）。
+import type { CreateWebhookInput, UpdateWebhookInput } from "@kai/shared/contracts/webhooks";
+import type { CreateBotInput, UpdateBotInput } from "@kai/shared/contracts/integrations";
 import { request } from "./client";
 
 export interface WebhookSub {
@@ -40,11 +42,11 @@ export async function fetchWebhooks(): Promise<{ webhooks: WebhookSub[]; deliver
   return { webhooks: d?.webhooks ?? [], deliveries: d?.deliveries ?? [] };
 }
 
-export function createWebhook(body: { name: string; url: string; secret: string; events: string[] }): Promise<unknown> {
+export function createWebhook(body: CreateWebhookInput): Promise<unknown> {
   return request("/api/webhooks", { method: "POST", body });
 }
 
-export function patchWebhook(id: string, body: Record<string, unknown>): Promise<unknown> {
+export function patchWebhook(id: string, body: UpdateWebhookInput): Promise<unknown> {
   return request(`/api/webhooks/${encodeURIComponent(id)}`, { method: "PATCH", body });
 }
 
@@ -78,11 +80,11 @@ export async function fetchBots(): Promise<BotBinding[]> {
   return d?.bots ?? [];
 }
 
-export function createBot(body: { name: string; platform: string; kbId: string }): Promise<{ bot: { token: string; id: string } }> {
+export function createBot(body: CreateBotInput): Promise<{ bot: { token: string; id: string } }> {
   return request("/api/integrations/bot", { method: "POST", body });
 }
 
-export function patchBot(id: string, body: Record<string, unknown>): Promise<unknown> {
+export function patchBot(id: string, body: UpdateBotInput): Promise<unknown> {
   return request(`/api/integrations/bot/${encodeURIComponent(id)}`, { method: "PATCH", body });
 }
 

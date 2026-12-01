@@ -11,6 +11,7 @@ import {
   type WebhookSub, type Delivery, type CallLog,
 } from "@/api/developer";
 import UsageChart from "@/components/UsageChart.vue";
+import type { CreateWebhookInput } from "@kai/shared/contracts/webhooks";
 import IntegrationsPanel from "@/components/developer/IntegrationsPanel.vue";
 
 const EVENTS = ["kb.ready", "agent.completed", "usage.alert"] as const;
@@ -27,7 +28,7 @@ const createOpen = ref(false);
 const whName = ref("");
 const whUrl = ref("");
 const whSecret = ref("");
-const whEvents = ref<string[]>(["kb.ready"]);
+const whEvents = ref<CreateWebhookInput["events"]>(["kb.ready"]);
 const creating = ref(false);
 const error = ref("");
 

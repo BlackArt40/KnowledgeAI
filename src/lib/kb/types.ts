@@ -32,6 +32,9 @@ export interface KbDocument {
   editedBy?: string;
   /** P3: last body-edit timestamp (ms); uploadedAt stays the upload time. */
   updatedAt?: number;
+  /** 2026-11-28: 向量缺失。正文与 BM25 索引已在，但向量写入被跳过（跨
+   *  embedding 空间 / 向量后端故障），检索退化为纯关键词；重建索引后清除。 */
+  vectorMissing?: boolean;
 }
 
 export interface KbSettings {
@@ -47,7 +50,9 @@ export interface KnowledgeBase {
   id: string;
   name: string;
   desc: string;
-  color: string; // tailwind gradient classes e.g. "from-indigo-500/15"
+  // 历史列：旧行存的是 Tailwind 类片段（如 "from-indigo-500/15"）且从水合起就不可用；
+  // 服务端只写合法 CSS 颜色字面量或空串，前端 kb-color.ts 对空/非法值回退哈希调色板。
+  color: string;
   initial: string;
   ownerId: string; // per-user isolation: which user owns this KB
   createdAt: number;

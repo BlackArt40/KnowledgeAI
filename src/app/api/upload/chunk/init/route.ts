@@ -10,6 +10,8 @@ import { cleanupOrphanedChunks } from "@/lib/storage/cleanup";
 import { promises as fs } from "fs";
 import path from "path";
 import { randomUUID } from "crypto";
+import { ChunkedUploadInitRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -20,17 +22,10 @@ export async function POST(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
 
-  let body: { kbId?: string; filename?: string; fileSize?: number };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, ChunkedUploadInitRequest);
+  if (!parsed.ok) return parsed.response;
 
-  const { kbId, filename, fileSize } = body;
-  if (!kbId || !filename || !fileSize) {
-    return NextResponse.json({ error: "缺少必要参数: kbId, filename, fileSize" }, { status: 400 });
-  }
+  const { kbId, filename, fileSize } = parsed.data;
 
   const kb = getKb(kbId);
   if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });

@@ -1,6 +1,7 @@
 import type { Subscription, Invoice, Usage, UsagePoint, Order, PlanId, PayMethod } from "@kai/shared/billing/types";
 import { getPlan } from "@kai/shared/billing/plans";
 import { getUserById } from "@/lib/auth/store";
+import { resolveWorkspace, getDefaultWorkspace } from "@/lib/workspace/store";
 import { persistInvoice, persistOrder, persistSubscription, deleteBillingDataFromDb, bumpWorkspaceUsage, bumpUserUsage } from "@/lib/db/persist";
 import { uid } from "@/lib/ids";
 import { log } from "@/lib/obs/log";
@@ -60,10 +61,13 @@ function emptyUsage(): Usage {
   };
 }
 
-// Derive a default subscription from the user's current plan.
+// Derive a default subscription from the caller's effective workspace plan.
+// 2026-11-30: 改用工作区套餐 —— 套餐自 P4-3 起属于 Workspace（`setWorkspacePlan`），
+// users.plan 列已随 migration `20261130120000_drop_user_plan` 删除。口径与
+// admin/store.effectivePlan 和 /api/auth/me 一致。
 function defaultSubscription(userId: string): Subscription {
   const user = getUserById(userId);
-  const plan = user?.plan ?? "free";
+  const plan = (user ? resolveWorkspace(user.id, user.email)?.plan : undefined) ?? "free";
   const planDef = getPlan(plan);
   return {
     plan,
@@ -83,12 +87,17 @@ function seed() {
   const now = Date.now();
   const day = 1000 * 60 * 60 * 24;
 
-  // Seed realistic subscriptions + invoices for demo users based on their plans.
+  // 演示订阅统一跟随默认工作区套餐（ws_default = pro）：订阅记录若与工作区
+  // 套餐不一致，账单页（订阅档位）会和 /api/auth/me、侧栏徽标（工作区套餐）
+  // 显示两个不同的档位（曾出现 owner 账单 enterprise、界面 pro）。
+  const demoPlan = getDefaultWorkspace().plan;
+  const demoPrice = getPlan(demoPlan).price ?? 0;
   const seedUsers = [
-    { id: "usr_owner", plan: "enterprise" as PlanId, price: 299 },
-    { id: "usr_admin", plan: "pro" as PlanId, price: 49 },
-    { id: "usr_editor", plan: "pro" as PlanId, price: 49 },
-    // viewer is free - no subscription/invoices
+    { id: "usr_owner", plan: demoPlan, price: demoPrice },
+    { id: "usr_admin", plan: demoPlan, price: demoPrice },
+    { id: "usr_editor", plan: demoPlan, price: demoPrice },
+    // viewer：不单独开订阅/发票 —— 作为工作区成员由 defaultSubscription 继承
+    // 工作区套餐，不会出现「界面 pro / 账单 free」。
   ];
 
   for (const su of seedUsers) {

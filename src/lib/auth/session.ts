@@ -2,8 +2,11 @@
 // Auth — JWT session utilities via jose (HS256, Web Crypto underneath).
 // jose is the de-facto standard JWT library (already in the dependency tree
 // through Auth.js v5); replaced the hand-rolled HMAC JWT in 2026-08 (P7-5).
-// Tokens signed by the old implementation remain verifiable (same HS256 +
-// same AUTH_SECRET) - see session.test.ts legacy-compat case.
+//
+// There is no legacy-format branch here: the old implementation was already
+// HS256 with the same AUTH_SECRET, so its tokens are ordinary JWTs and jose
+// verifies them unchanged (wire-compat is asserted in session.test.ts). Any
+// token that is not a standard HS256 JWT is rejected by the signature check.
 // ---------------------------------------------------------------------------
 
 import { SignJWT, jwtVerify, base64url } from "jose";

@@ -30,7 +30,6 @@ export async function persistUser(user: {
   passwordHash: string | null;
   role: string;
   status: string;
-  plan: string;
   createdAt: number;
   lastLoginAt: number | null;
   /** P5-4: UI language preference. */
@@ -57,10 +56,8 @@ export async function persistUser(user: {
       passwordHash: user.passwordHash,
       role: user.role.toUpperCase(),
       status: user.status.toUpperCase(),
-      // M-1: the plan tier used to be dropped here, so after a restart
-      // hydrateUser defaulted everyone to "free" - paid features (unlimited
-      // QA / Agent / API keys) silently downgraded. Persist it with the user.
-      plan: user.plan ?? "free",
+      // 2026-11-30: 不再写 users.plan（列已删除）。套餐只存在工作区上，
+      // defaultSubscription 也改为读工作区套餐，所以重启不会再降级。
       // P1: lastLoginAt was declared on the input but never written, so every
       // restart reset it to null.
       lastLoginAt: user.lastLoginAt ? new Date(user.lastLoginAt) : null,

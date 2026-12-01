@@ -19,7 +19,6 @@
     "docs:preview": "vitepress preview",
     "test:db": "vitest run --config vitest.db.config.ts",
     "verify:migrations": "tsx scripts/db/verify-migrations.ts",
-    "db:baseline": "tsx scripts/db/audit-migration-baseline.ts",
     "db:audit-legacy": "tsx scripts/db/audit-legacy-rows.ts",
     "test:perf": "node scripts/perf/load.mjs",
     "gen:openapi": "tsx scripts/tools/gen-openapi-json.ts"
@@ -51,7 +50,8 @@
     "swagger-ui-dist": "^5.32.12",
     "tesseract.js": "^5.1.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "yjs": "^13.6.33"
+    "yjs": "^13.6.33",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",

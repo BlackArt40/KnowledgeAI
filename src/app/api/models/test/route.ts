@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getModel, setTestResult, sanitize } from "@/lib/models/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { resolveSafeModelBaseUrl } from "@/lib/security/ssrf";
+import { TestModelRequest } from "@kai/shared/contracts/admin";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 // POST /api/models/test  { id }  or  { provider, apiKey, baseUrl, chatModel }
@@ -9,10 +11,9 @@ export async function POST(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
 
-  let body: { id?: string; apiKey?: string; baseUrl?: string; chatModel?: string };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, TestModelRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   let baseUrl: string, apiKey: string, chatModel: string, modelId: string | null = null;
 

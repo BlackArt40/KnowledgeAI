@@ -70,7 +70,7 @@
       "s23": "Delete",
       "s24": "What features does the product have?",
       "s26": "Calls in last 24h",
-      "s27": "No API keys yet. Create one to call /api/v1/*.",
+      "s27": "No API keys yet. Create one to call /api/*.",
       "s28": "Knowledge base read",
       "s29": "Knowledge base write",
       "s30": "Chat",
@@ -704,7 +704,9 @@
       "s30": "Unsaved changes",
       "s31": "Live collaboration",
       "s32": "Syncing…",
-      "s33": "Sync failed, retrying"
+      "s33": "Sync failed, retrying",
+      "s34": "Vectors missing",
+      "s35": "Vector index is missing — retrieval has fallen back to keyword matching. Use \"Rebuild index\" to restore semantic search"
     },
     "kb-share": {
       "s0": "Share knowledge base",
@@ -1437,7 +1439,7 @@
       "s67": "AI Assistant",
       "s68": "Finance Q&A bot",
       "s69": "n8n HTTP Request node",
-      "s70": "POST {origin}/api/v1/chat\nHeaders: { Authorization: \"Bearer kai_sk_...\" }\nBody:    { \"kbId\": \"kb_xxx\", \"query\": \"{{ $json.question }}\" }\n→ returns text/event-stream - aggregate with a \"Wait for response\" node",
+      "s70": "POST {origin}/api/chat\nHeaders: { Authorization: \"Bearer kai_sk_...\" }\nBody:    { \"kbId\": \"kb_xxx\", \"query\": \"{{ $json.question }}\" }\n→ returns text/event-stream - aggregate with a \"Wait for response\" node",
       "s71": "What formats are supported?",
       "s72": "Production callback",
       "s73": "Copy to any website",

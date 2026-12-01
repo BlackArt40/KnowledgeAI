@@ -11,6 +11,7 @@ import {
   fetchBots, createBot, patchBot, deleteBot, runSync,
   type BotBinding,
 } from "@/api/developer";
+import type { CreateBotInput } from "@kai/shared/contracts/integrations";
 
 const PLATFORMS = ["slack", "feishu", "dingtalk", "test"] as const;
 
@@ -26,7 +27,7 @@ const widgetKb = ref("");
 
 const createOpen = ref(false);
 const botName = ref("");
-const botPlatform = ref<string>("slack");
+const botPlatform = ref<CreateBotInput["platform"]>("slack");
 const botKb = ref("");
 const botToken = ref<{ token: string; id: string } | null>(null);
 const error = ref("");

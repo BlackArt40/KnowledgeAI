@@ -10,6 +10,8 @@ import { renderOtpAuthQR } from "@/lib/security/qr";
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { ensureHydrated } from "@/lib/db/hydrate";
+import { TwoFactorManageRequest } from "@kai/shared/contracts/auth";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -18,25 +20,17 @@ export const dynamic = "force-dynamic";
 //   { action: "enroll" }                      -> start enrollment, returns secret + QR URI + backup codes
 //   { action: "verify", code: "123456" }      -> verify enrollment code, activates 2FA
 //   { action: "disable", code: "123456" }     -> disable 2FA (requires valid TOTP or backup code)
-//   { enable: true }                          -> legacy: start enrollment (backward compat)
-//   { enable: false }                         -> legacy: disable (backward compat)
+//   {}                                        -> defaults to enroll
 export async function POST(req: Request) {
   await ensureHydrated();
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
 
-  let body: {
-    action?: "enroll" | "verify" | "disable";
-    code?: string;
-    enable?: boolean;
-  };
-  try {
-    body = await req.json();
-  } catch {
-    body = {};
-  }
+  const parsed = await parseBody(req, TwoFactorManageRequest, { lenient: true });
+  if (!parsed.ok) return parsed.response;
+  const { code } = parsed.data;
 
-  const action = body.action || (body.enable === true ? "enroll" : body.enable === false ? "disable" : "enroll");
+  const action = parsed.data.action ?? "enroll";
 
   switch (action) {
     case "enroll": {
@@ -55,7 +49,7 @@ export async function POST(req: Request) {
 
     case "verify": {
       // Verify enrollment code and activate 2FA
-      if (!body.code || !/^\d{6}$/.test(body.code.trim())) {
+      if (!code || !/^\d{6}$/.test(code.trim())) {
         return NextResponse.json({ error: "请输入 6 位验证码" }, { status: 400 });
       }
       if (is2FAVerificationLocked(u.id)) {
@@ -64,7 +58,7 @@ export async function POST(req: Request) {
           { status: 429 }
         );
       }
-      const ok = verify2FAEnrollment(u.id, body.code.trim());
+      const ok = verify2FAEnrollment(u.id, code.trim());
       if (!ok) {
         if (is2FAVerificationLocked(u.id)) {
           return NextResponse.json(
@@ -90,7 +84,7 @@ export async function POST(req: Request) {
 
     case "disable": {
       // Disable 2FA (require verification)
-      if (!body.code) {
+      if (!code) {
         return NextResponse.json({ error: "关闭两步验证需要验证码" }, { status: 400 });
       }
       if (is2FAVerificationLocked(u.id)) {
@@ -99,7 +93,7 @@ export async function POST(req: Request) {
           { status: 429 }
         );
       }
-      const ok = verify2FALogin(u.id, body.code.trim());
+      const ok = verify2FALogin(u.id, code.trim());
       if (!ok) {
         if (is2FAVerificationLocked(u.id)) {
           return NextResponse.json(

@@ -2,6 +2,7 @@
 // 单源复用 src/lib/admin/types（纯 TS）；速率限制 / Provider / 审计事件类型
 // 在此声明同构镜像（src/lib/{rate-limit,config,security/audit} 是服务端模块，
 // 前端只消费其 JSON 形状，不 import 其实现）。
+import type { SystemConfigInput, UserStatusInput } from "@kai/shared/contracts/admin";
 import { request } from "./client";
 import type { AdminOverview, AdminUser, KbMonitor, SystemConfig } from "@kai/shared/admin/types";
 
@@ -67,11 +68,11 @@ export async function fetchAdminConfig(): Promise<AdminConfigResponse> {
   return request<AdminConfigResponse>("/api/admin/config");
 }
 
-export function patchAdminConfig(patch: Partial<SystemConfig>): Promise<unknown> {
+export function patchAdminConfig(patch: SystemConfigInput): Promise<unknown> {
   return request("/api/admin/config", { method: "PATCH", body: patch });
 }
 
-export function setUserStatus(id: string, status: "active" | "banned"): Promise<unknown> {
+export function setUserStatus(id: string, status: UserStatusInput["status"]): Promise<unknown> {
   return request(`/api/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", body: { status } });
 }
 

@@ -5,6 +5,8 @@ import { findUserByEmail } from "@/lib/auth/store";
 import { notifyUserId } from "@/lib/team/notify";
 import { listMembers } from "@/lib/team/store";
 import { extractMentionedMembers } from "@/lib/team/mentions";
+import { TaskCommentRequest } from "@kai/shared/contracts/agent";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -37,17 +39,16 @@ export async function POST(req: Request, { params }: Params) {
   // Discussion is open to every member who can read the report (viewer included):
   // "read-only" restricts edits/sharing, not conversation. Deleting still requires
   // being the comment author, the task owner, or a manager.
-  const body = await req.json().catch(() => ({}));
-  if (typeof body.text !== "string" || !body.text.trim())
-    return NextResponse.json({ error: "评论内容无效" }, { status: 400 });
-  const text = body.text.trim();
-  const parentId = typeof body.parentId === "string" ? body.parentId : undefined;
+  const parsed = await parseBody(req, TaskCommentRequest);
+  if (!parsed.ok) return parsed.response;
+  const text = parsed.data.text.trim();
+  const parentId = parsed.data.parentId;
   const parent = parentId ? (r.task.comments ?? []).find((c) => c.id === parentId) : undefined;
   const c = addComment(id, {
     userName: r.u.name || r.u.email,
     userId: r.u.id,
     text,
-    citeN: typeof body.citeN === "number" ? body.citeN : undefined,
+    citeN: parsed.data.citeN,
     parentId,
   });
 

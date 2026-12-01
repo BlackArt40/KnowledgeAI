@@ -1,26 +1,27 @@
 import { NextResponse } from "next/server";
 import { deleteUserDeep, setUserStatus } from "@/lib/admin/store";
 import { getUserById } from "@/lib/auth/store";
-import type { UserStatus } from "@kai/shared/admin/types";
 import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
+import { UserStatusRequest } from "@kai/shared/contracts/admin";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 export async function PATCH(req: Request, { params }: Params) {
   const guard = await requireRole(req, ["owner", "admin"]);
   if (guard.error) return guard.error;
   const { id } = await params;
-  let body: { status?: UserStatus };
-  try { body = await req.json(); } catch { body = {}; }
-  if (!body.status) return NextResponse.json({ error: "status 必填" }, { status: 400 });
-  const user = await setUserStatus(id, body.status);
+  const parsed = await parseBody(req, UserStatusRequest);
+  if (!parsed.ok) return parsed.response;
+  const { status } = parsed.data;
+  const user = await setUserStatus(id, status);
   if (!user) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
   recordAudit({
     actorId: guard.user.id,
     actor: guard.user.name,
-    action: body.status === "banned" ? "admin.user_ban" : "admin.user_unban",
+    action: status === "banned" ? "admin.user_ban" : "admin.user_unban",
     target: `${user.name} (${user.email})`,
-    detail: body.status === "banned" ? "封禁用户" : "解封用户",
+    detail: status === "banned" ? "封禁用户" : "解封用户",
   });
   return NextResponse.json({ user });
 }

@@ -72,6 +72,13 @@ const STATUS_LABEL: Record<string, string> = {
           </span>
         </span>
         <span class="doc-right">
+          <el-tooltip
+            v-if="d.vectorMissing === true"
+            :content="t('page.document-list.s35')"
+            placement="top"
+          >
+            <span class="badge warn">{{ t("page.document-list.s34") }}</span>
+          </el-tooltip>
           <span
             class="badge"
             :class="d.status === 'ready' ? 'ok' : d.status === 'failed' ? 'err' : 'warn'"

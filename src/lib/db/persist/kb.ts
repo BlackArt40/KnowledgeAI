@@ -92,6 +92,8 @@ export async function persistDoc(doc: {
   /** P3: body-edit counter + last editor. */
   version?: number;
   editedBy?: string;
+  /** 2026-11-28: 向量缺失标记（跨 embedding 空间/向量后端故障时跳过写入）。 */
+  vectorMissing?: boolean;
   uploadedAt: number;
 }): Promise<void> {
   if (!isDbEnabled()) return;
@@ -109,6 +111,7 @@ export async function persistDoc(doc: {
     access: doc.access ?? null,
     version: doc.version ?? 1,
     editedBy: doc.editedBy ?? null,
+    vectorMissing: doc.vectorMissing ?? false,
     updatedAt: new Date(),
   };
   const write = () =>
@@ -148,6 +151,7 @@ export async function persistDocs(
     content: doc.content ?? null,
     version: doc.version ?? 1,
     editedBy: doc.editedBy ?? null,
+    vectorMissing: doc.vectorMissing ?? false,
     updatedAt: new Date(),
   });
   // 本地 PrismaClient 类型是精简 shim，$transaction 未声明 —— 取到就用事务

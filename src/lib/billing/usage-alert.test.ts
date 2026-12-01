@@ -8,6 +8,9 @@ const { events, wsPlan } = vi.hoisted(() => ({
 
 vi.mock("@/lib/workspace/store", () => ({
   getWorkspace: (id: string) => ({ id, plan: wsPlan.plan }),
+  // billing/store 的 seed/defaultSubscription 也读这两个（用户级 plan 列已删除）
+  getDefaultWorkspace: () => ({ id: "ws_default", plan: wsPlan.plan }),
+  resolveWorkspace: () => ({ id: "ws_default", plan: wsPlan.plan }),
 }));
 
 vi.mock("@/lib/webhooks/store", () => ({

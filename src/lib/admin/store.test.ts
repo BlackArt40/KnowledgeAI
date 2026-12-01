@@ -38,12 +38,12 @@ describe("admin system config defaults", () => {
 // 套餐是工作区级（P4-3 升级只写 workspace.plan），管理端不能再读 users.plan：
 // 否则升级过的成员在用户表里永远显示 free，月收入也按人头重复计费。
 describe("admin plan source (workspace-level)", () => {
-  it("用户表的 plan 取工作区套餐，而不是 users.plan", async () => {
+  it("用户表的 plan 取工作区套餐（用户级 plan 列已删除）", async () => {
     const { listUsers } = await import("./store");
     const { setWorkspacePlan, getWorkspace } = await import("@/lib/workspace/store");
     const ws = getWorkspace("ws_default")!;
     const original = ws.plan;
-    // 种子 owner 的 users.plan 是 enterprise，工作区改成 free → 必须显示 free
+    // 工作区改成 free → 用户表必须显示 free（不看任何用户级字段）
     setWorkspacePlan("ws_default", "free");
     try {
       const owner = listUsers().find((u) => u.email === "owner@knowledgeai.dev");

@@ -13,6 +13,8 @@
 // apart from "the provider key is dead"; see lib/chat/errors.ts.
 // ---------------------------------------------------------------------------
 
+import { AskRequest, type AskInput } from "@kai/shared/contracts/chat";
+import { parseBody } from "@/lib/http/body";
 import { getKb, getDocument } from "@/lib/kb/store";
 import { retrieve } from "@/lib/rag/retriever";
 import { generateStream } from "@/lib/rag/generator";
@@ -41,22 +43,10 @@ import { log } from "@/lib/obs/log";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export interface ChatRequestBody {
-  kbId?: string; query?: string; conversationId?: string; webSearch?: boolean;
-  /** P5-3: regenerate=true replaces the previous assistant answer server-side
-   *  (it is popped from history) and may carry a different temperature / topK
-   *  so the retry explores new ground instead of repeating itself. */
-  regenerate?: boolean;
-  temperature?: number;
-  topK?: number;
-  /** P7-4: image attachments (base64). Demo mode describes each image (OCR /
-   *  vision) and prepends the content; with a real LLM the images are passed
-   *  as OpenAI content parts for true multimodal reasoning. */
-  images?: { mime: string; data: string }[];
-}
+export type ChatRequestBody = AskInput;
 
 export interface ChatRequestOptions {
-  /** Endpoint path recorded in the API-key call log (legacy vs v1). */
+  /** Endpoint path recorded in the API-key call log. */
   endpoint: string;
   /** P7-1: only the versioned public API accepts scoped API keys. */
   allowApiKey?: boolean;
@@ -88,14 +78,12 @@ export async function handleChatRequest(
   const authUser = opts.user ?? (await getRequestUser(req, { allowApiKey: opts.allowApiKey === true }));
   if (!authUser) return early(Response.json({ error: "未登录" }, { status: 401 }));
 
-  let body: ChatRequestBody;
-  try { body = await req.json(); } catch {
-    return early(Response.json({ error: "无效的请求体" }, { status: 400 }));
-  }
+  const parsed = await parseBody(req, AskRequest);
+  if (!parsed.ok) return early(parsed.response);
+  const body: ChatRequestBody = parsed.data;
 
   const kbId = body.kbId;
-  const query = body.query?.trim();
-  if (!kbId || !query) return early(Response.json({ error: "kbId 与 query 必填" }, { status: 400 }));
+  const query = body.query.trim();
 
   const kb = getKb(kbId);
   if (!kb) return early(Response.json({ error: "知识库不存在" }, { status: 404 }));

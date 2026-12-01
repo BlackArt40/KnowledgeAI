@@ -1,14 +1,18 @@
 /**
  * docs-openapi-gen — 从 OpenAPI 规范自动生成 API 参考文档。
  *
+ * LOCAL-ONLY：产物写在 gitignore 的 docs/api/reference.md，CI 不再校验或使用；
+ * 只在本机维护文档时手动运行，没有 package.json 入口。
+ *
  * 用法：npx tsx scripts/tools/gen-api-reference.ts
  *
- * 数据源：src/lib/openapi/spec.ts（v1 API 的单一事实源）。
+ * 数据源：src/lib/openapi/spec.ts（公开 API 面的单一事实源；请求体 schema
+ * 由 @kai/shared/contracts 的 zod 契约生成）。
  * 产物：docs/api/reference.md（禁止手写，API 变更后重跑本脚本）。
  *
- * 确定性约束：产物必须与运行日期无关（CI 漂移检查依赖 git diff），
- * 因此 frontmatter 的 reviewed_at 与修订记录日期使用固定初始值，
- * 后续由人工复审时更新。
+ * 确定性约束：产物必须与运行日期无关（人工/脚本用 git diff 对比新旧产物；
+ * CI 随 docs job 移除已不再校验），因此 frontmatter 的 reviewed_at 与修订记录
+ * 日期使用固定初始值，后续由人工复审时更新。
  */
 import { writeFileSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";

@@ -70,7 +70,7 @@
       "s23": "删除",
       "s24": "产品有哪些功能？",
       "s26": "24 小时调用量",
-      "s27": "暂无 API 密钥，创建后可用于调用 /api/v1/* 接口",
+      "s27": "暂无 API 密钥，创建后可用于调用 /api/* 接口",
       "s28": "知识库读取",
       "s29": "知识库写入",
       "s30": "问答调用",
@@ -704,7 +704,9 @@
       "s30": "有未保存的修改",
       "s31": "实时协同",
       "s32": "同步中…",
-      "s33": "同步失败，正在重试"
+      "s33": "同步失败，正在重试",
+      "s34": "向量缺失",
+      "s35": "向量索引缺失：检索已退化为关键词匹配，点「重建索引」可恢复语义检索"
     },
     "kb-share": {
       "s0": "分享知识库",
@@ -1437,7 +1439,7 @@
       "s67": "AI 助手",
       "s68": "财务问答机器人",
       "s69": "n8n HTTP Request 节点",
-      "s70": "POST {origin}/api/v1/chat\nHeaders: { Authorization: \"Bearer kai_sk_...\" }\nBody:    { \"kbId\": \"kb_xxx\", \"query\": \"{{ $json.question }}\" }\n→ 返回 text/event-stream，用「等待响应完成」节点聚合为文本",
+      "s70": "POST {origin}/api/chat\nHeaders: { Authorization: \"Bearer kai_sk_...\" }\nBody:    { \"kbId\": \"kb_xxx\", \"query\": \"{{ $json.question }}\" }\n→ 返回 text/event-stream，用「等待响应完成」节点聚合为文本",
       "s71": "产品支持哪些格式？",
       "s72": "生产环境回调",
       "s73": "复制到任意网站",

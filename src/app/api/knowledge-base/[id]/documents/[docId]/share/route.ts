@@ -8,6 +8,8 @@ import {
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { notifyKbOwner } from "@/lib/team/notify";
+import { DocShareRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -40,8 +42,9 @@ export async function POST(req: Request, { params }: Params) {
   if (!kb || !canEditDoc(kb, doc, u.id, u.workspaceId))
     return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
 
-  let body: { expiresAt?: number | null; password?: string | null; maxViews?: number | null };
-  try { body = await req.json(); } catch { body = {}; }
+  const parsed = await parseBody(req, DocShareRequest, { lenient: true });
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const share = createDocShare({
     docId,

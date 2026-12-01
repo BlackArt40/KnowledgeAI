@@ -2,6 +2,8 @@
 // + invited-email ownership. Keeps the two routes from drifting apart.
 import { NextResponse } from "next/server";
 import { getRequestIdentity, type RequestIdentity } from "@/lib/auth/guard";
+import { InviteTokenRequest } from "@kai/shared/contracts/team";
+import { parseBody } from "@/lib/http/body";
 import { verifyInviteToken, type InvitePayload } from "./invite-token";
 
 export type InviteGuardResult =
@@ -10,18 +12,13 @@ export type InviteGuardResult =
 
 export async function readInviteRequest(req: Request): Promise<InviteGuardResult> {
   // Identity only: the invitee does not belong to the workspace before accepting
-  // (and may belong to none at all), so tenant resolution must not gate this.
+  // (and may not belong to none at all), so tenant resolution must not gate this.
   const u = await getRequestIdentity(req);
   if (!u) return { error: NextResponse.json({ error: "请先登录后再处理邀请" }, { status: 401 }) };
 
-  let body: { token?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return { error: NextResponse.json({ error: "无效的请求体" }, { status: 400 }) };
-  }
-  const token = body.token?.trim();
-  if (!token) return { error: NextResponse.json({ error: "邀请链接无效" }, { status: 400 }) };
+  const parsed = await parseBody(req, InviteTokenRequest);
+  if (!parsed.ok) return { error: parsed.response };
+  const { token } = parsed.data;
 
   const result = verifyInviteToken(token);
   if (!result.ok) {

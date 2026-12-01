@@ -5,6 +5,8 @@ import { renderOtpAuthQR } from "@/lib/security/qr";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { notify } from "@/lib/notifications/store";
 import { ensureHydrated } from "@/lib/db/hydrate";
+import { TwoFactorEnrollRequest } from "@kai/shared/contracts/auth";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +19,11 @@ export const dynamic = "force-dynamic";
 //   { preAuthToken, action: "verify", code: "123456" } -> activate 2FA + issue session
 export async function POST(req: Request) {
   await ensureHydrated();
-  let body: { preAuthToken?: string; action?: "enroll" | "verify"; code?: string };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, TwoFactorEnrollRequest);
+  if (!parsed.ok) return parsed.response;
+  const { preAuthToken, code } = parsed.data;
 
-  const preAuth = body.preAuthToken ? await verifyPreAuthToken(body.preAuthToken) : null;
+  const preAuth = preAuthToken ? await verifyPreAuthToken(preAuthToken) : null;
   if (!preAuth) {
     return NextResponse.json({ error: "预授权令牌无效或已过期，请重新登录" }, { status: 401 });
   }
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
     );
   }
 
-  const action = body.action || "enroll";
+  const action = parsed.data.action || "enroll";
 
   switch (action) {
     case "enroll": {
@@ -56,7 +57,7 @@ export async function POST(req: Request) {
     }
 
     case "verify": {
-      if (!body.code || !/^\d{6}$/.test(body.code.trim())) {
+      if (!code || !/^\d{6}$/.test(code.trim())) {
         return NextResponse.json({ error: "请输入 6 位验证码" }, { status: 400 });
       }
       if (is2FAVerificationLocked(preAuth.id)) {
@@ -65,7 +66,7 @@ export async function POST(req: Request) {
           { status: 429 }
         );
       }
-      const ok = verify2FAEnrollment(preAuth.id, body.code.trim());
+      const ok = verify2FAEnrollment(preAuth.id, code.trim());
       if (!ok) {
         if (is2FAVerificationLocked(preAuth.id)) {
           return NextResponse.json(

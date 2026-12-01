@@ -1,5 +1,6 @@
-// 知识库头像底色：KB.color 来自 Next 版 Tailwind 类名片段（如 "from-primary/15"），
-// 直接写进 inline background 是非法值 → 白字落在透明底上（列表/详情头像消失）。
+// 知识库头像底色：历史行的 KB.color 存的是 Next 版 Tailwind 类名片段
+// （如 "from-primary/15"），直接写进 inline background 是非法值 → 白字落在
+// 透明底上（列表/详情头像消失）。服务端已停写该值（只写合法颜色或空串）。
 // 这里只接受合法的颜色字面量，其余按名称哈希落到固定渐变调色板。
 // 渐变两端取自分类色板（lib/palette.ts），不再单独维护 hex。
 import { TINTS } from "./palette";

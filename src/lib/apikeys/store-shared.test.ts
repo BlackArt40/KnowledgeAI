@@ -1,7 +1,7 @@
 // F5: validateApiKeyShared - memory fast path + throttled DB sweep so keys
 // created on other instances validate here without a restart.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { encryptToString } from "@/lib/crypto";
+import { createHash } from "node:crypto";
 
 vi.mock("@/lib/db/prisma", () => ({
   getDb: vi.fn(),
@@ -12,6 +12,8 @@ import { getDb, isDbEnabled } from "@/lib/db/prisma";
 import { validateApiKey, validateApiKeyShared, __resetApiKeySweepForTest } from "./store";
 
 const PLAINTEXT = "kai_sk_shared_read_path_test_secret";
+// 与 apikeys/store.ts 的 hashSecret 同格式（旧的 AES 密文格式已于 2026-11-30 退役）
+const KEY_HASH = "sha256$" + createHash("sha256").update(PLAINTEXT, "utf-8").digest("hex");
 
 function activeRow(keyHash: string) {
   return {
@@ -42,7 +44,7 @@ afterEach(() => {
 
 describe("validateApiKeyShared (F5)", () => {
   it("picks up a key created on another instance via a DB sweep", async () => {
-    const findMany = vi.fn(async () => [activeRow(encryptToString(PLAINTEXT))]);
+    const findMany = vi.fn(async () => [activeRow(KEY_HASH)]);
     vi.mocked(getDb).mockResolvedValue({ apiKey: { findMany } } as never);
 
     // Memory knows nothing yet (the key was created on another instance).

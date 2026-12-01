@@ -1,6 +1,7 @@
 // Agent 调研 API（V4）。运行流 POST /api/agent/run 的 SSE（事件名
 // init/step/done/error/end 冻结）在视图内用 @kai/shared/sse 消费。类型单源
 // 复用 Next 侧 src/lib/agent/types（纯 TS，@shared 直引）。
+import type { TaskShareInput, TaskCommentInput } from "@kai/shared/contracts/agent";
 import { request } from "./client";
 import type { AgentTask } from "@kai/shared/agent/types";
 
@@ -57,7 +58,7 @@ export function fetchAgentShare(
 /** PUT 分享配置（enabled/expiresAt/password/maxViews）。 */
 export function putAgentShare(
   taskId: string,
-  body: { enabled: boolean; expiresAt?: number | null; password?: string | null; maxViews?: number | null }
+  body: TaskShareInput
 ): Promise<{ shareConfig?: import("@kai/shared/agent/types").ShareConfig | null }> {
   return request(`/api/agent/tasks/${encodeURIComponent(taskId)}/share`, { method: "PUT", body });
 }
@@ -80,7 +81,7 @@ export function fetchAgentComments(taskId: string): Promise<AgentComment[]> {
 
 export function postAgentComment(
   taskId: string,
-  body: { text: string; citeN?: number; parentId?: string }
+  body: TaskCommentInput
 ): Promise<unknown> {
   return request(`/api/agent/tasks/${encodeURIComponent(taskId)}/comments`, { method: "POST", body });
 }

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { getMember, updateMemberRole, removeMember } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
-import { can, isRole, outranks } from "@/lib/team/rbac";
+import { can, outranks } from "@/lib/team/rbac";
 import { notifyMember, roleLabel } from "@/lib/team/notify";
-import type { Role } from "@/lib/team/types";
+import { MemberRoleRequest } from "@kai/shared/contracts/team";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
@@ -17,17 +18,15 @@ export async function PATCH(req: Request, { params }: Params) {
   }
 
   const { id } = await params;
-  let body: { role?: Role };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!isRole(body.role)) return NextResponse.json({ error: "role 必须是 owner/admin/editor/viewer" }, { status: 400 });
+  const parsed = await parseBody(req, MemberRoleRequest);
+  if (!parsed.ok) return parsed.response;
+  const { role } = parsed.data;
 
   const target = getMember(id);
   if (!target) return NextResponse.json({ error: "成员不存在" }, { status: 404 });
 
   // Guard: cannot promote anyone to owner through this endpoint.
-  if (body.role === "owner") {
+  if (role === "owner") {
     return NextResponse.json({ error: "不能通过此接口设置 Owner 角色" }, { status: 403 });
   }
   // Guard: an owner's role is locked (only seeded/transferable elsewhere).
@@ -44,11 +43,11 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ error: "权限不足：不能管理同级或更高权限的成员" }, { status: 403 });
   }
   // A manager cannot mint peers: admin may only assign editor/viewer.
-  if (!outranks(u.role, body.role)) {
+  if (!outranks(u.role, role)) {
     return NextResponse.json({ error: "权限不足：不能授予与自己相同或更高的角色" }, { status: 403 });
   }
 
-  const member = await updateMemberRole(id, body.role, u.name);
+  const member = await updateMemberRole(id, role, u.name);
   if (!member) return NextResponse.json({ error: "成员不存在" }, { status: 404 });
   notifyMember(
     member.email,

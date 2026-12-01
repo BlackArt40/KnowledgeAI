@@ -1,4 +1,13 @@
 // 知识库 API（V3，契约与 /api/knowledge-base* 冻结一致）。
+import type { z } from "zod";
+import type {
+  CreateKbInput,
+  UpdateKbInput,
+  SetDocAccessInput,
+  SaveDocContentInput,
+  CollabUpdateInput,
+  KbShareRequest,
+} from "@kai/shared/contracts/kb";
 import { request } from "./client";
 
 export interface KbStats {
@@ -42,6 +51,9 @@ export interface KbDoc {
   version?: number;
   editedBy?: string;
   updatedAt?: number;
+  /** 2026-11-28: 向量缺失——正文/关键词索引在，但向量没写进索引（检索退化为
+   *  纯关键词），文档表据此展示「向量缺失」徽标并引导重建索引。 */
+  vectorMissing?: boolean;
   [key: string]: unknown;
 }
 
@@ -61,9 +73,10 @@ export function postCollabUpdate(
   docId: string,
   update: string
 ): Promise<{ ok: boolean; version: number }> {
+  const body: CollabUpdateInput = { update };
   return request(
     `/api/knowledge-base/${encodeURIComponent(kbId)}/documents/${encodeURIComponent(docId)}/collab`,
-    { method: "POST", body: { update } }
+    { method: "POST", body }
   );
 }
 
@@ -74,9 +87,10 @@ export function saveDocContent(
   content: string,
   baseVersion: number
 ): Promise<{ doc: KbDoc; queued: boolean; warning?: string }> {
+  const body: SaveDocContentInput = { content, baseVersion };
   return request(`/api/knowledge-base/${encodeURIComponent(kbId)}/documents/${encodeURIComponent(docId)}/content`, {
     method: "PUT",
-    body: { content, baseVersion },
+    body,
   });
 }
 
@@ -85,7 +99,7 @@ export async function fetchKbs(): Promise<KbListItem[]> {
   return d?.kbs ?? [];
 }
 
-export async function createKb(body: { name: string; desc?: string; color?: string; initial?: string }): Promise<Kb> {
+export async function createKb(body: CreateKbInput): Promise<Kb> {
   const d = await request<{ kb: Kb }>("/api/knowledge-base", { method: "POST", body });
   return d.kb;
 }
@@ -94,15 +108,15 @@ export interface KbDetail {
   kb: Kb;
   docs: KbDoc[];
   stats: KbStats;
-  /** 共享与分发：仅编辑者可见分享入口（旧服务端不返回时按可编辑处理）。 */
-  permissions?: { canEdit?: boolean };
+  /** 共享与分发：仅编辑者可见分享入口（/api/knowledge-base/[id] 恒定返回）。 */
+  permissions: { canEdit: boolean };
 }
 
 export async function fetchKbDetail(id: string): Promise<KbDetail> {
   return request<KbDetail>(`/api/knowledge-base/${encodeURIComponent(id)}`);
 }
 
-export function patchKb(id: string, body: Record<string, unknown>): Promise<unknown> {
+export function patchKb(id: string, body: UpdateKbInput): Promise<unknown> {
   return request(`/api/knowledge-base/${encodeURIComponent(id)}`, { method: "PATCH", body });
 }
 
@@ -142,7 +156,7 @@ export function reindexKb(kbId: string): Promise<{ queued: number; skipped: numb
   return request(`/api/knowledge-base/${encodeURIComponent(kbId)}/reindex`, { method: "POST" });
 }
 
-export function patchDoc(kbId: string, docId: string, body: Record<string, unknown>): Promise<unknown> {
+export function patchDoc(kbId: string, docId: string, body: SetDocAccessInput): Promise<unknown> {
   return request(`/api/knowledge-base/${encodeURIComponent(kbId)}/documents/${encodeURIComponent(docId)}`, {
     method: "PATCH",
     body,
@@ -160,11 +174,8 @@ export interface ShareLink {
   views: number;
 }
 
-export interface ShareInput {
-  expiresAt?: number | null;
-  password?: string | null;
-  maxViews?: number | null;
-}
+/** 分享链接请求体：直接取 /api/knowledge-base/[id]/share 的契约输入类型。 */
+export type ShareInput = z.input<typeof KbShareRequest>;
 
 interface ShareLinkResponse {
   share?: (Omit<ShareLink, "expiresAt" | "maxViews"> & {

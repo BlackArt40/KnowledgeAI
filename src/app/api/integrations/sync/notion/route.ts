@@ -10,6 +10,8 @@ import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { syncNotionToKb } from "@/lib/integrations/sync";
 import { isNotionConfigured } from "@/lib/integrations/sync/notion";
 import { withApiTrace } from "@/lib/obs/trace";
+import { NotionSyncRequest } from "@kai/shared/contracts/integrations";
+import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 async function handlePOST(req: Request) {
@@ -18,15 +20,9 @@ async function handlePOST(req: Request) {
   const scope = await requireApiKeyScope(req, "kb:write");
   if (scope.error) return scope.error;
 
-  let body: { kbId?: string; databaseId?: string; token?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.databaseId?.trim()) {
-    return NextResponse.json({ error: "databaseId 不能为空" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, NotionSyncRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   if (!isNotionConfigured() && !body.token?.trim()) {
     return NextResponse.json({ error: "未配置 Notion Token（NOTION_TOKEN 或请求体 token）" }, { status: 400 });
   }

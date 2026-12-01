@@ -3,6 +3,8 @@ import { getConversation, setMessageFeedback } from "@/lib/chat/store";
 import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
+import { MessageFeedbackRequest } from "@kai/shared/contracts/chat";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +20,9 @@ export async function POST(req: Request, { params }: Params) {
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const { id, mid } = await params;
 
-  let body: { value?: string | null; note?: string };
-  try { body = await req.json(); } catch { body = {}; }
-  if (body.value !== "up" && body.value !== "down" && body.value !== null) {
-    return NextResponse.json({ error: "value 必填（up / down / null 清除）" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, MessageFeedbackRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const conv = getConversation(id);
   if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });

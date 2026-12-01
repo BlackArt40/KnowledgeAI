@@ -10,6 +10,8 @@ import type { SharePatch } from "@/lib/agent/store";
 import type { ShareConfig } from "@kai/shared/agent/types";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
+import { TaskShareRequest } from "@kai/shared/contracts/agent";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -51,13 +53,15 @@ export async function PUT(req: Request, { params }: Params) {
   // switch off (or re-password) someone else's public report link.
   if (r.task.userId !== r.u.id && !can(r.u.role, "member.manage"))
     return NextResponse.json({ error: "权限不足：仅任务所有者或 Owner/Admin 可修改分享设置" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
+  const parsed = await parseBody(req, TaskShareRequest, { lenient: true });
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
 
   const patch: SharePatch = {};
   if (body.enabled !== undefined) patch.enabled = !!body.enabled;
-  if (body.expiresAt !== undefined) patch.expiresAt = body.expiresAt ? Number(body.expiresAt) : null;
-  if (body.password !== undefined) patch.passwordHash = body.password ? hashPassword(String(body.password)) : null;
-  if (body.maxViews !== undefined) patch.maxViews = body.maxViews ? Number(body.maxViews) : null;
+  if (body.expiresAt !== undefined) patch.expiresAt = body.expiresAt ?? null;
+  if (body.password !== undefined) patch.passwordHash = body.password ? hashPassword(body.password) : null;
+  if (body.maxViews !== undefined) patch.maxViews = body.maxViews ?? null;
 
   const cfg = setShareConfig(id, patch);
   if (!cfg) return NextResponse.json({ error: "任务不存在" }, { status: 404 });

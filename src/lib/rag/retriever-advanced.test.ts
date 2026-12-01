@@ -74,6 +74,21 @@ describe("multi-query fusion", () => {
 
     expect(hybridSearch).toHaveBeenCalledWith("kb", "single", expect.any(Float32Array), { topK: 20 });
   });
+
+  it("skips vector recall when the query vector lives in another embedding space", async () => {
+    fixture.single = [chunk("a")];
+    // mock 的 embedText 返回长度 2 的向量；把 KB 记录成 1536 维 => 跨空间
+    globalThis.__KAI_KB_EMBED_SPACE__ = new Map([
+      ["kb-space-mismatch", { dim: 1536, model: "text-embedding-3-small", at: Date.now() }],
+    ]);
+
+    await retrieve("kb-space-mismatch", "single", 2);
+
+    expect(hybridSearch).toHaveBeenCalledWith("kb-space-mismatch", "single", expect.any(Float32Array), {
+      topK: 20,
+      skipVector: true,
+    });
+  });
 });
 
 describe("parent-context expansion", () => {

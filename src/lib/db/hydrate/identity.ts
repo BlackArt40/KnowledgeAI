@@ -95,9 +95,7 @@ export function hydrateUser(u: PrismaUser): void {
     name: u.name,
     passwordHash: u.passwordHash || "",
     role: u.role.toLowerCase(),
-    // M-1: restore the persisted plan tier (was hardcoded "free", silently
-    // downgrading paid users after every restart).
-    plan: ((u as unknown as { plan?: string | null }).plan || "free").toLowerCase(),
+    // 2026-11-30: users.plan 列已删除（套餐只在 Workspace 上），不再水合该字段。
     status: u.status.toLowerCase(),
     createdAt: u.createdAt.getTime(),
     lastLoginAt: (u as unknown as { lastLoginAt?: Date | null }).lastLoginAt?.getTime() ?? null,
@@ -137,7 +135,9 @@ export function hydrateKb(kb: PrismaKb): void {
     id: kb.id,
     name: kb.name,
     desc: kb.description ?? "",
-    color: "from-primary/15",
+    // 历史列：旧行是 Tailwind 类片段（如 "from-primary/15"），读取侧不解析也不用，
+    // 统一留空由前端 kb-color.ts 回退哈希调色板。
+    color: "",
     initial: kb.name.charAt(0) || "K",
     ownerId: kb.ownerId,
     // D1 (engineering-assurance 2026-09-30): read the real column. This used to
@@ -181,6 +181,10 @@ export function hydrateDoc(d: PrismaDoc): void {
     version: (d as unknown as { version?: number }).version ?? 1,
     editedBy: (d as unknown as { editedBy?: string | null }).editedBy ?? undefined,
     updatedAt: (d as unknown as { updatedAt?: Date }).updatedAt?.getTime(),
+    // 2026-11-28: 向量缺失标记。只认显式 true - 旧行的 SQL 默认值就是 false，
+    // 内存侧用 undefined 表示「不缺」，免得给每个文档对象都挂一个 false。
+    vectorMissing:
+      (d as unknown as { vectorMissing?: boolean | null }).vectorMissing === true ? true : undefined,
     uploadedAt: d.uploadedAt.getTime(),
   });
 }

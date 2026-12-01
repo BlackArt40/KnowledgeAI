@@ -38,7 +38,7 @@ export interface ChunkResult {
   parentText?: string;
 }
 
-/** Default export: simple string[] for backward compatibility. */
+/** 只要文本时的便捷封装（索引器不关心 sectionPath / parentText 的场景）。 */
 export function chunkText(
   text: string,
   chunkSize: number,

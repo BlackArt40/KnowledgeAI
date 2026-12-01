@@ -46,20 +46,97 @@ async function embedBatchSafe(texts: string[]): Promise<Float32Array[]> {
   }
 }
 
+/** Model name reported by the provider config, for diagnostics only. */
+async function embeddingModelLabel(): Promise<string> {
+  try {
+    const { embeddingModel } = await import("@/lib/llm/provider");
+    return await embeddingModel();
+  } catch {
+    return "local";
+  }
+}
+
+// ── Embedding space per KB ───────────────────────────────────────────────
+//
+// 检索侧的 query 向量与索引侧的 chunk 向量必须来自同一个向量空间。以前两条
+// 路径各自 catch 降级到本地 hash 向量（2048 维），所以 LLM 调用一旦抖动就会把
+// 两种空间的向量混进同一个 KB：pgvector 会因维度不匹配直接报 SQL 错，memory
+// 后端则退化成随机召回，而且污染是持久的（只有重建索引能修）。
+//
+// 这里给每个 KB 记录“首次建索引时的向量维度”，维度不同即视为跨空间：
+//   - 索引侧：跳过向量写入（BM25 照常），不污染已有索引；
+//   - 检索侧：跳过向量召回，只用 BM25（见 retriever.ts）。
+// 维度是最强的可观测信号：本地 hash 固定 2048，主流 LLM embedding 为
+// 1024 / 1536 / 3072，降级必然改变维度。模型名只写进记录供排错，不参与比较
+// （同名模型换 baseUrl 的极端情况无法从向量维度上区分）。
+
+export interface KbEmbeddingSpace {
+  /** 建索引时实际产出的向量维度（空间指纹）。 */
+  dim: number;
+  /** 当时的 embedding 模型名（仅诊断用）。 */
+  model: string;
+  at: number;
+}
+
+declare global {
+  var __KAI_KB_EMBED_SPACE__: Map<string, KbEmbeddingSpace> | undefined;
+}
+
+function spaces(): Map<string, KbEmbeddingSpace> {
+  if (!globalThis.__KAI_KB_EMBED_SPACE__) globalThis.__KAI_KB_EMBED_SPACE__ = new Map();
+  return globalThis.__KAI_KB_EMBED_SPACE__;
+}
+
+/** The embedding space a KB's vectors were built in, or undefined if unknown. */
+export function getKbEmbeddingSpace(kbId: string): KbEmbeddingSpace | undefined {
+  return spaces().get(kbId);
+}
+
+/** Forget a KB's embedding space (call after clearing its vectors). */
+export function clearKbEmbeddingSpace(kbId: string): void {
+  spaces().delete(kbId);
+}
+
+export interface IndexChunksResult {
+  /** true = 向量已写入；false = 因跨空间跳过（或没有可索引内容）。 */
+  indexed: boolean;
+  dim: number;
+  skipped?: "space-mismatch" | "empty";
+}
+
 // ── Public API (async, delegates to active implementation) ───────────────
 
 /**
  * Index document chunks into the per-KB vector store.
  * Embeds the chunks (LLM if configured, else local hash) and stores them.
+ *
+ * 跨向量空间时**不写入**：同一 KB 里混入两种维度的向量会让检索永久失真
+ * （pgvector 直接报维度错误）。返回 `skipped: "space-mismatch"` 由调用方
+ * 记日志；BM25 索引不经过这里，所以文档仍然可被关键词检索到。
  */
 export async function indexChunks(
   kbId: string,
   docId: string,
   docName: string,
   chunks: string[]
-) {
+): Promise<IndexChunksResult> {
   const vectors = await embedBatchSafe(chunks);
+  const dim = vectors[0]?.length ?? 0;
+  if (dim === 0) return { indexed: false, dim: 0, skipped: "empty" };
+
+  const known = getKbEmbeddingSpace(kbId);
+  if (known && known.dim !== dim) {
+    log.warn(
+      `[rag] skip vector index for kb=${kbId}: 向量空间不一致（已建索引 dim=${known.dim} model=${known.model}，` +
+        `本次 dim=${dim} model=${await embeddingModelLabel()}）。为保证检索一致性已跳过向量写入，` +
+        `该知识库检索暂走关键词（BM25）；embedding 恢复后请重建索引。`
+    );
+    return { indexed: false, dim, skipped: "space-mismatch" };
+  }
+
   await getStore().indexChunks(kbId, docId, docName, chunks, vectors);
+  spaces().set(kbId, { dim, model: await embeddingModelLabel(), at: Date.now() });
+  return { indexed: true, dim };
 }
 
 /** Remove all chunks for a specific document (vector + BM25). */
@@ -68,10 +145,12 @@ export async function clearDoc(kbId: string, docId: string): Promise<void> {
   clearBM25Doc(kbId, docId);
 }
 
-/** Remove all chunks for an entire KB (vector + BM25). */
+/** Remove all chunks for an entire KB (vector + BM25 + embedding-space record). */
 export async function clearKb(kbId: string): Promise<void> {
   await getStore().clearKb(kbId);
   clearBM25Kb(kbId);
+  // 清空后允许用新的 embedding 模型重建索引，否则记录会一直拦住写入。
+  clearKbEmbeddingSpace(kbId);
 }
 
 /** Search for top-K similar chunks given a query vector. */

@@ -6,6 +6,8 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { getUserById } from "@/lib/auth/store";
 import { withApiTrace } from "@/lib/obs/trace";
+import { CreateKbRequest } from "@kai/shared/contracts/kb";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -13,8 +15,9 @@ export const dynamic = "force-dynamic";
 // other team members (access != "private"), scoped to the current workspace
 // (P4-3 tenant isolation). Each KB includes a `shared` flag and `ownerName`.
 //
-// Single API surface (2026-11-27): API-key callers must hold `kb:read`;
-// `description` mirrors `desc` so the documented/SDK shape stays stable.
+// Single API surface (2026-11-27): API-key callers must hold `kb:read`.
+// 2026-11-28: the `description` mirror of `desc` was removed - SDKs (js/py/go)
+// and the OpenAPI response schemas all use `desc`, so the mirror had no reader.
 async function handleGET(req: Request) {
   const scope = await requireApiKeyScope(req, "kb:read");
   if (scope.error) return scope.error;
@@ -27,7 +30,6 @@ async function handleGET(req: Request) {
       const owner = getUserById(kb.ownerId);
       return {
         ...kb,
-        description: kb.desc,
         shared: kb.ownerId !== u.id,
         ownerName: owner?.name ?? "未知",
         stats: {
@@ -53,15 +55,9 @@ async function handlePOST(req: Request) {
   if (!["owner", "admin", "editor"].includes(u.role)) {
     return NextResponse.json({ error: "权限不足" }, { status: 403 });
   }
-  let body: { name?: string; desc?: string; color?: string; initial?: string };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  if (!body.name?.trim()) {
-    return NextResponse.json({ error: "知识库名称不能为空" }, { status: 400 });
-  }
+  const parsed = await parseBody(req, CreateKbRequest);
+  if (!parsed.ok) return parsed.response;
+  const body = parsed.data;
   const kb = createKb(
     {
       name: body.name,

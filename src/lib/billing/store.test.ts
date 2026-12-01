@@ -15,7 +15,8 @@ import {
   getOrder,
   payOrder,
 } from "./store";
-import { seed as seedUsers, getUserById } from "@/lib/auth/store";
+import { seed as seedUsers } from "@/lib/auth/store";
+import { getDefaultWorkspace } from "@/lib/workspace/store";
 
 beforeEach(() => {
   delete (globalThis as Record<string, unknown>).__KAI_BILLING_STORE__;
@@ -25,12 +26,24 @@ beforeEach(() => {
 });
 
 describe("subscriptions", () => {
-  it("seeded users get their plan subscriptions; viewer gets default free", () => {
-    expect(getSubscription("usr_owner").plan).toBe("enterprise");
-    expect(getSubscription("usr_admin").plan).toBe("pro");
-    const free = getSubscription("usr_viewer");
-    expect(free.plan).toBe("free");
-    expect(free.status).toBe("active");
+  it("demo subscriptions all follow the default workspace plan", () => {
+    const wsPlan = getDefaultWorkspace().plan;
+    // 订阅档位不得与工作区套餐分叉：账单页读订阅，/api/auth/me 与侧栏徽标
+    // 读工作区套餐，两者不一致就会出现「账单 enterprise / 界面 pro」。
+    for (const id of ["usr_owner", "usr_admin", "usr_editor"]) {
+      expect(getSubscription(id).plan).toBe(wsPlan);
+    }
+    // viewer 没有订阅记录，作为工作区成员继承同一档位
+    const inherited = getSubscription("usr_viewer");
+    expect(inherited.plan).toBe(wsPlan);
+    expect(inherited.status).toBe("active");
+  });
+
+  it("falls back to free when the user belongs to no workspace", async () => {
+    const { createUser } = await import("@/lib/auth/store");
+    const created = await createUser("独立用户", "solo@example.test", "password1");
+    if ("error" in created) throw new Error(created.error);
+    expect(getSubscription(created.id).plan).toBe("free");
   });
 
   it("cancel sets cancelAtPeriodEnd + canceled; resume restores", () => {
@@ -96,9 +109,8 @@ describe("orders", () => {
     expect(paid.success).toBe(true);
     expect(paid.order.status).toBe("paid");
     expect(getSubscription("usr_viewer").plan).toBe("pro");
-    // 单一行写入口：工作区套餐由 API 路由 setWorkspacePlan 写入，
-    // users.plan 不再回写（否则付款人 pro、队友 free 两个真相并存）
-    expect(getUserById("usr_viewer")?.plan).toBe("free");
+    // 单一写入入口：套餐只写工作区（API 路由 setWorkspacePlan）；用户级
+    // plan 列已于 2026-11-30 删除，订阅升级不会再产生第二个真相。
     const missing = payOrder("nope", "usr_viewer");
     expect(missing.success).toBe(false);
   });

@@ -2,7 +2,6 @@ import crypto from "crypto";
 import type { ApiKey, CallLog, KeyStatus } from "./types";
 import { persistApiKey, deleteApiKeyFromDb } from "@/lib/db/persist";
 import { getDb, isDbEnabled } from "@/lib/db/prisma";
-import { decryptFromString, isEncrypted } from "@/lib/crypto";
 import { uid, genSecret } from "@/lib/ids";
 import { log } from "@/lib/obs/log";
 import { createEmptyApiKeyStore } from "@/lib/db/store-factories";
@@ -22,9 +21,10 @@ function mask(s: string) {
 }
 
 // ── P2: one-way hashing + expiry ─────────────────────────────────────────
-// New keys are stored as `sha256$<hex>`; the plaintext only exists in the
-// creation response. Legacy rows (AES-GCM ciphertext / old plaintext) keep
-// validating through the previous path until they are rotated.
+// Keys are stored as `sha256$<hex>`; the plaintext only exists in the creation
+// response. 2026-11-30: the legacy AES-GCM / plaintext comparison path was
+// retired — `pnpm db:audit-legacy` reported 0 rows whose `keyHash` is not
+// `sha256$`-prefixed, and nothing writes the old formats any more.
 
 const HASH_PREFIX = "sha256$";
 
@@ -106,17 +106,11 @@ export function listLogs(userId: string): CallLog[] {
 
 // ── API key validation + call logging ────────────────────────────────────
 
-/** Resolve a LEGACY stored secret to plaintext. Encrypted values decrypt with
- *  the current AUTH_SECRET; old plaintext (pre-P3-4) is used as-is; a failed
- *  decryption yields "" -> invalid. Hashed keys are handled before this call. */
-function storedSecretOf(stored: string): string {
-  if (!isEncrypted(stored)) return stored;
-  try { return decryptFromString(stored); } catch { return ""; }
-}
-
+/** Whether a presented secret matches the stored value. Only the one-way
+ *  `sha256$<hex>` form is accepted; anything else is a retired legacy row and
+ *  fails closed. */
 function matchesStored(stored: string, presented: string): boolean {
-  if (stored.startsWith(HASH_PREFIX)) return safeEqual(stored, hashSecret(presented));
-  return safeEqual(storedSecretOf(stored), presented);
+  return stored.startsWith(HASH_PREFIX) && safeEqual(stored, hashSecret(presented));
 }
 
 /** Constant-time string comparison (F10). Returns false on a length mismatch
@@ -158,7 +152,7 @@ const KEY_REFRESH_THROTTLE_MS = 3000;
 let lastApiKeySweepAt = 0;
 let inflightApiKeySweep: Promise<void> | null = null;
 
-/** DB row shape of ApiKey (keyHash holds the AES-GCM ciphertext of the secret). */
+/** DB row shape of ApiKey (`keyHash` holds `sha256$<hex>`). */
 export interface ApiKeyRow {
   id: string;
   userId: string;
@@ -175,7 +169,7 @@ export interface ApiKeyRow {
 
 /** Merge a DB row into the in-memory store (skip when already present).
  *  Shared by the boot hydration (db/hydrate.ts) and the sweep below so both
- *  map rows identically (secret = keyHash ciphertext; decrypted on compare). */
+ *  map rows identically (`secret` = the stored `sha256$` hash). */
 export function mergeApiKeyRow(r: ApiKeyRow): void {
   const s = store();
   if (s.keys.some((k) => k.id === r.id)) return;

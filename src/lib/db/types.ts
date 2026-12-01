@@ -10,7 +10,6 @@ export interface PrismaUser {
   passwordHash: string | null;
   role: string;
   status: string;
-  plan: string;
   twoFactorEnabled: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
@@ -51,6 +50,8 @@ export interface PrismaDoc {
   chunks: number;
   /** P4-2: document-level access override; null = inherit the KB. */
   access: string | null;
+  /** 2026-11-28: 向量缺失标记（旧行由 SQL 默认值 false 覆盖）。 */
+  vectorMissing?: boolean;
   uploadedAt: Date;
   updatedAt: Date;
 }

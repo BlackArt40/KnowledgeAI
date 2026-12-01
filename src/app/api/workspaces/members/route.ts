@@ -9,7 +9,9 @@ import { findUserByEmail } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { withApiTrace } from "@/lib/obs/trace";
-import { EMAIL_RE } from "@/lib/validation/email";
+import { WorkspaceMemberRequest } from "@kai/shared/contracts/team";
+import { validateJsonBody } from "@kai/shared/contracts/http";
+import { badRequest, readJsonBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -52,20 +54,24 @@ async function handleGET(req: Request) {
 async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
-  let body: { workspaceId?: string; email?: string };
-  try { body = await req.json(); } catch {
-    return NextResponse.json({ error: "无效的请求体" }, { status: 400 });
-  }
-  const r = await loadWorkspace(req, body.workspaceId);
+  // 鉴权先于字段校验：越权调用者应先拿到 403，而不是被 email 格式的 400 挡在
+  // 前面（authz 矩阵测试固定了这个顺序）。因此这里先取 body 里的 workspaceId
+  // 定位租户，通过所有权闸门后再跑完整契约校验。
+  const read = await readJsonBody(req);
+  const { raw } = read;
+  const workspaceId = typeof raw === "object" && raw !== null && "workspaceId" in raw
+    ? (raw as { workspaceId?: unknown }).workspaceId
+    : undefined;
+  const r = await loadWorkspace(req, typeof workspaceId === "string" ? workspaceId : undefined);
   if ("error" in r) return r.error;
   const { ws } = r;
   if (ws.ownerId !== u.id) {
     return NextResponse.json({ error: "权限不足：仅工作区所有者可管理成员" }, { status: 403 });
   }
-  const email = (body.email ?? "").trim().toLowerCase();
-  if (!EMAIL_RE.test(email)) {
-    return NextResponse.json({ error: "邮箱格式不正确" }, { status: 400 });
-  }
+  if (!read.ok) return badRequest("无效的请求体");
+  const parsed = validateJsonBody(WorkspaceMemberRequest, raw);
+  if (!parsed.ok) return badRequest(parsed.error, parsed.issues);
+  const email = parsed.data.email;
   // Membership of the workspace is separate from team membership, but adding a
   // random address would create a tenant the recipient cannot use: require an
   // active team member.

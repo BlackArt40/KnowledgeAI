@@ -39,7 +39,8 @@ describe("API key hashing + expiry (P2)", () => {
     expect(fresh.expiresAt).toBeGreaterThan(Date.now());
   });
 
-  it("keeps validating legacy AES-encrypted rows", () => {
+  // 2026-11-30 退役：审计实测 0 条非 sha256$ 行，AES/明文比较分支已删除
+  it("fails closed for retired legacy rows (AES ciphertext / plaintext)", () => {
     const plaintext = "kai_sk_legacy_key_123456";
     g.__KAI_APIKEY_STORE__ = {
       keys: [{
@@ -58,7 +59,7 @@ describe("API key hashing + expiry (P2)", () => {
       logs: [],
     };
 
-    expect(validateApiKey(plaintext)?.id).toBe("key_legacy");
+    expect(validateApiKey(plaintext)).toBeNull();
     expect(validateApiKey("kai_sk_other")).toBeNull();
   });
 });

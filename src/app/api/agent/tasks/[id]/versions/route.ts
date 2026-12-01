@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getTask, saveVersion, canAccessTask } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
+import { TaskVersionRequest } from "@kai/shared/contracts/agent";
+import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +38,8 @@ export async function POST(req: Request, { params }: Params) {
   if ("error" in r) return r.error;
   if (!can(r.u.role, "agent.run"))
     return NextResponse.json({ error: "权限不足：只读角色不能保存版本" }, { status: 403 });
-  const body = await req.json().catch(() => ({}));
-  const v = saveVersion(id, body.label, r.u.name || r.u.email);
+  const parsed = await parseBody(req, TaskVersionRequest, { lenient: true });
+  if (!parsed.ok) return parsed.response;
+  const v = saveVersion(id, parsed.data.label, r.u.name || r.u.email);
   return NextResponse.json({ version: v, versions: getTask(id)?.versions ?? [] });
 }
