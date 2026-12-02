@@ -20,6 +20,7 @@ import { hydrateKb, hydrateDoc, hydrateTask } from "./identity";
 
 
 import { log } from "@/lib/obs/log";
+import { recordStaleRead } from "@/lib/obs/metrics";
 
 
 // P1-9: coalesce concurrent first-request calls (the proxy fires
@@ -30,23 +31,30 @@ import { log } from "@/lib/obs/log";
 
 /** Whether hydration has been completed. */
 export async function loadKbFromDb(kbId: string): Promise<boolean> {
+  const startedAt = Date.now();
   const db = await getDb();
   if (!db) return false;
+  let found = false;
   try {
     const row = await db.knowledgeBase.findUnique({ where: { id: kbId } });
     if (!row) return false;
     hydrateKb(row);
+    found = true;
     return true;
   } catch (err) {
     log.warn({ err }, "[db] loadKbFromDb failed");
     return false;
+  } finally {
+    recordStaleRead("kb", Date.now() - startedAt, found);
   }
 }
 
 
 export async function loadDocFromDb(docId: string): Promise<boolean> {
+  const startedAt = Date.now();
   const db = await getDb();
   if (!db) return false;
+  let found = false;
   try {
     const row = await db.kbDocument.findUnique({ where: { id: docId } });
     if (!row) return false;
@@ -54,17 +62,22 @@ export async function loadDocFromDb(docId: string): Promise<boolean> {
     // The processing pipeline resolves the owning KB from the store too.
     const kbRow = await db.knowledgeBase.findUnique({ where: { id: row.kbId } });
     if (kbRow) hydrateKb(kbRow);
+    found = true;
     return true;
   } catch (err) {
     log.warn({ err }, "[db] loadDocFromDb failed");
     return false;
+  } finally {
+    recordStaleRead("doc", Date.now() - startedAt, found);
   }
 }
 
 
 export async function loadTaskFromDb(taskId: string): Promise<boolean> {
+  const startedAt = Date.now();
   const db = await getDb();
   if (!db) return false;
+  let found = false;
   try {
     const row = await db.agentTask.findUnique({ where: { id: taskId } });
     if (!row) return false;
@@ -74,10 +87,13 @@ export async function loadTaskFromDb(taskId: string): Promise<boolean> {
       const kbRow = await db.knowledgeBase.findUnique({ where: { id: row.kbId } });
       if (kbRow) hydrateKb(kbRow);
     }
+    found = true;
     return true;
   } catch (err) {
     log.warn({ err }, "[db] loadTaskFromDb failed");
     return false;
+  } finally {
+    recordStaleRead("task", Date.now() - startedAt, found);
   }
 }
 

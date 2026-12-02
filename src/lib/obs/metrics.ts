@@ -38,6 +38,19 @@ interface ObsStore {
   };
   doc: { calls: number; ok: number; failed: number; durationSum: number };
   agent: { runs: number; ok: number; failed: number; durationSum: number };
+  // 内存读路径（ADR-0001）的量化：一次性水合 + 跨进程回源补拉的次数与耗时。
+  memory: {
+    hydrate: {
+      runs: number;
+      ok: number;
+      failed: number;
+      durationSum: number;
+      lastDurationMs: number | null;
+      lastAt: number | null;
+      lastRows: number | null;
+    };
+    staleReads: Map<string, { hits: number; misses: number; durationSum: number }>;
+  };
 }
 
 const LATENCY_CAP = 1000;
@@ -60,6 +73,10 @@ function store(): ObsStore {
       llm: { calls: 0, errors: 0, latencies: [], promptTokens: 0, completionTokens: 0, costUsd: 0, byModel: new Map() },
       doc: { calls: 0, ok: 0, failed: 0, durationSum: 0 },
       agent: { runs: 0, ok: 0, failed: 0, durationSum: 0 },
+      memory: {
+        hydrate: { runs: 0, ok: 0, failed: 0, durationSum: 0, lastDurationMs: null, lastAt: null, lastRows: null },
+        staleReads: new Map(),
+      },
     };
   }
   return globalThis.__KAI_OBS_STORE__;
@@ -185,6 +202,34 @@ export function recordAgent(durationMs: number, ok: boolean): void {
   s.agent.durationSum += durationMs;
 }
 
+// ── Memory read path (ADR-0001) ───────────────────────────────────────────
+
+/** 一次性水合（`hydrateFromDb`）：耗时 + 载入的主实体行数（users/KB/docs/tasks）。 */
+export function recordHydrate(durationMs: number, ok: boolean, rows?: number): void {
+  const h = store().memory.hydrate;
+  h.runs++;
+  if (ok) h.ok++;
+  else h.failed++;
+  h.durationSum += durationMs;
+  h.lastDurationMs = durationMs;
+  h.lastAt = Date.now();
+  if (rows !== undefined) h.lastRows = rows;
+}
+
+/**
+ * 跨进程回源补拉：worker / 另一实例写入后，本进程内存里没有该行时调用
+ * `loadKbFromDb` / `loadDocFromDb` / `loadTaskFromDb` 的次数与耗时。
+ * 这是 ADR-0001「内存为读真源」的多进程税，量化为 kind 维度。
+ */
+export function recordStaleRead(kind: string, durationMs: number, found: boolean): void {
+  const m = store().memory.staleReads;
+  const cur = m.get(kind) ?? { hits: 0, misses: 0, durationSum: 0 };
+  cur.hits++;
+  if (!found) cur.misses++;
+  cur.durationSum += durationMs;
+  m.set(kind, cur);
+}
+
 function avg(ring: number[]): number | null {
   return ring.length ? ring.reduce((a, b) => a + b, 0) / ring.length : null;
 }
@@ -224,6 +269,18 @@ export interface MetricsSnapshot {
   };
   doc: { calls: number; ok: number; failed: number; avgMs: number | null };
   agent: { runs: number; ok: number; failed: number; avgMs: number | null };
+  memory: {
+    hydrate: {
+      runs: number;
+      ok: number;
+      failed: number;
+      avgMs: number | null;
+      lastDurationMs: number | null;
+      lastAt: number | null;
+      lastRows: number | null;
+    };
+    staleReads: { kind: string; hits: number; misses: number; avgMs: number | null }[];
+  };
 }
 
 /** Aggregate snapshot for the admin monitoring dashboard. */
@@ -263,6 +320,25 @@ export function getMetricsSnapshot(): MetricsSnapshot {
     },
     doc: { calls: s.doc.calls, ok: s.doc.ok, failed: s.doc.failed, avgMs: s.doc.calls > 0 ? s.doc.durationSum / s.doc.calls : null },
     agent: { runs: s.agent.runs, ok: s.agent.ok, failed: s.agent.failed, avgMs: s.agent.runs > 0 ? s.agent.durationSum / s.agent.runs : null },
+    memory: {
+      hydrate: {
+        runs: s.memory.hydrate.runs,
+        ok: s.memory.hydrate.ok,
+        failed: s.memory.hydrate.failed,
+        avgMs: s.memory.hydrate.runs > 0 ? s.memory.hydrate.durationSum / s.memory.hydrate.runs : null,
+        lastDurationMs: s.memory.hydrate.lastDurationMs,
+        lastAt: s.memory.hydrate.lastAt,
+        lastRows: s.memory.hydrate.lastRows,
+      },
+      staleReads: [...s.memory.staleReads.entries()]
+        .map(([kind, v]) => ({
+          kind,
+          hits: v.hits,
+          misses: v.misses,
+          avgMs: v.hits > 0 ? v.durationSum / v.hits : null,
+        }))
+        .sort((a, b) => b.hits - a.hits),
+    },
   };
 }
 

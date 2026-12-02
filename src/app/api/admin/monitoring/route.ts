@@ -3,6 +3,7 @@ import { getMetricsSnapshot } from "@/lib/obs/metrics";
 import { listErrors } from "@/lib/obs/errors";
 import { listTraces } from "@/lib/obs/trace";
 import { getQueueStats } from "@/lib/queue";
+import { getStoreFootprint } from "@/lib/db/footprint";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export async function GET(req: Request) {
   const queue = await getQueueStats();
   return Response.json({
     ...metrics,
+    // ADR-0001 量化：水合耗时/行数（metrics.memory）+ 当前各 store 规模。
+    memory: { ...metrics.memory, stores: getStoreFootprint() },
     queue,
     traces: listTraces(10),
     errors: listErrors(10),
