@@ -39,6 +39,13 @@
 - **语言**：TypeScript 严格模式（前端 vue-tsc / 后端 tsc 双门禁）
 - **生产适配**：LLM Provider（含运行时导入外部模型）/ Payment / Database / Storage / Rate Limit / Auth
 
+## 🧭 架构决策
+
+仓库内只收录**决策记录**（其余设计/运维文档保留在本地站点）：
+
+- [当前运行形态（单一事实源）](docs/architecture/current-state.md)
+- [架构决策记录索引（ADR）](docs/architecture/adr/README.md)
+
 ## 🚀 快速开始
 
 ```bash

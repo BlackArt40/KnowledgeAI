@@ -1,6 +1,7 @@
 // Hydration entrypoint/state machine; domain loaders live in ./hydrate/*.
 import { getDb, isDbEnabled } from "./prisma";
 import { log } from "@/lib/obs/log";
+import { recordHydrate } from "@/lib/obs/metrics";
 import {
   createEmptyAdminStore, createEmptyAgentStore, createEmptyApiKeyStore,
   createEmptyAuthStore, createEmptyBillingStore, createEmptyChatStore,
@@ -38,6 +39,8 @@ export function isHydrated(): boolean {
 
 export async function hydrateFromDb(): Promise<void> {
   if (_hydrated || !isDbEnabled()) return;
+
+  const startedAt = Date.now();
 
   const db = await getDb();
   if (!db) return;
@@ -114,10 +117,13 @@ export async function hydrateFromDb(): Promise<void> {
     // 这里统一重投（队列按 docId 去重，与在跑的 worker 不冲突）。
     const { resumePendingDocs } = await import("@/lib/kb/store");
     const resumed = resumePendingDocs();
+    // ADR-0001 量化：水合耗时与主实体行数（供 /api/admin/monitoring 观察）。
+    recordHydrate(Date.now() - startedAt, true, counts.users + counts.kbs + counts.docs + counts.tasks);
     log.info(
       `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, webhooks=${webhooks}, bots=${bots}, graph=${graph}, invites=${invites}, keys=${keys}, billing=${billing}, usage=${usage}, resumedDocs=${resumed}`
     );
   } catch (err) {
+    recordHydrate(Date.now() - startedAt, false);
     log.error({ err }, "[db] Hydration failed");
     // Don't set _hydrated = true so it retries on next request
   }
