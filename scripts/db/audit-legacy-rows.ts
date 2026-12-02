@@ -1,54 +1,47 @@
 #!/usr/bin/env node
-// Legacy-row audit (read-only). Originally it decided whether the data-dependent
-// compat branches in `src/lib` could be removed; those branches are gone now
-// (audited 2026-11-30 against the demo DB: 0 legacy rows of each kind), so what
-// remains is the historical-row *inventory*:
+// 历史行盘点（只读）。它原本用来判定 `src/lib` 里「数据相关的兼容分支」能否删除；
+// 那些分支已全部退役（2026-11-30），2026-12-01 对唯一在用的库实测两项均为 0：
 //
-//   - `AgentTask.shareConfig` is NULL on pre-P2-3 rows; the public report
-//     endpoint default-denies them (403) instead of treating them as public
-//   - `ApiKey.expiresAt` NULL on active rows: legacy keys never expired
+//   - `AgentTask.shareConfig` 为 NULL：P2-3 之前的旧任务，公开报告端点默认 403
+//   - `ApiKey.expiresAt` 为 NULL 的 active 行：legacy key 永不返回过期
 //
-// Retired (2026-11-30, both measured at 0 rows):
-//   - `auth/store.ts` legacy unsalted-SHA-256 password branch
-//   - `apikeys/store.ts` legacy AES-GCM / plaintext key branch
-//   - `pnpm db:baseline` (Flyway -> Prisma): the only host that still had a
-//     `flyway_schema_history` database was decommissioned (confirmed 2026-11-30)
+// 保留本脚本只为换环境/接手时快速确认。**退役条件**：所有部署环境两项都为 0 后，
+// 连同 `pnpm db:audit-legacy` 与 `AUDIT_DATABASE_URL` 一并删除。
 //
-// These questions cannot be judged from the repo — only from the data. This
-// script answers with counts and never writes.
+// 已退役且不再扫描（2026-11-30，均实测 0 行）：
+//   - `auth/store.ts` 旧无盐 SHA-256 密码分支
+//   - `apikeys/store.ts` 旧 AES-GCM / 明文 Key 分支
+//   - `pnpm db:baseline`（Flyway→Prisma）：唯一带 `flyway_schema_history` 的
+//     主机已下线
 //
-// Usage:
-//   pnpm db:audit-legacy                 # human summary (SKIP without a DB)
-//   pnpm db:audit-legacy --json          # machine-readable
+// 用法：
+//   pnpm db:audit-legacy                 # 人类可读摘要（无 DB 时 SKIP）
+//   pnpm db:audit-legacy --json          # 机器可读
 //   AUDIT_DATABASE_URL=postgresql://readonly@host/db pnpm db:audit-legacy
 import { PrismaClient } from "@prisma/client";
 
 interface Check {
   id: string;
   label: string;
-  /** What becomes safe once this returns 0. */
-  unlocks: string;
+  /** 命中行的人工处置方式（仅在 count > 0 时展示）。 */
+  action: string;
   sql: string;
-  blocking: boolean;
 }
 
 const CHECKS: Check[] = [
   {
     id: "never-expiring-api-keys",
     label: "ApiKey.expiresAt 为 NULL 的 active 行（legacy 永不返回过期）",
-    unlocks: "信息项：可安排轮换回填，不阻塞任何删除",
+    action: "安排轮换并为新 Key 设置 expiresAt",
     sql: `select count(*)::int as n from "ApiKey" where "expiresAt" is null and status = 'active'`,
-    blocking: false,
   },
   {
     id: "legacy-agent-share-config",
-    // Informational: these rows are already default-denied at runtime (the
-    // public endpoint requires `enabled === true`). The count tells a release
-    // owner whether any previously public report link will start returning 403.
+    // 这些行已在运行时被默认拒绝（公开端点要求 enabled === true）。
+    // 计数只用于判断「是否有曾经公开的报告链接会在升级后变成 403」。
     label: "AgentTask.shareConfig 为 NULL 的旧任务（公开报告端点默认 403）",
-    unlocks: "信息项：确认这些历史分享链接可以停用即可，无需数据迁移；如需保留，逐条显式写 shareConfig.enabled=true",
+    action: "确认可停用即可；如需保留，逐条显式写 shareConfig.enabled=true",
     sql: `select count(*)::int as n from "AgentTask" where "shareConfig" is null`,
-    blocking: false,
   },
 ];
 
@@ -71,10 +64,10 @@ async function main(): Promise<void> {
   const prisma = new PrismaClient({ datasources: { db: { url } } });
   try {
     log(`target: ${sanitize(url)}`);
-    const results: { id: string; label: string; count: number; unlocks: string; blocking: boolean }[] = [];
+    const results: { id: string; label: string; count: number; action: string }[] = [];
     for (const c of CHECKS) {
       const rows = await prisma.$queryRawUnsafe<{ n: number }[]>(c.sql);
-      results.push({ id: c.id, label: c.label, count: rows[0]?.n ?? 0, unlocks: c.unlocks, blocking: c.blocking });
+      results.push({ id: c.id, label: c.label, count: rows[0]?.n ?? 0, action: c.action });
     }
     if (json) {
       console.log(JSON.stringify({ checks: results }, null, 2));
@@ -83,13 +76,11 @@ async function main(): Promise<void> {
 
     log("");
     for (const r of results) {
-      const icon = !r.blocking ? "ℹ" : r.count === 0 ? "✔" : "✖";
-      const verdict = !r.blocking ? "信息项，不影响删除判定" : r.count === 0 ? "0 行，可删除对应兼容分支" : `${r.count} 行，先迁移/轮换`;
-      log(`${icon} ${r.label}: ${r.count}`);
-      log(`    ${verdict} -> ${r.unlocks}`);
+      log(`ℹ ${r.label}: ${r.count}`);
+      if (r.count > 0) log(`    处置 -> ${r.action}`);
     }
 
-    // Legacy report links need a human decision per row, not just a count.
+    // 历史报告链接需要逐条人工确认，不能只看计数。
     const legacyShare = results.find((r) => r.id === "legacy-agent-share-config");
     if (legacyShare && legacyShare.count > 0) {
       const rows = await prisma.$queryRawUnsafe<
@@ -112,12 +103,8 @@ async function main(): Promise<void> {
       "附注: API Key 调用不落库。发布前用 Loki/结构化日志检查 dimension=apikey 的调用分布；/api/v1/* 前缀已合并进 /api/*，旧客户端会得到 404。"
     );
 
-    const blocking = results.filter((r) => r.blocking && r.count > 0);
-    log(
-      blocking.length === 0
-        ? "\n结论: 数据侧没有阻塞项；旧格式兼容分支已于 2026-11-30 全部退役，剩下的是信息项"
-        : `\n结论: ${blocking.length} 项仍有历史行，先迁移数据再删代码`
-    );
+    const total = results.reduce((sum, r) => sum + r.count, 0);
+    log(total === 0 ? "\n结论: 两项历史行均为 0，本脚本可在所有环境确认后退役" : `\n结论: 共 ${total} 行历史数据需人工确认`);
     log("注意: 本脚本只查数据库。演示模式（无 DATABASE_URL）的 seed 账号与内存 store 不在扫描范围内。");
   } finally {
     await prisma.$disconnect();
