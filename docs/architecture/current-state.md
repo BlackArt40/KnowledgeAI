@@ -38,11 +38,15 @@ related:
         ├─ /api/**      → Next Route Handlers
         ├─ /assets/**   → Vue 构建产物
         └─ /sw.js, /manifest.webmanifest, /vendor/**, /widget/** → public/
-      + 同镜像 worker 进程（node worker.js）
+      + 同镜像 worker 进程（node worker.mjs）
 ```
 
 - Vue 页面不再是独立静态站；`pnpm build` 会把 `frontend/dist` 复制到根 `public/`。
 - 没有 nginx 网关、Java 业务服务、Python AI 服务、Flyway、`deploy/` 或 `k8s/split.yaml`。
+- **显式单副本边界（ADR-0011）**：生产固定 `replicas: 1`。内存读真源（ADR-0001）使副本
+  之间的 KB/文档/会话快照天然不一致；扩容前必须同时满足：读路径跨副本一致（或粘性会话
+  + 失效策略）、对象存储覆盖上传→解析→下载→清理、共享队列后端、两副本端到端验收。
+  文件读取已统一走存储抽象（S3 或本地），不再假设本地卷。
 - 外部反向代理可选；若存在，`/api/*` 需关闭 buffering 并放宽 SSE 读超时。
 
 ## 2. 本地起服

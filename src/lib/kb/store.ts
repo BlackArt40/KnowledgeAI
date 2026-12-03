@@ -14,6 +14,7 @@ import { canAccessKb } from "@/lib/team/store";
 import { DEFAULT_WORKSPACE_ID } from "@/lib/workspace/store";
 import { QueueBackpressureError } from "@/lib/queue/interface";
 import { uid } from "@/lib/ids";
+import { isStorageEnabled, readFile, docStorageKey } from "@/lib/storage";
 import type { DocAccess } from "@/lib/team/types";
 import { promises as fs } from "fs";
 import path from "path";
@@ -107,7 +108,18 @@ export async function getUploadedFilePath(doc: KbDocument): Promise<string | nul
   }
 }
 
-async function readUploadedFile(doc: KbDocument): Promise<Buffer | null> {
+/** 读取文档原始文件：S3 模式走对象存储（本机 `.uploads` 没有副本），
+ *  本地模式回退 `.uploads`。失败返回 null，由调用方按「无原文」处理。
+ *  exported for tests（wiring 由 store-s3-read.test.ts 锁定）。 */
+export async function readUploadedFile(doc: KbDocument): Promise<Buffer | null> {
+  if (isStorageEnabled()) {
+    // key 与 saveDocFile 共用 docStorageKey，删除/回读不需要持久化 objectKey。
+    try {
+      return await readFile(docStorageKey(doc.kbId, doc.id, doc.name));
+    } catch {
+      return null;
+    }
+  }
   const file = await getUploadedFilePath(doc);
   if (!file) return null;
   try {
