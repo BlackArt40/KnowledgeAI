@@ -18,7 +18,6 @@
 //   pnpm db:audit-legacy                 # 人类可读摘要（无 DB 时 SKIP）
 //   pnpm db:audit-legacy --json          # 机器可读
 //   AUDIT_DATABASE_URL=postgresql://readonly@host/db pnpm db:audit-legacy
-import { PrismaClient } from "@prisma/client";
 
 interface Check {
   id: string;
@@ -61,7 +60,11 @@ async function main(): Promise<void> {
     return;
   }
 
-  const prisma = new PrismaClient({ datasources: { db: { url } } });
+  const [{ PrismaClient }, { createPgAdapter }] = await Promise.all([
+    import("@prisma/client"),
+    import("../../src/lib/db/adapter"),
+  ]);
+  const prisma = new PrismaClient({ adapter: createPgAdapter(url) });
   try {
     log(`target: ${sanitize(url)}`);
     const results: { id: string; label: string; count: number; action: string }[] = [];
@@ -115,3 +118,7 @@ main().catch((err) => {
   console.error(`[db:audit-legacy] ERROR: ${(err as Error).message}`);
   process.exit(1);
 });
+
+// 静态 import 移除后需要显式标记为模块，否则顶层 function 会落到全局作用域，
+// 与其它脚本的 log() 等同名函数冲突（TS2393）。
+export {};

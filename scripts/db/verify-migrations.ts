@@ -75,8 +75,9 @@ async function main(): Promise<void> {
 
   log(`1/3 replay ${migrationDirs().length} migrations onto the target database`);
   // `migrate deploy` reads DATABASE_URL from the environment - point it at the
-  // replay schema, not at the (already populated) public one.
-  run("npx", ["prisma", "migrate", "deploy", "--schema", SCHEMA], {
+  // replay schema, not at the (already populated) public one. Prisma 7 的
+  // schema 路径来自 prisma.config.ts，不再传 --schema。
+  run("npx", ["prisma", "migrate", "deploy"], {
     ...process.env,
     DATABASE_URL: target,
   });
@@ -90,8 +91,11 @@ async function main(): Promise<void> {
   const expectedTables = (readFileSync(SCHEMA, "utf-8").match(/^model\s+\w+/gm) ?? []).length;
   const expectedMigrations = migrationDirs().length;
 
-  const { PrismaClient } = await import("@prisma/client");
-  const prisma = new PrismaClient({ datasources: { db: { url: target } } });
+  const [{ PrismaClient }, { createPgAdapter }] = await Promise.all([
+    import("@prisma/client"),
+    import("../../src/lib/db/adapter"),
+  ]);
+  const prisma = new PrismaClient({ adapter: createPgAdapter(target) });
   try {
     const [tables] = await prisma.$queryRawUnsafe<{ count: number }[]>(
       "select count(*)::int as count from information_schema.tables where table_schema = current_schema() and table_type = 'BASE TABLE'"

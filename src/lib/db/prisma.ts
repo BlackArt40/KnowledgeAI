@@ -10,6 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import type { PrismaClient } from "./types";
+import { createPgAdapter } from "./adapter";
 import { withDbRetry } from "./retry";
 import { log } from "@/lib/obs/log";
 
@@ -47,7 +48,9 @@ export async function getDb(): Promise<PrismaClient | null> {
   if (_prisma) return _prisma;
   try {
     const { PrismaClient } = await import("@prisma/client");
-    _prisma = withRetryProxy(new PrismaClient() as unknown as PrismaClient);
+    // Prisma 7：Client 必须由 driver adapter 提供连接（不再读 schema 的 url）。
+    const adapter = createPgAdapter(process.env.DATABASE_URL);
+    _prisma = withRetryProxy(new PrismaClient({ adapter }) as unknown as PrismaClient);
     log.info("[db] Prisma client initialized");
     return _prisma;
   } catch {

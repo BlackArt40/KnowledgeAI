@@ -82,6 +82,9 @@ pnpm start                  # :3000，页面与 API 同源
 ## 4. 数据与迁移
 
 - 唯一迁移来源：`prisma/migrations/`，当前 **29** 个目录。
+- Prisma 7：CLI 配置在根目录 `prisma.config.ts`（连接串 / shadow / seed），Client 经
+  `src/lib/db/adapter.ts` 的 driver adapter 连接；连接串里的 `?schema=` 由 adapter 转成
+  schema + `search_path`（原始 SQL 也生效）。
 - 历史 Flyway V1–V21 已删除。Flyway→Prisma 收编工具（`pnpm db:baseline`）已于 2026-11-30 退役：唯一带 `flyway_schema_history` 的主机确认下线，本机与远端都不再有 Flyway 时代的库（见 `docs/ops/migration-baseline.md`）。
 - `kb_chunks` 是 pgvector 运行时表，不在 Prisma schema；不要删除。
 
