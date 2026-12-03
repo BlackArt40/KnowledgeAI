@@ -30,6 +30,7 @@ applies_to: ">=1.2.0"
 | [ADR-0008](adr-0008-ai-service-framework.md) | AI 服务框架选型（FastAPI / 裸写 RAG / LangGraph / arq） | superseded |
 | [ADR-0009](adr-0009-business-service-language.md) | 业务服务语言选型（Java 17 + Spring Boot 3） | superseded |
 | [ADR-0010](adr-0010-single-runtime-consolidation.md) | 单一运行时（Vue + Next API + TS worker + Prisma） | accepted |
+| [ADR-0011](adr-0011-single-replica-boundary.md) | 单副本部署边界与多副本前置条件 | accepted |
 
 ## 编号规则
 
@@ -43,4 +44,4 @@ applies_to: ">=1.2.0"
 
 ## 编号断档说明
 
-**ADR-0004 与 ADR-0005 自始未使用**（经 git 全历史检索确认，从未存在过对应文件或草稿）。这两个编号视为历史断档，**保留空缺、不予补发**，后续新 ADR 从 **ADR-0011** 顺延。
+**ADR-0004 与 ADR-0005 自始未使用**（经 git 全历史检索确认，从未存在过对应文件或草稿）。这两个编号视为历史断档，**保留空缺、不予补发**，后续新 ADR 从 **ADR-0012** 顺延。

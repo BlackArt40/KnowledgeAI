@@ -72,6 +72,7 @@
     "fast-check": "^4.10.2",
     "mermaid": "^11.16.1",
     "prisma": "^7.10.1",
+    "s3rver": "^3.7.1",
     "tsx": "^4.0.0",
     "typescript": "^5",
     "vitepress": "^1.6.4",

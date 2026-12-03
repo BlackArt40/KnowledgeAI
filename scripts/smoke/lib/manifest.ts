@@ -17,7 +17,8 @@ export type SmokePrereq =
   | "ocr"
   | "go"
   | "python"
-  | "db";
+  | "db"
+  | "s3";
 
 export interface SmokeEntry {
   id: string;
@@ -123,6 +124,10 @@ export const SMOKE_MANIFEST: SmokeEntry[] = [
   infra("test-ocr-image", { prereq: ["ocr"] }),
   infra("test-ocr-scanned-pdf", { prereq: ["ocr"] }),
   infra("test-persistence", { prereq: ["db"] }),
+  infra("test-storage-s3", {
+    prereq: ["s3"],
+    note: "MinIO/S3 全链路：save → 处理阶段回读（#161 回归）→ delete；未配置 S3_* 时 SKIP",
+  }),
   infra("test-sync", { note: "mock Notion/Confluence servers on :5090/:5091 + instance on :3100" }),
   infra("test-vscode", { note: "starts its own instance on :3100" }),
 ];
