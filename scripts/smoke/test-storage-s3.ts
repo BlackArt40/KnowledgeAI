@@ -9,7 +9,8 @@
 //   5. S3 模式不在本地 .uploads 留副本
 //
 // 未配置 S3_* 时 SKIP（本地无 MinIO 时不算失败）；CI 的 smoke-infra job 会
-// 起一个 MinIO service 容器并注入这些变量。
+// 启动一个 S3 兼容服务（s3rver）并注入这些变量——GitHub runner 无法从
+// Docker Hub 拉取 minio/minio，而本脚本只依赖 S3 协议，换后端无需改动。
 //
 //   S3_ENDPOINT=http://127.0.0.1:9000 S3_BUCKET=kai-smoke \
 //   S3_ACCESS_KEY=minioadmin S3_SECRET_KEY=minioadmin \
