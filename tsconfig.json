@@ -11,6 +11,9 @@
     "moduleResolution": "bundler",
     "resolveJsonModule": true,
     "isolatedModules": true,
+    // 每个 .ts 都按模块处理：脚本目录里有多个无 import 的入口（各自定义
+    // main/assert），默认 auto 会把它们当全局脚本并报 TS2393 重复实现。
+    "moduleDetection": "force",
     "jsx": "react-jsx",
     "incremental": true,
     "baseUrl": ".",

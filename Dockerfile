@@ -30,10 +30,14 @@ RUN pnpm build
 # binary into the bundle ("No loader is configured for .node files"), while
 # Next's standalone trace already ships it in node_modules for the worker's
 # dynamic import in src/lib/rag/ocr.ts.
-RUN pnpm exec esbuild worker.ts --bundle --platform=node --format=cjs \
-    --outfile=worker.js \
+# Prisma 7 的 client / driver adapter 是 ESM 包，worker bundle 同步改成 ESM
+# （.mjs 后缀显式声明模块格式，不依赖运行时 package.json 的 type）。
+RUN pnpm exec esbuild worker.ts --bundle --platform=node --format=esm \
+    --outfile=worker.mjs \
     --alias:@=./src \
+    --banner:js='import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' \
     --external:bullmq --external:ioredis --external:@prisma/client \
+    --external:@prisma/adapter-pg --external:pg \
     --external:@aws-sdk/client-s3 --external:@aws-sdk/s3-request-presigner \
     --external:@napi-rs/canvas
 # Next 16 (Turbopack) standalone 输出会把整个项目源码一并复制（框架行为）。
@@ -73,8 +77,8 @@ COPY --from=builder /app/public ./public
 # 干净副本：只含运行时文件（见 builder 阶段 standalone-clean 说明）
 COPY --from=builder --chown=nextjs:nodejs /app/standalone-clean ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-# The bundled worker.js lives at the repo root so its CWD matches server.js.
-COPY --from=builder --chown=nextjs:nodejs /app/worker.js ./worker.js
+# The bundled worker.mjs lives at the repo root so its CWD matches server.js.
+COPY --from=builder --chown=nextjs:nodejs /app/worker.mjs ./worker.mjs
 
 USER nextjs
 EXPOSE 3000

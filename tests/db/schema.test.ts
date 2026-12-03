@@ -7,6 +7,7 @@
 // the smoke suite's SKIP convention.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { PrismaClient } from "@prisma/client";
+import { createPgAdapter } from "@/lib/db/adapter";
 import { persistKb, persistUser } from "@/lib/db/persist";
 
 const DB_URL = process.env.DATABASE_URL;
@@ -14,7 +15,7 @@ const suite = DB_URL ? describe : describe.skip;
 
 process.env.DATABASE_URL = DB_URL ?? "";
 
-const prisma = new PrismaClient();
+const prisma = new PrismaClient({ adapter: createPgAdapter(DB_URL ?? "") });
 const PREFIX = `dbtest_${Date.now().toString(36)}`;
 const userIds: string[] = [];
 const kbIds: string[] = [];

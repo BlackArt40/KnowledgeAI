@@ -27,10 +27,12 @@
     "@ai-sdk/openai": "^4.0.40",
     "@kai/shared": "workspace:*",
     "@napi-rs/canvas": "^0.1.65",
-    "@prisma/client": "^6.19.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "^7.10.1",
     "ai": "^7.0.62",
     "bullmq": "^5.80.2",
     "d3-force": "^3.0.0",
+    "dotenv": "^17.4.2",
     "fflate": "^0.8.3",
     "i18next": "^26.3.6",
     "ioredis": "^5.11.1",
@@ -41,6 +43,7 @@
     "next-auth": "5.0.0-beta.32",
     "otplib": "^13.4.1",
     "pdfjs-dist": "^4.8.69",
+    "pg": "^8.23.1",
     "pino": "^10.3.1",
     "qrcode": "^1.5.4",
     "rate-limiter-flexible": "^11.6.1",
@@ -57,6 +60,7 @@
     "@playwright/test": "^1.62.1",
     "@types/d3-force": "^3.0.10",
     "@types/node": "^20",
+    "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
@@ -67,7 +71,7 @@
     "eslint-config-next": "16.4.2",
     "fast-check": "^4.10.2",
     "mermaid": "^11.16.1",
-    "prisma": "^6.19.3",
+    "prisma": "^7.10.1",
     "tsx": "^4.0.0",
     "typescript": "^5",
     "vitepress": "^1.6.4",
@@ -78,8 +82,5 @@
     "@aws-sdk/client-s3": "^3.0.0",
     "@aws-sdk/s3-request-presigner": "^3.0.0"
   },
-  "packageManager": "pnpm@11.7.0",
-  "prisma": {
-    "seed": "npx tsx prisma/seed.ts"
-  }
+  "packageManager": "pnpm@11.7.0"
 }

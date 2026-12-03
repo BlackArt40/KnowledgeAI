@@ -10,7 +10,7 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
+  // Prisma 7: 连接串统一在 prisma.config.ts 的 datasource.url 配置。
 }
 
 // ── Auth & Users ──────────────────────────────────────────

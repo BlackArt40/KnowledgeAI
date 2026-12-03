@@ -44,8 +44,14 @@ const SEED_USERS = [
 import { SEED_KBS } from "./seed-kbs";
 
 async function main() {
-  const { PrismaClient } = await import("@prisma/client");
-  const prisma = new PrismaClient();
+  const [{ PrismaClient }, { createPgAdapter }] = await Promise.all([
+    import("@prisma/client"),
+    import("../src/lib/db/adapter"),
+  ]);
+  if (!process.env.DATABASE_URL) {
+    throw new Error("DATABASE_URL is required to seed (Prisma 7 no longer reads it implicitly)");
+  }
+  const prisma = new PrismaClient({ adapter: createPgAdapter(process.env.DATABASE_URL) });
 
   log.info("[seed] Starting database seeding...");
 

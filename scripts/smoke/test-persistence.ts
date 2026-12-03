@@ -6,12 +6,19 @@
 // Usage:
 //   DATABASE_URL=... npx tsx scripts/test-persistence.ts write
 //   DATABASE_URL=... npx tsx scripts/test-persistence.ts verify
-import { PrismaClient } from "@prisma/client";
-
-const DB_URL = "postgresql://postgres:postgres@localhost:5433/kai?schema=public";
+const DB_URL = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5433/kai?schema=public";
 process.env.DATABASE_URL = DB_URL;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Prisma 7: client 必须由 driver adapter 提供连接。
+async function makeClient() {
+  const [{ PrismaClient }, { createPgAdapter }] = await Promise.all([
+    import("@prisma/client"),
+    import("../../src/lib/db/adapter"),
+  ]);
+  return new PrismaClient({ adapter: createPgAdapter(DB_URL) });
+}
 const TEST_EMAIL = "test_persist@knowledgeai.dev";
 const TEST_KB = "持久化测试KB";
 const TEST_DOC = "持久化权限文档";
@@ -42,7 +49,7 @@ async function writeMode() {
   await sleep(1200); // let all fire-and-forget persists flush
 
   // Direct DB verification
-  const prisma = new PrismaClient();
+  const prisma = await makeClient();
   const dbUser = await prisma.user.findUnique({ where: { email: TEST_EMAIL } });
   const dbKb = await prisma.knowledgeBase.findUnique({ where: { id: kbId } });
   const dbMember = await prisma.teamMember.findFirst({
@@ -96,7 +103,7 @@ async function verifyMode() {
   const audit = listAudit();
   const cfg = getConfig();
   const { getDocument } = await import("../../src/lib/kb/store");
-  const prisma = new PrismaClient();
+  const prisma = await makeClient();
   const dbDoc = await prisma.kbDocument.findFirst({ where: { name: TEST_DOC } });
   await prisma.$disconnect();
 
