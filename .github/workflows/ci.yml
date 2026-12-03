@@ -37,7 +37,9 @@ jobs:
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kai_shadow?schema=public
       # Shadow DB used by `prisma migrate diff` to replay migrations.
-      SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kai_shadow?schema=public
+      # Prisma 7 要求 shadow 必须是**另一个数据库**（同库换 schema 会报 P3025），
+      # 由下面的 "Create shadow database" 步骤创建。
+      SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/kai_migrate_shadow
       # Isolated schema for the full replay + real-DB tests: the drift check
       # above already materialises every table in `public` (without
       # `_prisma_migrations`), so `migrate deploy` there aborts with P3005.
@@ -65,6 +67,10 @@ jobs:
 
       - name: Typecheck
         run: npx tsc --noEmit
+
+      # Prisma 7 的 migrate diff 需要一个与主库不同的 shadow 数据库。
+      - name: Create shadow database
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -c 'CREATE DATABASE kai_migrate_shadow'
 
       # Fail if schema.prisma has drifted from the committed migrations
       # (i.e. someone changed the schema without running `prisma migrate dev`).
