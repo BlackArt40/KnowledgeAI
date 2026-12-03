@@ -71,10 +71,10 @@ jobs:
       - name: Prisma migration drift check
         run: |
           # Prisma 7: shadow 库在 prisma.config.ts 里读 SHADOW_DATABASE_URL，
-          # 不再接受 --shadow-database-url。
+          # 不再接受 --shadow-database-url；--to-schema-datamodel 更名为 --to-schema。
           npx prisma migrate diff \
             --from-migrations ./prisma/migrations \
-            --to-schema-datamodel ./prisma/schema.prisma \
+            --to-schema ./prisma/schema.prisma \
             --exit-code
 
       # 批 3：迁移必须能在空库上全量重放（drift check 只比 schema 与迁移，
