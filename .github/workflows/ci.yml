@@ -408,7 +408,21 @@ jobs:
             sleep 2
           done
           curl -sf http://localhost:3000/api/health > /dev/null
+      # MinIO（S3 兼容）供 test-storage-s3 验收：只走 docker run，不占 build。
+      # 脚本自身会重试 CreateBucket，等容器就绪。
+      - name: Start MinIO for storage smoke
+        run: |
+          docker run -d --name kai-minio -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            minio/minio:latest server /data
       - name: Smoke - infra group
+        env:
+          S3_ENDPOINT: http://127.0.0.1:9000
+          S3_BUCKET: knowledgeai-smoke
+          S3_ACCESS_KEY: minioadmin
+          S3_SECRET_KEY: minioadmin
+          S3_REGION: us-east-1
         run: npx tsx scripts/smoke/run-all.ts --group infra
       # E5 (engineering-assurance 2026-09-30): reclaim the servers this job and
       # the infra scripts spawned. Without it a `next start` child (and the
@@ -420,6 +434,7 @@ jobs:
       - name: Teardown - reclaim spawned servers
         if: always()
         run: |
+          docker rm -f kai-minio 2>/dev/null || true
           pkill -TERM -f 'next-server|next start|pnpm start' 2>/dev/null || true
           sleep 2
           pkill -KILL -f 'next-server|next start|pnpm start' 2>/dev/null || true

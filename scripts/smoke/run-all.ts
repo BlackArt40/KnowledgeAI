@@ -165,6 +165,11 @@ async function missingPrereq(prereq: SmokePrereq): Promise<string | null> {
     case "db":
       if (!process.env.DATABASE_URL) reason = "DATABASE_URL not set";
       break;
+    case "s3":
+      if (!["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY", "S3_SECRET_KEY"].every((k) => process.env[k])) {
+        reason = "S3_* not set (needs a MinIO/S3 endpoint)";
+      }
+      break;
   }
   prereqCache.set(prereq, reason);
   return reason;
