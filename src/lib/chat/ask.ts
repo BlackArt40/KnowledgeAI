@@ -42,6 +42,8 @@ import { reportError } from "@/lib/obs/errors";
 import { log } from "@/lib/obs/log";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** 追问提示词只取回答前这么多字（与 conversation-context 的 llmFollowUps 对齐）。 */
+const FOLLOW_UP_PREVIEW_CHARS = 500;
 
 export type ChatRequestBody = AskInput;
 
@@ -248,6 +250,10 @@ export async function handleChatRequest(
         });
         let fullText = "";
         let citations: Citation[] = [];
+        // 追问生成只依赖回答的前 500 字（llmFollowUps 内部 answer.slice(0, 500)），
+        // 所以正文累计到这个长度后就与剩余流并行生成，而不是等流结束后再串行
+        // 一次 LLM 往返去阻塞 `done`。短回答仍在流结束后生成，行为不变。
+        let followUpsPromise: Promise<string[]> | null = null;
 
         // M-10: pass the request's abort signal so a client disconnect
         // cancels the underlying LLM fetch (not just this loop).
@@ -263,6 +269,9 @@ export async function handleChatRequest(
             // If send() returns false the client has gone away -- stop the loop.
             const ok = sse.send({ type: "token", text: value.text });
             if (!ok) break;
+            if (!followUpsPromise && fullText.length >= FOLLOW_UP_PREVIEW_CHARS) {
+              followUpsPromise = suggestFollowUps(query, fullText, chunks);
+            }
             if (chunks.length > 0 && !process.env.OPENAI_API_KEY) await sleep(22);
           }
         }
@@ -279,8 +288,8 @@ export async function handleChatRequest(
         const assistant = addMessage(conv!.id, { role: "assistant", content: fullText, citations });
         // Count this answered question against the current user's + workspace's meters.
         recordQa(authUser.id, authUser.workspaceId);
-        // Generate follow-up question suggestions
-        const followUps = await suggestFollowUps(query, fullText, chunks);
+        // Generate follow-up question suggestions（长回答时此时已与流并行完成大半）
+        const followUps = await (followUpsPromise ?? suggestFollowUps(query, fullText, chunks));
         sse.send({ type: "done", messageId: assistant?.id, conversationId: conv!.id, title: conv!.title, citations, followUps });
       } catch (err) {
         // Failures are classified before reaching the client: a quota/auth
