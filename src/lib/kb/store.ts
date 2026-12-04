@@ -82,8 +82,6 @@ function estimateChunks(doc: KbDocument, settings: KbSettings): number {
   return Math.max(1, Math.round(approxTokens / settings.chunkSize));
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
 // M-3: max text indexed per file (mirrors the upload route cap).
 const MAX_TEXT = 2 * 1024 * 1024;
 /** In-app body edits share the upload text cap (2 MiB of UTF-16 code units). */
@@ -201,19 +199,13 @@ export async function processDocInQueue(docId: string): Promise<void> {
     });
   };
 
-  const tick = async (
-    status: DocStatus,
-    from: number,
-    to: number,
-    durationMs: number,
-    steps = 10
-  ) => {
-    for (let i = 1; i <= steps; i++) {
-      const d = store.docs.get(docId);
-      if (!d || d.status === "failed") return;
-      setStage(status, from, to, (i / steps) * 100);
-      await sleep(durationMs / steps);
-    }
+  // 阶段推进只发状态事件，不再为进度动画空转 sleep：早期每篇固定睡
+  // 1400+1400+2000ms，内存队列并发 3 时吞吐被钉死在约 37 篇/分钟，与文档
+  // 大小无关。真实的解析与索引耗时本身就构成进度间隔。
+  const tick = async (status: DocStatus, from: number, to: number) => {
+    const d = store.docs.get(docId);
+    if (!d || d.status === "failed") return;
+    setStage(status, from, to, 100);
   };
 
   try {
@@ -238,15 +230,15 @@ export async function processDocInQueue(docId: string): Promise<void> {
       }
     }
 
-    await tick("parsing", 2, 30, 1400);
+    await tick("parsing", 2, 30);
 
     const kb = store.kbs.get(doc.kbId);
     if (kb && doc.chunks === 0) {
       doc.chunks = estimateChunks(doc, kb.settings ?? DEFAULT_SETTINGS);
     }
 
-    await tick("chunking", 30, 60, 1400);
-    await tick("vectorizing", 60, 100, 2000);
+    await tick("chunking", 30, 60);
+    await tick("vectorizing", 60, 100);
 
     const d = store.docs.get(docId);
     if (!d) return;
