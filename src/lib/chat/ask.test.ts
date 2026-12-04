@@ -122,3 +122,55 @@ describe("handleChatRequest failure paths", () => {
     expect(conv.messages[1]).toMatchObject({ role: "assistant", content: "向量检索基于嵌入相似度。" });
   });
 });
+
+describe("follow-up suggestions vs. the `done` frame", () => {
+  // 每片 100 字，6 片 = 600 字回答；第 5 片后越过 500 字预览阈值。
+  const PIECE = "这是一段用于测试追问生成时机的回答正文内容，长度固定为一百个字符。".padEnd(100, "文");
+
+  it("long answer: starts follow-up generation mid-stream with the 500-char preview", async () => {
+    let startedMidStream = false;
+    mocks.generateStream.mockImplementation(async function* () {
+      for (let i = 0; i < 6; i++) {
+        yield { type: "token" as const, text: PIECE };
+      }
+      // 生成器还没结束（done 尚未发生）时追问生成必须已经启动
+      startedMidStream = mocks.suggestFollowUps.mock.calls.length === 1;
+      return { text: PIECE.repeat(6), citations: [] };
+    });
+    mocks.suggestFollowUps.mockResolvedValue(["追问A"]);
+    const { req, trace } = await harness();
+
+    const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+    const body = await res.text();
+
+    expect(startedMidStream).toBe(true);
+    expect(mocks.suggestFollowUps).toHaveBeenCalledTimes(1);
+    // 共享 mock 的签名是无参的，这里按真实调用形状读取参数
+    const calls = mocks.suggestFollowUps.mock.calls as unknown as [string, string, unknown[]][];
+    const [queryArg, answerArg] = calls[0];
+    expect(queryArg).toBe("向量检索怎么实现？");
+    // 传给追问生成的回答是完整回答的前缀，且不短于预览阈值
+    expect(answerArg.length).toBeGreaterThanOrEqual(500);
+    expect(PIECE.repeat(6).startsWith(answerArg)).toBe(true);
+    // `done` 仍携带追问结果（契约不变）
+    expect(body).toContain('"type":"done"');
+    expect(body).toContain('"followUps":["追问A"]');
+  });
+
+  it("short answer: generates follow-ups after the stream with the whole answer", async () => {
+    mocks.generateStream.mockImplementation(async function* () {
+      yield { type: "token" as const, text: "简短回答。" };
+      expect(mocks.suggestFollowUps).not.toHaveBeenCalled();
+      return { text: "简短回答。", citations: [] };
+    });
+    mocks.suggestFollowUps.mockResolvedValue(["追问B"]);
+    const { req, trace } = await harness();
+
+    const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+    const body = await res.text();
+
+    expect(mocks.suggestFollowUps).toHaveBeenCalledTimes(1);
+    expect((mocks.suggestFollowUps.mock.calls as unknown as [string, string, unknown[]][])[0][1]).toBe("简短回答。");
+    expect(body).toContain('"followUps":["追问B"]');
+  });
+});
