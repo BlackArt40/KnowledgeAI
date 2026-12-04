@@ -26,12 +26,14 @@ describe("memory metrics", () => {
     expect(h.lastRows).toBeNull();
   });
 
-  it("跨进程回源按 kind 聚合命中/未命中/平均耗时，并按次数排序", () => {
+  it("跨进程回源按 kind 聚合调用数/未命中数/平均耗时，并按调用数排序", () => {
     recordStaleRead("kb", 8, true);
     recordStaleRead("kb", 12, false);
     recordStaleRead("task", 4, true);
     const rows = getMetricsSnapshot().memory.staleReads;
-    expect(rows[0]).toEqual({ kind: "kb", hits: 2, misses: 1, avgMs: 10 });
-    expect(rows[1]).toEqual({ kind: "task", hits: 1, misses: 0, avgMs: 4 });
+    // calls = 回源调用总数，misses = 其中 DB 也查不到的；是包含关系，不互补。
+    expect(rows[0]).toEqual({ kind: "kb", calls: 2, misses: 1, avgMs: 10 });
+    expect(rows[1]).toEqual({ kind: "task", calls: 1, misses: 0, avgMs: 4 });
+    expect(rows[0].calls - rows[0].misses).toBe(1);
   });
 });

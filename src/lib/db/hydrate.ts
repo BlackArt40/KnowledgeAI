@@ -9,8 +9,20 @@ import {
   createEmptyNotificationStore, createEmptySecurityStore, createEmptyTeamStore,
   createEmptyWebhookStore, createEmptyWorkspaceStore,
 } from "./store-factories";
-let _hydrated = false;
-let _hydrating: Promise<void> | null = null;
+// 水合状态挂在 globalThis 上：src/proxy.ts 与 Route Handler 是两个 bundle，
+// 模块级变量各持一份，冷启动会把全量水合跑两遍（2026-12-04 实测 245ms + 85ms，
+// 且 resumePendingDocs 也跟着跑两遍）。与内存 store 一样按进程而不是按 bundle 计。
+interface HydrationState {
+  hydrated: boolean;
+  hydrating: Promise<void> | null;
+}
+const hydrationGlobal = globalThis as unknown as { __KAI_HYDRATE_STATE__?: HydrationState };
+function hydrationState(): HydrationState {
+  if (!hydrationGlobal.__KAI_HYDRATE_STATE__) {
+    hydrationGlobal.__KAI_HYDRATE_STATE__ = { hydrated: false, hydrating: null };
+  }
+  return hydrationGlobal.__KAI_HYDRATE_STATE__;
+}
 
 import {
   hydrateSecurityStates, hydrateUser, hydrateKb, hydrateDoc, hydrateTask,
@@ -28,7 +40,7 @@ import {
 export * from "./hydrate/load";
 
 export function isHydrated(): boolean {
-  return _hydrated;
+  return hydrationState().hydrated;
 }
 
 /**
@@ -38,7 +50,8 @@ export function isHydrated(): boolean {
  */
 
 export async function hydrateFromDb(): Promise<void> {
-  if (_hydrated || !isDbEnabled()) return;
+  const state = hydrationState();
+  if (state.hydrated || !isDbEnabled()) return;
 
   const startedAt = Date.now();
 
@@ -109,7 +122,7 @@ export async function hydrateFromDb(): Promise<void> {
     // 2026-11: pending invite seat reservations (seat budget survives restarts).
     const invites = await hydrateInviteReservations();
 
-    _hydrated = true;
+    state.hydrated = true;
     // With DB rows loaded, block the demo seed() paths (seed only runs while
     // seeded === false) so demo rows cannot mix with DB rows.
     markSeeded();
@@ -125,7 +138,7 @@ export async function hydrateFromDb(): Promise<void> {
   } catch (err) {
     recordHydrate(Date.now() - startedAt, false);
     log.error({ err }, "[db] Hydration failed");
-    // Don't set _hydrated = true so it retries on next request
+    // Don't set state.hydrated = true so it retries on next request
   }
 }
 
@@ -180,13 +193,14 @@ function markSeeded(): void {
 
 
 export async function ensureHydrated(): Promise<void> {
-  if (!isDbEnabled() || _hydrated) return;
-  if (!_hydrating) {
-    _hydrating = hydrateFromDb().finally(() => {
-      _hydrating = null;
+  const state = hydrationState();
+  if (!isDbEnabled() || state.hydrated) return;
+  if (!state.hydrating) {
+    state.hydrating = hydrateFromDb().finally(() => {
+      state.hydrating = null;
     });
   }
-  await _hydrating;
+  await state.hydrating;
 }
 
 // ── Extended hydration for additional models ─────────────────────────────

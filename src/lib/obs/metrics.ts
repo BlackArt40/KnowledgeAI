@@ -49,7 +49,7 @@ interface ObsStore {
       lastAt: number | null;
       lastRows: number | null;
     };
-    staleReads: Map<string, { hits: number; misses: number; durationSum: number }>;
+    staleReads: Map<string, { calls: number; misses: number; durationSum: number }>;
   };
 }
 
@@ -220,11 +220,14 @@ export function recordHydrate(durationMs: number, ok: boolean, rows?: number): v
  * 跨进程回源补拉：worker / 另一实例写入后，本进程内存里没有该行时调用
  * `loadKbFromDb` / `loadDocFromDb` / `loadTaskFromDb` 的次数与耗时。
  * 这是 ADR-0001「内存为读真源」的多进程税，量化为 kind 维度。
+ *
+ * `calls` 是回源调用总数，`misses` 是其中数据库也查不到（内存保留旧值）的次数；
+ * 二者是包含关系，不是互补关系 —— 命中数 = calls - misses。
  */
 export function recordStaleRead(kind: string, durationMs: number, found: boolean): void {
   const m = store().memory.staleReads;
-  const cur = m.get(kind) ?? { hits: 0, misses: 0, durationSum: 0 };
-  cur.hits++;
+  const cur = m.get(kind) ?? { calls: 0, misses: 0, durationSum: 0 };
+  cur.calls++;
   if (!found) cur.misses++;
   cur.durationSum += durationMs;
   m.set(kind, cur);
@@ -279,7 +282,7 @@ export interface MetricsSnapshot {
       lastAt: number | null;
       lastRows: number | null;
     };
-    staleReads: { kind: string; hits: number; misses: number; avgMs: number | null }[];
+    staleReads: { kind: string; calls: number; misses: number; avgMs: number | null }[];
   };
 }
 
@@ -333,11 +336,11 @@ export function getMetricsSnapshot(): MetricsSnapshot {
       staleReads: [...s.memory.staleReads.entries()]
         .map(([kind, v]) => ({
           kind,
-          hits: v.hits,
+          calls: v.calls,
           misses: v.misses,
-          avgMs: v.hits > 0 ? v.durationSum / v.hits : null,
+          avgMs: v.calls > 0 ? v.durationSum / v.calls : null,
         }))
-        .sort((a, b) => b.hits - a.hits),
+        .sort((a, b) => b.calls - a.calls),
     },
   };
 }
