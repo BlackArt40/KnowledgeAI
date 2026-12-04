@@ -11,7 +11,6 @@ vi.mock("@/lib/db/hydrate", () => ({
   isHydrated: () => false,
   hydrateFromDb: vi.fn(async () => {}),
   ensureHydrated: vi.fn(async () => {}),
-  loadKbFromDb: vi.fn(async () => false),
   loadDocFromDb: vi.fn(async () => {
     throw new Error("db down");
   }),

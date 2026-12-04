@@ -36,7 +36,8 @@ ADR-0010 把生产收敛为单镜像（Vue 静态产物 + Next API + TS worker +
 
 1. **内存读真源（ADR-0001）**：KB / 文档 / 会话 / Agent 任务的读路径是进程内 store，
    DB 只是恢复副本。副本 A 的写入不会出现在副本 B 的列表里；目前只有
-   `loadKbFromDb` / `loadDocFromDb` / `loadTaskFromDb` 三处手工回源。
+   `loadDocFromDb` / `loadTaskFromDb` 两处手工回源（KB 行随文档/任务一并回灌，
+   独立的 `loadKbFromDb` 因无调用方已于 2026-12-04 删除）。
 2. **文件存储**：上传侧已有 S3 抽象（直传 + 分片 multipart），但处理侧曾只读本地
    `.uploads`——S3 模式下文档能上传、解析却拿不到内容。本次已把读取统一到存储抽象
    （`readUploadedFile` → `readFile(docStorageKey(...))`，本地模式回退 `.uploads`）。

@@ -36,12 +36,14 @@ export async function GET(req: Request, { params }: Params) {
   // Cross-process: with a separate queue worker (BullMQ), processing happens
   // in another process that persists stage/status to the DB; this process's
   // store snapshot may be stale, so reload non-terminal docs before reading.
-  const { loadDocFromDb } = await import("@/lib/db/hydrate");
+  // 回源按文档退避（1s 起、翻倍、上限 10s）并复用并发请求的在途查询，避免
+  // 详情页 3s 轮询把一个卡住的文档放大成每秒一次 DB 查询。
+  const { refreshDocsWithBackoff } = await import("@/lib/db/hydrate/refresh");
   const staleDocs = listDocuments(id).filter((d) =>
     ["queued", "parsing", "chunking", "vectorizing"].includes(d.status)
   );
   if (staleDocs.length > 0) {
-    await Promise.allSettled(staleDocs.map((d) => loadDocFromDb(d.id)));
+    await refreshDocsWithBackoff(staleDocs.map((d) => d.id));
   }
   // P4-2: document-level permissions - hide private docs from non-owners and
   // carry each doc's access override so the UI can render per-doc controls.
