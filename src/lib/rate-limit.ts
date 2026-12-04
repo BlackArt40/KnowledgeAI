@@ -97,19 +97,36 @@ let redisClient: unknown = null;
 /** Last Redis failure reason for the current `rateLimit()` call (null = none). */
 let lastRedisFailure: unknown = null;
 
+type LimiterRedisClient = {
+  on: (event: string, cb: (err: unknown) => void) => void;
+  connect: () => Promise<void>;
+};
+
 async function getRedisClient(): Promise<unknown | null> {
   if (redisClient) return redisClient;
   if (!process.env.REDIS_URL) return null;
 
   try {
     const Redis = (await import("ioredis")).default;
-    redisClient = new Redis(process.env.REDIS_URL, {
+    const client = new Redis(process.env.REDIS_URL, {
       maxRetriesPerRequest: 1,
       lazyConnect: true,
-      // L-6: a few retries let a transient blip self-heal; exhausting them
-      // still falls back to memory (so a truly-down Redis doesn't block).
-      retryStrategy: (times) => (times < 3 ? Math.min(times * 500, 2000) : null),
+      // L-6: unbounded retries with a capped backoff - a Redis that boots after
+      // the app must self-heal. Requests never wait on them: the limiter
+      // rejects while the client is not ready and we fall back to memory.
+      retryStrategy: (times) => Math.min(times * 500, 5000),
+    }) as unknown as LimiterRedisClient;
+    // A listener keeps an ioredis error event from crashing the process; the
+    // failure is surfaced through markRedisDegraded() at the call site.
+    client.on("error", () => {});
+    // lazyConnect 只是把连接推迟到第一次真正需要时，但 RateLimiterRedis 配了
+    // rejectIfRedisNotReady：客户端非 ready 时它直接拒绝、压根不下发命令。
+    // 不主动 connect 的话状态永远停在 wait，限流会永久回落进程内计数
+    // （2026-12-04 实测：真实 Redis 可用，fallbacks 仍持续增长且从不恢复）。
+    void client.connect().catch((err: unknown) => {
+      log.warn({ err }, "[ratelimit] Redis 连接失败 - 暂用内存限流，后台继续重试");
     });
+    redisClient = client;
     log.info("[ratelimit] Redis client initialized");
     return redisClient;
   } catch (err) {
