@@ -218,7 +218,7 @@ export function recordHydrate(durationMs: number, ok: boolean, rows?: number): v
 
 /**
  * 跨进程回源补拉：worker / 另一实例写入后，本进程内存里没有该行时调用
- * `loadKbFromDb` / `loadDocFromDb` / `loadTaskFromDb` 的次数与耗时。
+ * `loadDocFromDb` / `loadTaskFromDb` 的次数与耗时。
  * 这是 ADR-0001「内存为读真源」的多进程税，量化为 kind 维度。
  *
  * `calls` 是回源调用总数，`misses` 是其中数据库也查不到（内存保留旧值）的次数；

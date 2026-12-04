@@ -23,33 +23,6 @@ import { log } from "@/lib/obs/log";
 import { recordStaleRead } from "@/lib/obs/metrics";
 
 
-// P1-9: coalesce concurrent first-request calls (the proxy fires
-// ensureHydrated() fire-and-forget on every request) into a single in-flight
-// hydration promise - the old code ran hydrateFromDb() N times in parallel,
-// duplicating rows in the in-memory stores. Reset on settle so a FAILED
-// hydration (see P1-10) retries on the next request.
-
-/** Whether hydration has been completed. */
-export async function loadKbFromDb(kbId: string): Promise<boolean> {
-  const startedAt = Date.now();
-  const db = await getDb();
-  if (!db) return false;
-  let found = false;
-  try {
-    const row = await db.knowledgeBase.findUnique({ where: { id: kbId } });
-    if (!row) return false;
-    hydrateKb(row);
-    found = true;
-    return true;
-  } catch (err) {
-    log.warn({ err }, "[db] loadKbFromDb failed");
-    return false;
-  } finally {
-    recordStaleRead("kb", Date.now() - startedAt, found);
-  }
-}
-
-
 export async function loadDocFromDb(docId: string): Promise<boolean> {
   const startedAt = Date.now();
   const db = await getDb();

@@ -4,11 +4,11 @@ description: 决策以内存 Store 为读路径事实源、Prisma 写穿持久�
 type: explanation
 category: architecture
 level: L1
-version: 1.0.0
+version: 1.1.0
 authors:
   - tech-lead
 owner: 技术负责人
-reviewed_at: 2026-08-20
+reviewed_at: 2026-12-04
 review_interval: 180
 status: published
 applies_to: ">=1.2.0"
@@ -73,6 +73,36 @@ related:
 
 - 关闭写穿：删除 `hydrate` / `persist` 接入即可回到纯内存演示模式；
 - 演进路径：当需要多实例共享读时，将内存 Store 替换为 Redis 或引入分布式缓存层（保持 store 接口不变，替换实现）。
+
+## 实测（2026-12-04）
+
+用 `pnpm build` 的生产产物 + 隔离 schema 的真实 PostgreSQL + 真实 Redis（BullMQ）+ 单进程，
+对 `GET /api/admin/monitoring` 的 `memory` 指标做了一次真实环境观测（临时脚本与数据不随仓库提交）：
+
+| 观测项 | 结果 |
+|---|---|
+| 冷启动水合 | 首次 245ms、二次 85ms；载入 18 行主实体（4 users / 5 KBs / 9 docs / 0 tasks） |
+| 内存 store 规模 | 26 条（4 users / 5 KBs / 10 docs / 4 teamMembers / 1 workspace / 2 notifications） |
+| 进程 RSS | 213.5 MB（Next.js 基线为主，26 条记录的内存占用可忽略） |
+| 读路径 DB 往返 | 0（KB 列表 6ms、详情 8–38ms、监控快照 7ms） |
+| 单次跨进程回源 | ≈8.4ms（`loadDocFromDb` = 文档 + 所属 KB 两条 SQL） |
+
+结论（决策本身不变，以下是把「后果」一节量化后的结果）：
+
+1. **读路径确实是纯内存**，本 ADR 的核心假设成立；写穿后内存与 DB 一致（上传后
+   docs 9→10、notifications 1→2）。
+2. **冷启动水合曾跑两遍**：`_hydrated` 是模块级变量，`src/proxy.ts` 与 Route Handler
+   编译成两个 bundle 各持一份。已把水合状态移入 `globalThis.__KAI_HYDRATE_STATE__`，
+   复测 `hydrate.runs = 1`。
+3. **回源成本与放大**：`GET /api/knowledge-base/[id]` 原本对每个非终态文档回源一次，
+   配合前端 3s 轮询，一个卡住的文档 ≈ 每秒 0.33 次额外查询。已改为按文档退避
+   （1s 起、每次翻倍、上限 10s）+ 并发在途查询复用。
+4. **可见性边界（结构性的，不可修）**：回源集合只由内存已有的 id 决定，DB 侧新增的行
+   （其它进程插入、手工 SQL、脚本写入）永远进不了读路径，只能靠重启触发全量水合。
+   这是 [ADR-0011](adr-0011-single-replica-boundary.md) 坚持 `replicas: 1` 的直接理由之一。
+5. **指标口径**：`memory.staleReads` 的 `calls` 是回源调用总数，`misses` 是其中数据库也
+   查不到的次数，二者为包含关系 —— 命中数 = `calls - misses`（原字段名 `hits` 容易被
+   当成命中数去算命中率，2026-12-04 改名）。
 
 ## 相关 ADR
 
