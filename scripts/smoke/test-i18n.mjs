@@ -5,9 +5,8 @@
 //   - after a full reload the app still renders in English
 // Run: node scripts/smoke/test-i18n.mjs  (requires `pnpm dev` on :3000)
 
-import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
-import { resolveChrome, chromeMissingMessage, LOCALE_ARGS } from "./lib/chrome.mjs";
+import { resolveChrome, chromeMissingMessage, launchChrome } from "./lib/chrome.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:4173"; // V6: 页面由 vite preview 承载（Next 纯 API）
 const PORT = 9777;
@@ -16,18 +15,6 @@ const OUT_DIR = "/tmp/kai-i18n-shots";
 const PROFILE = "/tmp/kai-chrome-i18n";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function waitForPort(port, timeoutMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/json/version`);
-      if (r.ok) return;
-    } catch {}
-    await sleep(300);
-  }
-  throw new Error(`Chrome debug port ${port} not reachable`);
-}
 
 async function main() {
   let failures = 0;
@@ -40,16 +27,7 @@ async function main() {
   if (!existsSync(CHROME)) throw new Error(chromeMissingMessage());
   mkdirSync(OUT_DIR, { recursive: true });
 
-  const chrome = spawn(CHROME, [
-    "--headless=new",
-    ...LOCALE_ARGS,
-    `--remote-debugging-port=${PORT}`,
-    "--remote-allow-origins=*",
-    `--user-data-dir=${PROFILE}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-gpu",
-  ], { stdio: "ignore" });
+  const chrome = await launchChrome({ name: "test-i18n", port: PORT, profile: PROFILE });
 
   // P7-5: guarantee Chrome dies on EVERY exit path - process.exit()
   // skips finally blocks, so this handler is the last line of defense.
@@ -57,7 +35,6 @@ async function main() {
   let exitCode = 0;
 
   try {
-    await waitForPort(PORT);
     const target = await fetch(
       `http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(BASE + "/dashboard")}`,
       { method: "PUT" }
