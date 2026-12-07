@@ -10,9 +10,8 @@
 // 与 Next 版 RESTRICTED 路由表语义一致。
 // Run: node scripts/smoke/test-monitoring-ui.mjs  (requires `pnpm dev` + vite preview :4173)
 
-import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
-import { resolveChrome, chromeMissingMessage, LOCALE_ARGS } from "./lib/chrome.mjs";
+import { resolveChrome, chromeMissingMessage, launchChrome } from "./lib/chrome.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:4173"; // V6: 页面由 vite preview 承载（Next 纯 API）
 const PORT = 9783;
@@ -21,18 +20,6 @@ const OUT_DIR = "/tmp/kai-monitoring-shots";
 const PROFILE = "/tmp/kai-chrome-monitoring";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function waitForPort(port, timeoutMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/json/version`);
-      if (r.ok) return;
-    } catch {}
-    await sleep(300);
-  }
-  throw new Error(`Chrome debug port ${port} not reachable`);
-}
 
 async function main() {
   let failures = 0;
@@ -46,19 +33,9 @@ async function main() {
   if (!existsSync(CHROME)) throw new Error(chromeMissingMessage());
   mkdirSync(OUT_DIR, { recursive: true });
 
-  const chrome = spawn(CHROME, [
-    "--headless=new",
-    ...LOCALE_ARGS,
-    `--remote-debugging-port=${PORT}`,
-    "--remote-allow-origins=*",
-    `--user-data-dir=${PROFILE}`,
-    "--no-first-run",
-    "--no-default-browser-check",
-    "--disable-gpu",
-  ], { stdio: "ignore" });
+  const chrome = await launchChrome({ name: "test-monitoring-ui", port: PORT, profile: PROFILE });
 
   try {
-    await waitForPort(PORT);
     const target = await fetch(
       `http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(BASE + "/login")}`,
       { method: "PUT" }

@@ -30,9 +30,8 @@
 //     该断言移除；manifest link 仍无（Vue index.html 未引用）；SW 注册在
 //     pwa 模式做真实验证（copyPwaAssets 后 preview 同源可达 /sw.js）
 
-import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
-import { resolveChrome, chromeMissingMessage, LOCALE_ARGS } from "./lib/chrome.mjs";
+import { resolveChrome, chromeMissingMessage, launchChrome } from "./lib/chrome.mjs";
 
 const BASE = process.env.BASE_URL || "http://localhost:4173"; // V6: 页面由 vite preview 承载（Next 纯 API）
 const NEXT_ORIGIN = process.env.NEXT_ORIGIN || "http://localhost:3000"; // sw.js 单源在 Next public/
@@ -43,18 +42,6 @@ const OUT_DIR = "/tmp/kai-mobile-shots";
 const PROFILE = "/tmp/kai-chrome-profile";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function waitForPort(port, timeoutMs = 20000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/json/version`);
-      if (r.ok) return;
-    } catch {}
-    await sleep(300);
-  }
-  throw new Error(`Chrome debug port ${port} not reachable`);
-}
 
 function main() {
   let failures = 0;
@@ -68,20 +55,10 @@ function main() {
     if (!existsSync(CHROME)) throw new Error(chromeMissingMessage());
     mkdirSync(OUT_DIR, { recursive: true });
 
-    const chrome = spawn(CHROME, [
-      "--headless=new",
-      ...LOCALE_ARGS,
-      `--remote-debugging-port=${PORT}`,
-      "--remote-allow-origins=*",
-      `--user-data-dir=${PROFILE}`,
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--disable-gpu",
-    ], { stdio: "ignore" });
+    const chrome = await launchChrome({ name: "test-mobile-pwa", port: PORT, profile: PROFILE });
 
     let exitCode = 0;
     try {
-      await waitForPort(PORT);
       const target = await fetch(
         `http://127.0.0.1:${PORT}/json/new?${encodeURIComponent(BASE + "/login")}`,
         { method: "PUT" }
