@@ -139,6 +139,16 @@ jobs:
       # 64/61/66/52）+ 分目录 ratchet（P0 模块 ≥85，P1 模块在 baseline）
       - name: Unit tests with coverage
         run: pnpm test:unit
+      # 门禁抖动取证（#169）：同一 commit 两次运行出现过「未覆盖行不同」，
+      # 只有日志里的文本表格无从逐文件对比。失败时留档 json-summary。
+      - name: Upload coverage summary on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-summary
+          path: coverage/coverage-summary.json
+          if-no-files-found: ignore
+          retention-days: 7
 
   # ── Vue 3 前端（frontend/，V0 起）：独立四门禁，与 Next 八门禁并存 ──────
   # 绞杀迁移期间根仓门禁保持不动；frontend 门禁随阶段扩展（design log 十五·二十七）
