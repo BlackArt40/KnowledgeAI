@@ -16,7 +16,7 @@ applies_to: ">=1.2.0"
 
 # 架构决策记录（ADR）索引
 
-本目录收录 KnowledgeAI 的全部架构决策记录。模板见[ADR 模板](../../standards/templates/adr)。
+本目录收录 KnowledgeAI 的全部架构决策记录。模板见[ADR 模板](../../standards/templates/adr.md)。
 
 ## 索引
 
@@ -35,7 +35,7 @@ applies_to: ">=1.2.0"
 ## 编号规则
 
 - 编号 `ADR-XXXX` 顺序递增，**永不复用**：即使某篇 ADR 被废弃或取代，其编号也只标注 `superseded`，新决策不得占用旧号。
-- 新增 ADR 复制模板（本地 `docs/standards/templates/adr`）到本目录，命名 `adr-00XX-<kebab-case>.md`，并同步登记到上表与 `.vitepress/config.mts` 侧边栏。
+- 新增 ADR 复制模板（本地 `docs/standards/templates/adr.md`）到本目录，命名 `adr-00XX-<kebab-case>.md`，并同步登记到上表与 `.vitepress/config.mts` 侧边栏。
 - 被取代的 ADR 在正文"状态"章节注明取代它的编号，索引表保留原行。
 
 ## 仓库收录范围
