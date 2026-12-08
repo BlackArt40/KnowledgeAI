@@ -140,13 +140,15 @@ jobs:
       - name: Unit tests with coverage
         run: pnpm test:unit
       # 门禁抖动取证（#169）：同一 commit 两次运行出现过「未覆盖行不同」，
-      # 只有日志里的文本表格无从逐文件对比。失败时留档 json-summary。
+      # 只有日志里的文本表格无从逐文件对比。失败时留档 summary + 逐分支明细。
       - name: Upload coverage summary on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: coverage-summary
-          path: coverage/coverage-summary.json
+          path: |
+            coverage/coverage-summary.json
+            coverage/coverage-final.json
           if-no-files-found: ignore
           retention-days: 7
 
