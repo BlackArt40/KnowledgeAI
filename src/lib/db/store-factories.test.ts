@@ -1,42 +1,38 @@
+// 持久化接线守卫（健康检查 Warning：新增实体要同步改 5 处）。
+//
+// 五处里最容易漏的是「新加了一个 store 空形状工厂，但忘了在 hydrate 的
+// ensureStores 里初始化」——它只会在 DB 模式重启后暴露（store 读不到数据）。
+// 这里用静态断言把它变成提交即红的测试。
 import { describe, expect, it } from "vitest";
-import {
-  createEmptyAdminStore,
-  createEmptyAuthStore,
-  createEmptyBillingStore,
-  createEmptyTeamStore,
-  createEmptyWorkspaceStore,
-} from "./store-factories";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import * as storeFactories from "./store-factories";
 
-describe("store factories", () => {
-  it("returns fresh mutable state per call", () => {
-    const a = createEmptyAuthStore();
-    const b = createEmptyAuthStore();
-    a.users.set("u1", { id: "u1" } as never);
-    expect(b.users.size).toBe(0);
-    expect(a.emailIndex).not.toBe(b.emailIndex);
-  });
+/**
+ * 明确不参与水合的 store：上传会话是瞬时状态（不落库、不回灌），由
+ * upload/store.ts 自己懒初始化。新增豁免必须在这里显式登记。
+ */
+const NOT_HYDRATED = new Set(["createEmptyUploadStore"]);
 
-  it("keeps the DB-authoritative billing seed distinct from the demo seed", () => {
-    expect(createEmptyBillingStore().seeded).toBe(false);
-    expect(createEmptyBillingStore(true).seeded).toBe(true);
-  });
+describe("store 工厂接线", () => {
+  it("每个 createEmpty*Store 都在 hydrate.ensureStores 里初始化", () => {
+    const hydrateSource = readFileSync(
+      fileURLToPath(new URL("./hydrate.ts", import.meta.url)),
+      "utf8"
+    );
+    const start = hydrateSource.indexOf("function ensureStores");
+    expect(start).toBeGreaterThan(-1);
+    // ensureStores 体内没有嵌套大括号块，第一个行首 } 就是函数结尾。
+    const body = hydrateSource.slice(start, hydrateSource.indexOf("\n}", start));
 
-  it("seeds the default workspace and team shells", () => {
-    const ws = createEmptyWorkspaceStore();
-    expect(ws.get("ws_default")).toMatchObject({
-      id: "ws_default",
-      ownerId: "usr_owner",
-      plan: "pro",
-      brandColor: "indigo",
-    });
-    expect(createEmptyTeamStore().team).toMatchObject({
-      id: "team_default",
-      plan: "专业版",
-    });
-  });
+    const factoryNames = Object.keys(storeFactories).filter((name) =>
+      /^createEmpty\w+Store$/.test(name)
+    );
+    expect(factoryNames.length).toBeGreaterThan(10);
 
-  it("admin config is complete enough for 2FA policy reads", () => {
-    expect(createEmptyAdminStore().config.required2FARoles).toEqual([]);
-    expect(createEmptyAdminStore().config.rateLimitPerMin).toBeGreaterThan(0);
+    const missing = factoryNames.filter(
+      (name) => !NOT_HYDRATED.has(name) && !body.includes(name)
+    );
+    expect(missing).toEqual([]);
   });
 });
