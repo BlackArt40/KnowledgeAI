@@ -74,14 +74,24 @@ async function main() {
   log("会话列表", "GET", "/api/chat/conversations", r.status, r.status === 200, `${r.data?.conversations?.length ?? 0} 个会话`);
 
   // SSE stream test
-  const sseRes = await fetch(`${BASE}/api/chat`, {
-    method: "POST", headers: { "Content-Type": "application/json", ...(AUTH || {}) },
-    body: JSON.stringify({ kbId, query: "产品有哪些功能" }),
-  });
-  const sseText = await sseRes.text();
-  const hasTokens = sseText.includes('"type":"token"') || sseText.includes('"type": "token"');
-  const hasDone = sseText.includes('"type":"done"') || sseText.includes('"type": "done"');
-  log("Chat SSE流式", "POST", "/api/chat", sseRes.status, sseRes.status === 200 && hasTokens, `tokens=${hasTokens} done=${hasDone}`);
+  // dev 模式首次请求要按需编译 `/api/chat`，冷启动时可能连流都还没建好就拿到空响应；
+  // 断言失败重试一次（真坏了两边都拿不到 token，不会掩盖问题）。
+  let sseStatus = 0;
+  let hasTokens = false;
+  let hasDone = false;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const sseRes = await fetch(`${BASE}/api/chat`, {
+      method: "POST", headers: { "Content-Type": "application/json", ...(AUTH || {}) },
+      body: JSON.stringify({ kbId, query: "产品有哪些功能" }),
+    });
+    const sseText = await sseRes.text();
+    sseStatus = sseRes.status;
+    hasTokens = sseText.includes('"type":"token"') || sseText.includes('"type": "token"');
+    hasDone = sseText.includes('"type":"done"') || sseText.includes('"type": "done"');
+    if (sseStatus === 200 && hasTokens) break;
+    if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  log("Chat SSE流式", "POST", "/api/chat", sseStatus, sseStatus === 200 && hasTokens, `tokens=${hasTokens} done=${hasDone}`);
 
   // ── 3. Agent API ──
   console.log("\n── Agent API ──");
@@ -416,4 +426,16 @@ node tests/api/api-test.mjs
   console.log("📄 报告已生成: tests/api/接口测试报告.md");
 }
 
-main().catch(console.error);
+// 断言失败必须反映到退出码：CI 的 integration job 直接 `node tests/...`，
+// 只打印不退出会让这个门禁永远是绿的（健康检查发现的 Coverage Illusion）。
+main()
+  .then(() => {
+    if (failCount > 0) {
+      console.error(`\n❌ ${failCount} 项失败`);
+      process.exit(1);
+    }
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });

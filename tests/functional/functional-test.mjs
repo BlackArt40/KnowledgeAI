@@ -258,4 +258,16 @@ node tests/functional/functional-test.mjs
   console.log("📄 报告已生成: tests/functional/功能测试报告.md");
 }
 
-main().catch(console.error);
+// 断言失败必须反映到退出码：CI 的 integration job 直接 `node tests/...`，
+// 只打印不退出会让这个门禁永远是绿的（健康检查发现的 Coverage Illusion）。
+main()
+  .then(() => {
+    if (failCount > 0) {
+      console.error(`\n❌ ${failCount} 项失败`);
+      process.exit(1);
+    }
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
