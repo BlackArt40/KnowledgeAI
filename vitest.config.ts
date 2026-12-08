@@ -51,6 +51,11 @@ export default defineConfig({
     // Vitest 4 replaced poolOptions with this top-level switch; it also runs
     // the whole suite in ~13s instead of ~40s (module cache is shared).
     fileParallelism: false,
+    // #169：`fileParallelism: false` 只保证串行，实测每轮仍会起 33 个进程，
+    // v8 覆盖率要在 worker 之间合并——CI 上约一半的运行会丢掉某个测试文件的
+    // 分支数据（webhooks 71.79% vs 84.61%，分母都是 39）。threads 池的覆盖率
+    // 由主线程统一收集，本地实测全绿且耗时持平（57s vs 61s）。
+    pool: "threads",
     // Cold-start fragility (engineering-assurance 2026-09-30, test debt #24):
     // the RAG suites use dynamic `await import()` of heavy deps (pdfjs-dist /
     // mammoth / xlsx) inside the test body, so on a cold transform cache a
@@ -70,7 +75,7 @@ export default defineConfig({
         "src/lib/rag/types.ts",
         "src/lib/team/types.ts",
       ],
-      reporter: ["text", "text-summary", "json-summary"],
+      reporter: ["text", "text-summary", "json-summary", "json"],
       thresholds: {
         // Floors come from the LOWEST observed run (local + CI), minus 3:
         // some suites take timer/filesystem paths whose line count differs by
