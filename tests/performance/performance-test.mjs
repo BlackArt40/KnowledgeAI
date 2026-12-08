@@ -12,6 +12,9 @@ import { login, api, BASE, AUTH } from "../helpers.mjs";
 // 双基址：API 基准打 :3000；页面基准打 :4173（Vue 构建产物，本地与 CI 同源）。
 const PAGE_BASE = process.env.PAGE_BASE ?? "http://localhost:4173";
 const pageBenchmarks = [];
+// 该套件没有 pass/fail 用例，只量分位数；这里收集会让门禁判红的硬失败：
+// 登录失败、页面壳断言失败、接口 5xx。
+const failures = [];
 
 /** 页面基准：量静态文件 / SPA fallback 的投递耗时，并断言拿到的是应用壳。 */
 async function benchmarkPage(name, path, runs = 3) {
@@ -33,6 +36,7 @@ async function benchmarkPage(name, path, runs = 3) {
   const p95 = Math.round(times[Math.ceil(times.length * 0.95) - 1] ?? times[times.length - 1]);
   const ok = lastStatus === 200 && shell;
   pageBenchmarks.push({ name, path, avg, p95, status: lastStatus, sizeKB: Math.round(lastSize / 1024), ok });
+  if (!ok) failures.push(`${name} status=${lastStatus} shell=${shell}`);
   const icon = ok ? "✅" : "❌";
   console.log(`${icon} ${name.padEnd(18)} path=${path.padEnd(16)} avg=${avg}ms p95=${p95}ms size=${(lastSize / 1024).toFixed(1)}KB status=${lastStatus}`);
   return { avg, p95 };
@@ -70,6 +74,8 @@ async function benchmark(name, method, path, body, runs = 5) {
   const min = times[0];
   const max = times[times.length - 1];
   benchmarks.push({ name, method, path, avg, p50, p95, min, max, runs, status: lastStatus, sizeKB: Math.round(lastSize / 1024) });
+  // 延迟是观测值（不设阈值），5xx 才是失败。
+  if (lastStatus >= 500) failures.push(`${name} ${method} ${path} status=${lastStatus}`);
   const rating = avg < 50 ? "🟢" : avg < 150 ? "🟡" : "🔴";
   console.log(`${rating} ${name.padEnd(24)} avg=${avg}ms p50=${p50}ms p95=${p95}ms size=${Math.round(lastSize/1024)}KB`);
   return { avg, p50, p95 };
@@ -83,6 +89,7 @@ async function main() {
   // ── 0. 登录（demo 账号） ──
   const loggedIn = await login();
   console.log(`${loggedIn ? "✅" : "❌"} 登录 owner@knowledgeai.dev`);
+  if (!loggedIn) failures.push("登录 owner@knowledgeai.dev 失败");
 
   // Resolve a real KB id before benchmarking: demo seed ids are random per
   // boot (uid("kb")) and DB-backed stores hydrate their own ids, so a
@@ -333,4 +340,17 @@ node tests/performance/performance-test.mjs
   console.log("📄 报告已生成: tests/performance/性能测试报告.md");
 }
 
-main().catch(console.error);
+// 断言失败必须反映到退出码：CI 的 integration job 直接 `node tests/...`，
+// 只打印不退出会让这个门禁永远是绿的（健康检查发现的 Coverage Illusion）。
+main()
+  .then(() => {
+    if (failures.length > 0) {
+      console.error(`\n❌ ${failures.length} 项失败:`);
+      for (const f of failures) console.error(`   - ${f}`);
+      process.exit(1);
+    }
+  })
+  .catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
