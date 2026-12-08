@@ -175,70 +175,116 @@ export function markDocFailed(docId: string, error: string): void {
  * ready, then indexes into the vector + BM25 stores. Exported for the queue
  * handler; request handlers should use addDocument() which enqueues.
  */
+/** 写入阶段状态：内存 + 写穿（跨进程可见）+ SSE 广播（P4-1）。 */
+function writeStage(
+  store: Store,
+  docId: string,
+  status: DocStatus,
+  from: number,
+  to: number,
+  progress: number
+): void {
+  const d = store.docs.get(docId);
+  if (!d) return;
+  d.status = status;
+  d.progress = Math.round(from + ((to - from) * progress) / 100);
+  store.docs.set(docId, d);
+  // Cross-process: persist every stage so a separate worker's progress is
+  // visible to the web process (which reloads non-terminal states on read).
+  void persistDoc(d);
+  // P4-1: broadcast doc progress so viewers see processing live.
+  publish(`kb:${d.kbId}`, {
+    type: "doc_status",
+    kbId: d.kbId,
+    docId,
+    status: d.status,
+    progress: d.progress,
+  });
+}
+
+/**
+ * 解析阶段：补齐正文（对象存储 / 本地卷 + 真实解析器）。
+ * M-3: 上传路由只落盘并入队，文本抽取全部在队列里做，避免阻塞请求线程。
+ * NOTE: with a separate BullMQ worker process, .uploads must be a shared
+ * volume (docker-compose mounts it into both web and worker services).
+ */
+async function loadDocContent(store: Store, doc: KbDocument, docId: string): Promise<void> {
+  if (doc.content || doc.type === "web") return;
+  const buf = await readUploadedFile(doc);
+  if (!buf) return;
+  if (isTextLike(doc.type)) {
+    doc.content = buf.toString("utf-8").slice(0, MAX_TEXT);
+  } else {
+    const { parseDocument } = await import("@/lib/rag/parser");
+    const parsed = await parseDocument(buf, doc.name, doc.type);
+    if (parsed) doc.content = parsed.text.slice(0, MAX_TEXT);
+  }
+  store.docs.set(docId, doc);
+  void persistDoc(doc);
+}
+
+/** 索引阶段：切片 + 向量化，回填真实切片数/向量缺失标记，并触发图谱与 webhook。 */
+async function indexReadyDoc(
+  store: Store,
+  d: KbDocument,
+  kb: KnowledgeBase,
+  docId: string
+): Promise<void> {
+  const outcome = await indexDocument(d, kb.settings).catch((e) => {
+    log.error({ err: e }, "[kb] index error");
+    return null;
+  });
+  // 索引完成后用真实切片数覆盖估算值（estimateChunks 只用于处理中的进度展示）
+  if (outcome && outcome.chunks > 0) d.chunks = outcome.chunks;
+  // 向量缺失：正文与 BM25 已写入、但向量没写进索引（跨 embedding 空间，
+  // 或索引整体抛错导致 outcome 为 null）。此时检索退化为纯 BM25，标记经 API
+  // 暴露给 UI 提示「重建索引」。`skipped: "empty"`（没有可索引正文）不算缺失。
+  d.vectorMissing = !outcome?.vectorIndexed && outcome?.skipped !== "empty";
+  store.docs.set(docId, d);
+  void persistDoc(d);
+  // P7-3: knowledge-graph extraction (entities + relations) for GraphRAG
+  // and the graph visualization. Fire-and-forget - graph is auxiliary.
+  void indexDocGraph(kb.id, d.id, d.content ?? "").catch((e) =>
+    log.warn({ err: e }, "[kb] graph index error")
+  );
+  // P7-1: notify webhook subscribers when a document becomes queryable.
+  const { emitWebhookEvent } = await import("@/lib/webhooks/store");
+  void emitWebhookEvent(kb.workspaceId, "kb.ready", {
+    kbId: kb.id,
+    kbName: kb.name,
+    docId: d.id,
+    docName: d.name,
+    chunks: d.chunks,
+    status: "ready",
+  }).catch((e) => log.warn({ err: e }, "[kb] webhook emit failed"));
+}
+
 export async function processDocInQueue(docId: string): Promise<void> {
   const store = getStore();
   const doc = store.docs.get(docId);
   if (!doc) throw new Error(`Document not found: ${docId}`);
 
-  const setStage = (status: DocStatus, from: number, to: number, progress: number) => {
-    const d = store.docs.get(docId);
-    if (!d) return;
-    d.status = status;
-    d.progress = Math.round(from + ((to - from) * progress) / 100);
-    store.docs.set(docId, d);
-    // Cross-process: persist every stage so a separate worker's progress is
-    // visible to the web process (which reloads non-terminal states on read).
-    void persistDoc(d);
-    // P4-1: broadcast doc progress so viewers see processing live.
-    publish(`kb:${d.kbId}`, {
-      type: "doc_status",
-      kbId: d.kbId,
-      docId,
-      status: d.status,
-      progress: d.progress,
-    });
-  };
-
   // 阶段推进只发状态事件，不再为进度动画空转 sleep：早期每篇固定睡
   // 1400+1400+2000ms，内存队列并发 3 时吞吐被钉死在约 37 篇/分钟，与文档
   // 大小无关。真实的解析与索引耗时本身就构成进度间隔。
-  const tick = async (status: DocStatus, from: number, to: number) => {
+  const tick = (status: DocStatus, from: number, to: number) => {
     const d = store.docs.get(docId);
     if (!d || d.status === "failed") return;
-    setStage(status, from, to, 100);
+    writeStage(store, docId, status, from, to, 100);
   };
 
   try {
-    // M-3: REAL parse - the upload route used to parse PDF/Word/PPT in the
-    // request thread (blocking it for seconds on OCR-heavy files) and this
-    // queue stage only simulated ticks. Now the queue worker reads the
-    // persisted file (.uploads/<kbId>/<docId>-*) and extracts text here.
-    // NOTE: with a separate BullMQ worker process, .uploads must be a shared
-    // volume (docker-compose mounts it into both web and worker services).
-    if (!doc.content && doc.type !== "web") {
-      const buf = await readUploadedFile(doc);
-      if (buf) {
-        if (isTextLike(doc.type)) {
-          doc.content = buf.toString("utf-8").slice(0, MAX_TEXT);
-        } else {
-          const { parseDocument } = await import("@/lib/rag/parser");
-          const parsed = await parseDocument(buf, doc.name, doc.type);
-          if (parsed) doc.content = parsed.text.slice(0, MAX_TEXT);
-        }
-        store.docs.set(docId, doc);
-        void persistDoc(doc);
-      }
-    }
+    await loadDocContent(store, doc, docId);
 
-    await tick("parsing", 2, 30);
+    tick("parsing", 2, 30);
 
     const kb = store.kbs.get(doc.kbId);
     if (kb && doc.chunks === 0) {
       doc.chunks = estimateChunks(doc, kb.settings ?? DEFAULT_SETTINGS);
     }
 
-    await tick("chunking", 30, 60);
-    await tick("vectorizing", 60, 100);
+    tick("chunking", 30, 60);
+    tick("vectorizing", 60, 100);
 
     const d = store.docs.get(docId);
     if (!d) return;
@@ -247,42 +293,14 @@ export async function processDocInQueue(docId: string): Promise<void> {
     store.docs.set(docId, d);
     void persistDoc(d);
 
-    if (kb) {
-      const outcome = await indexDocument(d, kb.settings).catch((e) => {
-        log.error({ err: e }, "[kb] index error");
-        return null;
-      });
-      // 索引完成后用真实切片数覆盖估算值（estimateChunks 只用于处理中的进度展示）
-      if (outcome && outcome.chunks > 0) d.chunks = outcome.chunks;
-      // 向量缺失：正文与 BM25 已写入、但向量没写进索引（跨 embedding 空间，
-      // 或索引整体抛错导致 outcome 为 null）。此时检索退化为纯 BM25，标记经 API
-      // 暴露给 UI 提示「重建索引」。`skipped: "empty"`（没有可索引正文）不算缺失。
-      d.vectorMissing = !outcome?.vectorIndexed && outcome?.skipped !== "empty";
-      store.docs.set(docId, d);
-      void persistDoc(d);
-      // P7-3: knowledge-graph extraction (entities + relations) for GraphRAG
-      // and the graph visualization. Fire-and-forget - graph is auxiliary.
-      void indexDocGraph(kb.id, d.id, d.content ?? "").catch((e) =>
-        log.warn({ err: e }, "[kb] graph index error")
-      );
-      // P7-1: notify webhook subscribers when a document becomes queryable.
-      const { emitWebhookEvent } = await import("@/lib/webhooks/store");
-      void emitWebhookEvent(kb.workspaceId, "kb.ready", {
-        kbId: kb.id,
-        kbName: kb.name,
-        docId: d.id,
-        docName: d.name,
-        chunks: d.chunks,
-        status: "ready",
-      }).catch((e) => log.warn({ err: e }, "[kb] webhook emit failed"));
-    }
+    if (kb) await indexReadyDoc(store, d, kb, docId);
   } catch (err) {
-    const d = store.docs.get(docId);
-    if (d) {
-      d.status = "failed";
-      d.error = err instanceof Error ? err.message : "处理失败";
-      store.docs.set(docId, d);
-      void persistDoc(d);
+    const failed = store.docs.get(docId);
+    if (failed) {
+      failed.status = "failed";
+      failed.error = err instanceof Error ? err.message : "处理失败";
+      store.docs.set(docId, failed);
+      void persistDoc(failed);
     }
     throw err;
   }

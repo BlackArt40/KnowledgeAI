@@ -37,6 +37,81 @@ export interface HybridSearchOptions {
   skipVector?: boolean;
 }
 
+/** RRF 融合只依赖这些字段，向量与 BM25 两种结果都满足。 */
+type RankedChunk = {
+  docId: string;
+  docName: string;
+  chunkIndex: number;
+  text: string;
+  score: number;
+};
+
+/** createdAfter → 文档 id 集合；与调用方给的 docIdFilter 取交集。 */
+async function resolveDocFilter(
+  kbId: string,
+  options?: HybridSearchOptions
+): Promise<Set<string> | null> {
+  const docFilter = options?.docIdFilter ? new Set(options.docIdFilter) : null;
+  if (!options?.createdAfter) return docFilter;
+  try {
+    const { listDocuments } = await import("@/lib/kb/store");
+    const recent = new Set(
+      listDocuments(kbId).filter((d) => d.uploadedAt > options.createdAfter!).map((d) => d.id)
+    );
+    return docFilter ? new Set([...docFilter].filter((id) => recent.has(id))) : recent;
+  } catch {
+    // KB store unavailable - createdAfter filter cannot be applied
+    return docFilter;
+  }
+}
+
+function applyDocFilter<T extends { docId: string }>(rows: T[], filter: Set<string> | null): T[] {
+  return filter ? rows.filter((r) => filter.has(r.docId)) : rows;
+}
+
+/** RRF 融合：按排名累加 1/(k+rank)，同一 chunk 的两路分数相加。 */
+function fuseRrf(
+  vectorResults: RankedChunk[],
+  bm25Results: RankedChunk[],
+  topK: number,
+  vWeight: number,
+  kWeight: number
+): RetrievedChunk[] {
+  const fused = new Map<string, { chunk: RetrievedChunk; score: number }>();
+
+  vectorResults.forEach((r, rank) => {
+    const key = `${r.docId}:${r.chunkIndex}`;
+    const score = vWeight * (1 / (RRF_K + rank + 1));
+    fused.set(key, { chunk: { ...r, score }, score });
+  });
+
+  bm25Results.forEach((r, rank) => {
+    const key = `${r.docId}:${r.chunkIndex}`;
+    const score = kWeight * (1 / (RRF_K + rank + 1));
+    const existing = fused.get(key);
+    if (existing) {
+      existing.score += score;
+      existing.chunk.score = existing.score;
+    } else {
+      fused.set(key, {
+        chunk: {
+          docId: r.docId,
+          docName: r.docName,
+          chunkIndex: r.chunkIndex,
+          text: r.text,
+          score,
+        },
+        score,
+      });
+    }
+  });
+
+  return Array.from(fused.values())
+    .sort((a, b) => b.score - a.score)
+    .slice(0, topK)
+    .map((v) => v.chunk);
+}
+
 /**
  * Hybrid retrieval combining vector + BM25 via RRF.
  * Falls back to vector-only when BM25 index is empty.
@@ -48,27 +123,7 @@ export async function hybridSearch(
   options?: HybridSearchOptions
 ): Promise<RetrievedChunk[]> {
   const topK = options?.topK ?? 5;
-  const vWeight = options?.vectorWeight ?? 0.5;
-  const kWeight = options?.keywordWeight ?? 0.5;
-  let docFilter = options?.docIdFilter
-    ? new Set(options.docIdFilter)
-    : null;
-
-  // createdAfter: restrict to documents uploaded after a timestamp
-  if (options?.createdAfter) {
-    try {
-      const { listDocuments } = await import("@/lib/kb/store");
-      const docs = listDocuments(kbId);
-      const recent = new Set(
-        docs.filter((d) => d.uploadedAt > options.createdAfter!).map((d) => d.id)
-      );
-      docFilter = docFilter
-        ? new Set([...docFilter].filter((id) => recent.has(id)))
-        : recent;
-    } catch {
-      // KB store unavailable - createdAfter filter cannot be applied
-    }
-  }
+  const docFilter = await resolveDocFilter(kbId, options);
 
   // Fetch more candidates than topK for better fusion
   const candidateK = Math.max(topK * 3, 15);
@@ -79,18 +134,12 @@ export async function hybridSearch(
     Promise.resolve(searchBM25(kbId, query, candidateK)),
   ]);
 
-  // Apply document filter
-  const vFiltered = docFilter
-    ? vectorResults.filter((r) => docFilter.has(r.docId))
-    : vectorResults;
-  const bFiltered = docFilter
-    ? bm25Results.filter((r) => docFilter.has(r.docId))
-    : bm25Results;
+  const vFiltered = applyDocFilter(vectorResults, docFilter);
+  const bFiltered = applyDocFilter(bm25Results, docFilter);
 
   // If BM25 is empty, return vector results directly
-  if (bFiltered.length === 0) {
-    return vFiltered.slice(0, topK);
-  }
+  if (bFiltered.length === 0) return vFiltered.slice(0, topK);
+
   // If vector is empty, return BM25 results directly
   if (vFiltered.length === 0) {
     return bFiltered.slice(0, topK).map((r) => ({
@@ -102,44 +151,11 @@ export async function hybridSearch(
     }));
   }
 
-  // RRF fusion
-  const rrfScores = new Map<string, { chunk: RetrievedChunk; score: number }>();
-
-  // Vector results (ranked by cosine similarity)
-  vFiltered.forEach((r, rank) => {
-    const key = `${r.docId}:${r.chunkIndex}`;
-    const rrfScore = vWeight * (1 / (RRF_K + rank + 1));
-    rrfScores.set(key, {
-      chunk: { ...r, score: rrfScore },
-      score: rrfScore,
-    });
-  });
-
-  // BM25 results (ranked by BM25 score)
-  bFiltered.forEach((r, rank) => {
-    const key = `${r.docId}:${r.chunkIndex}`;
-    const rrfScore = kWeight * (1 / (RRF_K + rank + 1));
-    const existing = rrfScores.get(key);
-    if (existing) {
-      existing.score += rrfScore;
-      existing.chunk.score = existing.score;
-    } else {
-      rrfScores.set(key, {
-        chunk: {
-          docId: r.docId,
-          docName: r.docName,
-          chunkIndex: r.chunkIndex,
-          text: r.text,
-          score: rrfScore,
-        },
-        score: rrfScore,
-      });
-    }
-  });
-
-  // Sort by fused RRF score and return top-K
-  return Array.from(rrfScores.values())
-    .sort((a, b) => b.score - a.score)
-    .slice(0, topK)
-    .map((v) => v.chunk);
+  return fuseRrf(
+    vFiltered,
+    bFiltered,
+    topK,
+    options?.vectorWeight ?? 0.5,
+    options?.keywordWeight ?? 0.5
+  );
 }
