@@ -261,6 +261,34 @@ describe("runTask - LLM 写作", () => {
     expect(task.report).toContain("调研报告");
     expect(task.report).not.toBe("");
   });
+
+  it("ppt 与 mindmap 给 LLM 的格式提示不同", async () => {
+    h.llmEnabled = true;
+    h.llmReply = "# LLM 输出";
+
+    await run({ outputFormat: "ppt" });
+    const pptPrompt = JSON.stringify(h.chatCalls[0]);
+    expect(pptPrompt).toContain("PPT 大纲格式");
+    expect(pptPrompt).toContain("PPT 大纲");
+
+    h.chatCalls.length = 0;
+    await run({ outputFormat: "mindmap" });
+    const mindmapPrompt = JSON.stringify(h.chatCalls[0]);
+    expect(mindmapPrompt).toContain("Markdown 思维导图格式");
+    expect(mindmapPrompt).toContain("思维导图");
+  });
+});
+
+describe("runTask - 条件分支模板", () => {
+  it("conditionalExpand 模板在零引用时也继续跑完（cond 两条路径都返回 null）", async () => {
+    const { task } = await run({ template: "competitive" });
+
+    expect(task.citations).toEqual([]);
+    expect(task.status).toBe("done");
+    expect(task.report).toContain("本次调研未检索到可引用的来源");
+    // 该模板的 searcher -> analyzer 边是条件边
+    expect(task.dagEdges?.some((e) => e.from === "searcher" && e.conditional)).toBe(true);
+  });
 });
 
 describe("runTask - 失败与禁用节点", () => {

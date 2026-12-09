@@ -61,14 +61,25 @@ vi.mock("@/lib/db/persist", () => ({
   deleteAgentTaskFromDb: async () => {},
 }));
 
+// KB 访问控制：覆盖 403 的两条分支（KB 不存在 / 无权访问）。
+// 刻意不用 importOriginal——真实 getKb 会触发 kb store 的 seed()，进而入队
+// doc-process，测试收尾时会撞上 EnvironmentTeardownError。
+vi.mock("@/lib/kb/store", () => ({
+  getKb: (id: string) => (id === "kb_locked" ? { id, name: "锁定库", settings: {} } : undefined),
+}));
+
+vi.mock("@/lib/team/store", () => ({
+  canAccessKb: () => false,
+}));
+
 import { handleAgentRun } from "@/lib/agent/run-handler";
 import { getTask, listTasks } from "@/lib/agent/store";
 
-function runRequest(topic: string) {
+function runRequest(topic: string, extra: Record<string, unknown> = {}) {
   return new Request("http://localhost/api/agent/run", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ topic, outputFormat: "report", maxSteps: 2, template: "default" }),
+    body: JSON.stringify({ topic, outputFormat: "report", maxSteps: 2, template: "default", ...extra }),
   });
 }
 
@@ -83,7 +94,7 @@ interface ErrorPayload {
 
 /** Read SSE frames until a frame of `type` arrives (the relay keeps the stream
  *  open, so a fixed timeout guards against a missing event). */
-async function readJsonFrame<T>(res: Response, type: "done" | "error"): Promise<T> {
+async function readJsonFrame<T>(res: Response, type: "done" | "error" | "step"): Promise<T> {
   const reader = res.body!.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
@@ -201,4 +212,72 @@ describe("agent run SSE 终态载荷（多进程）", () => {
       vi.unstubAllEnvs();
     }
   }, 10_000);
+});
+
+describe("agent run 访问控制与事件转发", () => {
+  beforeEach(() => {
+    bus.emit = null;
+    jobs.length = 0;
+    fail.enqueue = null;
+    meter.calls.length = 0;
+  });
+
+  it("kbId 不存在时 403，且不建任务", async () => {
+    const res = await handleAgentRun(runRequest("访问控制：KB 不存在", { kbId: "kb_missing" }));
+
+    expect(res.status).toBe(403);
+    await expect(res.json()).resolves.toEqual({ error: "无权访问该知识库" });
+    expect(jobs).toEqual([]);
+  });
+
+  it("KB 存在但无权访问时 403", async () => {
+    const res = await handleAgentRun(runRequest("访问控制：无权访问", { kbId: "kb_locked" }));
+
+    expect(res.status).toBe(403);
+    expect(jobs).toEqual([]);
+  });
+
+  it("step 事件原样转发给客户端", async () => {
+    const res = await handleAgentRun(runRequest("转发：step"));
+    const reading = readJsonFrame<{ step?: { role?: string; status?: string } }>(res, "step");
+
+    await emitOnBus({
+      type: "step",
+      step: { role: "planner", name: "规划 Agent", status: "running", progress: 40, detail: "拆解中" },
+    });
+
+    const payload = await reading;
+    expect(payload.step?.role).toBe("planner");
+    expect(payload.step?.status).toBe("running");
+  });
+
+  it("error 事件原样转发 message", async () => {
+    const res = await handleAgentRun(runRequest("转发：error"));
+    const reading = readJsonFrame<ErrorPayload>(res, "error");
+
+    await emitOnBus({ type: "error", message: "执行失败：模型超时" });
+
+    const payload = await reading;
+    expect(payload.message).toBe("执行失败：模型超时");
+  });
+
+  it("end 事件关闭 SSE 流", async () => {
+    const res = await handleAgentRun(runRequest("转发：end"));
+    const reader = res.body!.getReader();
+    const drained = (async () => {
+      for (;;) {
+        const { done } = await reader.read();
+        if (done) return;
+      }
+    })();
+
+    await emitOnBus({ type: "end" });
+
+    await expect(
+      Promise.race([
+        drained,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("stream 未关闭")), 3000)),
+      ])
+    ).resolves.toBeUndefined();
+  });
 });

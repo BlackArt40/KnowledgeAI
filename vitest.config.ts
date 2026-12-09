@@ -81,9 +81,9 @@ export default defineConfig({
         // some suites take timer/filesystem paths whose line count differs by
         // a few points between machines. The gate is here to catch real
         // regressions, not scheduler noise.
-        // 2026-12-09：agent 编排补齐后全局实测 76.01/72.91/77.11/61.59，按
-        // 「最低实测减 4」抬到 floor(72, 69, 73, 58)（旧值 64/61/66/52）。
-        ...floor(72, 69, 73, 58),
+        // 2026-12-09：agent 编排 + store/run-handler 分支补齐后全局实测
+        // 76.40/73.50/77.51/62.75，按「最低实测减 4」抬到 floor(73, 70, 74, 59)。
+        ...floor(73, 70, 74, 59),
 
         // ── P0: money / identity / tenant boundary / cited answers ────────
         "src/lib/auth/**": floor(93, 90, 94, 86),
@@ -99,10 +99,10 @@ export default defineConfig({
         // ── P1: availability / data integrity (raised to 70 in batch 2) ───
         "src/lib/db/**": floor(33, 32, 43, 21),
         "src/lib/queue/**": floor(45, 44, 50, 33),
-        // 2026-12-09：补上 orchestrator.ts / graph.ts 的测试后，agent/** 实测从
-        // 44.39/41.63/44.09/43.26 升到 94.56/90.63/92.91/76.40，按「实测减 2」
-        // 抬到 floor(92, 88, 90, 74)。
-        "src/lib/agent/**": floor(92, 88, 90, 74),
+        // 2026-12-09：补 store / run-handler / graph 分支用例后，agent/** 实测
+        // 99.65/98.29/97.64/92.57（直属目录 branch 从 70.03 升到 90.77），按
+        // 「实测减 2」抬到 floor(97, 96, 95, 90)。
+        "src/lib/agent/**": floor(97, 96, 95, 90),
         "src/lib/chat/**": floor(55, 53, 61, 38),
         "src/lib/kb/**": floor(58, 56, 62, 43),
         "src/lib/security/**": floor(68, 65, 68, 65),
