@@ -45,8 +45,12 @@ export function renderPrintHtml(task: AgentTask): string {
   article.report h2 { font-size: 16px; margin: 16px 0 8px; border-left: 3px solid var(--accent); padding-left: 8px; }
   article.report h3 { font-size: 14px; margin: 12px 0 6px; }
   article.report p { margin: 8px 0; color: #333; }
-  article.report ul { padding-left: 22px; margin: 6px 0; }
+  article.report ul, article.report ol { padding-left: 22px; margin: 6px 0; }
   article.report li { margin: 3px 0; }
+  article.report h4 { font-size: 13px; margin: 10px 0 6px; }
+  article.report table { border-collapse: collapse; margin: 10px 0; font-size: 12px; }
+  article.report th, article.report td { border: 1px solid var(--border); padding: 4px 8px; text-align: left; }
+  article.report th { background: #f9fafb; }
   article.report blockquote { border-left: 3px solid var(--border); margin: 8px 0; padding: 4px 12px; color: var(--muted); background: #f9fafb; }
   article.report code { background: #f3f4f6; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
   article.report hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }

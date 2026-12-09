@@ -38,7 +38,7 @@ RUN pnpm exec esbuild worker.ts --bundle --platform=node --format=esm \
     --banner:js='import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' \
     --external:bullmq --external:ioredis --external:@prisma/client \
     --external:@prisma/adapter-pg --external:pg \
-    --external:@aws-sdk/client-s3 --external:@aws-sdk/s3-request-presigner \
+    --external:@aws-sdk/client-s3 \
     --external:@napi-rs/canvas
 # Next 16 (Turbopack) standalone 输出会把整个项目源码一并复制（框架行为）。
 # 生成一个只含运行时文件的干净副本，runner 从它 COPY——直接把源码层带进

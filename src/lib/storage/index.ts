@@ -10,11 +10,7 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import { randomUUID } from "crypto";
-import { getS3Config, uploadToS3, downloadFromS3, deleteFromS3, getPresignedUploadUrl } from "./s3";
-import { buildOwnedFileKey } from "./file-key";
-
-export { getPresignedUploadUrl, getPresignedDownloadUrl } from "./s3";
+import { getS3Config, uploadToS3, downloadFromS3, deleteFromS3 } from "./s3";
 
 export function isStorageEnabled(): boolean {
   return getS3Config() !== null;
@@ -63,12 +59,6 @@ export async function deleteDocFile(kbId: string, docId: string, filename: strin
   await fs.unlink(path.join(process.cwd(), ".uploads", kbId, `${docId}-${safeName}`)).catch(() => {});
 }
 
-export interface UploadResult {
-  key: string;      // storage key / path
-  url: string;      // accessible URL
-  size: number;
-}
-
 // ── File validation ──────────────────────────────────────────────────────
 
 const ALLOWED_EXTENSIONS = new Set([
@@ -96,34 +86,6 @@ export function validateFile(filename: string, size: number): { ok: boolean; err
 
 // ── Core operations ──────────────────────────────────────────────────────
 
-/** Save a file. Returns storage key + accessible URL.
- *  `ownerId` is required: the key is namespaced so `/api/files/[key]` can
- *  enforce ownership (see file-key.ts). */
-export async function saveFile(
-  filename: string,
-  data: Buffer | Uint8Array,
-  ownerId: string
-): Promise<UploadResult> {
-  const ext = path.extname(filename);
-  const key = buildOwnedFileKey(ownerId, randomUUID(), ext);
-
-  if (isStorageEnabled()) {
-    return uploadToS3(key, data);
-  }
-
-  // Local filesystem
-  const uploadsDir = path.join(process.cwd(), ".uploads");
-  await fs.mkdir(uploadsDir, { recursive: true });
-  const filepath = path.join(uploadsDir, key);
-  await fs.writeFile(filepath, data);
-  // L-4: the returned URL `/api/files/<key>` is now a real fetchable endpoint
-  // served by src/app/api/files/[key]/route.ts (added in the L-4 fix) - it
-  // streams the locally-stored file back to authenticated callers. The
-  // doc-process queue still reads the file directly from .uploads/<kbId>/<docId>-*
-  // (no HTTP round-trip); readFile() remains the in-process path.
-  return { key, url: `/api/files/${key}`, size: data.byteLength };
-}
-
 /** Resolve a key under the local uploads root - containment-checked so a
  *  crafted key (`../`) can never address files outside .uploads. */
 function uploadsPath(key: string): string {
@@ -141,25 +103,4 @@ export async function readFile(key: string): Promise<Buffer> {
     return downloadFromS3(key);
   }
   return fs.readFile(uploadsPath(key));
-}
-
-/** Delete a file. */
-export async function deleteFile(key: string): Promise<void> {
-  if (isStorageEnabled()) {
-    await deleteFromS3(key);
-    return;
-  }
-  await fs.unlink(uploadsPath(key)).catch(() => {});
-}
-
-/**
- * Create a presigned upload URL for direct browser-to-S3 upload.
- * Returns null in local mode (caller should use regular multipart upload).
- */
-export async function createPresignedUpload(
-  filename: string,
-  expiresIn = 600
-): Promise<{ url: string; key: string; method: "PUT" } | null> {
-  if (!isStorageEnabled()) return null;
-  return getPresignedUploadUrl(filename, expiresIn);
 }

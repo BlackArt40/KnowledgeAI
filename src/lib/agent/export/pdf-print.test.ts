@@ -97,7 +97,7 @@ describe("renderPrintHtml - report body", () => {
     const html = renderPrintHtml(makeTask({ report: "# 结论\n\n- 甲\n- 乙" }));
     expect(html).toContain('<article class="report">');
     expect(html).toContain("<h1>结论</h1>");
-    expect(html).toContain("<ul><li>甲</li><li>乙</li></ul>");
+    expect(html).toContain("<ul>\n<li>甲</li>\n<li>乙</li>\n</ul>");
   });
 
   it("leaves the article empty when the report is missing", () => {
