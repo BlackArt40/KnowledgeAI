@@ -79,11 +79,6 @@ export function registerHandler(type: JobType, handler: JobHandler): void {
   getQueue().registerHandler(type, handler);
 }
 
-/** Get a job's status. */
-export async function getJobStatus(jobId: string) {
-  return getQueue().getJob(jobId);
-}
-
 /** Start the queue worker (called on server boot). */
 export function startQueue(): void {
   ensureHandlers();

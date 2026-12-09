@@ -282,11 +282,3 @@ export function startCleanupTimer(): void {
   // Don't keep the process alive just for cleanup
   if (_timer.unref) _timer.unref();
 }
-
-/** Stop the periodic cleanup timer. */
-export function stopCleanupTimer(): void {
-  if (_timer) {
-    clearInterval(_timer);
-    _timer = null;
-  }
-}

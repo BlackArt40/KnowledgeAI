@@ -73,18 +73,3 @@ export const STATUS_LABEL: Record<DocStatus, string> = {
   ready: "就绪",
   failed: "失败",
 };
-
-export const STATUS_ORDER: DocStatus[] = [
-  "queued",
-  "parsing",
-  "chunking",
-  "vectorizing",
-  "ready",
-];
-
-export const EMBEDDING_MODELS = [
-  { value: "text-embedding-3-small", label: "OpenAI · text-embedding-3-small" },
-  { value: "text-embedding-3-large", label: "OpenAI · text-embedding-3-large" },
-  { value: "bge-large-zh", label: "BAAI · bge-large-zh (中文)" },
-  { value: "m3e-base", label: "Moka · m3e-base" },
-];

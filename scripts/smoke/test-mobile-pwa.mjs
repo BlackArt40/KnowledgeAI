@@ -1,22 +1,18 @@
 // P5-1 acceptance verification in a real headless Chrome via CDP (no
-// extra dependencies - Node 22+ native WebSocket). Two modes:
+// extra dependencies - Node 22+ native WebSocket). Requires `pnpm dev` on
+// :3000 + vite preview :4173:
 //
-//   MODE=layout (default, requires `pnpm dev` on :3000 + vite preview :4173):
-//     - 375×812 mobile viewport + touch emulation
-//     - login as owner, visit core pages, assert no horizontal overflow
-//     - assert mobile entry points exist (conv drawer, sources drawer,
-//       hamburger menu, chat page height, KB selector)
-//     - screenshots into /tmp/kai-mobile-shots/
+//   - 375×812 mobile viewport + touch emulation
+//   - login as owner, visit core pages, assert no horizontal overflow
+//   - assert mobile entry points exist (conv drawer, sources drawer,
+//     hamburger menu, chat page height, KB selector)
+//   - screenshots into /tmp/kai-mobile-shots/
 //
-//   MODE=pwa (vite preview :4173 serves the production dist):
-//     - sw.js content contract (single-sourced in Next public/, copied into
-//       dist by the vite copyPwaAssets plugin)
-//     - REAL SW verification: clean slate → reload → navigator.serviceWorker
-//       .ready → scriptURL /sw.js, v6-vue-1 cache names, precache shell
-//       (/, /login) via caches API, /assets/ stale-while-revalidate hits,
-//       /api/ network-only (no cache entry)
+// PWA（service worker / 缓存契约）已由 e2e/offline.spec.ts 覆盖。原 MODE=pwa
+// 段于 2026-12-09 删除：run-all 与 CI 从不传 MODE，且其中断言仍写 v6-vue-1，
+// 早已与 public/sw.js 的 v7 缓存名脱节。
 //
-// Run: MODE=layout node scripts/smoke/test-mobile-pwa.mjs
+// Run: node scripts/smoke/test-mobile-pwa.mjs
 //
 // V6: 页面层已切换为 Vue 3 + Element Plus（vite preview :4173 服务 dist），
 // DOM 断言按 Vue 侧等价结构改写（frontend/src/views/ChatView.vue 等）：
@@ -35,7 +31,7 @@ import { resolveChrome, chromeMissingMessage, launchChrome } from "./lib/chrome.
 
 const BASE = process.env.BASE_URL || "http://localhost:4173"; // V6: 页面由 vite preview 承载（Next 纯 API）
 const NEXT_ORIGIN = process.env.NEXT_ORIGIN || "http://localhost:3000"; // sw.js 单源在 Next public/
-const MODE = process.env.MODE || "layout";
+const MODE = "layout"; // 唯一模式；PWA 段已移除（见文件头注释）
 const PORT = 9333;
 const CHROME = resolveChrome();
 const OUT_DIR = "/tmp/kai-mobile-shots";
@@ -229,118 +225,6 @@ function main() {
           const o = await overflowOf();
           check(`kb detail page: no horizontal overflow @375px`, !o.overflow, `sw=${o.sw} cw=${o.cw}`);
           await shot("3-kb-detail");
-        }
-      }
-
-      // ── 4. PWA mode (real SW verification on the production dist) ───
-      if (MODE === "pwa") {
-        // sw.js content contract (single-sourced in Next public/, copied into
-        // dist by the vite copyPwaAssets plugin).
-        const swSrc = await fetch(`${NEXT_ORIGIN}/sw.js`).then((r) => r.text());
-        check("pwa: sw.js (Next public 单源) carries VERSION v6-vue-1",
-          swSrc.includes('const VERSION = "v6-vue-1"'), swSrc.slice(0, 120));
-        check("pwa: sw.js runtime cache list uses /assets/ (Vite hashed chunks)",
-          swSrc.includes('"/assets/') || swSrc.includes("'/assets/") || swSrc.includes("/assets/"),
-          "no /assets/ entry");
-        check("pwa: sw.js keeps /api/ network-only",
-          swSrc.includes("/api/"), "no /api/ rule");
-        check("pwa: sw.js drops the retired /_next/static cache list",
-          !swSrc.includes("/_next/"), "still references /_next/");
-
-        // Real SW verification: vite preview now serves /sw.js (copyPwaAssets),
-        // so the Vue production bundle's registerSw() (main.ts) registers for
-        // real. Start from a clean slate - unregister leftovers from earlier
-        // runs on this disposable profile, drop their caches - then reload so
-        // install → precache → activate run from scratch.
-        const cleaned = await evalJs(`(async () => {
-          if (!("serviceWorker" in navigator)) return { unsupported: true };
-          for (const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-          for (const k of await caches.keys()) await caches.delete(k);
-          return { ok: true };
-        })()`);
-
-        if (cleaned?.unsupported) {
-          // Headless hard limitation - degrade honestly to the contract above.
-          check("pwa: navigator.serviceWorker unsupported (degraded contract-only run)",
-            false, "no serviceWorker in this headless Chrome");
-        } else {
-          await goto(`${BASE}/login`); // fresh load → main.ts registerSw()
-          const swReady = await evalJs(`(async () => {
-            const reg = await Promise.race([
-              navigator.serviceWorker.ready,
-              new Promise((r) => setTimeout(() => r(null), 10000)),
-            ]);
-            if (!reg || !reg.active) return { ready: false };
-            // clients.claim() may lag activation by a tick
-            for (let i = 0; i < 30 && !navigator.serviceWorker.controller; i++)
-              await new Promise((r) => setTimeout(r, 100));
-            return {
-              ready: true,
-              scriptURL: reg.active.scriptURL,
-              state: reg.active.state,
-              controlling: !!navigator.serviceWorker.controller,
-            };
-          })()`);
-          const pwaOrigin = new URL(BASE).origin;
-          const scriptUrlOk = (() => {
-            if (!swReady?.ready || !swReady.scriptURL) return false;
-            try {
-              const u = new URL(swReady.scriptURL);
-              return u.origin === pwaOrigin && u.pathname === "/sw.js";
-            } catch { return false; }
-          })();
-          check("pwa: SW ready via navigator.serviceWorker.ready, scriptURL=/sw.js",
-            scriptUrlOk, JSON.stringify(swReady));
-
-          const version = (swSrc.match(/const VERSION = "([^"]+)"/) || [])[1] || "v6-vue-1";
-          const shellName = `${version}-shell`;
-          const runtimeName = `${version}-runtime`;
-
-          // install precache: cache.addAll(APP_SHELL) into the shell cache
-          const shellPaths = await evalJs(`(async () => {
-            const cache = await caches.open(${JSON.stringify(shellName)});
-            return (await cache.keys()).map((r) => new URL(r.url).pathname);
-          })()`);
-          check("pwa: precache shell contains / and /login (caches API)",
-            Array.isArray(shellPaths) && shellPaths.includes("/") && shellPaths.includes("/login"),
-            JSON.stringify(shellPaths));
-
-          // /assets/*: stale-while-revalidate - an explicit page fetch routed
-          // through the SW must land in the runtime cache and be served by
-          // caches.match (the "stale" read side of SWR).
-          const swr = await evalJs(`(async () => {
-            const assetUrl = performance.getEntriesByType("resource")
-              .map((e) => e.name)
-              .find((u) => { try { const p = new URL(u).pathname; return p.startsWith("/assets/") && p.endsWith(".js"); } catch { return false; } });
-            if (!assetUrl) return { noAsset: true };
-            await fetch(assetUrl); // intercepted by the SW → network + cachePut
-            const keys = (await (await caches.open(${JSON.stringify(runtimeName)})).keys()).map((r) => r.url);
-            const match = await caches.match(assetUrl);
-            return { assetUrl, inRuntime: keys.includes(assetUrl), matchHit: !!match && match.status === 200, runtimeCount: keys.length };
-          })()`);
-          check("pwa: /assets/* stale-while-revalidate lands in runtime cache (caches.match hit)",
-            !swr?.noAsset && swr?.inRuntime === true && swr?.matchHit === true, JSON.stringify(swr));
-
-          // /api/*: network-only - a real request routed through the SW must
-          // not appear in ANY cache.
-          const api = await evalJs(`(async () => {
-            await fetch("/api/auth/me", {
-              headers: { Authorization: "Bearer " + (localStorage.getItem("kai-token") || "") },
-            }).catch(() => {});
-            const entries = [];
-            for (const k of await caches.keys())
-              for (const r of await (await caches.open(k)).keys())
-                if (new URL(r.url).pathname.startsWith("/api/")) entries.push(r.url);
-            return { entries, matchHit: !!(await caches.match(new URL("/api/auth/me", location.origin).href)) };
-          })()`);
-          check("pwa: /api/* network-only (real request leaves no cache entry)",
-            api?.entries?.length === 0 && api?.matchHit === false, JSON.stringify(api));
-
-          const cacheKeys = await evalJs("(async () => caches.keys())()");
-          check(`pwa: cache names carry ${version} prefix (shell + runtime)`,
-            Array.isArray(cacheKeys) && cacheKeys.includes(shellName) && cacheKeys.includes(runtimeName),
-            JSON.stringify(cacheKeys));
-          await shot("4-pwa-preview");
         }
       }
 
