@@ -144,10 +144,6 @@ export async function runGraph<S extends GraphState = GraphState>(
   // Distinct from `visited` which is set at runNode start.
   const completed = new Set<string>();
 
-  // Resolvers for waiting nodes: when a predecessor completes, it resolves
-  // the promise that a waiting successor is awaiting.
-  const waiters = new Map<string, Array<() => void>>();
-
   async function runNode(nodeId: string): Promise<void> {
     if (visited.has(nodeId)) return;
     visited.add(nodeId);
@@ -232,16 +228,10 @@ export async function runGraph<S extends GraphState = GraphState>(
       // visited and didn't fire this edge (conditional branch), they
       // will never arrive — so we should run now.
       const allPredecessorsArrived = preds >= expected || allSourcesCompleted(t, fromId);
+      // 未到齐就只是「这次不跑」：引擎是深度优先递归，后一个前驱完成时会再次
+      // notify 这个 join 节点，不需要挂起/唤醒机制。
       if (allPredecessorsArrived) {
         readyToRun.push(t);
-      } else {
-        // Not ready yet (waiting for more predecessors). Wake any waiter.
-        const resolvers = waiters.get(t);
-        if (resolvers) {
-          const resolve = resolvers.shift();
-          if (resolve) resolve();
-          if (resolvers.length === 0) waiters.delete(t);
-        }
       }
     }
 

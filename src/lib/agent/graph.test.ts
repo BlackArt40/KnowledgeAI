@@ -236,6 +236,46 @@ describe("runGraph - 分支与并行", () => {
     expect(events.filter((e) => e.type === "parallel_start")).toHaveLength(1);
     expect(events.filter((e) => e.type === "parallel_end")).toHaveLength(1);
   });
+  it("join 会等待仍在运行的前驱（已 visited 但未完成）", async () => {
+    const order: string[] = [];
+    let releaseSlow = () => {};
+    const slowGate = new Promise<void>((resolve) => {
+      releaseSlow = resolve;
+    });
+
+    const graph = new GraphBuilder<S>()
+      .addNode("start", "Start", async () => ({}))
+      .addNode("fast", "Fast", async () => {
+        order.push("fast");
+        return { fast: 1 };
+      })
+      .addNode("slow", "Slow", async () => {
+        await slowGate;
+        order.push("slow");
+        return { slow: 1 };
+      })
+      .addNode("join", "Join", async (s) => {
+        order.push("join");
+        return { sum: (s.fast as number) + (s.slow as number) };
+      })
+      .addEdge("start", "fast")
+      .addEdge("start", "slow")
+      .addEdge("fast", "join")
+      .addEdge("slow", "join")
+      .setEntry("start")
+      .build();
+
+    const pending = runGraph(graph, {});
+    // fast 先完成；此时 slow 已开始但没结束 —— join 必须继续等，而不是提前跑
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(order).toEqual(["fast"]);
+    releaseSlow();
+
+    const state = await pending;
+
+    expect(state.sum).toBe(2);
+    expect(order).toEqual(["fast", "slow", "join"]);
+  });
 });
 
 describe("describeGraph", () => {
