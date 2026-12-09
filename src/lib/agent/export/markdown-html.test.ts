@@ -1,10 +1,10 @@
 // Unit tests for the server-side Markdown -> HTML renderer used by the PDF
-// print document. The renderer is a hand-rolled subset of Markdown, so the
-// contract worth pinning down is: (1) every text node is HTML-escaped before
-// any inline rule runs (no XSS through report content), (2) the block grammar
-// (headings 1-3 / hr / blockquote / nested lists / paragraphs) maps to the
-// documented tags, and (3) unsupported syntax degrades to literal text instead
-// of throwing.
+// print document. Rendering itself is markdown-it (same engine as the chat
+// client) with `html: false`, so the contract worth pinning down is:
+// (1) raw HTML is escaped, never emitted (no XSS through report content),
+// (2) the [n] citation marker maps to the anchor the print CSS styles,
+// (3) blocks the previous hand-rolled renderer mishandled (ol / h4 / tables /
+//     emphasis) behave like standard Markdown.
 import { describe, expect, it } from "vitest";
 
 import { escapeHtml, renderMarkdownToHtml } from "./markdown-html";
@@ -41,8 +41,14 @@ describe("renderMarkdownToHtml - inline rules", () => {
     expect(renderMarkdownToHtml("见 [注] 与 [abc]")).toBe("<p>见 [注] 与 [abc]</p>");
   });
 
-  it("does not support single-asterisk emphasis (stays literal)", () => {
-    expect(renderMarkdownToHtml("这是 *斜体*")).toBe("<p>这是 *斜体*</p>");
+  it("keeps citations inside code spans literal", () => {
+    // 行内 code 不经过 text 渲染规则——示例代码里的 [1] 不是引用。
+    expect(renderMarkdownToHtml("用 `[1]` 标注")).toBe("<p>用 <code>[1]</code> 标注</p>");
+    expect(renderMarkdownToHtml("```\n[a](b)\n```")).toBe("<pre><code>[a](b)\n</code></pre>");
+  });
+
+  it("renders emphasis", () => {
+    expect(renderMarkdownToHtml("这是 *斜体*")).toBe("<p>这是 <em>斜体</em></p>");
   });
 
   it("escapes HTML inside inline code instead of emitting markup", () => {
@@ -59,28 +65,24 @@ describe("renderMarkdownToHtml - inline rules", () => {
 });
 
 describe("renderMarkdownToHtml - block rules", () => {
-  it("renders headings level 1-3", () => {
-    expect(renderMarkdownToHtml("# 一级\n## 二级\n### 三级")).toBe(
-      "<h1>一级</h1>\n<h2>二级</h2>\n<h3>三级</h3>",
+  it("renders headings level 1-4", () => {
+    expect(renderMarkdownToHtml("# 一级\n## 二级\n### 三级\n#### 四级")).toBe(
+      "<h1>一级</h1>\n<h2>二级</h2>\n<h3>三级</h3>\n<h4>四级</h4>",
     );
   });
 
-  it("falls back to a paragraph for level 4+ headings", () => {
-    expect(renderMarkdownToHtml("#### 四级")).toBe("<p>#### 四级</p>");
-  });
-
   it("renders a thematic break", () => {
-    expect(renderMarkdownToHtml("上\n\n---\n\n下")).toBe("<p>上</p>\n<hr/>\n<p>下</p>");
+    expect(renderMarkdownToHtml("上\n\n---\n\n下")).toBe("<p>上</p>\n<hr>\n<p>下</p>");
   });
 
   it("renders blockquotes with inline formatting", () => {
     expect(renderMarkdownToHtml("> **注意** 这里")).toBe(
-      "<blockquote><strong>注意</strong> 这里</blockquote>",
+      "<blockquote>\n<p><strong>注意</strong> 这里</p>\n</blockquote>",
     );
   });
 
-  it("joins consecutive lines into one space-separated paragraph", () => {
-    expect(renderMarkdownToHtml("第一行\n第二行\n第三行")).toBe("<p>第一行 第二行 第三行</p>");
+  it("keeps soft line breaks inside one paragraph", () => {
+    expect(renderMarkdownToHtml("第一行\n第二行\n第三行")).toBe("<p>第一行\n第二行\n第三行</p>");
   });
 
   it("splits a paragraph when the next line starts a block", () => {
@@ -98,39 +100,29 @@ describe("renderMarkdownToHtml - block rules", () => {
 });
 
 describe("renderMarkdownToHtml - lists", () => {
-  it("renders unordered and ordered items as a ul", () => {
-    expect(renderMarkdownToHtml("- 甲\n- 乙")).toBe("<ul><li>甲</li><li>乙</li></ul>");
-    expect(renderMarkdownToHtml("1. 甲\n2. 乙")).toBe("<ul><li>甲</li><li>乙</li></ul>");
+  it("distinguishes unordered from ordered lists", () => {
+    expect(renderMarkdownToHtml("- 甲\n- 乙")).toBe("<ul>\n<li>甲</li>\n<li>乙</li>\n</ul>");
+    expect(renderMarkdownToHtml("1. 甲\n2. 乙")).toBe("<ol>\n<li>甲</li>\n<li>乙</li>\n</ol>");
   });
 
-  it("strips the bullet marker and keeps inline formatting", () => {
+  it("keeps inline formatting and citation markers inside items", () => {
     expect(renderMarkdownToHtml("- **甲** [2]")).toBe(
-      `<ul><li><strong>甲</strong> <sup class="cite"><a href="#cite-2">[2]</a></sup></li></ul>`,
+      `<ul>\n<li><strong>甲</strong> <sup class="cite"><a href="#cite-2">[2]</a></sup></li>\n</ul>`,
     );
   });
 
   it("nests by indentation", () => {
     expect(renderMarkdownToHtml("- 甲\n  - 甲一\n  - 甲二\n- 乙")).toBe(
-      "<ul><li>甲<ul><li>甲一</li><li>甲二</li></ul></li><li>乙</li></ul>",
+      "<ul>\n<li>甲\n<ul>\n<li>甲一</li>\n<li>甲二</li>\n</ul>\n</li>\n<li>乙</li>\n</ul>",
     );
   });
 
-  it("keeps a list going across a single blank line", () => {
-    expect(renderMarkdownToHtml("- 甲\n\n- 乙")).toBe("<ul><li>甲</li><li>乙</li></ul>");
-  });
-
   it("ends the list at a blank line followed by a paragraph", () => {
-    expect(renderMarkdownToHtml("- 甲\n\n正文")).toBe("<ul><li>甲</li></ul>\n<p>正文</p>");
-  });
-
-  it("keeps the bare marker for a bullet without text", () => {
-    // the marker stripper needs `marker + whitespace + text`, so a lone "- "
-    // keeps its dash after trimming
-    expect(renderMarkdownToHtml("- ")).toBe("<ul><li>-</li></ul>");
+    expect(renderMarkdownToHtml("- 甲\n\n正文")).toBe("<ul>\n<li>甲</li>\n</ul>\n<p>正文</p>");
   });
 
   it("escapes HTML inside list items", () => {
-    expect(renderMarkdownToHtml(`- <b>x</b>`)).toBe("<ul><li>&lt;b&gt;x&lt;/b&gt;</li></ul>");
+    expect(renderMarkdownToHtml(`- <b>x</b>`)).toBe("<ul>\n<li>&lt;b&gt;x&lt;/b&gt;</li>\n</ul>");
   });
 });
 
@@ -155,12 +147,24 @@ describe("renderMarkdownToHtml - document composition", () => {
       [
         "<h1>调研报告</h1>",
         "<h2>结论</h2>",
-        "<p>总体 <strong>可行</strong>，见 <sup class=\"cite\"><a href=\"#cite-1\">[1]</a></sup>。</p>",
-        "<ul><li>成本可控</li><li>风险中等</li></ul>",
-        "<hr/>",
-        "<blockquote>数据来源：公开检索</blockquote>",
+        `<p>总体 <strong>可行</strong>，见 <sup class="cite"><a href="#cite-1">[1]</a></sup>。</p>`,
+        "<ul>",
+        "<li>成本可控</li>",
+        "<li>风险中等</li>",
+        "</ul>",
+        "<hr>",
+        "<blockquote>",
+        "<p>数据来源：公开检索</p>",
+        "</blockquote>",
       ].join("\n"),
     );
+  });
+
+  it("renders tables (agent reports use them for comparisons)", () => {
+    const html = renderMarkdownToHtml("| 方案 | 成本 |\n| --- | --- |\n| A | 低 |");
+    expect(html).toContain("<table>");
+    expect(html).toContain("<th>方案</th>");
+    expect(html).toContain("<td>低</td>");
   });
 
   it("is deterministic for the same input", () => {

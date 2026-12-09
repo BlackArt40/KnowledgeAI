@@ -116,74 +116,9 @@ async function main() {
   }
   log("404接口(API)", "/api/nonexistent", api404Status, api404Status === 404, `status=${api404Status}`);
 
-  // ── 6. 用户流程测试 ──
-  console.log("\n── 用户流程测试 ──");
-
-  // Flow 1: 知识库 -> 问答
-  const kbData = await api("/api/knowledge-base").then(r => r.json());
-  const flowKbId = kbData.kbs?.[0]?.id;
-  const chatSse = await api("/api/chat", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ kbId: flowKbId, query: "产品功能" }),
-  });
-  const chatText = await chatSse.text();
-  log("流程: KB->问答", "chat SSE", chatSse.status, chatSse.status === 200 && chatText.includes("token"), "完整问答流");
-
-  // Flow 2: 计费 -> 创建订单 -> 支付
-  const orderRes = await api("/api/billing/checkout", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ plan: "pro", method: "alipay" }),
-  }).then(r => r.json());
-  const orderId = orderRes.order?.id;
-  let flow2Ok = false;
-  if (orderId) {
-    const payRes = await api(`/api/billing/checkout/${orderId}`, { method: "POST" }).then(r => r.json());
-    flow2Ok = payRes.success === true && payRes.subscription?.plan === "pro";
-  }
-  log("流程: 计费->支付", "billing flow", 200, flow2Ok, "创建订单->支付->升级");
-
-  // Flow 3: API密钥 -> 创建 -> 删除
-  const keyRes = await api("/api/api-keys", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name: "功能测试", scopes: ["kb:read"] }),
-  }).then(r => r.json());
-  const keyId = keyRes.key?.id;
-  let flow3Ok = false;
-  if (keyId) {
-    const delRes = await api(`/api/api-keys/${keyId}`, { method: "DELETE" }).then(r => r.json());
-    flow3Ok = delRes.ok === true;
-  }
-  log("流程: 密钥->删除", "apikey flow", 200, flow3Ok, "创建->删除");
-
-  // Flow 4: 安全 -> 2FA 开启（enroll） + 关闭需验证码（安全门）
-  const enroll2fa = await api("/api/security/2fa", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "enroll" }),
-  }).then(r => r.json());
-  const enrolled = !!enroll2fa.secret && !!enroll2fa.qrCodeDataUrl && enroll2fa.qrCodeDataUrl.startsWith("data:image/");
-  const disable2fa = await api("/api/security/2fa", {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "disable" }),
-  }).then(r => r.json());
-  const disableGuarded = !!disable2fa.error; // P3-1: 关闭两步验证需要验证码
-  log("流程: 2FA开关", "security flow", 200, enrolled && disableGuarded, "enroll 开启 + 无码关闭被拦截");
-
-  // Flow 5: 管理后台 -> 封禁用户 -> 解封
-  const usersRes = await api("/api/admin/users").then(r => r.json());
-  const banId = usersRes.users?.[2]?.id;
-  let flow5Ok = false;
-  if (banId) {
-    const banRes = await api(`/api/admin/users/${banId}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "banned" }),
-    }).then(r => r.json());
-    const unbanRes = await api(`/api/admin/users/${banId}`, {
-      method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: "active" }),
-    }).then(r => r.json());
-    flow5Ok = banRes.user?.status === "banned" && unbanRes.user?.status === "active";
-  }
-  log("流程: 封禁->解封", "admin flow", 200, flow5Ok, "封禁->解封用户");
+  // 注：本套件只做页面契约（壳 + 预渲染首页 + 动态路由）。API 业务流程
+  // （问答 / 计费 / 密钥 / 2FA / 封禁）由 tests/api/api-test.mjs 覆盖——
+  // 两边都跑同一批流程只会让 integration job 变慢并重复污染 demo 状态。
 
   // ── Summary ──
   console.log("\n══════════════════════════════════════════════");
@@ -212,13 +147,7 @@ function generateReport() {
 
 | # | 页面 | 路径 | 状态码 | 结果 | 说明 |
 | --- | --- | --- | --- | --- | --- |
-${results.filter(r => !r.path.includes("flow") && !r.path.includes("SSE")).map((r, i) => `| ${i + 1} | ${r.name} | \`${r.path}\` | ${r.status} | ${r.ok ? "✅ 通过" : "❌ 失败"} | ${r.detail} |`).join("\n")}
-
-## 用户流程测试
-
-| # | 流程 | 验证项 | 结果 | 说明 |
-| --- | --- | --- | --- | --- |
-${results.filter(r => r.path.includes("flow") || r.path.includes("SSE")).map((r, i) => `| ${i + 1} | ${r.name} | 端到端流程 | ${r.ok ? "✅ 通过" : "❌ 失败"} | ${r.detail} |`).join("\n")}
+${results.map((r, i) => `| ${i + 1} | ${r.name} | \`${r.path}\` | ${r.status} | ${r.ok ? "✅ 通过" : "❌ 失败"} | ${r.detail} |`).join("\n")}
 
 ## 测试覆盖范围
 
@@ -228,19 +157,13 @@ ${results.filter(r => r.path.includes("flow") || r.path.includes("SSE")).map((r,
 - 特殊页面：隐私政策 / 服务条款 / 维护页 / 404错误页
 - 动态页面：知识库详情 \`/knowledge-base/[id]\`
 
-### 用户流程覆盖（5 条端到端流程）
-1. **知识库 -> 问答**：选择KB -> SSE流式问答 -> 引用返回
-2. **计费 -> 支付**：创建订单 -> 支付 -> 订阅升级
-3. **API密钥 -> 删除**：创建密钥 -> 删除密钥
-4. **2FA 开关**：关闭2FA -> 开启2FA（生成备用码）
-5. **管理后台**：封禁用户 -> 解封用户
+> API 业务流程（问答 / 计费 / 密钥 / 2FA / 封禁）不在本套件内，见
+> \`tests/api/api-test.mjs\`；页面交互见 \`frontend/e2e\`。
 
 ### 验证内容
 - HTTP 状态码（200 / 404）
 - 页面 HTML 内容包含预期关键词
 - 响应体大小（KB）
-- SSE 流式输出包含 token / done 事件
-- API 响应数据结构正确
 
 ## 运行方式
 

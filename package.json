@@ -38,6 +38,7 @@
     "ioredis": "^5.11.1",
     "jose": "^6.2.8",
     "mammoth": "^1.8.0",
+    "markdown-it": "^14.3.3",
     "minisearch": "^7.2.0",
     "next": "16.4.2",
     "next-auth": "5.0.0-beta.32",
@@ -59,6 +60,7 @@
   "devDependencies": {
     "@playwright/test": "^1.62.1",
     "@types/d3-force": "^3.0.10",
+    "@types/markdown-it": "^14.2.0",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
@@ -80,8 +82,7 @@
     "vitest": "^4.1.12"
   },
   "optionalDependencies": {
-    "@aws-sdk/client-s3": "^3.0.0",
-    "@aws-sdk/s3-request-presigner": "^3.0.0"
+    "@aws-sdk/client-s3": "^3.0.0"
   },
   "packageManager": "pnpm@11.7.0"
 }

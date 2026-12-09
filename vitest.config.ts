@@ -97,11 +97,18 @@ export default defineConfig({
         // ── P1: availability / data integrity (raised to 70 in batch 2) ───
         "src/lib/db/**": floor(33, 32, 43, 21),
         "src/lib/queue/**": floor(45, 44, 50, 33),
-        "src/lib/agent/**": floor(48, 45, 41, 43),
+        // 2026-12-09 re-baseline：markdown-html.ts 从 117 行手写解析器换成
+        // markdown-it（后者 99% 覆盖），agent/** 的分母缩小而大量模块仍是 0%，
+        // 比率按算术下降——不是测试被删。lines/statements 按实测（44.39/41.63）
+        // 减 2 重设，functions/branches 未降。
+        "src/lib/agent/**": floor(42, 39, 41, 43),
         "src/lib/chat/**": floor(55, 53, 61, 38),
         "src/lib/kb/**": floor(58, 56, 62, 43),
         "src/lib/security/**": floor(68, 65, 68, 65),
-        "src/lib/storage/**": floor(20, 19, 35, 14),
+        // 2026-12-09 re-baseline：删掉未接线的 saveFile/deleteFile/presigned
+        // 链路与 file-key.ts（100% 覆盖）后，剩余文件里 cleanup.ts 仍为 0%，
+        // 比率按算术下降。按实测（18.18/16.60/30.00/10.83）减 2 重设。
+        "src/lib/storage/**": floor(16, 14, 28, 8),
         "src/lib/upload/**": floor(97, 97, 97, 92),
         "src/lib/collab/**": floor(86, 82, 81, 73),
         "src/lib/webhooks/**": floor(91, 86, 87, 81),

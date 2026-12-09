@@ -2,8 +2,8 @@
 // S3 Storage Adapter - production file storage using AWS S3 or compatible
 // services (MinIO, Cloudflare R2, DigitalOcean Spaces, etc.).
 //
-// Uses @aws-sdk/client-s3 + @aws-sdk/s3-request-presigner (dynamic import
-// so the app runs without these packages in demo mode).
+// Uses @aws-sdk/client-s3 (dynamic import so the app runs without it in
+// demo mode).
 //
 // Required env vars:
 //   S3_ENDPOINT   - e.g. https://s3.amazonaws.com or https://minio.local:9000
@@ -16,7 +16,6 @@
 //   S3_PUBLIC_URL - public CDN/base URL for read access (default: S3_ENDPOINT/S3_BUCKET)
 // ---------------------------------------------------------------------------
 
-import { randomUUID } from "crypto";
 import { log } from "@/lib/obs/log";
 
 export interface S3Config {
@@ -58,26 +57,20 @@ type S3Module = {
   CompleteMultipartUploadCommand: new (input: unknown) => unknown;
   AbortMultipartUploadCommand: new (input: unknown) => unknown;
 };
-type PresignerModule = {
-  getSignedUrl: (client: S3Client, command: unknown, options: unknown) => Promise<string>;
-};
 
 let _s3Client: S3Client | null = null;
 let _s3Module: S3Module | null = null;
-let _presignerModule: PresignerModule | null = null;
 
-async function loadS3(): Promise<{ client: S3Client; mod: S3Module; presigner: PresignerModule } | null> {
-  if (_s3Client && _s3Module && _presignerModule) {
-    return { client: _s3Client, mod: _s3Module, presigner: _presignerModule };
+async function loadS3(): Promise<{ client: S3Client; mod: S3Module } | null> {
+  if (_s3Client && _s3Module) {
+    return { client: _s3Client, mod: _s3Module };
   }
   const config = getS3Config();
   if (!config) return null;
 
   try {
     const s3mod = await import("@aws-sdk/client-s3");
-    const presignerMod = await import("@aws-sdk/s3-request-presigner");
     _s3Module = s3mod as unknown as S3Module;
-    _presignerModule = presignerMod as unknown as PresignerModule;
     _s3Client = new _s3Module.S3Client({
       endpoint: config.endpoint,
       region: config.region,
@@ -87,7 +80,7 @@ async function loadS3(): Promise<{ client: S3Client; mod: S3Module; presigner: P
       },
       forcePathStyle: config.forcePathStyle,
     });
-    return { client: _s3Client, mod: _s3Module, presigner: _presignerModule };
+    return { client: _s3Client, mod: _s3Module };
   } catch {
     log.warn("[storage] @aws-sdk/client-s3 not installed - S3 operations unavailable");
     return null;
@@ -166,44 +159,6 @@ export async function copyS3Object(srcKey: string, dstKey: string): Promise<void
     })
   );
 }
-
-/**
- * Generate a presigned URL for direct browser upload (bypasses the server).
- * The browser PUTs the file directly to S3 using this URL.
- */
-export async function getPresignedUploadUrl(
-  filename: string,
-  expiresIn = 600
-): Promise<{ url: string; key: string; method: "PUT" }> {
-  const loaded = await loadS3();
-  const config = getS3Config();
-  if (!loaded || !config) throw new Error("S3 not configured");
-
-  const ext = filename.includes(".") ? filename.slice(filename.lastIndexOf(".")) : "";
-  const key = `${randomUUID()}${ext}`;
-  const command = new loaded.mod.PutObjectCommand({
-    Bucket: config.bucket,
-    Key: key,
-  });
-  const url = await loaded.presigner.getSignedUrl(loaded.client, command, {
-    expiresIn,
-  });
-  return { url, key, method: "PUT" as const };
-}
-
-/** Generate a presigned URL for temporary read access. */
-export async function getPresignedDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
-  const loaded = await loadS3();
-  const config = getS3Config();
-  if (!loaded || !config) throw new Error("S3 not configured");
-
-  const command = new loaded.mod.GetObjectCommand({
-    Bucket: config.bucket,
-    Key: key,
-  });
-  return loaded.presigner.getSignedUrl(loaded.client, command, { expiresIn });
-}
-
 
 // ── Multipart upload (for large file chunked upload) ─────────────────────
 

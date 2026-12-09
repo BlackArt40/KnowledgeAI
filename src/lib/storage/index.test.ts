@@ -2,29 +2,20 @@
 // endpoint and is covered by the smoke `infra` group). Focus: the whitelist,
 // the deterministic document key, and the path-containment check that keeps a
 // crafted key from escaping .uploads.
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
-  createPresignedUpload,
   deleteDocFile,
-  deleteFile,
   docStorageKey,
   isStorageEnabled,
   readFile,
   saveDocFile,
-  saveFile,
   validateFile,
 } from "./index";
-
-const written: string[] = [];
 
 beforeEach(() => {
   delete process.env.S3_ENDPOINT;
   delete process.env.S3_ACCESS_KEY;
   delete process.env.S3_SECRET_KEY;
-});
-
-afterAll(async () => {
-  for (const key of written) await deleteFile(key).catch(() => {});
 });
 
 describe("validateFile", () => {
@@ -70,24 +61,6 @@ describe("docStorageKey", () => {
 describe("local mode", () => {
   it("reports storage disabled without S3 credentials", () => {
     expect(isStorageEnabled()).toBe(false);
-  });
-
-  it("returns null for a presigned upload (caller falls back to multipart)", async () => {
-    await expect(createPresignedUpload("a.md")).resolves.toBeNull();
-  });
-
-  it("round-trips a file through saveFile/readFile and deletes it", async () => {
-    const data = Buffer.from("# hello\n本地存储往返");
-    const saved = await saveFile("note.md", data, "usr_storage_test");
-    written.push(saved.key);
-
-    expect(saved.size).toBe(data.byteLength);
-    expect(saved.url).toBe(`/api/files/${saved.key}`);
-    expect(saved.key.startsWith("usr_storage_test__")).toBe(true);
-
-    await expect(readFile(saved.key)).resolves.toEqual(data);
-    await deleteFile(saved.key);
-    await expect(readFile(saved.key)).rejects.toThrow();
   });
 
   it("refuses keys that escape the uploads root", async () => {
