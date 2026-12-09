@@ -379,7 +379,7 @@ export function updatePrivacy(userId: string, patch: Partial<PrivacySettings>): 
 }
 
 /** Remove login history entries older than `cutoff`. Returns count removed. */
-export function trimLoginHistory(userId: string, cutoff: number): number {
+function trimLoginHistory(userId: string, cutoff: number): number {
   seed(userId);
   const st = stateFor(userId);
   const before = st.loginHistory.length;

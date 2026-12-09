@@ -23,7 +23,7 @@ export type ActivityCategory =
   | "team"
   | "security";
 
-export const ACTIVITY_CATEGORIES: readonly ActivityCategory[] = [
+const ACTIVITY_CATEGORIES: readonly ActivityCategory[] = [
   "member",
   "permission",
   "share",

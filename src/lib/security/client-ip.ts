@@ -11,7 +11,7 @@
 const DEFAULT_TRUSTED_HOPS = 1;
 
 /** Number of trusted proxy hops in front of the app (>= 1). */
-export function trustedProxyHops(): number {
+function trustedProxyHops(): number {
   const parsed = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? "", 10);
   return Number.isFinite(parsed) && parsed >= 1 ? parsed : DEFAULT_TRUSTED_HOPS;
 }

@@ -12,11 +12,11 @@
 
 import { log } from "@/lib/obs/log";
 
-export const NOTION_VERSION = "2022-06-28";
+const NOTION_VERSION = "2022-06-28";
 export const MAX_PAGES = 20;
-export const MAX_BLOCK_DEPTH = 2;
+const MAX_BLOCK_DEPTH = 2;
 
-export function notionApiBase(): string {
+function notionApiBase(): string {
   return process.env.NOTION_API_URL || "https://api.notion.com";
 }
 

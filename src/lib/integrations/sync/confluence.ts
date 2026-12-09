@@ -14,7 +14,7 @@ import { log } from "@/lib/obs/log";
 
 export const MAX_PAGES = 20;
 
-export function confluenceApiBase(): string {
+function confluenceApiBase(): string {
   return process.env.CONFLUENCE_API_URL || process.env.CONFLUENCE_BASE_URL || "";
 }
 

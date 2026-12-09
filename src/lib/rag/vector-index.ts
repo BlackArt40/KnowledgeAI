@@ -93,7 +93,7 @@ export function getKbEmbeddingSpace(kbId: string): KbEmbeddingSpace | undefined 
 }
 
 /** Forget a KB's embedding space (call after clearing its vectors). */
-export function clearKbEmbeddingSpace(kbId: string): void {
+function clearKbEmbeddingSpace(kbId: string): void {
   spaces().delete(kbId);
 }
 

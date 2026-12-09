@@ -66,7 +66,7 @@ export function getRateLimitLimits() {
 }
 
 /** Resolve the per-user tier limit: admin config (when hydrated) else env. */
-export function getBaseLimit(): number {
+function getBaseLimit(): number {
   try {
     const g = globalThis as unknown as {
       __KAI_ADMIN_STORE__?: { config?: { rateLimitPerMin?: number } };

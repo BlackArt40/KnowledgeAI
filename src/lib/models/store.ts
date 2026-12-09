@@ -120,7 +120,7 @@ export function sanitize(m: ModelConfig): ModelConfigSafe {
 
 // ── CRUD (all scoped by userId) ──────────────────────────────────────────
 
-export function listModels(userId: string): ModelConfig[] {
+function listModels(userId: string): ModelConfig[] {
   return [...userModels(userId).values()].sort((a, b) => a.createdAt - b.createdAt);
 }
 

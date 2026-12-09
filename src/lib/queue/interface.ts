@@ -32,7 +32,7 @@ export type JobHandler = (payload: Record<string, unknown>) => Promise<JobResult
 // `queueBackpressured` flag so monitoring can alert before hits.
 
 /** Default backlog cap per queue (waiting + delayed). */
-export const QUEUE_MAX_DEPTH_DEFAULT = 500;
+const QUEUE_MAX_DEPTH_DEFAULT = 500;
 
 /** Resolve the backlog cap: QUEUE_MAX_DEPTH env override, else the default. */
 export function queueMaxDepth(): number {

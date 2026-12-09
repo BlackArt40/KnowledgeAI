@@ -14,7 +14,7 @@ import { persistUser } from "@/lib/db/persist";
 import { hashToken } from "@/lib/auth/token-hash";
 
 /** Verification links expire after 24 hours. */
-export const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60_000;
+const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60_000;
 
 /**
  * Issue a verification token for the account with `email`. Returns the RAW

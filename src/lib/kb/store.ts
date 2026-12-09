@@ -89,9 +89,9 @@ const MAX_TEXT = 2 * 1024 * 1024;
 export const MAX_DOC_CONTENT = MAX_TEXT;
 
 /** Locate the uploaded file for a doc (.uploads/<kbId>/<docId>-*) and return
- *  its absolute path, or null. Shared by local parsing (readUploadedFile) and
- *  the remote AI-service pipeline (file:// index source). */
-export async function getUploadedFilePath(doc: KbDocument): Promise<string | null> {
+ *  its absolute path, or null. Used by readUploadedFile when local storage is
+ *  active (S3 mode reads the object by docStorageKey instead). */
+async function getUploadedFilePath(doc: KbDocument): Promise<string | null> {
   const base = path.resolve(process.cwd(), ".uploads");
   const dir = path.resolve(base, doc.kbId);
   if (!dir.startsWith(base + path.sep)) return null; // containment: never leave .uploads

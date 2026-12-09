@@ -91,7 +91,7 @@ export const BRAND_COLORS: BrandColorDef[] = [
   def("rose", "page.theme-settings.colorRose", "#be123c", 350, 89, 41, 89, 54),
 ];
 
-export function getBrandColor(id: string): BrandColorDef {
+function getBrandColor(id: string): BrandColorDef {
   return BRAND_COLORS.find((c) => c.id === id) ?? BRAND_COLORS[0];
 }
 
@@ -120,7 +120,7 @@ function block(selector: string, v: BrandVars): string {
  * AFTER globals.css (server: <style> in (app)/layout; client: a #kai-brand
  * style tag) so it wins the cascade for the same specificity.
  */
-export function getBrandCss(id: string): string {
+function getBrandCss(id: string): string {
   const c = getBrandColor(id);
   return [block(":root", c.light), block(".dark", c.dark), block(".high-contrast", c.hcLight), block(".high-contrast.dark", c.hcDark)].join("");
 }
@@ -135,10 +135,4 @@ export function applyBrandColor(id: string): void {
     document.head.appendChild(el);
   }
   el.textContent = getBrandCss(id);
-}
-
-/** Remove the injected style (back to the globals.css defaults). */
-export function clearBrandColor(): void {
-  if (typeof document === "undefined") return;
-  document.getElementById("kai-brand-style")?.remove();
 }

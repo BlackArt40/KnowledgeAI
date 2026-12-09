@@ -13,7 +13,7 @@
 import { publish } from "./bus";
 import { createConnectionRegistry } from "./connections";
 
-export const VIEWER_TTL_MS = 90_000;
+const VIEWER_TTL_MS = 90_000;
 
 export interface KbViewer {
   userId: string;

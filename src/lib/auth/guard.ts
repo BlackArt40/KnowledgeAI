@@ -102,7 +102,7 @@ export async function getRequestUser(
 }
 
 /** JWT-session-only variant for internal routes (P1-6). */
-export function getRequestUserJwtOnly(req: Request): Promise<RequestUser | null> {
+function getRequestUserJwtOnly(req: Request): Promise<RequestUser | null> {
   return getRequestUser(req, { allowApiKey: false });
 }
 

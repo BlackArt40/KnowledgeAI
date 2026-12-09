@@ -164,7 +164,7 @@ export function isCloudMetadataIp(ip: string): boolean {
 
 /** Whether operators opted in to private LLM endpoints
  *  (`LLM_ALLOW_PRIVATE_BASE_URL=true`). */
-export function modelBaseUrlPrivateAllowed(): boolean {
+function modelBaseUrlPrivateAllowed(): boolean {
   return process.env.LLM_ALLOW_PRIVATE_BASE_URL === "true";
 }
 

@@ -28,7 +28,7 @@ export function bestEffort(err: unknown): void {
 
 /** Persist a user create/update to DB. */
 
-export function isForeignKeyViolation(err: unknown): boolean {
+function isForeignKeyViolation(err: unknown): boolean {
   return (
     err !== null &&
     typeof err === "object" &&

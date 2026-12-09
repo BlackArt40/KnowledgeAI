@@ -21,7 +21,7 @@
 
 import { pbkdf2Sync, randomBytes } from "node:crypto";
 
-export const PBKDF2_ITERATIONS = 100_000;
+const PBKDF2_ITERATIONS = 100_000;
 
 /** Hash a password in the same format as `session.hashPassword` (sync). */
 export function hashPasswordSync(password: string): string {

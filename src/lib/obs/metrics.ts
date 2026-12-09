@@ -83,7 +83,7 @@ function store(): ObsStore {
 }
 
 /** Exact percentile from a sorted numeric array (null when empty). */
-export function percentile(sorted: number[], p: number): number | null {
+function percentile(sorted: number[], p: number): number | null {
   if (sorted.length === 0) return null;
   const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
   return sorted[idx];
@@ -134,7 +134,7 @@ export function recordRag(durationMs: number, error: boolean): void {
 // ── LLM: tokens + cost ────────────────────────────────────────────────────
 
 /** USD per 1K tokens for known models; unknown models fall back to DEFAULT_COST. */
-export const MODEL_COST_1K: Record<string, { in: number; out: number }> = {
+const MODEL_COST_1K: Record<string, { in: number; out: number }> = {
   "gpt-4o": { in: 0.0025, out: 0.01 },
   "gpt-4o-mini": { in: 0.00015, out: 0.0006 },
   "gpt-4": { in: 0.03, out: 0.06 },
@@ -151,7 +151,7 @@ export const MODEL_COST_1K: Record<string, { in: number; out: number }> = {
 
 const DEFAULT_COST = { in: 0.002, out: 0.002 };
 
-export function estimateCostUsd(model: string, promptTokens: number, completionTokens: number): number {
+function estimateCostUsd(model: string, promptTokens: number, completionTokens: number): number {
   const c = MODEL_COST_1K[model] ?? DEFAULT_COST;
   return (promptTokens / 1000) * c.in + (completionTokens / 1000) * c.out;
 }

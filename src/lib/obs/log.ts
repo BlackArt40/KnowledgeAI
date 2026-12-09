@@ -26,7 +26,7 @@ import { redactText, truncate } from "./redact";
 
 export { redactText, truncate };
 
-export const REDACT_CENSOR = "***";
+const REDACT_CENSOR = "***";
 
 const LOG_CAP = 1000; // ring cap (newest first)
 const LOKI_FLUSH_MS = 2000; // max batch age before push

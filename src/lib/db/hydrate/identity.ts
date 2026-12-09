@@ -39,7 +39,7 @@ export async function hydrateSecurityStates(): Promise<number> {
 /** Decrypt a stored secret. A rotated AUTH_SECRET must not silently disable
  *  2FA - we return null instead of throwing, and `enabled` stays true. */
 
-export function hydrateSecurityRow(row: PrismaUserSecurity): void {
+function hydrateSecurityRow(row: PrismaUserSecurity): void {
   const tf = (row.twoFactor ?? {}) as Record<string, unknown>;
   const backupCodes = Array.isArray(tf.backupCodes)
     ? tf.backupCodes.filter((c): c is string => typeof c === "string")
@@ -75,7 +75,7 @@ export function hydrateSecurityRow(row: PrismaUserSecurity): void {
 }
 
 
-export function decryptOrNull(value: unknown): string | null {
+function decryptOrNull(value: unknown): string | null {
   if (typeof value !== "string" || value.length === 0) return null;
   try {
     return decryptFromString(value);
