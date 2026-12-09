@@ -100,9 +100,10 @@ export default defineConfig({
         "src/lib/db/**": floor(33, 32, 43, 21),
         "src/lib/queue/**": floor(45, 44, 50, 33),
         // 2026-12-09：补 store / run-handler / graph 分支用例后，agent/** 实测
-        // 99.65/98.29/97.64/92.57（直属目录 branch 从 70.03 升到 90.77），按
-        // 「实测减 2」抬到 floor(97, 96, 95, 90)。
-        "src/lib/agent/**": floor(97, 96, 95, 90),
+        // 99.65/98.29/97.64/92.57（直属目录 branch 从 70.03 升到 90.77）。
+        // branches 在 CI 上实测 90.77（v8 跨 worker 会丢少量分支数据，比本地低
+        // 约 1.8），故该维按 CI 实测减 2 取 89，其余按本地实测减 2。
+        "src/lib/agent/**": floor(97, 96, 95, 89),
         "src/lib/chat/**": floor(55, 53, 61, 38),
         "src/lib/kb/**": floor(58, 56, 62, 43),
         "src/lib/security/**": floor(68, 65, 68, 65),
