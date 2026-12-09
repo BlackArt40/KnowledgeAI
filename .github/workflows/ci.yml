@@ -197,6 +197,16 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: npx prisma generate
+      # 本 job 后面 latency gate 要跑一次 `pnpm build`，复用 .next/cache
+      # （key 与 quality 同构，可跨 job 命中）；缓存按内容寻址，命中旧条目
+      # 不会产出错误产物。（frontend 走 vite，与此缓存无关。）
+      - name: Cache Next build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('next.config.ts') }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
       - name: Start dev server (demo mode)
         run: |
           RATE_LIMIT_PER_MIN=20000 RATE_LIMIT_ANON_PER_MIN=500 RATE_LIMIT_KEY_PER_MIN=5000 RATE_LIMIT_KB_PER_MIN=20000 \
