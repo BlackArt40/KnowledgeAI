@@ -62,7 +62,7 @@ export function createDocShare(input: {
   return share;
 }
 
-export function getDocShare(token: string): DocShare | undefined {
+function getDocShare(token: string): DocShare | undefined {
   return store().get(token);
 }
 

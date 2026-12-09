@@ -18,7 +18,7 @@ export const KB_SHARE_PREVIEW_CHARS = 3000;
 /** One-line snippet rendered in the public document list. */
 export const KB_SHARE_SNIPPET_CHARS = 160;
 /** Hard cap on the document list returned by the public endpoint. */
-export const KB_SHARE_MAX_DOCS = 200;
+const KB_SHARE_MAX_DOCS = 200;
 
 export interface KbShare {
   token: string;

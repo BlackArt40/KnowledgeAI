@@ -27,7 +27,7 @@ export function getStoredTheme(): ThemeMode {
   }
 }
 
-export function setStoredTheme(mode: ThemeMode): void {
+function setStoredTheme(mode: ThemeMode): void {
   try {
     window.localStorage.setItem(THEME_KEY, mode);
   } catch {
@@ -36,7 +36,7 @@ export function setStoredTheme(mode: ThemeMode): void {
 }
 
 /** Does the OS currently prefer dark? */
-export function systemPrefersDark(): boolean {
+function systemPrefersDark(): boolean {
   if (typeof window === "undefined") return false;
   return window.matchMedia("(prefers-color-scheme: dark)").matches;
 }
@@ -47,7 +47,7 @@ export function resolveMode(mode: ThemeMode): "light" | "dark" {
 }
 
 /** Add/remove the `theme-transition` class so colors animate during a switch. */
-export function beginThemeTransition(): void {
+function beginThemeTransition(): void {
   const root = document.documentElement;
   root.classList.add(TRANSITION_CLASS);
   // One timer per switch; the class is purely cosmetic and can be dropped

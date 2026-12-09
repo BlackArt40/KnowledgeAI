@@ -3,7 +3,7 @@
 import { z } from "zod";
 
 /** 轻量邮箱形状校验（刻意宽松 —— 真实性由邮件回链证明）。 */
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** 邮箱字段：trim + 小写 + 格式校验。 */
 export const emailField = (requiredMessage: string) =>

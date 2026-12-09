@@ -11,7 +11,7 @@ export interface ClientInfo {
   location: string;
 }
 
-export function parseUserAgent(ua: string): { device: string; browser: string } {
+function parseUserAgent(ua: string): { device: string; browser: string } {
   let browser = "未知浏览器";
   const edg = ua.match(/Edg\/(\d+)/);
   const chrome = ua.match(/Chrome\/(\d+)/);

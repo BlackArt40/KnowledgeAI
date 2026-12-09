@@ -13,7 +13,7 @@ import { publish } from "./bus";
 import { createConnectionRegistry } from "./connections";
 
 export const PRESENCE_CHANNEL = "presence";
-export const PRESENCE_TTL_MS = 60_000;
+const PRESENCE_TTL_MS = 60_000;
 
 export interface PresenceUser {
   userId: string;

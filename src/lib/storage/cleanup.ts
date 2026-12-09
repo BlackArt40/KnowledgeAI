@@ -152,7 +152,7 @@ export async function cleanupOrphanedKbDirs(
  * extracted by the doc-process queue, i.e. the worker hasn't parsed it) are
  * ALWAYS kept - deleting them would make the doc un-indexable forever.
  */
-export async function cleanupOldFiles(): Promise<CleanupStats> {
+async function cleanupOldFiles(): Promise<CleanupStats> {
   const stats = emptyStats();
   const now = Date.now();
 

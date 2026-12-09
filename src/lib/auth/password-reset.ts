@@ -24,7 +24,7 @@ import { getSecurity, revokeSession } from "@/lib/security/store";
 import { hashToken } from "@/lib/auth/token-hash";
 
 /** Reset links expire after 30 minutes. */
-export const PASSWORD_RESET_TTL_MS = 30 * 60_000;
+const PASSWORD_RESET_TTL_MS = 30 * 60_000;
 
 /**
  * Issue a reset token for the account with `email`. Returns the RAW token
