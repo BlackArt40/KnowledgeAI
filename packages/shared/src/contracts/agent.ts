@@ -14,7 +14,6 @@ export const AgentRunRequest = z.object({
   maxSteps: z.number().optional().describe("最大步数（默认 5）"),
   template: z.string().optional().describe("调研模板 ID"),
 });
-export type AgentRunInput = z.infer<typeof AgentRunRequest>;
 
 /** POST /api/agent/tasks/[id]/comments */
 export const TaskCommentRequest = z.object({
@@ -28,7 +27,6 @@ export type TaskCommentInput = z.infer<typeof TaskCommentRequest>;
 export const TaskReportRequest = z.object({
   report: nonBlank("报告内容无效"),
 });
-export type TaskReportInput = z.infer<typeof TaskReportRequest>;
 
 /** PATCH /api/agent/tasks/[id]/share —— 全部可选，缺省即不改 */
 export const TaskShareRequest = z.object({
@@ -43,4 +41,3 @@ export type TaskShareInput = z.infer<typeof TaskShareRequest>;
 export const TaskVersionRequest = z.object({
   label: z.string().optional(),
 });
-export type TaskVersionInput = z.infer<typeof TaskVersionRequest>;

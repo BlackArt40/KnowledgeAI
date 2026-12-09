@@ -9,14 +9,6 @@
 // Selected via VECTOR_STORE env var: "memory" (default) | "pgvector"
 // ---------------------------------------------------------------------------
 
-export interface VectorChunk {
-  docId: string;
-  docName: string;
-  chunkIndex: number;
-  text: string;
-  vector: Float32Array;
-}
-
 export interface SearchResult {
   docId: string;
   docName: string;

@@ -36,16 +36,3 @@ export interface Team {
   plan: string;
   createdAt: number;
 }
-
-export interface KbAccessEntry {
-  kbId: string;
-  kbName: string;
-  access: KbAccess;
-  docs: number;
-  ownerName: string;
-  isOwner: boolean;
-  /** P4-2: per-member roles on this KB (member email -> role). */
-  memberRoles?: Record<string, KbMemberRole>;
-}
-
-

@@ -24,7 +24,6 @@ export const CreateApiKeyRequest = z.object({
   name: z.string("名称不能为空").trim().min(1, "名称不能为空"),
   scopes: z.array(z.string()).optional(),
 });
-export type CreateApiKeyInput = z.infer<typeof CreateApiKeyRequest>;
 
 /** PATCH /api/api-keys/[id] */
 export const ApiKeyStatusRequest = z.object({
@@ -56,7 +55,6 @@ export const FetchModelListRequest = z.object({
   apiKey: z.string().optional(),
   baseUrl: z.string("Base URL 不能为空").trim().min(1, "Base URL 不能为空"),
 });
-export type FetchModelListInput = z.infer<typeof FetchModelListRequest>;
 
 /** POST /api/models/test —— 传 id 走已保存配置，否则要求 baseUrl + chatModel */
 export const TestModelRequest = z.object({
@@ -65,7 +63,6 @@ export const TestModelRequest = z.object({
   baseUrl: z.string().optional(),
   chatModel: z.string().optional(),
 });
-export type TestModelInput = z.infer<typeof TestModelRequest>;
 
 /** PATCH /api/notifications/preferences */
 export const NotificationPrefsRequest = z.object({
@@ -75,13 +72,11 @@ export const NotificationPrefsRequest = z.object({
   securityAlert: z.boolean().optional(),
   teamActivity: z.boolean().optional(),
 });
-export type NotificationPrefsInput = z.infer<typeof NotificationPrefsRequest>;
 
 /** POST /api/notifications */
 export const NotificationActionRequest = z.object({
   action: z.enum(["markAllRead"], "未知操作"),
 });
-export type NotificationActionInput = z.infer<typeof NotificationActionRequest>;
 
 /** POST /api/obs/report —— 前端错误上报 */
 export const ReportErrorRequest = z.object({
@@ -91,4 +86,3 @@ export const ReportErrorRequest = z.object({
   url: z.string().optional(),
   tags: z.record(z.string(), z.string()).optional(),
 });
-export type ReportErrorInput = z.infer<typeof ReportErrorRequest>;
