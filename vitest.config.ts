@@ -81,7 +81,9 @@ export default defineConfig({
         // some suites take timer/filesystem paths whose line count differs by
         // a few points between machines. The gate is here to catch real
         // regressions, not scheduler noise.
-        ...floor(64, 61, 66, 52),
+        // 2026-12-09：agent 编排补齐后全局实测 76.01/72.91/77.11/61.59，按
+        // 「最低实测减 4」抬到 floor(72, 69, 73, 58)（旧值 64/61/66/52）。
+        ...floor(72, 69, 73, 58),
 
         // ── P0: money / identity / tenant boundary / cited answers ────────
         "src/lib/auth/**": floor(93, 90, 94, 86),
@@ -97,11 +99,10 @@ export default defineConfig({
         // ── P1: availability / data integrity (raised to 70 in batch 2) ───
         "src/lib/db/**": floor(33, 32, 43, 21),
         "src/lib/queue/**": floor(45, 44, 50, 33),
-        // 2026-12-09 re-baseline：markdown-html.ts 从 117 行手写解析器换成
-        // markdown-it（后者 99% 覆盖），agent/** 的分母缩小而大量模块仍是 0%，
-        // 比率按算术下降——不是测试被删。lines/statements 按实测（44.39/41.63）
-        // 减 2 重设，functions/branches 未降。
-        "src/lib/agent/**": floor(42, 39, 41, 43),
+        // 2026-12-09：补上 orchestrator.ts / graph.ts 的测试后，agent/** 实测从
+        // 44.39/41.63/44.09/43.26 升到 94.56/90.63/92.91/76.40，按「实测减 2」
+        // 抬到 floor(92, 88, 90, 74)。
+        "src/lib/agent/**": floor(92, 88, 90, 74),
         "src/lib/chat/**": floor(55, 53, 61, 38),
         "src/lib/kb/**": floor(58, 56, 62, 43),
         "src/lib/security/**": floor(68, 65, 68, 65),
