@@ -3,6 +3,7 @@ import { revokeJti, verifyTokenClaims } from "@/lib/auth/session";
 import { getUserById } from "@/lib/auth/store";
 import { revokeSession } from "@/lib/security/store";
 import { recordAudit } from "@/lib/security/audit";
+import { clientIpFromHeaders } from "@/lib/security/client-ip";
 export const dynamic = "force-dynamic";
 
 /** Extract the JWT from cookie (kai-token) or Authorization: Bearer header. */
@@ -37,13 +38,14 @@ async function handlePOST(req: Request) {
       revokeSession(claims.id, claims.jti);
     }
     const user = getUserById(claims.id);
+    const ip = clientIpFromHeaders(req.headers);
     recordAudit({
       actorId: claims.id,
       actor: user?.name ?? claims.name,
       action: "auth.logout",
       target: "登出",
       detail: "用户主动退出登录",
-      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+      ip: ip === "unknown" ? null : ip,
     });
   }
 
