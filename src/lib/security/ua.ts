@@ -2,6 +2,8 @@
 // 🔌 Production: use a dedicated UA parser (e.g. `ua-parser-js`) + a GeoIP
 //    service (MaxMind / ipinfo) for accurate device & location.
 
+import { clientIpFromHeaders } from "./client-ip";
+
 export interface ClientInfo {
   device: string;
   browser: string;
@@ -36,10 +38,9 @@ function isLocalIp(ip: string): boolean {
 export function clientInfoFromRequest(req: Request): ClientInfo {
   const ua = req.headers.get("user-agent") ?? "";
   const { device, browser } = parseUserAgent(ua);
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    "本地";
+  // 统一走 client-ip：取最近代理追加的跳，最左跳可被客户端伪造。
+  const resolved = clientIpFromHeaders(req.headers);
+  const ip = resolved === "unknown" ? "本地" : resolved;
   const location = isLocalIp(ip) ? "本地网络" : "未知地区";
   return { device, browser, ip, location };
 }
