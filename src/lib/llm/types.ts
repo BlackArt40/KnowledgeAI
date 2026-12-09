@@ -22,7 +22,3 @@ export interface ChatOptions {
    *  so a dropped SSE connection stops burning tokens immediately. */
   signal?: AbortSignal;
 }
-
-export interface EmbeddingOptions {
-  model?: string;
-}

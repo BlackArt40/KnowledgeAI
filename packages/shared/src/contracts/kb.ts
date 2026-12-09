@@ -25,7 +25,6 @@ export const CreateDocumentRequest = z.object({
   name: z.string("文档名不能为空").trim().min(1, "文档名不能为空"),
   content: nonBlank("文档内容不能为空"),
 });
-export type CreateDocumentInput = z.infer<typeof CreateDocumentRequest>;
 
 /** PATCH /api/knowledge-base/[id]/documents/[docId] */
 export const SetDocAccessRequest = z.object({
@@ -55,7 +54,6 @@ export const DocShareRequest = z.object({
   password: z.string().nullable().optional(),
   maxViews: z.number().nullable().optional(),
 });
-export type DocShareInput = z.infer<typeof DocShareRequest>;
 
 /** POST /api/knowledge-base/[id]/share —— null/缺省 = 永久 / 无密码 / 不限次 */
 export const KbShareRequest = z.object({
@@ -72,14 +70,12 @@ export const KbShareRequest = z.object({
     .nullable()
     .optional(),
 });
-export type KbShareInput = z.infer<typeof KbShareRequest>;
 
 /** POST /api/knowledge-base/[id]/upload —— URL 导入分支（multipart 分支不走 JSON 契约） */
 export const ImportUrlRequest = z.object({
   url: z.string("URL 不能为空").trim().min(1, "URL 不能为空"),
   name: z.string().optional(),
 });
-export type ImportUrlInput = z.infer<typeof ImportUrlRequest>;
 
 /** POST /api/upload/chunk/init */
 export const ChunkedUploadInitRequest = z.object({
@@ -87,4 +83,3 @@ export const ChunkedUploadInitRequest = z.object({
   filename: z.string("缺少必要参数: kbId, filename, fileSize").min(1, "缺少必要参数: kbId, filename, fileSize"),
   fileSize: z.number("缺少必要参数: kbId, filename, fileSize").positive("缺少必要参数: kbId, filename, fileSize"),
 });
-export type ChunkedUploadInitInput = z.infer<typeof ChunkedUploadInitRequest>;

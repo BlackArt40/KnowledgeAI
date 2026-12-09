@@ -23,7 +23,6 @@ export const CreateConversationRequest = z.object({
   kbId: z.string("kbId 必填").min(1, "kbId 必填"),
   title: z.string().optional(),
 });
-export type CreateConversationInput = z.infer<typeof CreateConversationRequest>;
 
 /** PATCH /api/chat/conversations/[id] */
 export const UpdateConversationRequest = z.object({

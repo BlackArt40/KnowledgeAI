@@ -250,43 +250,6 @@ export interface PrismaClient {
 
 // ── Additional model interfaces ──────────────────────────────────────────
 
-export interface PrismaNotification {
-  id: string;
-  userId: string;
-  type: string;
-  title: string;
-  body: string;
-  read: boolean;
-  link: string | null;
-  createdAt: Date;
-}
-
-export interface PrismaNotificationPrefs {
-  userId: string;
-  emailDigest: boolean;
-  kbReady: boolean;
-  agentDone: boolean;
-  securityAlert: boolean;
-  teamActivity: boolean;
-}
-
-export interface PrismaModelConfig {
-  id: string;
-  userId: string;
-  name: string;
-  provider: string;
-  providerName: string;
-  apiKey: string;
-  baseUrl: string;
-  chatModel: string;
-  embeddingModel: string;
-  enabled: boolean;
-  isDefault: boolean;
-  lastTestedAt: Date | null;
-  lastTestOk: boolean | null;
-  createdAt: Date;
-}
-
 export interface PrismaOrder {
   id: string;
   userId: string;

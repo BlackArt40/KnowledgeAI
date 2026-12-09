@@ -29,9 +29,3 @@ export interface GenerationResult {
   text: string; // answer text with [n] markers
   citations: Citation[];
 }
-
-export interface RagSettings {
-  chunkSize: number;
-  chunkOverlap: number;
-  topK: number;
-}

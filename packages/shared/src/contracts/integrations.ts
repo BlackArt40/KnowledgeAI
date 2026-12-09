@@ -30,11 +30,9 @@ export const NotionSyncRequest = z.object({
   databaseId: z.string("databaseId 不能为空").trim().min(1, "databaseId 不能为空"),
   token: z.string().optional(),
 });
-export type NotionSyncInput = z.infer<typeof NotionSyncRequest>;
 
 /** POST /api/integrations/sync/confluence */
 export const ConfluenceSyncRequest = z.object({
   kbId: z.string().optional(),
   spaceKey: z.string("spaceKey 不能为空").trim().min(1, "spaceKey 不能为空"),
 });
-export type ConfluenceSyncInput = z.infer<typeof ConfluenceSyncRequest>;

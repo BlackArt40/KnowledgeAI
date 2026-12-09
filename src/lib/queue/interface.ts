@@ -10,11 +10,6 @@
 
 export type JobType = "doc-process" | "agent-run" | "index-cleanup" | "webhook-deliver" | "email-send";
 
-export interface JobData {
-  type: JobType;
-  payload: Record<string, unknown>;
-}
-
 export interface JobResult {
   ok: boolean;
   error?: string;
