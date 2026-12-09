@@ -105,10 +105,11 @@ export default defineConfig({
         "src/lib/chat/**": floor(55, 53, 61, 38),
         "src/lib/kb/**": floor(58, 56, 62, 43),
         "src/lib/security/**": floor(68, 65, 68, 65),
-        // 2026-12-09 re-baseline：删掉未接线的 saveFile/deleteFile/presigned
-        // 链路与 file-key.ts（100% 覆盖）后，剩余文件里 cleanup.ts 仍为 0%，
-        // 比率按算术下降。按实测（18.18/16.60/30.00/10.83）减 2 重设。
-        "src/lib/storage/**": floor(16, 14, 28, 8),
+        // 2026-12-09：cleanup.ts 补测试后（8 个用例覆盖孤儿分片/孤儿 KB 目录/
+        // 过期文件/未解析文档保护/定时器），storage/** 实测升到
+        // 67.46/64.26/60.00/43.33，按「实测减 2」抬回 floor(65, 62, 58, 41)。
+        // （此前因删除未接线链路一度降到 16/14/28/8，现在加回来了。）
+        "src/lib/storage/**": floor(65, 62, 58, 41),
         "src/lib/upload/**": floor(97, 97, 97, 92),
         "src/lib/collab/**": floor(86, 82, 81, 73),
         "src/lib/webhooks/**": floor(91, 86, 87, 81),
