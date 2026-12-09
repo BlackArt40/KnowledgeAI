@@ -43,11 +43,6 @@ export function connectPresence(userId: string, name: string, email: string): ()
   return registry.connect("team", { id: userId, name, email });
 }
 
-/** Explicit teardown when the route did not keep the connect handler. */
-export function disconnectPresence(userId: string): void {
-  registry.disconnect("team", userId);
-}
-
 /** Refresh lastSeen (called from the route heartbeat while the stream is open). */
 export function touchPresence(userId: string): void {
   registry.touch("team", userId);
