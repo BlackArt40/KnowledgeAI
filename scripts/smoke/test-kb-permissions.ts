@@ -114,17 +114,18 @@ async function main() {
 
   // ── 4. 临时分享链接 ───────────────────────────────────────────────────
   console.log("\n── 4. 临时访问链接 ──");
-  // 4a. time-limited link
+  // 4a. time-limited link（3s 到期 + 3.5s 等待足够跨越边界；原先 10s/11s
+  // 只是把 CI 时间花在空等上，断言本身只看 410 + code=expired）
   const share1 = await req("POST", `/api/knowledge-base/${kbId}/documents/${doc2.id}/share`, {
     token: owner,
-    body: { expiresAt: Date.now() + 10_000 },
+    body: { expiresAt: Date.now() + 3_000 },
   });
   const token1 = share1.data?.share?.token;
   check("share: created with expiry", share1.status === 201 && !!token1, `${share1.status}`);
   if (token1) {
     const pub1 = await req("GET", `/api/share/doc/${token1}`);
     check("share: anonymous access works (200)", pub1.status === 200 && pub1.data?.name === "perm-doc-2", `${pub1.status} ${JSON.stringify(pub1.data).slice(0, 120)}`);
-    await new Promise((r) => setTimeout(r, 11_000));
+    await new Promise((r) => setTimeout(r, 3_500));
     const expired = await req("GET", `/api/share/doc/${token1}`);
     check("share: expired link returns 410", expired.status === 410 && expired.data?.code === "expired", `${expired.status} ${JSON.stringify(expired.data)}`);
   }
