@@ -1,8 +1,8 @@
 // ===========================================================================
 // KnowledgeAI · 功能测试 (Functional Tests)
 // 运行: node tests/functional/functional-test.mjs
-// 前置: pnpm dev（:3000，API）+ vite preview（:4173，页面——V6 后 Next 纯 API，
-//       页面由 frontend dist 承载；起法见文件末尾「运行方式」）
+// 前置: pnpm build && pnpm start（:3000，API 生产构建）+ vite preview（:4173，页面——
+//       V6 后 Next 纯 API，页面由 frontend dist 承载；起法见文件末尾「运行方式」）
 // ===========================================================================
 
 import fs from "fs";
@@ -169,8 +169,8 @@ ${results.map((r, i) => `| ${i + 1} | ${r.name} | \`${r.path}\` | ${r.status} | 
 
 \`\`\`bash
 # 1. 启动 Next API（:3000）与页面 preview（:4173）
-pnpm dev &
-pnpm -C frontend build && pnpm -C frontend exec vite preview --port 4173
+pnpm build && pnpm start &
+pnpm -C frontend exec vite preview --port 4173
 
 # 2. 运行功能测试
 node tests/functional/functional-test.mjs
