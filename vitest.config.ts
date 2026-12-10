@@ -82,8 +82,8 @@ export default defineConfig({
         // a few points between machines. The gate is here to catch real
         // regressions, not scheduler noise.
         // 2026-12-09：agent 编排 + store/run-handler 分支补齐后全局实测
-        // 76.40/73.50/77.51/62.75，按「最低实测减 4」抬到 floor(73, 70, 74, 59)。
-        ...floor(73, 70, 74, 59),
+        // 79.54/76.73/80.17/65.83，按「最低实测减 4」抬到 floor(75, 72, 76, 62)。
+        ...floor(75, 72, 76, 62),
 
         // ── P0: money / identity / tenant boundary / cited answers ────────
         "src/lib/auth/**": floor(93, 90, 94, 86),
@@ -98,7 +98,10 @@ export default defineConfig({
 
         // ── P1: availability / data integrity (raised to 70 in batch 2) ───
         "src/lib/db/**": floor(33, 32, 43, 21),
-        "src/lib/queue/**": floor(45, 44, 50, 33),
+        // 2026-12-09：补 handlers.test.ts（五个 job handler + webhook 投递全路径）
+        // 后，queue/** 实测 71.43/69.43/65.26/61.84，按「实测减 2」抬到
+        // floor(69, 67, 63, 59)。（handler 本体 handlers.ts 已 100% 行覆盖。）
+        "src/lib/queue/**": floor(69, 67, 63, 59),
         // 2026-12-09：补 store / run-handler / graph 分支用例后，agent/** 实测
         // 99.65/98.29/97.64/92.57（直属目录 branch 从 70.03 升到 90.77）。
         // branches 在 CI 上实测 90.77（v8 跨 worker 会丢少量分支数据，比本地低
@@ -123,10 +126,14 @@ export default defineConfig({
         "src/lib/integrations/**": floor(58, 56, 49, 50),
         "src/lib/kg/**": floor(92, 90, 92, 75),
         "src/lib/models/**": floor(65, 53, 44, 43),
+        // 2026-12-09：provider.test.ts 覆盖四类搜索的映射/降级与抓取清洗后，
+        // external/** 实测 96.61/95.48/100/79.65，按「实测减 2」设为
+        // floor(94, 93, 98, 77)（此前只是统计项，没有门槛）。
+        "src/lib/external/**": floor(94, 93, 98, 77),
 
-        // ── P2: statistics only (no threshold) — external / email / theme /
-        // voice / i18n / marketing / validation / openapi / obs. They roll up
-        // into the global floor above.
+        // ── P2: statistics only (no threshold) — email / theme / voice / i18n /
+        // marketing / validation / openapi / obs. They roll up into the global
+        // floor above.
 
         // Top-level helpers (rate-limit, config, crypto, secrets, sse, ...).
         "src/lib/*.ts": floor(56, 54, 59, 41),
