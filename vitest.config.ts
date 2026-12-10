@@ -81,9 +81,9 @@ export default defineConfig({
         // some suites take timer/filesystem paths whose line count differs by
         // a few points between machines. The gate is here to catch real
         // regressions, not scheduler noise.
-        // 2026-12-09：agent 编排 + store/run-handler 分支补齐后全局实测
-        // 79.54/76.73/80.17/65.83，按「最低实测减 4」抬到 floor(75, 72, 76, 62)。
-        ...floor(75, 72, 76, 62),
+        // 2026-12-10：queue/external/storage 三块补齐后全局实测
+        // 80.39/77.57/81.03/66.95，按「最低实测减 4」抬到 floor(76, 73, 77, 63)。
+        ...floor(76, 73, 77, 63),
 
         // ── P0: money / identity / tenant boundary / cited answers ────────
         "src/lib/auth/**": floor(93, 90, 94, 86),
@@ -110,11 +110,10 @@ export default defineConfig({
         "src/lib/chat/**": floor(55, 53, 61, 38),
         "src/lib/kb/**": floor(58, 56, 62, 43),
         "src/lib/security/**": floor(68, 65, 68, 65),
-        // 2026-12-09：cleanup.ts 补测试后（8 个用例覆盖孤儿分片/孤儿 KB 目录/
-        // 过期文件/未解析文档保护/定时器），storage/** 实测升到
-        // 67.46/64.26/60.00/43.33，按「实测减 2」抬回 floor(65, 62, 58, 41)。
-        // （此前因删除未接线链路一度降到 16/14/28/8，现在加回来了。）
-        "src/lib/storage/**": floor(65, 62, 58, 41),
+        // 2026-12-10：s3.test.ts 用本地 s3rver 打通上传/下载/删除/复制/分片后，
+        // storage/** 实测 93.78/91.49/96.67/85.00，按「实测减 2」抬到
+        // floor(91, 89, 94, 83)。（此前 cleanup 补测后是 65/62/58/41。）
+        "src/lib/storage/**": floor(91, 89, 94, 83),
         "src/lib/upload/**": floor(97, 97, 97, 92),
         "src/lib/collab/**": floor(86, 82, 81, 73),
         "src/lib/webhooks/**": floor(91, 86, 87, 81),
