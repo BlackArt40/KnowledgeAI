@@ -17,7 +17,7 @@
     "docs:dev": "vitepress dev",
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview",
-    "test:db": "vitest run --config vitest.db.config.ts",
+    "test:db": "vitest run --config vitest.db.config.ts --coverage",
     "verify:migrations": "tsx scripts/db/verify-migrations.ts",
     "db:audit-legacy": "tsx scripts/db/audit-legacy-rows.ts",
     "test:perf": "node scripts/perf/load.mjs",
