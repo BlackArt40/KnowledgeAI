@@ -4,8 +4,10 @@
 //
 //   pnpm test:db        # skips (exit 0 + SKIP notice) when DATABASE_URL is unset
 //
-// No coverage thresholds here: the files under tests/db are integration probes,
-// their value is the SQL semantics they exercise, not line coverage.
+// 2026-12-10：这份配置也开始收覆盖率（只统计 src/lib/db/**，单独落在
+// coverage/db 不覆盖单测那份），并带门槛。注意它与 `pnpm test:unit` 的 db/**
+// 覆盖率是**两份独立的数**：单测走 mock-Prisma 覆盖分支逻辑，这里走真库覆盖
+// 写穿/回源的 SQL 行为，两边都不能单独代表全貌。
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -20,5 +22,15 @@ export default defineConfig({
     fileParallelism: false,
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    coverage: {
+      provider: "v8",
+      include: ["src/lib/db/**"],
+      // 与单测的覆盖率分开落盘，互不覆盖（单测那份在 coverage/ 根目录）
+      reportsDirectory: "coverage/db",
+      reporter: ["text-summary", "json-summary"],
+      // 基线来自 hydrate-roundtrip + schema 两组用例的实测（18.98/16.92/18.02/25.38），
+      // 按「实测减 2」取整。真库这条线只覆盖写穿/回源，admin/team 水合仍是空白。
+      thresholds: { lines: 17, statements: 15, functions: 16, branches: 23 },
+    },
   },
 });
