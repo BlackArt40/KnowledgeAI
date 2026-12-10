@@ -74,7 +74,7 @@ function buildGraph(templateId: TemplateId) {
       detail: "正在拆解研究主题…", startedAt: Date.now(),
     };
     state.steps.push(plannerStep);
-    await animateProgress(plannerStep, 1200);
+    await animateProgress(plannerStep, 150);
     const outline = SECTIONS.map((s) => s.title);
     plannerStep.detail = `已拆解为 ${outline.length} 个研究子方向`;
     plannerStep.result = `- 研究主题：${state.topic}\n` + outline.map((o) => `- ${o}`).join("\n");
@@ -98,7 +98,7 @@ function buildGraph(templateId: TemplateId) {
     const { citations, internalCount, externalCount } =
       buildCitations(state, SECTIONS, sectionChunks, externalResults);
 
-    await animateProgress(searcherStep, 1500);
+    await animateProgress(searcherStep, 150);
 
     searcherStep.detail =
       `共检索到 ${citations.length} 条引用来源（内部 ${internalCount} + 外部 ${externalCount}）`;
@@ -113,7 +113,7 @@ function buildGraph(templateId: TemplateId) {
       detail: "正在提炼关键洞察…", startedAt: Date.now(),
     };
     state.steps.push(analyzerStep);
-    await animateProgress(analyzerStep, 1500);
+    await animateProgress(analyzerStep, 150);
 
     const topic = state.topic;
     const used = new Set<string>();

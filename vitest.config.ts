@@ -45,16 +45,16 @@ export default defineConfig({
     // 否则本地与 CI 会走进不同代码分支（详见 vitest.setup.ts）。
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/lib/**/*.test.ts", "packages/shared/**/*.test.ts"],
-    // Coverage gates must be deterministic: with one fork per file the V8
-    // reports of modules exercised by several test files drifted between runs
-    // (workspace/** functions measured 81.5% / 88.9% / 100% for one commit).
-    // Vitest 4 replaced poolOptions with this top-level switch; it also runs
-    // the whole suite in ~13s instead of ~40s (module cache is shared).
-    fileParallelism: false,
-    // #169：`fileParallelism: false` 只保证串行，实测每轮仍会起 33 个进程，
-    // v8 覆盖率要在 worker 之间合并——CI 上约一半的运行会丢掉某个测试文件的
+    // #169：forks 池每个测试文件一个进程，v8 覆盖率在 worker 之间合并时会丢
     // 分支数据（webhooks 71.79% vs 84.61%，分母都是 39）。threads 池的覆盖率
-    // 由主线程统一收集，本地实测全绿且耗时持平（57s vs 61s）。
+    // 由主线程统一收集，指标稳定；threads 下每个测试文件跑在独立 worker
+    // 线程里（模块注册表互相隔离），文件级并行不会互踩 globalThis 状态，
+    // 2026-12-10 实测 73s → 21s，连续 3 次全量指标一致（仅 obs/metrics.ts
+    // 的 2 个分支在 51↔53 间波动，该文件属 P2 统计项无门禁，余量充足）。
+    fileParallelism: true,
+    // #169：pool 必须是 threads——forks 池下 v8 覆盖率要在进程之间合并，CI 上
+    // 约一半的运行会丢掉某个测试文件的分支数据（webhooks 71.79% vs 84.61%，
+    // 分母都是 39）；threads 池由主线程统一收集，指标稳定。
     pool: "threads",
     // Cold-start fragility (engineering-assurance 2026-09-30, test debt #24):
     // the RAG suites use dynamic `await import()` of heavy deps (pdfjs-dist /

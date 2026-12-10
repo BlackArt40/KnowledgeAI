@@ -22,12 +22,32 @@ function rewriteCount(): number {
   return Number.isFinite(v) && v > 0 ? v : 3;
 }
 
+/** 已改写过的查询 → 改写结果（含原查询）。重复提问/重新生成时跳过一次 LLM 往返。 */
+const rewriteCache = new Map<string, string[]>();
+const REWRITE_CACHE_MAX = 100;
+
+function cachePut(key: string, value: string[]): void {
+  if (rewriteCache.size >= REWRITE_CACHE_MAX) {
+    rewriteCache.delete(rewriteCache.keys().next().value as string);
+  }
+  rewriteCache.set(key, value);
+}
+
 /**
  * Expand a query into N alternative phrasings via the LLM.
  * The returned array always includes the original query (first element).
  * Falls back to [query] when LLM is unavailable or rewrite is disabled.
  */
 export async function rewriteQuery(query: string): Promise<string[]> {
+  const cached = rewriteCache.get(query);
+  if (cached) return cached;
+
+  const result = await rewriteQueryUncached(query);
+  cachePut(query, result);
+  return result;
+}
+
+async function rewriteQueryUncached(query: string): Promise<string[]> {
   if (!rewriteEnabled()) return [query];
 
   const llmOn = await isLLMEnabled();
@@ -78,4 +98,8 @@ export function parseQueryLines(response: string, maxCount: number): string[] {
   return result;
 }
 
-export const __test = { rewriteEnabled, rewriteCount };
+export const __test = {
+  rewriteEnabled,
+  rewriteCount,
+  clearCache: () => rewriteCache.clear(),
+};

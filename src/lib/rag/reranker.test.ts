@@ -22,6 +22,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  __test.clearCache();
   vi.mocked(chatComplete).mockResolvedValue("2,1,3");
 });
 
