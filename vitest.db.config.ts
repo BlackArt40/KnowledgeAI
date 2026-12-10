@@ -28,9 +28,10 @@ export default defineConfig({
       // 与单测的覆盖率分开落盘，互不覆盖（单测那份在 coverage/ 根目录）
       reportsDirectory: "coverage/db",
       reporter: ["text-summary", "json-summary"],
-      // 基线来自 hydrate-roundtrip + schema 两组用例的实测（18.98/16.92/18.02/25.38），
-      // 按「实测减 2」取整。真库这条线只覆盖写穿/回源，admin/team 水合仍是空白。
-      thresholds: { lines: 17, statements: 15, functions: 16, branches: 23 },
+      // 基线来自三组用例的实测（34.40/30.50/28.75/37.95）：schema 语义、
+      // hydrate 往返、team/admin 水合。按「实测减 2」取整；仍剩部分未覆盖的
+      // 单行水合（如 exports/usage）留给后续真库用例。
+      thresholds: { lines: 32, statements: 28, functions: 26, branches: 35 },
     },
   },
 });
