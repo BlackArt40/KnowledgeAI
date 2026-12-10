@@ -14,11 +14,11 @@
 
 ## 运行
 
-先起两个服务。Next 只提供 `/api/*`，页面由 Vue 构建产物的 preview 承载：
+先起两个服务。Next 只提供 `/api/*`，页面由 Vue 构建产物的 preview 承载。CI 与本地都应打**生产构建**：dev server 的按需编译会让首次请求不可比，延迟基线也会混进编译器：
 
 ```bash
-pnpm dev                                                   # Next API，:3000
-pnpm -C frontend build && pnpm -C frontend exec vite preview --port 4173   # 页面，:4173
+pnpm build && pnpm start                                 # Next API，:3000（build 已含 frontend 构建）
+pnpm -C frontend exec vite preview --port 4173            # 页面，:4173
 ```
 
 再逐个运行：
@@ -26,7 +26,7 @@ pnpm -C frontend build && pnpm -C frontend exec vite preview --port 4173   # 页
 ```bash
 node tests/functional/functional-test.mjs     # 页面壳 + 5 条 API 流程
 node tests/api/api-test.mjs                   # 约 15s，API 路由与 SSE
-node tests/performance/performance-test.mjs   # 约 120s，含限流窗口等待
+node tests/performance/performance-test.mjs   # 约 1s（高限流档位）/ 约 62s（低档位需等窗口重置）
 ```
 
 `pnpm test:integration` 依次跑这三条，但不会替你拉起服务。

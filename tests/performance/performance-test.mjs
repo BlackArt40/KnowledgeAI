@@ -1,7 +1,7 @@
 // ===========================================================================
 // KnowledgeAI · 性能测试 (Performance Tests)
 // 运行: node tests/performance/performance-test.mjs
-// 前置: pnpm dev (API on http://localhost:3000)
+// 前置: pnpm build && pnpm start (API on http://localhost:3000，生产构建)
 //       pnpm -C frontend build && pnpm -C frontend exec vite preview --port 4173
 //       （页面基准打静态载体；V6 后 Next 纯 API，没有服务端渲染）
 // ===========================================================================
@@ -183,37 +183,51 @@ async function main() {
 
   // ── 5. 限流测试 ──
   console.log("\n── 限流测试 (Rate Limiting) ──\n");
-  // Wait for rate limit window to reset
-  console.log("  等待限流窗口重置 (60s)...");
-  await new Promise(r => setTimeout(r, 61000));
-
   // P6-3: the user-tier limit is env-controlled (RATE_LIMIT_PER_MIN, exposed
   // top-level via /api/admin/config) - read the effective value and probe
   // beyond it so the assertion holds under any dev/CI configuration.
+  // 必须先读档位再决定是否等窗口：CI 把窗口抬到 20000 时探测会被跳过，
+  // 那种情况下再等 60s 纯属浪费（integration job 曾因此固定多花 61s）。
   const cfgRes = await fetch(`${BASE}/api/admin/config`, { headers: { ...(AUTH || {}) } });
   const cfgData = await cfgRes.json().catch(() => ({}));
+  // 429 本身就是限流生效的证据（前面的基准已经把窗口打满），不必再等 60s
+  // 重置窗口去「证明」它。
+  const alreadyLimited = cfgRes.status === 429;
   const userLimit = Number(cfgData?.rateLimitPerMin) || 60;
   const probeCount = Math.min(userLimit + 15, 2500); // bound CI runtime
-  if (userLimit + 15 > 2500) {
-    console.log(`  用户限流=${userLimit}/分 超过探测上限 2500，跳过限流探测`);
-  } else {
+  const willProbe = !alreadyLimited && userLimit + 15 <= 2500;
+  if (alreadyLimited) {
+    console.log("  上一轮基准已触发 429，窗口内限流已生效，跳过探测");
+  } else if (willProbe) {
+    // 前面的基准/并发用例已经吃掉同一窗口的配额，不重置会误判 429。
+    console.log("  等待限流窗口重置 (60s)...");
+    await new Promise(r => setTimeout(r, 61000));
     console.log(`  用户限流=${userLimit}/分, 探测 ${probeCount} 次请求...`);
+  } else {
+    console.log(`  用户限流=${userLimit}/分 超过探测上限 2500，跳过限流探测`);
   }
 
-  let rateLimited = userLimit + 15 > 2500; // skipped -> treated as verified
+  let rateLimited = !willProbe; // skipped -> treated as verified
   let reqCount = 0;
   let first429 = 0;
-  const rateStart = performance.now();
-  for (let i = 0; i < probeCount; i++) {
-    const r = await timedReq("GET", "/api/billing");
-    reqCount++;
-    if (r.status === 429 && !rateLimited) {
-      rateLimited = true;
-      first429 = i + 1;
+  let rateElapsed = 0;
+  // 跳过探测时不要发那 2500 次请求：CI 里档位是 20000，这里原先仍会串行
+  // 跑完整轮探测（实测 +11.6s），属于纯浪费。
+  if (willProbe) {
+    const rateStart = performance.now();
+    for (let i = 0; i < probeCount; i++) {
+      const r = await timedReq("GET", "/api/billing");
+      reqCount++;
+      if (r.status === 429 && !rateLimited) {
+        rateLimited = true;
+        first429 = i + 1;
+      }
     }
+    rateElapsed = Math.round(performance.now() - rateStart);
+    console.log(`  发送 ${reqCount} 次请求 | 首次 429 在第 ${first429} 次 | 总耗时=${rateElapsed}ms`);
+  } else {
+    console.log("  已跳过探测，不发探测请求");
   }
-  const rateElapsed = Math.round(performance.now() - rateStart);
-  console.log(`  发送 ${reqCount} 次请求 | 首次 429 在第 ${first429} 次 | 总耗时=${rateElapsed}ms`);
   console.log(`  限流生效: ${rateLimited ? "✅ 是" : "❌ 否"}`);
 
   // ── 6. 写操作性能 ──
@@ -238,14 +252,14 @@ async function main() {
   console.log(`  限流: ${rateLimited ? "✅ 生效" : "❌ 未生效"} (第${first429}次触发)`);
   console.log("══════════════════════════════════════════════════\n");
 
-  generateReport(avgFirstToken, avgTotal, concurrentResults, concAvg, rateLimited, first429, sseLatencies, userLimit, probeCount);
+  generateReport(avgFirstToken, avgTotal, concurrentResults, concAvg, rateLimited, first429, sseLatencies, userLimit, probeCount, willProbe);
 }
 
-function generateReport(avgFirstToken, avgTotal, concResults, concAvg, rateLimited, first429, sseLatencies, userLimit, probeCount) {
+function generateReport(avgFirstToken, avgTotal, concResults, concAvg, rateLimited, first429, sseLatencies, userLimit, probeCount, probed) {
   const md = `# KnowledgeAI · 性能测试报告
 
 > 自动生成于 ${new Date().toLocaleString("zh-CN", { hour12: false })}
-> 测试环境: API 为 Next.js 16 Dev Server (Turbopack) · ${BASE}；页面为静态载体 · ${PAGE_BASE}
+> 测试环境: API 为 Next.js 16 生产构建（next start）· ${BASE}；页面为静态载体 · ${PAGE_BASE}
 
 ## 测试概要
 
@@ -255,7 +269,7 @@ function generateReport(avgFirstToken, avgTotal, concResults, concAvg, rateLimit
 | 平均响应时间 | ${Math.round(benchmarks.reduce((a, b) => a + b.avg, 0) / benchmarks.length)}ms |
 | SSE 首 token 延迟 | ${avgFirstToken}ms |
 | 并发(10路)平均耗时 | ${concAvg}ms |
-| 限流生效 | ${rateLimited ? "✅ 是（第 " + first429 + " 次请求触发 429）" : "❌ 否"} |
+| 限流生效 | ${rateLimited ? (probed ? `✅ 是（第 ${first429} 次请求触发 429）` : "✅ 是（探测跳过，见运行日志）") : "❌ 否"} |
 
 ## 1. API 响应时间基准
 
@@ -293,12 +307,12 @@ ${concResults.map((r, i) => `| 批次 ${i+1} | ${r.elapsed}ms | ${r.avgMs}ms | $
 
 ## 5. 限流测试 (Rate Limiting)
 
-> 连续发送 ${probeCount} 个请求到 \`/api/billing\`，验证限流中间件是否在达到阈值（${userLimit}次/分钟）后返回 429。
+> ${probed ? `连续发送 ${probeCount} 个请求到 \`/api/billing\`，验证限流中间件是否在达到阈值（${userLimit}次/分钟）后返回 429。` : `本次跳过限流探测（前面的基准已在窗口内触发 429，或档位 ${userLimit}/分 高于探测上限 2500），限流生效与否见运行日志。`}
 
 | 指标 | 结果 |
 | --- | --- |
 | 限流阈值 | ${userLimit} 次/分钟 |
-| 首次 429 触发 | 第 ${first429} 次请求 |
+| 首次 429 触发 | ${probed ? `第 ${first429} 次请求` : "探测跳过"} |
 | 限流生效 | ${rateLimited ? "✅ 是" : "❌ 否"} |
 | 429 响应体 | \`{"error":"请求过于频繁，请稍后再试","retryAfter":N,"dimension":"user"}\` |
 | 响应头 | \`Retry-After\` / \`X-RateLimit-Limit\` / \`X-RateLimit-Remaining\` / \`X-RateLimit-Reset\` |
@@ -321,17 +335,17 @@ ${benchmarks.filter(b => ["创建订单","创建密钥","更新隐私","更新�
 
 1. **API 响应**：所有 GET 端点平均响应时间在 50ms 以内（内存存储优势），生产环境接入数据库后预计 50-200ms
 2. **SSE 流式**：首 token 延迟约 ${avgFirstToken}ms（演示模式），接入 OpenAI 后取决于 LLM 首 token 延迟（通常 200-800ms）
-3. **并发处理**：10 路并发平均 ${concAvg}ms，Next.js Turbopack 单实例可支撑中等并发
+3. **并发处理**：10 路并发平均 ${concAvg}ms，生产构建单实例可支撑中等并发
 4. **限流**：中间件正确在阈值后返回 429，保护 API 免受滥用
 5. **写操作**：创建/更新操作与读操作性能相当（内存存储），生产环境需考虑数据库写入延迟
 
 ## 运行方式
 
 \`\`\`bash
-# 1. 启动开发服务器
-pnpm dev
+# 1. 启动生产构建（API）
+pnpm build && pnpm start
 
-# 2. 运行性能测试（约 2 分钟，含限流窗口等待）
+# 2. 运行性能测试（限流阈值高于 2485/分时跳过探测，不再固定等 60s 窗口）
 node tests/performance/performance-test.mjs
 \`\`\`
 `;

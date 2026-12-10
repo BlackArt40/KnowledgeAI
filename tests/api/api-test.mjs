@@ -1,7 +1,7 @@
 // ===========================================================================
 // KnowledgeAI · 接口测试 (API Interface Tests)
 // 运行: node tests/api/api-test.mjs
-// 前置: pnpm dev (dev server running on http://localhost:3000)
+// 前置: pnpm build && pnpm start (production server on http://localhost:3000)
 // ===========================================================================
 
 import fs from "fs";
@@ -414,8 +414,8 @@ ${results.map((r, i) => `| ${i + 1} | ${r.name} | ${r.method} | \`${r.path}\` | 
 ## 运行方式
 
 \`\`\`bash
-# 1. 启动开发服务器
-pnpm dev
+# 1. 启动生产构建（API）
+pnpm build && pnpm start
 
 # 2. 运行接口测试
 node tests/api/api-test.mjs

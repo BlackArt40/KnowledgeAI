@@ -178,10 +178,24 @@ jobs:
       - name: Build
         run: pnpm --filter kai-frontend build
 
-  # ── 集成测试：demo 模式起 dev server，跑 functional + api + performance ──
-  # 提高限流阈值避免测试流量误触 429（默认 200/min 用户级）
+  # ── 集成测试：生产构建承载 functional + api + performance + 延迟门禁 ────
+  # 全部打 `next start`（:3000）。dev server 的按需编译既让首次请求变慢（api
+  # 套件要靠重试兜住冷编译），又让延迟基线混入编译器，只能做粗筛；改成生产
+  # 构建后四条门禁共用一次构建：功能/接口/性能/延迟门禁各打各的路由。
+  # `pnpm build` 已包含 frontend 构建（build = frontend build + copy-vue-dist +
+  # next build），所以 preview 只需要起服务、不必再构建一次。
   integration:
     runs-on: ubuntu-latest
+    env:
+      # NODE_ENV=production 下 instrumentation 会拒绝在缺少 AUTH_SECRET 时启动
+      # （防止用硬编码回退密钥跑生产）。CI 用一次性哑值，仅本 job 有效。
+      AUTH_SECRET: "ci-integration-only-not-a-real-secret-0123456789"
+      # 抬高限流阈值避免测试流量误触 429（默认 200/min 用户级）；测速门禁的
+      # 10 并发 × 10s 也依赖这个窗口，否则分位数测的是限流器而不是路由。
+      RATE_LIMIT_PER_MIN: "20000"
+      RATE_LIMIT_ANON_PER_MIN: "500"
+      RATE_LIMIT_KEY_PER_MIN: "5000"
+      RATE_LIMIT_KB_PER_MIN: "20000"
     steps:
       - uses: actions/checkout@v7
       - name: Setup pnpm
@@ -197,9 +211,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: npx prisma generate
-      # 本 job 后面 latency gate 要跑一次 `pnpm build`，复用 .next/cache
-      # （key 与 quality 同构，可跨 job 命中）；缓存按内容寻址，命中旧条目
-      # 不会产出错误产物。（frontend 走 vite，与此缓存无关。）
+      # 复用 .next/cache（key 与 quality 同构，可跨 job 命中）；缓存按内容
+      # 寻址，命中旧条目不会产出错误产物。
       - name: Cache Next build
         uses: actions/cache@v4
         with:
@@ -207,20 +220,28 @@ jobs:
           key: next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-${{ hashFiles('next.config.ts') }}
           restore-keys: |
             next-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}-
-      - name: Start dev server (demo mode)
+      - name: Build (API + frontend)
         run: |
-          RATE_LIMIT_PER_MIN=20000 RATE_LIMIT_ANON_PER_MIN=500 RATE_LIMIT_KEY_PER_MIN=5000 RATE_LIMIT_KB_PER_MIN=20000 \
-          pnpm dev > /tmp/dev.log 2>&1 &
+          if ! pnpm build > /tmp/build.log 2>&1; then
+            echo "::error::pnpm build failed"
+            tail -60 /tmp/build.log || true
+            exit 1
+          fi
+      # V6：Next 纯 API——页面由 frontend dist 的 vite preview（:4173）承载
+      - name: Start production server (:3000) + preview (:4173)
+        run: |
+          pnpm start > /tmp/prod-server.log 2>&1 &
+          pnpm --filter kai-frontend exec vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          ready=""
           for i in $(seq 1 60); do
-            curl -sf http://localhost:3000/api/health > /dev/null && break
+            if curl -sf http://localhost:3000/api/health > /dev/null; then ready=1; break; fi
             sleep 2
           done
-          curl -sf http://localhost:3000/api/health > /dev/null
-      # V6：Next 纯 API——页面由 frontend dist 的 vite preview（:4173）承载
-      - name: Build frontend + start preview
-        run: |
-          pnpm --filter kai-frontend build > /tmp/fe-build.log 2>&1
-          pnpm --filter kai-frontend exec vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          if [ -z "$ready" ]; then
+            echo "::error::production server did not become ready on :3000"
+            echo "--- prod-server.log (tail 60) ---"; tail -60 /tmp/prod-server.log || true
+            exit 1
+          fi
           for i in $(seq 1 30); do
             curl -sf http://localhost:4173/ > /dev/null && break
             sleep 2
@@ -232,26 +253,14 @@ jobs:
         run: node tests/api/api-test.mjs
       - name: Performance tests
         run: node tests/performance/performance-test.mjs
-      # 批 4：真实延迟门禁 —— 生产构建承载。dev 模式 P97.5 混入按需编译且
-      # 98% 样本会被限流器吃掉，只能做粗筛；next start 下同机实测
-      # health 21ms / list 22ms（4 核 runner，10 并发），阈值取 150/400 留 7×/18×
-      # 余量。若持续远低于阈值，可按实测再收紧；工具链成本 +~1min（构建）。
-      - name: Build for latency gate
-        run: |
-          # dev server 与构建共用 .next；先停掉再构建，避免两边互相覆盖。
-          pkill -f "next dev" || true
-          sleep 2
-          pnpm build > /tmp/prod-build.log 2>&1
+      # 批 4：真实延迟门禁 —— 复用上面那份生产构建，但**必须另起一个进程**：
+      # 性能套件会把 admin store 的 rateLimitPerMin 改小（PATCH /api/admin/config），
+      # 同一进程上 10 并发的分位数会变成限流器的响应时间而不是路由的。
+      # next start 下同机实测 health 21ms / list 22ms（4 核 runner，10 并发），
+      # 阈值取 150/400 留 7×/18× 余量。若持续远低于阈值，可按实测再收紧。
       - name: Latency gate on production build (:3100)
         run: |
-          # 抬高限流窗口：10 并发 × 10s ≈ 800 次，默认 200/min 会把样本全变成 429，
-          # 那样分位数测的是限流器而不是路由。
-          # NODE_ENV=production 下 instrumentation 会拒绝在缺少 AUTH_SECRET 时启动
-          # （防止用硬编码回退密钥跑生产）。CI 用一次性哑值，仅本步骤有效。
-          PORT=3100 \
-            AUTH_SECRET=ci-latency-gate-only-not-a-real-secret-0123456789 \
-            RATE_LIMIT_PER_MIN=20000 RATE_LIMIT_KB_PER_MIN=20000 \
-            pnpm start > /tmp/prod-server.log 2>&1 &
+          PORT=3100 pnpm start > /tmp/gate-server.log 2>&1 &
           ready=""
           for i in $(seq 1 60); do
             if curl -sf http://localhost:3100/api/health > /dev/null; then ready=1; break; fi
@@ -259,8 +268,7 @@ jobs:
           done
           if [ -z "$ready" ]; then
             echo "::error::production server did not become ready on :3100"
-            echo "--- prod-build.log (tail 40) ---"; tail -40 /tmp/prod-build.log || true
-            echo "--- prod-server.log (tail 60) ---"; tail -60 /tmp/prod-server.log || true
+            echo "--- gate-server.log (tail 60) ---"; tail -60 /tmp/gate-server.log || true
             exit 1
           fi
           node scripts/perf/load.mjs \
