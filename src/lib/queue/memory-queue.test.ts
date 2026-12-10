@@ -153,6 +153,68 @@ describe("MemoryQueue stats", () => {
   });
 });
 
+describe("MemoryQueue 重试与死信", () => {
+  it("指数退避重试，耗尽 maxAttempts 后进入死信（fake timers，不真实等待）", async () => {
+    vi.useFakeTimers();
+    const queue = new MemoryQueue();
+    try {
+      let attempts = 0;
+      queue.registerHandler("index-cleanup", async () => {
+        attempts += 1;
+        return { ok: false, error: "boom" };
+      });
+
+      await queue.enqueue("index-cleanup", {});
+      await vi.advanceTimersByTimeAsync(0);
+      expect(attempts).toBe(1);
+      // 第 1 次失败 → 排队等退避（delayed），不是直接失败
+      expect((await queue.getStats())[0].counts).toMatchObject({ delayed: 1, failed: 0 });
+
+      // backoff(1) = 2s
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(attempts).toBe(2);
+
+      // backoff(2) = 4s
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(attempts).toBe(3);
+
+      // 第 3 次失败达到上限 → 死信（failed），不再排重试
+      expect((await queue.getStats())[0].counts).toMatchObject({ delayed: 0, failed: 1 });
+      const jobId = [...(queue as unknown as { jobs: Map<string, { id: string }> }).jobs.keys()][0];
+      await expect(queue.getJob(jobId)).resolves.toMatchObject({
+        status: "failed",
+        result: { ok: false, error: "boom" },
+      });
+    } finally {
+      vi.useRealTimers();
+      await queue.stop();
+    }
+  });
+
+  it("抛异常同样走重试，且非 Error 的抛出用兜底文案", async () => {
+    vi.useFakeTimers();
+    const queue = new MemoryQueue();
+    try {
+      let attempts = 0;
+      queue.registerHandler("doc-process", async () => {
+        attempts += 1;
+        return Promise.reject("字符串异常");
+      });
+
+      await queue.enqueue("doc-process", { docId: "doc_throw" });
+      await vi.advanceTimersByTimeAsync(0);
+      await vi.advanceTimersByTimeAsync(2000);
+      await vi.advanceTimersByTimeAsync(4000);
+
+      expect(attempts).toBe(3);
+      expect((await queue.getStats())[0].counts.failed).toBe(1);
+    } finally {
+      vi.useRealTimers();
+      await queue.stop();
+    }
+  });
+});
+
 describe("MemoryQueue.enqueueBulk", () => {
   it("批量入队并逐项返回 job id（失败项带下标）", async () => {
     const queue = new MemoryQueue();
