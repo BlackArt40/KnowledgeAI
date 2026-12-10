@@ -81,9 +81,9 @@ export default defineConfig({
         // some suites take timer/filesystem paths whose line count differs by
         // a few points between machines. The gate is here to catch real
         // regressions, not scheduler noise.
-        // 2026-12-10：queue/external/storage 三块补齐后全局实测
-        // 80.39/77.57/81.03/66.95，按「最低实测减 4」抬到 floor(76, 73, 77, 63)。
-        ...floor(76, 73, 77, 63),
+        // 2026-12-10：agent-bus-redis 补齐后全局实测 81.14/78.32/81.57/67.45，
+        // 按「最低实测减 4」抬到 floor(77, 74, 77, 63)。
+        ...floor(77, 74, 77, 63),
 
         // ── P0: money / identity / tenant boundary / cited answers ────────
         "src/lib/auth/**": floor(93, 90, 94, 86),
@@ -98,10 +98,10 @@ export default defineConfig({
 
         // ── P1: availability / data integrity (raised to 70 in batch 2) ───
         "src/lib/db/**": floor(33, 32, 43, 21),
-        // 2026-12-09：补 handlers.test.ts（五个 job handler + webhook 投递全路径）
-        // 后，queue/** 实测 71.43/69.43/65.26/61.84，按「实测减 2」抬到
-        // floor(69, 67, 63, 59)。（handler 本体 handlers.ts 已 100% 行覆盖。）
-        "src/lib/queue/**": floor(69, 67, 63, 59),
+        // 2026-12-10：agent-bus-redis 用假 ioredis 打通后（该文件 100% 行覆盖），
+        // queue/** 实测 81.95/80.41/75.79/71.05，按「实测减 2」抬到
+        // floor(79, 78, 73, 69)。
+        "src/lib/queue/**": floor(79, 78, 73, 69),
         // 2026-12-09：补 store / run-handler / graph 分支用例后，agent/** 实测
         // 99.65/98.29/97.64/92.57（直属目录 branch 从 70.03 升到 90.77）。
         // branches 在 CI 上实测 90.77（v8 跨 worker 会丢少量分支数据，比本地低
