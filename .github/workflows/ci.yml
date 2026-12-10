@@ -317,6 +317,13 @@ jobs:
           done
           curl -sf http://localhost:3000/api/health > /dev/null
 
+      # limits 组只打 :3000 的默认档位，不需要 :4173。前端构建（~17s）在这里
+      # 后台起跑，与 limits 组重叠；构建结果用退出码文件跨 step 传递（wait
+      # 只能等同一个 shell 的子进程，而每个 step 是独立 shell）。
+      - name: Kick off frontend build in the background
+        run: |
+          ( pnpm --filter kai-frontend build > /tmp/fe-build.log 2>&1; echo $? > /tmp/fe-build.exit ) &
+
       # 断言分层顺序与 Retry-After，必须跑在 .env.example 的默认档位窗口上
       - name: Smoke - limits group (default rate-limit tiers)
         run: npx tsx scripts/smoke/run-all.ts --group limits
@@ -349,9 +356,14 @@ jobs:
       # V8 修正：preview 提前到 http 组之前——test-openapi 的 /docs 断言打
       # PAGE_URL(:4173)，http 组在 preview 缺席时会 ECONNREFUSED（本地 preview
       # 常驻所以从未暴露）。ui 组复用同一 preview。
-      - name: Build frontend + start preview
+      - name: Wait for frontend build + start preview
         run: |
-          pnpm --filter kai-frontend build > /tmp/fe-build.log 2>&1
+          for i in $(seq 1 180); do [ -f /tmp/fe-build.exit ] && break; sleep 1; done
+          if [ "$(cat /tmp/fe-build.exit 2>/dev/null)" != "0" ]; then
+            echo "::error::frontend build failed (exit=$(cat /tmp/fe-build.exit 2>/dev/null))"
+            tail -40 /tmp/fe-build.log || true
+            exit 1
+          fi
           pnpm --filter kai-frontend exec vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
           for i in $(seq 1 30); do
             curl -sf http://localhost:4173/ > /dev/null && break

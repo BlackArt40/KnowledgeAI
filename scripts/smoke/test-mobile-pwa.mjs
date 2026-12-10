@@ -98,6 +98,13 @@ function main() {
 
       await send("Page.enable");
       await send("Runtime.enable");
+      // 整页跳转节奏是 2.6s/次，而应用在每页都会开 presence / notifications
+      // 等 SSE 长连接（经 vite preview 的 /api 反代，各占一条 HTTP/1.1 连接）。
+      // 旧连接来不及回收，第 5 次跳转起会撞上浏览器 6 连接上限，Page.navigate
+      // 卡到连接超时——本地实测单次 54～57s，两次共 ~110s（131s 里的主要耗时）。
+      // 布局验收不依赖实时推送；实时能力由 http 组 test-realtime 覆盖。
+      await send("Network.enable");
+      await send("Network.setBlockedURLs", { urls: ["*/events*"] });
       await send("Emulation.setDeviceMetricsOverride", {
         width: 375, height: 812, deviceScaleFactor: 2, mobile: true,
       });
