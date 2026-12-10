@@ -1,6 +1,6 @@
 // P6-3 unit tests: rag/query-rewrite (pure parse + env-gated fallback paths).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
-import { parseQueryLines, rewriteQuery } from "./query-rewrite";
+import { parseQueryLines, rewriteQuery, __test } from "./query-rewrite";
 import { chatComplete, isLLMEnabled } from "@/lib/llm/provider";
 
 vi.mock("@/lib/llm/provider", async (importOriginal) => {
@@ -21,6 +21,7 @@ afterEach(() => {
 });
 
 beforeEach(() => {
+  __test.clearCache();
   vi.mocked(chatComplete).mockResolvedValue("改写一\n改写二\n改写三");
 });
 

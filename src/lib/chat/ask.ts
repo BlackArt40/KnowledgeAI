@@ -41,7 +41,6 @@ import type { ApiTraceHandle } from "@/lib/obs/trace";
 import { reportError } from "@/lib/obs/errors";
 import { log } from "@/lib/obs/log";
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** 追问提示词只取回答前这么多字（与 conversation-context 的 llmFollowUps 对齐）。 */
 const FOLLOW_UP_PREVIEW_CHARS = 500;
 
@@ -272,7 +271,6 @@ export async function handleChatRequest(
             if (!followUpsPromise && fullText.length >= FOLLOW_UP_PREVIEW_CHARS) {
               followUpsPromise = suggestFollowUps(query, fullText, chunks);
             }
-            if (chunks.length > 0 && !process.env.OPENAI_API_KEY) await sleep(22);
           }
         }
         if (result) citations = result.citations;

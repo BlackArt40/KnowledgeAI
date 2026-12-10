@@ -25,6 +25,24 @@ function rerankCandidates(): number {
 }
 
 /**
+ * 已排序结果缓存：同一 query + 同一候选集（重复提问/重新生成）直接复用
+ * 上次的 LLM 排序，跳过一次串行 LLM 往返。
+ */
+const rerankCache = new Map<string, number[]>();
+const RERANK_CACHE_MAX = 100;
+
+function rerankCacheKey(query: string, candidates: RetrievedChunk[]): string {
+  return `${query}\n${candidates.map((c) => `${c.docId}:${c.chunkIndex}`).join(",")}`;
+}
+
+function rerankCachePut(key: string, order: number[]): void {
+  if (rerankCache.size >= RERANK_CACHE_MAX) {
+    rerankCache.delete(rerankCache.keys().next().value as string);
+  }
+  rerankCache.set(key, order);
+}
+
+/**
  * Rerank retrieval candidates by LLM-assessed relevance to the query.
  * Returns the top-K most relevant chunks. Falls back to original order
  * when LLM is unavailable or reranking is disabled.
@@ -42,6 +60,15 @@ export async function rerank(
 
   try {
     const candidates = chunks.slice(0, rerankCandidates());
+    const cacheKey = rerankCacheKey(query, candidates);
+    const cachedOrder = rerankCache.get(cacheKey);
+    if (cachedOrder) {
+      return cachedOrder
+        .map((idx) => candidates[idx])
+        .filter((c): c is RetrievedChunk => c !== undefined)
+        .slice(0, topK);
+    }
+
     const labeled = candidates
       .map((c, i) => `[${i}] ${c.text.slice(0, 500)}`)
       .join("\n\n");
@@ -63,6 +90,8 @@ export async function rerank(
 
     const order = parseIndexList(response, candidates.length);
     if (order.length === 0) return chunks.slice(0, topK);
+
+    rerankCachePut(cacheKey, order);
 
     const reranked = order
       .map((idx) => candidates[idx])
@@ -95,4 +124,8 @@ export function parseIndexList(response: string, maxIndex: number): number[] {
   return result;
 }
 
-export const __test = { rerankEnabled, rerankCandidates };
+export const __test = {
+  rerankEnabled,
+  rerankCandidates,
+  clearCache: () => rerankCache.clear(),
+};
