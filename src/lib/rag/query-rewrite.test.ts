@@ -72,4 +72,23 @@ describe("rewriteQuery with LLM (mocked)", () => {
     vi.mocked(chatComplete).mockRejectedValue(new Error("llm down"));
     await expect(rewriteQuery("检索优化")).resolves.toEqual(["检索优化"]);
   });
+
+  it("缓存键含模型身份（C2）：同模型命中缓存，换模型重新调用 LLM", async () => {
+    vi.stubEnv("QUERY_REWRITE_ENABLED", "true");
+    vi.stubEnv("OPENAI_API_KEY", "sk-test");
+    vi.stubEnv("CHAT_MODEL", "model-a");
+    vi.mocked(isLLMEnabled).mockResolvedValue(true);
+    const calls = () => vi.mocked(chatComplete).mock.calls.length;
+
+    await rewriteQuery("缓存模型维度");
+    const afterFirst = calls();
+    expect(afterFirst).toBeGreaterThan(0);
+
+    await rewriteQuery("缓存模型维度");
+    expect(calls()).toBe(afterFirst); // 同模型：缓存命中，不再调用
+
+    vi.stubEnv("CHAT_MODEL", "model-b");
+    await rewriteQuery("缓存模型维度");
+    expect(calls()).toBe(afterFirst + 1); // 换模型：缓存不命中，重新调用
+  });
 });

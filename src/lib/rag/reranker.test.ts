@@ -107,4 +107,24 @@ describe("rerank with LLM (mocked)", () => {
     const out = await rerank("q", cands, 2);
     expect(out.map((c) => c.docId)).toEqual(["doc-1", "doc-2"]);
   });
+
+  it("缓存键含模型身份（C2）：同模型命中缓存，换模型重新调用 LLM", async () => {
+    vi.mocked(isLLMEnabled).mockResolvedValue(true);
+    vi.stubEnv("OPENAI_API_KEY", "sk-test");
+    vi.stubEnv("CHAT_MODEL", "model-a");
+    vi.mocked(chatComplete).mockResolvedValue("1,0,2");
+    const cands = [chunk(1), chunk(2), chunk(3)];
+    const calls = () => vi.mocked(chatComplete).mock.calls.length;
+
+    await rerank("q", cands, 3);
+    const afterFirst = calls();
+    expect(afterFirst).toBeGreaterThan(0);
+
+    await rerank("q", cands, 3);
+    expect(calls()).toBe(afterFirst); // 同模型：缓存命中
+
+    vi.stubEnv("CHAT_MODEL", "model-b");
+    await rerank("q", cands, 3);
+    expect(calls()).toBe(afterFirst + 1); // 换模型：缓存不命中
+  });
 });

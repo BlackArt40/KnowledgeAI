@@ -10,7 +10,7 @@
 // QUERY_REWRITE_ENABLED is "false", returns [originalQuery] (no expansion).
 // ---------------------------------------------------------------------------
 
-import { chatComplete, isLLMEnabled } from "@/lib/llm/provider";
+import { chatComplete, isLLMEnabled, llmLabel } from "@/lib/llm/provider";
 import { log } from "@/lib/obs/log";
 
 function rewriteEnabled(): boolean {
@@ -37,13 +37,17 @@ function cachePut(key: string, value: string[]): void {
  * Expand a query into N alternative phrasings via the LLM.
  * The returned array always includes the original query (first element).
  * Falls back to [query] when LLM is unavailable or rewrite is disabled.
+ *
+ * C2（2026-12-11 不变量审计）：缓存键必须含模型身份（llmLabel）——runWithUser
+ * 按 per-user 解析模型，缺这个维度时用户 A 的模型产出的改写会命中给模型 B 的用户。
  */
 export async function rewriteQuery(query: string): Promise<string[]> {
-  const cached = rewriteCache.get(query);
+  const key = `${await llmLabel()}\n${query}`;
+  const cached = rewriteCache.get(key);
   if (cached) return cached;
 
   const result = await rewriteQueryUncached(query);
-  cachePut(query, result);
+  cachePut(key, result);
   return result;
 }
 

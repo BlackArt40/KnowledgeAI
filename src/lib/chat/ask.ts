@@ -130,6 +130,12 @@ export async function handleChatRequest(
   // duplicate it).
   let regenReplaced = false;
   if (body.regenerate) {
+    // C3（2026-12-11 不变量审计）：共享会话对非 owner 是协作视图——可以追加
+    // 消息（addMessage 广播是设计行为），但 regenerate 会删除最后一条回答
+    // （内存 + DB），可能是他人的回答，必须仅 owner 可触发。
+    if (conv.userId !== authUser.id) {
+      return early(Response.json({ error: "无权重新生成共享会话的回答" }, { status: 403 }));
+    }
     const removed = popLastAssistantMessage(conv.id);
     if (removed) {
       void deleteMessageFromDb(removed.id);

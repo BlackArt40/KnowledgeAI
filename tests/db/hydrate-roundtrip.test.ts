@@ -28,6 +28,9 @@ import { persistDoc, persistKb } from "@/lib/db/persist/kb";
 import { loadDocFromDb, loadOrderFromDb, loadTaskFromDb, loadWebhookFromDb } from "@/lib/db/hydrate";
 import { hydrateConversations, hydrateNotifications } from "@/lib/db/hydrate/feeds";
 import { hydrateSecurityStates } from "@/lib/db/hydrate/identity";
+import { hydrateFromDb } from "@/lib/db/hydrate";
+import { searchBM25, clearBM25Kb } from "@/lib/rag/bm25";
+import { getKbEmbeddingSpace, clearKb } from "@/lib/rag/vector-index";
 
 const DB_URL = process.env.DATABASE_URL;
 const suite = DB_URL ? describe : describe.skip;
@@ -337,5 +340,45 @@ suite("写穿 → 回源往返", () => {
     await expect(loadWebhookFromDb(`${PREFIX}_missing_wh`)).resolves.toBe(false);
     await expect(loadOrderFromDb(`${PREFIX}_missing_ord`)).resolves.toBe(false);
     expect(kbStore().docs.size).toBe(0);
+  });
+});
+
+suite("hydrate → 检索索引重建（C1：2026-12-11 不变量审计）", () => {
+  it("hydrateFromDb 后 ready 文档的 BM25 索引可用，空间记录恢复", async () => {
+    const owner = `${PREFIX}_usr_reidx`;
+    await createUser(owner);
+    const kbId = `${PREFIX}_kb_reidx`;
+    const docId = `${PREFIX}_doc_reidx`;
+    const now = Date.now();
+    await persistKb({
+      id: kbId, name: "重建索引知识库", desc: "", ownerId: owner,
+      workspaceId: "ws_default",
+      settings: { chunkSize: 256, chunkOverlap: 32, topK: 5 },
+      createdAt: now, updatedAt: now,
+    });
+    await persistDoc({
+      id: docId, kbId, name: "reindex.md", type: "markdown", size: 40,
+      status: "ready", progress: 100, chunks: 1,
+      content: "量子计算的纠错码原理与表面码", uploadedAt: now,
+    });
+
+    // 与冷启动等价：清空 RAG globalThis 状态与水合标志后跑完整 hydrate
+    const g = globalThis as unknown as Record<string, unknown>;
+    delete g.__KAI_BM25__;
+    delete g.__KAI_BM25_DOCS__;
+    delete g.__KAI_VS__;
+    delete g.__KAI_KB_EMBED_SPACE__;
+    delete g.__KAI_HYDRATE_STATE__;
+    try {
+      await hydrateFromDb();
+
+      expect(searchBM25(kbId, "量子 纠错", 5).length).toBeGreaterThan(0);
+      // 单测环境无 API key（本地 embedding 免费）→ 向量与空间记录一并恢复
+      expect(getKbEmbeddingSpace(kbId)).toBeDefined();
+    } finally {
+      clearKb(kbId);
+      clearBM25Kb(kbId);
+      delete g.__KAI_HYDRATE_STATE__;
+    }
   });
 });

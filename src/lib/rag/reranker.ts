@@ -11,7 +11,7 @@
 // is "false", rerank() returns the candidates in their original order.
 // ---------------------------------------------------------------------------
 
-import { chatComplete, isLLMEnabled } from "@/lib/llm/provider";
+import { chatComplete, isLLMEnabled, llmLabel } from "@/lib/llm/provider";
 import { log } from "@/lib/obs/log";
 import type { RetrievedChunk } from "./types";
 
@@ -60,7 +60,8 @@ export async function rerank(
 
   try {
     const candidates = chunks.slice(0, rerankCandidates());
-    const cacheKey = rerankCacheKey(query, candidates);
+    // C2：缓存键含模型身份（llmLabel）——不同用户/模型不共享排序结果。
+    const cacheKey = `${await llmLabel()}\n${rerankCacheKey(query, candidates)}`;
     const cachedOrder = rerankCache.get(cacheKey);
     if (cachedOrder) {
       return cachedOrder
