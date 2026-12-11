@@ -68,7 +68,12 @@ export async function POST(_req: Request, { params }: Params) {
       // Local mode: merge chunk files
       const chunks: Buffer[] = [];
       for (let i = 0; i < session.totalChunks; i++) {
-        const chunkBuf = await fs.readFile(path.join(session.tempDir, `${i}`));
+        // turbopackIgnore: tempDir 来自内存 store 的运行时值（init 路由已限定
+        // 在 cwd/.uploads/.chunks/ 子目录），静态分析无法证明作用域会让构建期
+        // tracing 扫描整个项目（含 public/ 与 node_modules），拖慢构建并膨胀部署。
+        const chunkBuf = await fs.readFile(
+          path.join(/*turbopackIgnore: true*/ session.tempDir, `${i}`)
+        );
         chunks.push(chunkBuf);
       }
       buf = Buffer.concat(chunks);
