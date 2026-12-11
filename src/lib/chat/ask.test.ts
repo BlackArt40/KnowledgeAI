@@ -19,7 +19,7 @@ vi.mock("@/lib/billing/store", () => ({ recordQa: mocks.recordQa }));
 vi.mock("@/lib/obs/errors", () => ({ reportError: mocks.reportError }));
 
 import { handleChatRequest } from "./ask";
-import { listConversations } from "./store";
+import { listConversations, createConversation, addMessage, setConversationShared, getConversation } from "./store";
 import { createKb } from "@/lib/kb/store";
 import { findUserByEmail, seed as seedUsers } from "@/lib/auth/store";
 import { createToken } from "@/lib/auth/session";
@@ -120,6 +120,62 @@ describe("handleChatRequest failure paths", () => {
     const [conv] = listConversations(kbId, userId);
     expect(conv.messages).toHaveLength(2);
     expect(conv.messages[1]).toMatchObject({ role: "assistant", content: "向量检索基于嵌入相似度。" });
+  });
+});
+
+describe("shared conversation permission boundary (C3)", () => {
+  it("非 owner 对共享会话触发 regenerate 返回 403，且不删除他人回答", async () => {
+    const kb = createKb({ name: "共享越权测试", desc: "" }, "usr_owner");
+    const conv = createConversation(kb.id, "共享会话", "usr_owner", "ws_default");
+    addMessage(conv.id, { role: "user", content: "原问题" });
+    const assistant = addMessage(conv.id, { role: "assistant", content: "原回答" })!;
+    setConversationShared(conv.id, true);
+
+    // editor@knowledgeai.dev 与 owner 同 workspace，且非私有 KB 默认可 view
+    const intruder = findUserByEmail("editor@knowledgeai.dev");
+    if (!intruder) throw new Error("seed user missing");
+    const token = await createToken({ id: intruder.id, email: intruder.email, name: intruder.name, role: intruder.role }, 60);
+    const req = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: `kai-token=${token}` },
+      body: JSON.stringify({ kbId: kb.id, conversationId: conv.id, query: "重答一次", regenerate: true }),
+    });
+    const trace: ApiTraceHandle = { traceId: "trace_c3", end: vi.fn() };
+
+    const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+    expect(res.status).toBe(403);
+
+    // owner 的回答必须原封不动（内存 store 未被 pop，也不会触发 DB 删除）
+    const after = getConversation(conv.id);
+    expect(after?.messages.map((m) => m.id)).toEqual([conv.messages[0].id, assistant.id]);
+    expect(after?.messages[1]).toMatchObject({ role: "assistant", content: "原回答" });
+  });
+
+  it("owner 对自己的会话 regenerate 仍然放行", async () => {
+    mocks.generateStream.mockImplementation(async function* () {
+      yield { type: "token" as const, text: "新回答。" };
+      return { text: "新回答。", citations: [] };
+    });
+    const kb = createKb({ name: "owner重答测试", desc: "" }, "usr_owner");
+    const conv = createConversation(kb.id, "own conv", "usr_owner", "ws_default");
+    addMessage(conv.id, { role: "user", content: "问题" });
+    addMessage(conv.id, { role: "assistant", content: "旧回答" });
+
+    const owner = findUserByEmail("owner@knowledgeai.dev");
+    if (!owner) throw new Error("seed user missing");
+    const token = await createToken({ id: owner.id, email: owner.email, name: owner.name, role: owner.role }, 60);
+    const req = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: `kai-token=${token}` },
+      body: JSON.stringify({ kbId: kb.id, conversationId: conv.id, query: "问题", regenerate: true }),
+    });
+    const trace: ApiTraceHandle = { traceId: "trace_c3b", end: vi.fn() };
+
+    const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+    expect(res.status).toBe(200);
+    // regenerate：旧回答被 pop，不重复添加 user 消息
+    const after = getConversation(conv.id);
+    expect(after?.messages.map((m) => m.role)).toEqual(["user"]);
   });
 });
 
