@@ -48,10 +48,12 @@ export default defineConfig({
     // #169：forks 池每个测试文件一个进程，v8 覆盖率在 worker 之间合并时会丢
     // 分支数据（webhooks 71.79% vs 84.61%，分母都是 39）。threads 池的覆盖率
     // 由主线程统一收集，指标稳定；threads 下每个测试文件跑在独立 worker
-    // 线程里（模块注册表互相隔离），文件级并行不会互踩 globalThis 状态，
-    // 2026-12-10 实测 73s → 21s，连续 3 次全量指标一致（仅 obs/metrics.ts
-    // 的 2 个分支在 51↔53 间波动，该文件属 P2 统计项无门禁，余量充足）。
-    fileParallelism: true,
+    // 线程里（模块注册表互相隔离），文件级并行不会互踩 globalThis 状态。
+    // ⚠️ fileParallelism 只对本地开（73s → 21s）：CI 并行下 v8 跨 worker 合并
+    // 会丢分支数据（PR #193 实测 webhooks/store.ts 84.61% → 71.79% 击穿 81%
+    // 子门禁，同一 commit 重跑即恢复；本地 3 轮仅 obs/metrics.ts 2 分支波动），
+    // 违反「覆盖率门禁必须确定性」约束，CI 串行回到 threads 串行的稳定口径。
+    fileParallelism: !process.env.CI,
     // #169：pool 必须是 threads——forks 池下 v8 覆盖率要在进程之间合并，CI 上
     // 约一半的运行会丢掉某个测试文件的分支数据（webhooks 71.79% vs 84.61%，
     // 分母都是 39）；threads 池由主线程统一收集，指标稳定。
