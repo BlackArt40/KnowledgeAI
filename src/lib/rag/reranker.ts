@@ -52,7 +52,9 @@ export async function rerank(
   chunks: RetrievedChunk[],
   topK: number
 ): Promise<RetrievedChunk[]> {
-  if (chunks.length <= 1) return chunks.slice(0, topK);
+  // 候选数 ≤ topK 时排序无增益（全部入选，仅顺序变化），直接返回——
+  // 2026-12-12 用户模拟实测：2 候选 topK=5 时一次 LLM 往返白烧 ~5s。
+  if (chunks.length <= topK) return chunks.slice(0, topK);
   if (!rerankEnabled()) return chunks.slice(0, topK);
 
   const llmOn = await isLLMEnabled();

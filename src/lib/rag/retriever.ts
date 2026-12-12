@@ -50,6 +50,20 @@ function candidatePoolSize(): number {
   return Number.isFinite(v) && v > 0 ? v : 20;
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * 改写等待预算（QUERY_REWRITE_BUDGET_MS，默认 2000，0 = 完全不等改写）。
+ * 2026-12-12 用户模拟实测：中转站 LLM 单次往返 ~5s，串行等改写让问答首响应
+ * 膨胀到 ~14s，而检索本体仅 3ms。改为竞速：改写在预算内返回则参与多路融合，
+ * 超时则立即用原查询单路检索生成（放弃的改写结果仍会进 LRU 缓存，惠及后续
+ * 相同提问）。
+ */
+function rewriteBudgetMs(): number {
+  const v = parseInt(process.env.QUERY_REWRITE_BUDGET_MS || "2000", 10);
+  return Number.isFinite(v) && v >= 0 ? v : 2000;
+}
+
 /** Retrieve candidates from multiple queries, fused via RRF across queries. */
 async function multiQueryRetrieve(
   kbId: string,
@@ -131,8 +145,21 @@ export async function retrieve(
   let failed = false;
   try {
     return await withSpan("rag.retrieve", "rag", { kbId, queryLen: query.length, topK }, async () => {
-      const queries = await rewriteQuery(query);
       const candidateK = Math.max(candidatePoolSize(), topK);
+      // 改写与预算竞速：预算内返回 → 多路融合；超时/禁用 → 原查询单路。
+      const rewriteP = rewriteQuery(query);
+      const budgetMs = rewriteBudgetMs();
+      let queries: string[];
+      if (budgetMs === 0) {
+        queries = [query];
+        void rewriteP.catch(() => {}); // 后台继续跑，结果进缓存供后续提问复用
+      } else {
+        const winner = await Promise.race([
+          rewriteP.then((q) => ({ queries: q })),
+          sleep(budgetMs).then(() => null),
+        ]);
+        queries = winner ? winner.queries : [query];
+      }
       const candidates = await multiQueryRetrieve(kbId, queries, candidateK);
       const reranked = await rerank(query, candidates, topK);
       return expandWithParent(reranked, kbId);

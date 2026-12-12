@@ -81,6 +81,16 @@ describe("rerank without LLM (demo fallback)", () => {
     const out = await rerank("q", cands, 10);
     expect(out).toHaveLength(2);
   });
+
+  it("候选数 ≤ topK 时即使 LLM 可用也不调用（2026-12-12 模拟实测：白烧 ~5s/次）", async () => {
+    vi.mocked(isLLMEnabled).mockResolvedValue(true);
+    vi.stubEnv("OPENAI_API_KEY", "sk-test");
+    const cands = [chunk(1), chunk(2), chunk(3)];
+    const before = vi.mocked(chatComplete).mock.calls.length;
+    const out = await rerank("q", cands, 5);
+    expect(out.map((c) => c.docId)).toEqual(["doc-1", "doc-2", "doc-3"]); // 原序全保留
+    expect(vi.mocked(chatComplete).mock.calls.length).toBe(before); // 零 LLM 调用
+  });
 });
 
 describe("rerank with LLM (mocked)", () => {
@@ -88,8 +98,8 @@ describe("rerank with LLM (mocked)", () => {
     vi.mocked(isLLMEnabled).mockResolvedValue(true);
     vi.mocked(chatComplete).mockResolvedValueOnce("1,0,2");
     const cands = [chunk(1), chunk(2), chunk(3)];
-    const out = await rerank("q", cands, 3);
-    expect(out.map((c) => c.docId)).toEqual(["doc-2", "doc-1", "doc-3"]);
+    const out = await rerank("q", cands, 2); // 候选 3 > topK 2，rerank 才会触发
+    expect(out.map((c) => c.docId)).toEqual(["doc-2", "doc-1"]);
   });
 
   it("keeps original order when the LLM call fails", async () => {
@@ -116,15 +126,15 @@ describe("rerank with LLM (mocked)", () => {
     const cands = [chunk(1), chunk(2), chunk(3)];
     const calls = () => vi.mocked(chatComplete).mock.calls.length;
 
-    await rerank("q", cands, 3);
+    await rerank("q", cands, 2); // 候选 3 > topK 2，触发 rerank
     const afterFirst = calls();
     expect(afterFirst).toBeGreaterThan(0);
 
-    await rerank("q", cands, 3);
+    await rerank("q", cands, 2);
     expect(calls()).toBe(afterFirst); // 同模型：缓存命中
 
     vi.stubEnv("CHAT_MODEL", "model-b");
-    await rerank("q", cands, 3);
+    await rerank("q", cands, 2);
     expect(calls()).toBe(afterFirst + 1); // 换模型：缓存不命中
   });
 });

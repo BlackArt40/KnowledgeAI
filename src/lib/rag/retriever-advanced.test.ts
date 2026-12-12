@@ -12,6 +12,7 @@ vi.mock("@/lib/llm/provider", () => ({
 vi.mock("./query-rewrite", () => ({
   rewriteQuery: vi.fn(async (q: string) => (q === "multi" ? ["q1", "q2"] : [q])),
 }));
+const defaultRewrite = async (q: string) => (q === "multi" ? ["q1", "q2"] : [q]);
 vi.mock("./reranker", () => ({
   rerank: vi.fn(async (_q: string, cands: RetrievedChunk[], topK: number) => cands.slice(0, topK)),
 }));
@@ -27,6 +28,7 @@ vi.mock("@/lib/obs/metrics", () => ({
 
 import { retrieve } from "./retriever";
 import { hybridSearch } from "./hybrid-search";
+import { rewriteQuery } from "./query-rewrite";
 import { getParentText } from "./indexer";
 import { recordRag } from "@/lib/obs/metrics";
 
@@ -129,5 +131,61 @@ describe("failure handling", () => {
     await retrieve("kb", "single", 2);
 
     expect(recordRag).toHaveBeenCalledWith(expect.any(Number), false);
+  });
+});
+
+describe("rewrite latency budget（2026-12-12 模拟实测：串行等改写曾让首响应膨胀到 ~14s）", () => {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  beforeEach(() => {
+    delete process.env.QUERY_REWRITE_BUDGET_MS;
+    vi.mocked(rewriteQuery).mockImplementation(defaultRewrite);
+  });
+
+  afterEach(() => {
+    delete process.env.QUERY_REWRITE_BUDGET_MS;
+    vi.mocked(rewriteQuery).mockImplementation(defaultRewrite);
+  });
+
+  it("改写超预算：立即用原查询单路检索，不等慢改写", async () => {
+    fixture["slow-query"] = [chunk("a"), chunk("b")];
+    vi.mocked(rewriteQuery).mockImplementation(
+      () => new Promise((r) => setTimeout(() => r(["改写后"]), 300))
+    );
+    process.env.QUERY_REWRITE_BUDGET_MS = "30";
+
+    const t0 = Date.now();
+    const out = await retrieve("kb", "slow-query", 2);
+
+    expect(Date.now() - t0).toBeLessThan(200); // 不等 300ms 的慢改写
+    expect(out.map((c) => c.docId)).toEqual(["a", "b"]); // 单路结果
+    expect(hybridSearch).toHaveBeenCalledWith("kb", "slow-query", expect.any(Float32Array), expect.anything());
+  });
+
+  it("改写预算内返回：仍走多路融合", async () => {
+    fixture.q1 = [chunk("a")];
+    fixture.q2 = [chunk("b")];
+    vi.mocked(rewriteQuery).mockImplementation(async () => {
+      await sleep(50);
+      return ["q1", "q2"];
+    });
+    process.env.QUERY_REWRITE_BUDGET_MS = "1000";
+
+    const out = await retrieve("kb", "multi", 2);
+
+    expect(out.map((c) => c.docId)).toEqual(["a", "b"]); // 两路融合
+  });
+
+  it("预算为 0：完全不等待改写（改写转后台供缓存复用）", async () => {
+    fixture.single = [chunk("a")];
+    vi.mocked(rewriteQuery).mockImplementation(() => new Promise(() => {})); // 永不 resolve
+
+    process.env.QUERY_REWRITE_BUDGET_MS = "0";
+    const t0 = Date.now();
+    const out = await retrieve("kb", "single", 1);
+
+    expect(Date.now() - t0).toBeLessThan(150);
+    expect(out.map((c) => c.docId)).toEqual(["a"]);
+    expect(rewriteQuery).toHaveBeenCalled(); // 仍在后台发起
   });
 });
