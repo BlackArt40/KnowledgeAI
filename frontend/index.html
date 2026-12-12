@@ -7,6 +7,9 @@
     <meta name="theme-color" content="#0f172a" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <!-- 无 favicon.ico 资产时浏览器默认请求 /favicon.ico 会 404（rewrites 排除项）：
+         显式声明后改用 PWA 图标，消除营销首页冷访问的控制台报错 -->
+    <link rel="icon" type="image/png" href="/icons/icon-192.png" />
     <title>KnowledgeAI</title>
     <!--
       首帧主题/语言预置脚本：单源在 frontend/index.html（Next 页面层已退役）。

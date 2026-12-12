@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef } from "vue";
+import { computed, defineAsyncComponent, ref, shallowRef } from "vue";
 import { useTranslation } from "i18next-vue";
-import CollabMarkdownEditor from "@/components/kb/CollabMarkdownEditor.vue";
+// CodeMirror + y-codemirror.next + yjs 仅编辑模式才渲染（约 400KB+）：
+// 异步组件把它拆出 KbDetail 主 chunk（2026-12-12 模拟实测 KbDetailView 610KB 超警告线）
+const CollabMarkdownEditor = defineAsyncComponent(() => import("@/components/kb/CollabMarkdownEditor.vue"));
 import { ApiError } from "@/api/client";
 import { fetchKbDetail, saveDocContent, type KbDoc } from "@/api/kb";
 import { renderMarkdown } from "@/lib/markdown";

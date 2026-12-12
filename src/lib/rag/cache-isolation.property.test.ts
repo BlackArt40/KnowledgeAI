@@ -101,7 +101,7 @@ describe("rerank cache isolation（C2）", () => {
             const isNew = !seen.has(tupleKey);
             const before = mocks.chatComplete.mock.calls.length;
 
-            const result = await rerank(query, candidates, idxs.length);
+            const result = await rerank(query, candidates, Math.max(1, idxs.length - 1));
             expect(mocks.chatComplete.mock.calls.length - before).toBe(isNew ? 1 : 0);
             seen.add(tupleKey);
             expect(result.every((c) => candidates.some((x) => x.docId === c.docId && x.chunkIndex === c.chunkIndex))).toBe(true);
