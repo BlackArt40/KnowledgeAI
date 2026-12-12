@@ -79,6 +79,9 @@ export async function handleChatRequest(
   const authUser = opts.user ?? (await getRequestUser(req, { allowApiKey: opts.allowApiKey === true }));
   if (!authUser) return early(Response.json({ error: "未登录" }, { status: 401 }));
 
+  // 注意：400（body 校验）先于 KB 404/403——kbId 只能从 body 解析出来，鉴权
+  // 必须先拿到 kbId 才能判断。规范语义是「保持各 route 原有权限判断优先级」，
+  // 不是机械地全站先 403 后 400（2026-12-12 C4 审计结论固化）。
   const parsed = await parseBody(req, AskRequest);
   if (!parsed.ok) return early(parsed.response);
   const body: ChatRequestBody = parsed.data;
