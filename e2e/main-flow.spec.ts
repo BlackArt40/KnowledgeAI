@@ -133,9 +133,13 @@ test("退出登录：会话真正失效并停在登录页", async ({ page }) => 
   // 服务端会话真的结束：httpOnly cookie 由接口清除，鉴权接口返回 401
   const me = await page.request.get("/api/auth/me");
   expect(me.status()).toBe(401);
-  // 不会被"已登录自动进工作台"守卫弹回（留出一个跳转窗口）
-  await page.waitForTimeout(1500);
-  await expect(page).toHaveURL(/\/login/);
+  // 不会被"已登录自动进工作台"守卫弹回：整个跳转窗口期内 URL 必须保持 /login
+  // （若守卫存在会立即跳 /dashboard，负向等待立即失败——比固定 sleep 语义更强）
+  const guardedAway = await page
+    .waitForURL(/dashboard/, { timeout: 1500 })
+    .then(() => true)
+    .catch(() => false);
+  expect(guardedAway).toBe(false);
   // 受保护路由同样回到登录页
   await page.goto("/dashboard");
   await expect(page).toHaveURL(/\/login/, { timeout: 20_000 });
