@@ -76,14 +76,24 @@ export async function enroll2fa(
   });
 }
 
-/** 已配置的 OAuth 提供方（P3-2，Auth.js GET /api/auth/providers）。 */
-export async function fetchOAuthProviders(): Promise<string[]> {
-  try {
-    const p = await api.get<Record<string, unknown>>("/api/auth/providers");
-    return Object.keys(p ?? {});
-  } catch {
-    return [];
+/**
+ * 已配置的 OAuth 提供方（P3-2，Auth.js GET /api/auth/providers）。
+ * 模块级缓存：登录页每次加载都探测会撞匿名 IP 限流（20/min，2026-12-12 模拟实测 429），
+ * 而提供方配置在一次页面会话内不变。失败时清缓存允许重试。
+ */
+let oauthProvidersCache: Promise<string[]> | null = null;
+
+export function fetchOAuthProviders(): Promise<string[]> {
+  if (!oauthProvidersCache) {
+    oauthProvidersCache = api
+      .get<Record<string, unknown>>("/api/auth/providers")
+      .then((p) => Object.keys(p ?? {}))
+      .catch(() => {
+        oauthProvidersCache = null; // 失败不缓存（限流窗口过后可重试）
+        return [];
+      });
   }
+  return oauthProvidersCache;
 }
 
 /** 登录态探测（登录/注册页用于把已登录用户送回工作台）。 */
