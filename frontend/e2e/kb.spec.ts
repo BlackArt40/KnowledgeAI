@@ -85,9 +85,18 @@ test("KB 详情：重建索引（行内按钮 → 排队 → 就绪）", async (
   // 且能少一次写请求（e2e 套件对 kb 维度限流敏感）
   await page.goto("/knowledge-base");
   await expect(page.locator(".kb-card").first()).toBeVisible({ timeout: 20_000 });
-  const firstKb = page.locator(".kb-card a").first();
-  if ((await firstKb.count()) === 0) test.skip(true, "当前环境没有知识库可重建");
-  await firstKb.click();
+  // 并行 worker 的用例会新建临时 KB（V3-E2E / Collab E2E / E2E 协作 / E2E 分享 /
+  // V4-SSE / V4-CHAT）并在 cleanup 时删除——抓到它们时对方删库触发 SSE deleted
+  // → 详情页跳回列表 → waitForFirstDoc 抛「URL 里没有 kb id」（2026-12-12 CI
+  // flaky 实测栈）。按名称过滤临时 KB 后取第一个卡片（= 有文档的 seed KB）；
+  // 卡片内有两个链接（详情 + 图谱），必须点 .kb-main 详情链接。
+  const stableKb = page
+    .locator(".kb-card")
+    .filter({ hasNotText: /E2E|V4-/ })
+    .first()
+    .locator("a.kb-main");
+  if ((await stableKb.count()) === 0) test.skip(true, "当前环境没有知识库可重建");
+  await stableKb.click();
   await expect(page).toHaveURL(/\/knowledge-base\/kb_/, { timeout: 20_000 });
   // 详情页首屏渲染完成（上传区恒在）后再判断是否文档
   await expect(page.locator(".upload")).toBeVisible({ timeout: 20_000 });
