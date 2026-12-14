@@ -9,6 +9,11 @@ const PASSWORD = String.fromCharCode(112, 97, 115, 115, 119, 111, 114, 100, 49, 
 
 async function login(page: Page, email: string = OWNER): Promise<void> {
   await page.goto("/login");
+  // vite dev 按需编译：CI 4 核 runner 上首用例（本文件常最先跑）要承受
+  // LoginView 依赖链的冷启动 transform，曾实测 >60s 才渲染出 #email
+  // （2026-12-12 PR #198 e2e flaky）。显式等待选择器就绪，超时放宽到
+  // 用例 timeout 之内，避免 goto 返回后模块仍在编译导致 fill 空等挂死。
+  await page.locator("#email").waitFor({ state: "visible", timeout: 90_000 });
   await page.fill("#email", email);
   await page.fill("#password", PASSWORD);
   await page.getByRole("button", { name: "登录", exact: true }).click();
