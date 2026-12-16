@@ -18,20 +18,12 @@ import { enqueue, subscribeAgentEvents, QueueBackpressureError } from "@/lib/que
 import { agentRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { reportError } from "@/lib/obs/errors";
 import { log } from "@/lib/obs/log";
-import { createSseResponse } from "@/lib/sse-produce";
+import { createSseResponse, resolveSseIdleTimeoutMs } from "@/lib/sse-produce";
 import { AgentRunRequest } from "@kai/shared/contracts/agent";
 import { parseBody } from "@/lib/http/body";
 
 /** SSE keep-alive interval; matches the split business service's 25s ping. */
 const SSE_PING_INTERVAL_MS = 25_000;
-const DEFAULT_STREAM_TIMEOUT_SECONDS = 300;
-
-/** Server-side hard timeout for a run; blank/invalid falls back to 300s. */
-function streamTimeoutMs(): number {
-  const raw = Number(process.env.AGENT_STREAM_TIMEOUT_SECONDS);
-  const seconds = Number.isFinite(raw) && raw > 0 ? raw : DEFAULT_STREAM_TIMEOUT_SECONDS;
-  return seconds * 1000;
-}
 
 /** POST /api/agent/run -> text/event-stream (JWT sessions and API keys alike). */
 export async function handleAgentRun(
@@ -136,7 +128,7 @@ export async function handleAgentRun(
       },
       {
         heartbeatMs: SSE_PING_INTERVAL_MS,
-        timeoutMs: streamTimeoutMs(),
+        timeoutMs: resolveSseIdleTimeoutMs("AGENT_STREAM_TIMEOUT_SECONDS"),
         onTimeout: (sse) => {
           // 阶段 2 收编：worker 静默时不能把连接永久挂住。超时下发
           // error(stream_timeout)+end；任务仍由 worker/队列恢复兜底。

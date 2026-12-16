@@ -30,12 +30,36 @@ export interface SseProducerOptions {
   onTimeout?: (sse: SseProducer) => void;
   /** Called on every heartbeat tick (e.g. refresh presence TTL). */
   onHeartbeat?: (sse: SseProducer) => void;
+  /** Count a successfully written heartbeat frame as activity (resets the idle
+   *  clock). Off by default: for LLM/worker relays a ping proves only that the
+   *  socket is writable, not that generation is progressing, so it must not
+   *  postpone the idle timeout. Presence turns it on - its stream has no
+   *  upstream work to stall and a purely event-driven idle clock would kick
+   *  healthy long-lived tabs, flapping every member offline/online. */
+  heartbeatResetsIdle?: boolean;
+}
+
+/** 统一空闲超时默认值：300s（按空闲计时，不是连接总时长）。 */
+export const DEFAULT_SSE_IDLE_TIMEOUT_MS = 300_000;
+
+/**
+ * Resolve a per-route idle timeout from an env var in seconds; blank / invalid /
+ * non-positive values fall back to {@link DEFAULT_SSE_IDLE_TIMEOUT_MS}.
+ */
+export function resolveSseIdleTimeoutMs(envName: string): number {
+  const seconds = Number(process.env[envName]);
+  return Number.isFinite(seconds) && seconds > 0
+    ? seconds * 1000
+    : DEFAULT_SSE_IDLE_TIMEOUT_MS;
 }
 
 const SSE_HEADERS = {
   "Content-Type": "text/event-stream; charset=utf-8",
   "Cache-Control": "no-cache, no-transform",
   Connection: "keep-alive",
+  // nginx 默认会缓冲 upstream 响应，SSE 会被攒成整包再下发（前端表现为
+  // "最后一次性出现全文"）。显式关闭缓冲，保证逐帧到达。
+  "X-Accel-Buffering": "no",
 };
 
 type Cleanup = void | (() => void) | null;
@@ -55,6 +79,10 @@ export function createSseResponse(
   const heartbeatMs = options.heartbeatMs ?? 30_000;
   const timeoutMs = options.timeoutMs;
   const enc = new TextEncoder();
+  // Capture ONCE: some runtimes wrap the Request and expose a fresh signal per
+  // access, so a listener attached via `req.signal` would never fire and
+  // `req.signal.aborted` would read a different object than the one aborted.
+  const reqSignal = req.signal;
 
   let cancelStream: () => void = () => {};
 
@@ -65,6 +93,9 @@ export function createSseResponse(
       let cleanupRun = false;
       let lastActivityAt = Date.now();
       let timer: ReturnType<typeof setInterval> | null = null;
+      // 流的生命周期信号：客户端断开（abort 或 ReadableStream cancel）、空闲超时、
+      // 正常关闭都会 abort。上游 LLM fetch 绑定它，保证流一停生成就停。
+      const lifetime = new AbortController();
 
       const runCleanup = () => {
         if (cleanupRun) return;
@@ -83,7 +114,8 @@ export function createSseResponse(
       const close = () => {
         if (closed) return;
         closed = true;
-        req.signal.removeEventListener("abort", close);
+        reqSignal.removeEventListener("abort", close);
+        lifetime.abort();
         runCleanup();
         try {
           controller.close();
@@ -94,7 +126,7 @@ export function createSseResponse(
       cancelStream = close;
 
       const raw = (frame: string): boolean => {
-        if (closed || req.signal.aborted) return false;
+        if (closed || reqSignal.aborted) return false;
         try {
           controller.enqueue(enc.encode(frame));
           return true;
@@ -118,10 +150,17 @@ export function createSseResponse(
         get closed() {
           return closed;
         },
-        signal: req.signal,
+        signal: lifetime.signal,
       };
 
-      req.signal.addEventListener("abort", close, { once: true });
+      reqSignal.addEventListener("abort", close, { once: true });
+      // The request may already be gone before the stream starts (aborted
+      // while auth/retrieval was running) - close immediately, don't run the
+      // handler for a dead connection.
+      if (reqSignal.aborted) {
+        close();
+        return;
+      }
 
       const tickMs = timeoutMs
         ? Math.min(heartbeatMs || 30_000, Math.max(250, Math.floor(timeoutMs / 2)))
@@ -140,8 +179,11 @@ export function createSseResponse(
             options.onHeartbeat?.(sse);
             // Heartbeats keep proxies alive but must not reset the idle
             // timeout - otherwise a silent worker could keep a stream open
-            // forever just by pinging.
-            if (idleMs >= heartbeatMs) raw(": ping\n\n");
+            // forever just by pinging. Routes whose ping *is* the liveness
+            // proof opt in via heartbeatResetsIdle.
+            if (idleMs >= heartbeatMs && raw(": ping\n\n") && options.heartbeatResetsIdle) {
+              lastActivityAt = Date.now();
+            }
           }
         }, tickMs);
         (timer as unknown as { unref?: () => void }).unref?.();

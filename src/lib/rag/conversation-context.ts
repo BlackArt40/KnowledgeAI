@@ -117,15 +117,17 @@ export function buildContextualSystemPrompt(
 export async function suggestFollowUps(
   query: string,
   answer: string,
-  chunks?: { docName: string }[]
+  chunks?: { docName: string }[],
+  /** 客户端断开 / 空闲超时时中止这次上游调用（不再白烧 token）。 */
+  signal?: AbortSignal
 ): Promise<string[]> {
   if (await isLLMEnabled()) {
-    return llmFollowUps(query, answer);
+    return llmFollowUps(query, answer, signal);
   }
   return templateFollowUps(query, answer, chunks);
 }
 
-async function llmFollowUps(query: string, answer: string): Promise<string[]> {
+async function llmFollowUps(query: string, answer: string, signal?: AbortSignal): Promise<string[]> {
   try {
     const prompt = `基于以下问答对，生成 3 个用户可能想继续追问的问题。每个问题一行，不要编号。
 
@@ -142,7 +144,7 @@ async function llmFollowUps(query: string, answer: string): Promise<string[]> {
         { role: "system", content: "你是追问问题生成器。只输出3个问题，每行一个，不要其他内容。" },
         { role: "user", content: prompt },
       ],
-      { temperature: 0.5, maxTokens: 200 }
+      { temperature: 0.5, maxTokens: 200, signal }
     );
 
     if (text) {
