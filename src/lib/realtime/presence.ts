@@ -6,7 +6,11 @@
 // not mark the user offline. The route refreshes lastSeen on every heartbeat;
 // entries without a heartbeat for PRESENCE_TTL_MS are dropped (half-open
 // connections where the abort signal never arrives). Every actual change
-// broadcasts the full online list on the `presence` channel.
+// broadcasts the full online list on the workspace's `presence:<workspaceId>`
+// channel.
+//
+// Tenant isolation: members are bucketed by workspace and events are published
+// per workspace, so one tenant never sees another tenant's online names/emails.
 // ---------------------------------------------------------------------------
 
 import { publish } from "./bus";
@@ -14,6 +18,11 @@ import { createConnectionRegistry } from "./connections";
 
 export const PRESENCE_CHANNEL = "presence";
 const PRESENCE_TTL_MS = 60_000;
+
+/** Channel carrying one workspace's presence events. */
+export function presenceChannel(workspaceId: string): string {
+  return `${PRESENCE_CHANNEL}:${workspaceId}`;
+}
 
 export interface PresenceUser {
   userId: string;
@@ -28,8 +37,8 @@ interface TeamMember {
   email: string;
 }
 
-function publishPresence(): void {
-  publish(PRESENCE_CHANNEL, { type: "presence", online: getOnlineUsers() });
+function publishPresence(workspaceId: string): void {
+  publish(presenceChannel(workspaceId), { type: "presence", online: getOnlineUsers(workspaceId) });
 }
 
 const registry = createConnectionRegistry<TeamMember>("presence", {
@@ -39,18 +48,23 @@ const registry = createConnectionRegistry<TeamMember>("presence", {
 });
 
 /** Mark a presence stream as open. Returns the matching disconnect handler. */
-export function connectPresence(userId: string, name: string, email: string): () => void {
-  return registry.connect("team", { id: userId, name, email });
+export function connectPresence(
+  workspaceId: string,
+  userId: string,
+  name: string,
+  email: string
+): () => void {
+  return registry.connect(workspaceId, { id: userId, name, email });
 }
 
 /** Refresh lastSeen (called from the route heartbeat while the stream is open). */
-export function touchPresence(userId: string): void {
-  registry.touch("team", userId);
+export function touchPresence(workspaceId: string, userId: string): void {
+  registry.touch(workspaceId, userId);
 }
 
-/** Currently online users (stale entries pruned by TTL). */
-export function getOnlineUsers(): PresenceUser[] {
-  return registry.list("team").map(({ member, lastSeen }) => ({
+/** Currently online users of a workspace (stale entries pruned by TTL). */
+export function getOnlineUsers(workspaceId: string): PresenceUser[] {
+  return registry.list(workspaceId).map(({ member, lastSeen }) => ({
     userId: member.id,
     name: member.name,
     email: member.email,
@@ -58,7 +72,7 @@ export function getOnlineUsers(): PresenceUser[] {
   }));
 }
 
-/** Whether a given user id is currently online. */
-export function isOnline(userId: string): boolean {
-  return getOnlineUsers().some((u) => u.userId === userId);
+/** Whether a given user id is currently online in this workspace. */
+export function isOnline(workspaceId: string, userId: string): boolean {
+  return getOnlineUsers(workspaceId).some((u) => u.userId === userId);
 }

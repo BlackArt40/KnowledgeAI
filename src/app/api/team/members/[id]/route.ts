@@ -47,7 +47,7 @@ export async function PATCH(req: Request, { params }: Params) {
     return NextResponse.json({ error: "权限不足：不能授予与自己相同或更高的角色" }, { status: 403 });
   }
 
-  const member = await updateMemberRole(id, role, u.name);
+  const member = await updateMemberRole(id, role, u.name, u.id);
   if (!member) return NextResponse.json({ error: "成员不存在" }, { status: 404 });
   notifyMember(
     member.email,
@@ -86,7 +86,7 @@ export async function DELETE(req: Request, { params }: Params) {
     return NextResponse.json({ error: "权限不足：不能移除同级或更高权限的成员" }, { status: 403 });
   }
 
-  const ok = removeMember(id, u.name);
+  const ok = removeMember(id, u.name, u.id);
   if (!ok) return NextResponse.json({ error: "成员不存在" }, { status: 404 });
   notifyMember(target.email, {
     title: "你已被移出团队",

@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     }
   }
 
-  const member = inviteMember({ name: name ?? "", email, role }, u.name);
+  const member = inviteMember({ name: name ?? "", email, role }, u.name, u.id);
   reserveInviteSeat(u.workspaceId, email, role, Date.now() + INVITE_TTL_MS);
   const token = signInviteToken({ email, role, workspaceId: u.workspaceId });
   const inviteUrl = `${new URL(req.url).origin}/invite?token=${encodeURIComponent(token)}`;
