@@ -8,7 +8,8 @@ import { useTranslation } from "i18next-vue";
 import { ArrowLeft, ChatDotRound, Wallet, CreditCard, Check, MagicStick, Postcard, CircleCheck } from "@element-plus/icons-vue";
 import { getPlan, PLANS } from "@kai/shared/billing/plans";
 import type { PayMethod, PlanId } from "@kai/shared/billing/types";
-import { checkoutOrder, payOrder } from "@/api/billing";
+import { canManageBilling, checkoutOrder, isBillingForbidden, payOrder } from "@/api/billing";
+import { fetchCurrentUser } from "@/api/auth";
 import { refreshWorkspaces } from "@/lib/workspace-store";
 
 const { t } = useTranslation();
@@ -19,10 +20,17 @@ const planId = ref<PlanId>("pro");
 const method = ref<PayMethod>("wechat");
 const phase = ref<"form" | "processing" | "success">("form");
 const error = ref<string | null>(null);
+/** 当前角色：支付只对 owner/admin 开放（后端 403 闸门）。 */
+const role = ref("");
+const roleLoaded = ref(false);
+const canPay = computed(() => canManageBilling(role.value));
 
-onMounted(() => {
+onMounted(async () => {
   const q = route.query.plan;
   if (typeof q === "string" && PLANS.some((p) => p.id === q)) planId.value = q as PlanId;
+  const me = await fetchCurrentUser().catch(() => null);
+  role.value = me?.role ?? "";
+  roleLoaded.value = true;
 });
 
 const plan = computed(() => getPlan(planId.value));
@@ -37,6 +45,7 @@ const METHODS: { id: PayMethod; labelKey: string; hintKey: string; icon: object;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function confirm() {
+  if (!canPay.value) return;
   error.value = null;
   phase.value = "processing";
   try {
@@ -47,8 +56,9 @@ async function confirm() {
     phase.value = "success";
     // 升级已写进后端（workspace.plan）：同步侧栏/工作台的套餐展示，升级引导随即消失
     void refreshWorkspaces();
-  } catch {
-    error.value = t("page.checkout.s11");
+  } catch (e) {
+    // 403 是角色闸门（仅 owner/admin 可支付），不能显示成通用支付失败
+    error.value = isBillingForbidden(e) ? t("page.checkout.s32") : t("page.checkout.s11");
     phase.value = "form";
   }
 }
@@ -212,11 +222,18 @@ const processingLabel = () =>
         >
           {{ error }}
         </p>
+        <p
+          v-if="roleLoaded && !canPay"
+          class="pay-hint"
+        >
+          {{ t("page.checkout.s31") }}
+        </p>
         <el-button
           type="primary"
           size="large"
           class="pay-btn"
           :icon="CircleCheck"
+          :disabled="!canPay"
           @click="confirm"
         >
           {{ t("page.checkout.s22", { price: plan.price ?? 0 }) }}
@@ -465,6 +482,11 @@ const processingLabel = () =>
   margin: 12px 0 0;
   font-size: 12px;
   color: hsl(var(--destructive));
+}
+.pay-hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: hsl(var(--warning-text));
 }
 .pay-btn {
   width: 100%;
