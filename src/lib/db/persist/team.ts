@@ -66,7 +66,15 @@ export async function persistTeam(team: {
 
 
 export async function persistAuditEntry(
-  entry: { id: string; actor: string; action: string; target: string; detail: string; createdAt: number },
+  entry: {
+    id: string;
+    actorId?: string | null;
+    actor: string;
+    action: string;
+    target: string;
+    detail: string;
+    createdAt: number;
+  },
   teamId = "team_default"
 ): Promise<void> {
   if (!isDbEnabled()) return;
@@ -79,7 +87,9 @@ export async function persistAuditEntry(
         data: {
           id: entry.id,
           teamId,
-          actorId: null,
+          // RBAC changes are written with the real actor so the DB audit row
+          // can be traced to an account (was hardcoded null).
+          actorId: entry.actorId ?? null,
           actor: entry.actor,
           target: entry.target,
           action: entry.action,

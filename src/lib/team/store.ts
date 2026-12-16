@@ -3,6 +3,7 @@ import { persistTeam, persistAuditEntry, persistTeamMember, deleteTeamMemberFrom
 import { getUserById, setUserRole } from "@/lib/auth/store";
 import { getWorkspace } from "@/lib/workspace/store";
 import { listPendingInviteEmails } from "@/lib/team/invite-seats";
+import { recordAudit } from "@/lib/security/audit";
 import { uid } from "@/lib/ids";
 import { createEmptyTeamStore } from "@/lib/db/store-factories";
 
@@ -137,7 +138,11 @@ export function findMemberByEmail(email: string): Member | undefined {
   return Array.from(store().members.values()).find((m) => m.email.toLowerCase() === needle);
 }
 
-export function inviteMember(input: { name: string; email: string; role: Role }, actor = "系统"): Member {
+export function inviteMember(
+  input: { name: string; email: string; role: Role },
+  actor = "系统",
+  actorId: string | null = null
+): Member {
   seed();
   const s = store();
   const member: Member = {
@@ -159,8 +164,15 @@ export function inviteMember(input: { name: string; email: string; role: Role },
     createdAt: Date.now(),
   };
   s.audit.unshift(entry);
+  recordAudit({
+    actorId,
+    actor,
+    action: "team.member_invite",
+    target: member.name,
+    detail: `邀请 ${member.email} 加入团队（${member.role}）`,
+  });
   void persistTeamMember(member);
-  void persistAuditEntry(entry);
+  void persistAuditEntry({ ...entry, actorId });
   return member;
 }
 
@@ -169,7 +181,8 @@ export function inviteMember(input: { name: string; email: string; role: Role },
 export async function activateMemberByEmail(
   email: string,
   role: Role,
-  actor = "系统"
+  actor = "系统",
+  actorId: string | null = null
 ): Promise<Member | undefined> {
   seed();
   const s = store();
@@ -190,14 +203,25 @@ export async function activateMemberByEmail(
     createdAt: Date.now(),
   };
   s.audit.unshift(entry);
+  recordAudit({
+    actorId,
+    actor,
+    action: "team.member_invite_accept",
+    target: target.name,
+    detail: `${target.email} 接受邀请（${role}）`,
+  });
   void persistTeamMember(target);
-  void persistAuditEntry(entry);
+  void persistAuditEntry({ ...entry, actorId });
   return target;
 }
 
 /** Reject an invitation: drop the pending member row (active members are never
  *  touched). Returns false when there is nothing pending for that email. */
-export function removeInvitedMemberByEmail(email: string, actor = "系统"): boolean {
+export function removeInvitedMemberByEmail(
+  email: string,
+  actor = "系统",
+  actorId: string | null = null
+): boolean {
   seed();
   const s = store();
   const target = findMemberByEmail(email);
@@ -212,15 +236,23 @@ export function removeInvitedMemberByEmail(email: string, actor = "系统"): boo
     createdAt: Date.now(),
   };
   s.audit.unshift(entry);
+  recordAudit({
+    actorId,
+    actor,
+    action: "team.member_invite_revoke",
+    target: target.name,
+    detail: `${target.email} 的邀请已撤销/拒绝`,
+  });
   void deleteTeamMemberFromDb(target.id);
-  void persistAuditEntry(entry);
+  void persistAuditEntry({ ...entry, actorId });
   return true;
 }
 
 export async function updateMemberRole(
   id: string,
   role: Role,
-  actor = "系统"
+  actor = "系统",
+  actorId: string | null = null
 ): Promise<Member | undefined> {
   seed();
   const s = store();
@@ -242,12 +274,23 @@ export async function updateMemberRole(
     createdAt: Date.now(),
   };
   s.audit.unshift(entry);
+  recordAudit({
+    actorId,
+    actor,
+    action: "team.member_role_change",
+    target: m.name,
+    detail: `${m.email}: ${prev} → ${role}`,
+  });
   void persistTeamMember(m);
-  void persistAuditEntry(entry);
+  void persistAuditEntry({ ...entry, actorId });
   return m;
 }
 
-export function removeMember(id: string, actor = "系统"): boolean {
+export function removeMember(
+  id: string,
+  actor = "系统",
+  actorId: string | null = null
+): boolean {
   seed();
   const s = store();
   const m = s.members.get(id);
@@ -261,7 +304,14 @@ export function removeMember(id: string, actor = "系统"): boolean {
     createdAt: Date.now(),
   };
   s.audit.unshift(entry);
-  void persistAuditEntry(entry);
+  recordAudit({
+    actorId,
+    actor,
+    action: "team.member_remove",
+    target: m.name,
+    detail: `从团队移除 ${m.email}`,
+  });
+  void persistAuditEntry({ ...entry, actorId });
   void deleteTeamMemberFromDb(id);
   // Revoke authority as well: a removed admin must not keep a live token with
   // admin capabilities (least privilege downgrade, not account deletion).

@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if ("error" in guard) return guard.error;
   const { u, invite } = guard;
 
-  const removed = removeInvitedMemberByEmail(invite.email, u.name);
+  const removed = removeInvitedMemberByEmail(invite.email, u.name, u.id);
   if (!removed) {
     return NextResponse.json({ error: "没有待处理的邀请（可能已接受）" }, { status: 409 });
   }

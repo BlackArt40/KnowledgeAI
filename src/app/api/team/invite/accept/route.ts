@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   if (!existing) {
     return NextResponse.json({ error: "邀请对应的成员记录不存在，请让管理员重新邀请" }, { status: 404 });
   }
-  const member = activateMemberByEmail(invite.email, existing.role, u.name);
+  const member = await activateMemberByEmail(invite.email, existing.role, u.name, u.id);
   if (!member) {
     return NextResponse.json({ error: "邀请对应的成员记录不存在，请让管理员重新邀请" }, { status: 404 });
   }
