@@ -229,7 +229,7 @@ SSE 与高频轮询接口（问答、Agent 运行、通知）在豁免名单内�
 
 ## 一条命令部署
 全新机器只需要三步：安装 Docker、复制 .env.example 为 .env.local 并填写必要变量、执行 docker compose up -d。
-compose 里的 migrate 服务会依次执行 prisma generate、migrate deploy、seed，app 与 worker 等待它成功后再启动。
+compose 里的 migrate 服务只执行 prisma generate + migrate deploy，seed 是独立的 seed profile 服务，app 与 worker 等待 migrate 成功后再启动。
 重复执行 up 是幂等的，不会产生重复知识库。
 
 ## 生产部署

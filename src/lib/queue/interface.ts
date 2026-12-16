@@ -99,8 +99,9 @@ export interface JobQueue {
   /** Current queue counts and configured worker concurrency. */
   getStats(): Promise<QueueStats[]>;
 
-  /** Start processing queued jobs. */
-  start(): void;
+  /** Start processing queued jobs. Rejects when the backend cannot start
+   *  (批 3: the worker entrypoint turns that into a non-zero exit). */
+  start(): void | Promise<void>;
 
   /** Graceful shutdown. */
   stop(): Promise<void>;

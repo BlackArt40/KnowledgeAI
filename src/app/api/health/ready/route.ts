@@ -10,10 +10,14 @@ export const dynamic = "force-dynamic";
 
 // GET /api/health/ready - readiness probe (P6-4).
 // Runs DB / Redis / LLM connectivity checks in parallel and reports the
-// aggregate: 200 "ok" when nothing is degraded (unconfigured deps in demo
-// mode count as "skipped", which is a valid running state); 503 "degraded"
-// when any configured dependency is unreachable. Drives the alert state
-// machine (ok->degraded / recovery notifications, 10-min re-alert dedupe).
+// aggregate: 200 "ok" when nothing is degraded, 503 "degraded" otherwise.
+//
+// 批 3：这个端点现在是**部署门禁**（compose app / blue-green 的健康检查都指向
+// 它）。生产环境缺少 DATABASE_URL / REDIS_URL 时，readiness 把 db/redis 报成
+// degraded（而不是 skipped/200），所以「进程活着但退化成内存模式」的容器不会
+// 被当成 healthy、也不会被切进流量；只有开发环境的演示模式仍把 skipped 当就绪。
+// Drives the alert state machine (ok->degraded / recovery notifications,
+// 10-min re-alert dedupe).
 //
 // F9: also reports the rate limiter's own view of Redis. The `redis` check
 // above can pass while individual EVALs fail, in which case the limiter has

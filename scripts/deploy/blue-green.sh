@@ -3,11 +3,14 @@
 # 蓝绿部署脚本（P6-3，生产）
 #
 # 容器级蓝绿：新版本先在备用端口启动并通过健康检查，通过后接管 :3000。
+# 健康检查打 readiness（/api/health/ready，含 DB/Redis 连通性），不是永远 200 的
+# liveness——依赖不可用时新版本直接判为不健康，不会切进流量（批 3）。
 # promote 阶段保留旧容器（改名 GREEN-old）直到新容器启动成功，任一环节失败
 # 自动回滚（恢复旧容器继续服务）——不会出现"新旧都不可用"的空窗。
 #
-# worker 同步：设置 KAI_WORKER_IMAGE 时，app 切换成功后同步更新 worker 容器
-# （kai-worker），保证队列消费端与 app 版本一致。
+# worker 同步：设置 KAI_WORKER_IMAGE 时，新 worker 在**切换流量之前**启动并确认
+# 存活（kai-worker），起不来就非 0 退出、旧 app 与旧 worker 继续服务——避免“流量
+# 已经切到新版本、但队列消费端是坏的”这种半发布状态。
 #
 # uploads 共享：app 与 worker 都挂载 ${KAI_UPLOADS_VOLUME:-kai-uploads} 卷，
 # 与 compose 部署共享时卷名需一致（compose 卷名 = <项目名>_uploads）。
@@ -21,7 +24,8 @@
 #     KAI_WORKER_IMAGE    worker 镜像 tag（可选；设置则同步更新 worker）
 #     KAI_UPLOADS_VOLUME  上传共享卷名（默认 kai-uploads）
 #
-# 退出码: 0 = 切换成功；1 = 新版本未通过健康检查或接管失败（已回滚，旧版本仍在服务）
+# 退出码: 0 = 切换成功；1 = 新版本未通过健康检查、worker 起不来或接管失败
+#         （已回滚，旧版本仍在服务）
 # ===========================================================================
 set -euo pipefail
 
@@ -55,7 +59,7 @@ docker run -d \
   --env-file "${ENV_FILE}" \
   -v "${KAI_UPLOADS_VOLUME}:/app/.uploads" \
   -p "${ALT_PORT}:3000" \
-  --health-cmd "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1" \
+  --health-cmd "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health/ready || exit 1" \
   --health-interval 5s \
   --health-timeout 3s \
   --health-retries 3 \
@@ -81,6 +85,49 @@ if [ "${HEALTHY}" != "1" ]; then
   exit 1
 fi
 
+# ── 4) worker 先行：切流量之前确认新 worker 真能起来 ──────────────────────
+# 顺序刻意是「worker 就绪 → app 切流量」：worker 起不来时流量还在旧 app 上，
+# 旧 worker 也没动（只删候选容器），不会出现半发布。
+WORKER_SWITCHED=0
+worker_rollback() {
+  [ "${WORKER_SWITCHED}" = "1" ] || return 0
+  echo "[blue-green] ⚠️ restoring previous worker after failed promote" >&2
+  docker rm -f "${WORKER_NAME}" >/dev/null 2>&1 || true
+  docker rename "${WORKER_NAME}-old" "${WORKER_NAME}" >/dev/null 2>&1 || true
+  docker start "${WORKER_NAME}" >/dev/null 2>&1 || true
+  WORKER_SWITCHED=0
+}
+
+if [ -n "${KAI_WORKER_IMAGE}" ]; then
+  echo "[blue-green] starting worker candidate ${WORKER_NAME}-next (${KAI_WORKER_IMAGE})"
+  docker rm -f "${WORKER_NAME}-next" >/dev/null 2>&1 || true
+  # --restart no：候选容器崩掉要立刻暴露，不能被重启策略掩盖成 running
+  if ! docker run -d \
+    --name "${WORKER_NAME}-next" \
+    --restart no \
+    --no-healthcheck \
+    --env-file "${ENV_FILE}" \
+    -v "${KAI_UPLOADS_VOLUME}:/app/.uploads" \
+    "${KAI_WORKER_IMAGE}" node worker.mjs >/dev/null; then
+    echo "[blue-green] ❌ worker container failed to start - aborting before traffic switch, ${GREEN} keeps serving" >&2
+    exit 1
+  fi
+  sleep 3
+  if ! docker inspect --format='{{.State.Status}}' "${WORKER_NAME}-next" 2>/dev/null | grep -qx running; then
+    echo "[blue-green] ❌ worker exited right after start (last logs below) - aborting before traffic switch" >&2
+    docker logs --tail 30 "${WORKER_NAME}-next" >&2 || true
+    docker rm -f "${WORKER_NAME}-next" >/dev/null 2>&1 || true
+    exit 1
+  fi
+  # 接管：旧 worker 停下改名保留（app 接管失败时回滚用），新 worker 换正式名
+  docker update --restart unless-stopped "${WORKER_NAME}-next" >/dev/null 2>&1 || true
+  docker stop "${WORKER_NAME}" >/dev/null 2>&1 || true
+  docker rename "${WORKER_NAME}" "${WORKER_NAME}-old" >/dev/null 2>&1 || true
+  docker rename "${WORKER_NAME}-next" "${WORKER_NAME}" >/dev/null 2>&1 || true
+  WORKER_SWITCHED=1
+  echo "[blue-green] ✅ worker updated (${WORKER_NAME})"
+fi
+
 echo "[blue-green] ✅ new version healthy - promoting"
 OLD_IMAGE="$(docker inspect --format='{{.Config.Image}}' "${GREEN}" 2>/dev/null || echo "${IMAGE}")"
 
@@ -100,6 +147,7 @@ if ! docker run -d \
   docker rm -f "${GREEN}" >/dev/null 2>&1 || true
   docker rename "${GREEN}-old" "${GREEN}" >/dev/null 2>&1 || true
   docker start "${GREEN}" >/dev/null 2>&1 || true
+  worker_rollback
   echo "[blue-green] ⚠️ rolled back - old container serving on :${PORT}" >&2
   exit 1
 fi
@@ -109,31 +157,15 @@ sleep 5
 STATUS="$(docker inspect --format='{{.State.Health.Status}}' "${GREEN}" 2>/dev/null || echo unknown)"
 if [ "${STATUS}" = "healthy" ] || [ "${STATUS}" = "starting" ]; then
   docker rm -f "${GREEN}-old" >/dev/null 2>&1 || true
+  docker rm -f "${WORKER_NAME}-old" >/dev/null 2>&1 || true
 else
   echo "[blue-green] ❌ new container unhealthy (${STATUS}) - rolling back" >&2
   docker rm -f "${GREEN}" >/dev/null 2>&1 || true
   docker rename "${GREEN}-old" "${GREEN}" >/dev/null 2>&1 || true
   docker start "${GREEN}" >/dev/null 2>&1 || true
+  worker_rollback
   echo "[blue-green] ⚠️ rolled back - old container serving on :${PORT}" >&2
   exit 1
-fi
-
-# 4) worker 与 app 版本保持一致（KAI_WORKER_IMAGE 设置时）
-if [ -n "${KAI_WORKER_IMAGE}" ]; then
-  echo "[blue-green] updating worker ${WORKER_NAME} to ${KAI_WORKER_IMAGE}"
-  docker rm -f "${WORKER_NAME}" >/dev/null 2>&1 || true
-  docker run -d \
-    --name "${WORKER_NAME}" \
-    --restart unless-stopped \
-    --env-file "${ENV_FILE}" \
-    -v "${KAI_UPLOADS_VOLUME}:/app/.uploads" \
-    "${KAI_WORKER_IMAGE}" node worker.js >/dev/null
-  sleep 3
-  if ! docker inspect -f '{{.State.Running}}' "${WORKER_NAME}" 2>/dev/null | grep -q true; then
-    echo "[blue-green] ❌ worker failed to start - app is updated but queue consumers are down" >&2
-    exit 1
-  fi
-  echo "[blue-green] ✅ worker updated"
 fi
 
 echo "[blue-green] ✅ ${GREEN} now serving on :${PORT}"

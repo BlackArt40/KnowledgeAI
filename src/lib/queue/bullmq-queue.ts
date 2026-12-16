@@ -34,6 +34,8 @@ interface BullMQQueueType {
   addBulk(jobs: Array<{ name: string; data: unknown; opts?: unknown }>): Promise<BullMQJobType[]>;
   getJob(id: string): Promise<BullMQJobType | null>;
   getJobCounts(...states: string[]): Promise<Record<string, number>>;
+  /** ioredis/BullMQ 的「连接就绪」等待（批 3 启动探测用；mock 里可缺）。 */
+  waitUntilReady?(): Promise<void>;
   close(): Promise<void>;
 }
 interface BullMQWorkerType {
@@ -72,6 +74,23 @@ function queueNameFor(type: JobType): string {
 function concurrencyFrom(name: string, fallback: number): number {
   const parsed = parseInt(process.env[name] ?? "", 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
+}
+
+/** Start-up connection budget: a healthy Redis answers in ms, so this only
+ *  ever cuts off a dead/unreachable one (批 3 worker self-healing). */
+const QUEUE_START_TIMEOUT_MS = 10_000;
+
+/** Bound a start-up await so an unreachable backend fails fast instead of
+ *  leaving the process in an endless reconnect loop. */
+function withStartTimeout<T>(p: Promise<T>, label: string): Promise<T> {
+  return Promise.race([
+    p,
+    new Promise<never>((_, reject) => {
+      const timer = setTimeout(() => reject(new Error(`${label} 启动超时 (${QUEUE_START_TIMEOUT_MS}ms)`)), QUEUE_START_TIMEOUT_MS);
+      // 不要因为探针定时器拖住 worker 退出
+      if (typeof timer.unref === "function") timer.unref();
+    }),
+  ]);
 }
 
 export class BullMQQueue implements JobQueue {
@@ -244,39 +263,44 @@ export class BullMQQueue implements JobQueue {
     return null;
   }
 
-  start(): void {
-    this.ensureConnected()
-      .then(() => {
-        const process = async (job: BullMQJobType) => {
-          const handler = this.handlers.get(job.data.type);
-          if (!handler) throw new Error(`No handler for: ${job.data.type}`);
-          const result = await handler(job.data.payload);
-          if (!result.ok) throw new Error(result.error || "Job failed");
-          return result;
-        };
-        const fastConcurrency = concurrencyFrom("QUEUE_CONCURRENCY", 3);
-        const agentConcurrency = concurrencyFrom("QUEUE_AGENT_CONCURRENCY", 1);
-        for (const [name, concurrency] of [
-          [FAST_QUEUE_NAME, fastConcurrency],
-          [AGENT_QUEUE_NAME, agentConcurrency],
-        ] as const) {
-          const worker = new this.mod!.Worker(name, process, {
-            connection: this.parsedConnection,
-            concurrency,
-          });
-          worker.on("failed", (_job: unknown, err: unknown) => {
-            log.error({ err }, "[queue] job failed");
-          });
-          this.workers.push(worker);
-        }
-        log.info(
-          { queue: FAST_QUEUE_NAME, concurrency: fastConcurrency, agentQueue: AGENT_QUEUE_NAME, agentConcurrency },
-          "[queue] BullMQ workers started"
-        );
-      })
-      .catch((err) => {
-        log.error({ err: err instanceof Error ? err.message : err }, "[queue] failed to start BullMQ worker");
+  async start(): Promise<void> {
+    // 批 3：连接失败必须向上抛。原实现只打一行日志就吞掉，进程继续活着 =>
+    // 队列无人消费、容器却 healthy。worker.ts / startQueue() 的调用方把
+    // rejection 转成非 0 退出，交给 restart 策略自愈。
+    await this.ensureConnected();
+    // ensureConnected 只是 new 出 Queue（ioredis 懒连接），Redis 不可达时它不抛错，
+    // 进程会"启动成功"然后无限重连。显式等到连接就绪并加超时，把「Redis 不可达」
+    // 变成确定的启动失败，而不是一个 healthy 的空转进程。
+    await withStartTimeout(
+      Promise.all([...this.queues.values()].map((q) => q.waitUntilReady?.() ?? Promise.resolve())),
+      "Redis 连接"
+    );
+    const process = async (job: BullMQJobType) => {
+      const handler = this.handlers.get(job.data.type);
+      if (!handler) throw new Error(`No handler for: ${job.data.type}`);
+      const result = await handler(job.data.payload);
+      if (!result.ok) throw new Error(result.error || "Job failed");
+      return result;
+    };
+    const fastConcurrency = concurrencyFrom("QUEUE_CONCURRENCY", 3);
+    const agentConcurrency = concurrencyFrom("QUEUE_AGENT_CONCURRENCY", 1);
+    for (const [name, concurrency] of [
+      [FAST_QUEUE_NAME, fastConcurrency],
+      [AGENT_QUEUE_NAME, agentConcurrency],
+    ] as const) {
+      const worker = new this.mod!.Worker(name, process, {
+        connection: this.parsedConnection,
+        concurrency,
       });
+      worker.on("failed", (_job: unknown, err: unknown) => {
+        log.error({ err }, "[queue] job failed");
+      });
+      this.workers.push(worker);
+    }
+    log.info(
+      { queue: FAST_QUEUE_NAME, concurrency: fastConcurrency, agentQueue: AGENT_QUEUE_NAME, agentConcurrency },
+      "[queue] BullMQ workers started"
+    );
   }
 
   async stop(): Promise<void> {

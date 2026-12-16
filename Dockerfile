@@ -7,6 +7,13 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # postinstall (node scripts/tools/copy-swagger-ui.mjs) runs during install
 COPY scripts/tools/copy-swagger-ui.mjs ./scripts/tools/copy-swagger-ui.mjs
 RUN pnpm install --frozen-lockfile
+# Prisma 7 的 CLI 配置在根目录 prisma.config.ts（package.json#prisma 已移除）。
+# compose 的 migrate 服务与 CI 的迁移镜像都以本阶段为 target：缺这个文件时
+# `npx prisma migrate deploy` 直接报 datasource.url 未配置，全栈起不来。
+# prisma/（schema + migrations）同时放进镜像，迁移内容只取决于镜像层，不依赖
+# 部署机上检出目录是否最新；放在 install 之后，迁移改动不会让依赖层缓存失效。
+COPY prisma.config.ts ./prisma.config.ts
+COPY prisma ./prisma
 
 # ── 阶段 2：构建 ──
 FROM node:22-alpine AS builder
@@ -23,7 +30,7 @@ RUN node scripts/tools/copy-swagger-ui.mjs
 # @prisma/client and CI runs `npx prisma generate` explicitly for the same reason.
 RUN npx prisma generate
 RUN pnpm build
-# Bundle the worker entrypoint into a standalone worker.js that resolves the
+# Bundle the worker entrypoint into a standalone worker.mjs that resolves the
 # @/ path alias via tsconfig and marks bullmq/ioredis/prisma as external
 # (they are provided by the standalone node_modules at runtime).
 # @napi-rs/canvas is external too: bundling it would pull its native .node
@@ -85,9 +92,11 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# P6-4: liveness probe - /api/health answers 200 while the process is alive
-# (dependency connectivity is /api/health/ready, not part of container liveness).
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
+# 批 3: 镜像自带的健康检查指向 readiness（依赖连通性），不再是永远 200 的
+# liveness——`docker run` / blue-green 的接管判断据此发现"进程活着但依赖挂了"。
+# 纯 liveness 仍由 /api/health 提供，外部监控需要独立存活信号时打它。
+# worker 容器无 HTTP 端口：compose 与 blue-green 都对它禁用了这套检查。
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health/ready || exit 1
 
 CMD ["node", "server.js"]

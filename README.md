@@ -63,7 +63,9 @@ pnpm -C frontend dev        # → http://localhost:5173
 
 # 生产构建（单镜像：Vue 页面复制进 public + Next standalone API）
 pnpm build
-pnpm start                  # http://localhost:3000，页面与 /api 同源
+# NODE_ENV=production 要求 DATABASE_URL + REDIS_URL，缺失即拒绝启动；
+# 本地只想预览构建产物、不连依赖时显式声明内存模式：
+KAI_ALLOW_MEMORY_STORE=1 pnpm start   # http://localhost:3000，页面与 /api 同源
 
 # 代码检查
 pnpm lint
@@ -72,7 +74,8 @@ pnpm -C frontend lint && pnpm -C frontend typecheck
 
 ## 🔑 演示账号
 
-登录页提供 4 个演示账号（密码均为 `password123`），覆盖不同权限角色：
+登录页提供 4 个演示账号（密码均为 `password123`），覆盖不同权限角色（**仅种子数据
+存在时可用**：`docker compose --profile seed run --rm seed`，生产不种子）：
 
 | 邮箱 | 角色 | 权限范围 |
 | --- | --- | --- |
@@ -89,15 +92,18 @@ pnpm -C frontend lint && pnpm -C frontend typecheck
 # 复制环境变量，并把 AUTH_SECRET 替换为随机值（openssl rand -hex 32）
 cp .env.example .env.local
 
-# 一条命令完成：建表迁移 + 演示数据 + 单镜像页面/API(:3000) + worker
+# 一条命令完成：建表迁移 + 单镜像页面/API(:3000) + worker
 # （migrate 一次性服务自动执行；幂等，重复 up 不会产生重复数据）
 docker compose up -d
+# 演示账号要显式种子（默认不种：生产 up 不该把 password123 的演示账号写进库）
+docker compose --profile seed run --rm seed
 # 页面与 API 同源：http://localhost:3000（镜像内已包含 Vue public/）
 curl -s http://localhost:3000/api/health
 
 # 单容器（应用自消费队列；页面与 API 同源）
 docker build -t knowledgeai .
-docker run -p 3000:3000 --env-file .env.local -e QUEUE_CONSUMER=web knowledgeai
+# 不带 DB/Redis 的纯演示实例必须显式声明内存模式，否则生产 fail-fast 会拒绝启动
+docker run -p 3000:3000 --env-file .env.local -e QUEUE_CONSUMER=web -e KAI_ALLOW_MEMORY_STORE=1 knowledgeai
 ```
 
 ## 📁 项目结构

@@ -53,8 +53,11 @@ export async function getDb(): Promise<PrismaClient | null> {
     _prisma = withRetryProxy(new PrismaClient({ adapter }) as unknown as PrismaClient);
     log.info("[db] Prisma client initialized");
     return _prisma;
-  } catch {
-    log.warn("[db] Prisma client load failed - using in-memory store");
+  } catch (err) {
+    // 批 3：配了 DATABASE_URL 却加载失败时，原来只 warn 一行就退回内存 store
+    // （静默降级）。现在按 error 记录；readiness 的 db 检查会因此 degraded（503），
+    // compose / blue-green 的健康检查据此拒绝这个实例。
+    log.error({ err }, "[db] Prisma client load failed - database unavailable");
     return null;
   }
 }

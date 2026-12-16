@@ -36,11 +36,12 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
-      # P6-4: liveness probe (dependency connectivity = /api/health/ready)
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      # 批 3：探针指向 readiness（DB + Redis 连通性），不再是永远 200 的
+      # liveness——否则 DATABASE_URL/REDIS_URL 指向坏地址时容器照样 healthy。
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health/ready"]
       interval: 30s
       timeout: 5s
-      start_period: 10s
+      start_period: 20s
       retries: 3
 
   # Background worker: consumes the BullMQ queue (doc-process, agent-run,
@@ -71,8 +72,10 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    # worker 是纯队列消费者，无 HTTP 端口——禁用镜像自带的 wget HEALTHCHECK，
-    # 进程存活由 restart: unless-stopped 保障。
+    # worker 是纯队列消费者，无 HTTP 端口——禁用镜像自带的 HTTP healthcheck
+    # （批 3：那套探测只对 app 有意义，worker 上永远 unhealthy）。存活语义由
+    # 两件事保证：启动/连接失败非 0 退出（worker.ts + bullmq start），
+    # restart: unless-stopped 负责重试。
     healthcheck:
       disable: true
     restart: unless-stopped
@@ -131,15 +134,16 @@ services:
       retries: 5
 
   # ── Bootstrap（新电脑部署零手动步骤）────────────────────────────────────
-  # 一次性容器：prisma migrate deploy（空库建全部表）+ 演示数据 seed。
-  # 使用 deps 阶段镜像（含 prisma CLI / tsx / pino），挂载 prisma/ 与 src/。
-  # 幂等：重复 up 为 no-op；已有数据时 KB 种子自动跳过。
+  # 一次性容器：只做 prisma migrate deploy（空库建全部表）。幂等：重复 up 为 no-op。
+  # 使用 deps 阶段镜像（含 prisma CLI / 迁移文件），挂载 prisma/ 与 src/ 便于本地改迁移。
+  # **不执行 seed**：演示账号（password123 的 owner/admin/editor/viewer）只属于本地开发，
+  # 生产 up 一次就进库属于事故；要演示数据用 seed profile（见下面的 seed 服务）。
   migrate:
     build:
       context: .
       target: deps
     working_dir: /app
-    command: sh -c "npx prisma generate && npx prisma migrate deploy && npx tsx prisma/seed.ts"
+    command: sh -c "npx prisma generate && npx prisma migrate deploy"
     env_file: ${KAI_ENV_FILE:-.env.local}
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://user:knowledgeai-dev@postgres:5432/knowledgeai}
@@ -149,6 +153,30 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: "no"
+
+  # 演示数据（仅本地/开发）：默认不跑 —— 普通 `docker compose up -d` 只迁移不种子。
+  # 需要 4 个演示账号时显式执行：
+  #   docker compose --profile seed run --rm seed
+  # 生产环境不要执行（会写入 password123 的 owner/admin/editor/viewer 账号）。
+  seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      target: deps
+    working_dir: /app
+    command: sh -c "npx prisma generate && npx tsx prisma/seed.ts"
+    env_file: ${KAI_ENV_FILE:-.env.local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://user:knowledgeai-dev@postgres:5432/knowledgeai}
+    volumes:
+      - ./prisma:/app/prisma:ro
+      - ./src:/app/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: "no"
 
   # pgvector image: the KbChunk embedding column needs the `vector` extension
