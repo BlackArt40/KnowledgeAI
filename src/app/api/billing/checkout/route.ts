@@ -11,6 +11,12 @@ export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   const user = await getRequestUser(req);
   if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  // P1: creating an order is a tenant billing action - only owner/admin may
+  // start a checkout (viewer/editor must not mint orders for the workspace).
+  // The same floor as the payment gate in checkout/[id].
+  if (!["owner", "admin"].includes(user.role)) {
+    return NextResponse.json({ error: "权限不足：仅 Owner/Admin 可发起支付" }, { status: 403 });
+  }
   // P1-11: strict whitelist - an arbitrary plan string must never reach
   // createOrder. The contract allows only pro / enterprise and the three
   // payment methods; PLANS keeps it tied to the real catalog.
