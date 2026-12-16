@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getMember, updateMemberRole, removeMember } from "@/lib/team/store";
+import { getMember, updateMemberRole, removeMember, isMemberInWorkspace } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can, outranks } from "@/lib/team/rbac";
 import { notifyMember, roleLabel } from "@/lib/team/notify";
@@ -23,7 +23,12 @@ export async function PATCH(req: Request, { params }: Params) {
   const { role } = parsed.data;
 
   const target = getMember(id);
-  if (!target) return NextResponse.json({ error: "成员不存在" }, { status: 404 });
+  // 第 0 批止血：成员行按邮箱全局唯一、没有 workspaceId，缺了租户校验时
+  // 任何 owner/admin 都能改到别的租户的成员。跨租户一律按"不存在"处理，
+  // 不泄露目标是否存在。
+  if (!target || !isMemberInWorkspace(id, u.workspaceId)) {
+    return NextResponse.json({ error: "成员不存在" }, { status: 404 });
+  }
 
   // Guard: cannot promote anyone to owner through this endpoint.
   if (role === "owner") {
@@ -71,7 +76,10 @@ export async function DELETE(req: Request, { params }: Params) {
 
   const { id } = await params;
   const target = getMember(id);
-  if (!target) return NextResponse.json({ error: "成员不存在" }, { status: 404 });
+  // 同上：跨租户的目标按"不存在"处理（否则会把对方账号降级成 viewer 或直接移出团队）。
+  if (!target || !isMemberInWorkspace(id, u.workspaceId)) {
+    return NextResponse.json({ error: "成员不存在" }, { status: 404 });
+  }
 
   // Guard: owners cannot be removed (prevents leaving the team ownerless).
   if (target.role === "owner") {

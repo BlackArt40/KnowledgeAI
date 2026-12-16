@@ -10,11 +10,16 @@ import { fetchUrlContent } from "@/lib/rag/fetcher";
 import { withApiTrace } from "@/lib/obs/trace";
 import { log } from "@/lib/obs/log";
 import { ImportUrlRequest } from "@kai/shared/contracts/kb";
-import { parseBody } from "@/lib/http/body";
+import { parseBody, readFormData } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
+
+/** 单次上传请求最多接收的文件数：仅用于推算 multipart 请求体上限（不是产品限额，
+ *  单文件上限仍是 `config.maxUploadMb`）。第 0 批止血：先按请求体积封顶，
+ *  再解析表单，避免登录用户用一个超大 body 打爆内存。 */
+const MAX_FILES_PER_REQUEST = 10;
 
 // POST /api/knowledge-base/[id]/upload
 // multipart/form-data "files" (one or more) OR JSON { url, name } for a web link.
@@ -60,12 +65,10 @@ async function handleUpload(req: Request, { params }: Params) {
     return NextResponse.json({ error: "仅支持 multipart/form-data 或 JSON" }, { status: 415 });
   }
 
-  let form: FormData;
-  try {
-    form = await req.formData();
-  } catch {
-    return NextResponse.json({ error: "无法解析表单数据" }, { status: 400 });
-  }
+  const maxFileBytes = getConfig().maxUploadMb * 1024 * 1024;
+  const formRead = await readFormData(req, maxFileBytes * MAX_FILES_PER_REQUEST);
+  if (!formRead.ok) return formRead.response;
+  const form = formRead.form;
 
   const files = form.getAll("files").filter((f): f is File => f instanceof File);
   if (files.length === 0) {
@@ -84,8 +87,7 @@ async function handleUpload(req: Request, { params }: Params) {
       errors.push(`${file.name}: ${validation.error}`);
       continue;
     }
-    const maxBytes = getConfig().maxUploadMb * 1024 * 1024;
-    if (file.size > maxBytes) {
+    if (file.size > maxFileBytes) {
       errors.push(`${file.name} 超过 ${getConfig().maxUploadMb}MB 限制`);
       continue;
     }

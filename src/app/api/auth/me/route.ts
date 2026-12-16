@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getUserById, updateUser, deleteUser, sanitize, type User } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
-import { verifyToken, createToken } from "@/lib/auth/session";
+import { verifyTokenClaims, createToken, revokeJti } from "@/lib/auth/session";
 import { listKbs, deleteKb } from "@/lib/kb/store";
 import { deleteAllConversations } from "@/lib/chat/store";
 import { deleteAllTasks } from "@/lib/agent/store";
@@ -27,12 +27,25 @@ function extractToken(req: Request): string | null {
   return cookieToken || bearerToken;
 }
 
-/** Resolve the authenticated user id from a request, or null. */
-async function authId(req: Request): Promise<string | null> {
+/**
+ * Resolve the authenticated account (plus the session `jti`) from a request,
+ * or null.
+ *
+ * 第 0 批止血：token 只证明"曾经登录"——签名和有效期都不反映账号当前状态。
+ * 此前这一层只解出 id，被封禁的账号仍能用旧 token 读/改资料并换到一张新的
+ * 7 天 token；同时重签出来的 token 换了新 jti，旧 token 既没人拉黑、注销也只
+ * 拉黑新 jti，等于留下一条不可撤销的影子会话。这里统一改为：令牌校验之后
+ * 必须再取一次实时账号并确认 `status === "active"`，并把 jti 一并带出，供
+ * 重签时吊销上一枚 token。
+ */
+async function authSession(req: Request): Promise<{ user: User; jti?: string } | null> {
   const token = extractToken(req);
   if (!token) return null;
-  const payload = await verifyToken(token);
-  return payload?.id ?? null;
+  const claims = await verifyTokenClaims(token);
+  if (!claims) return null;
+  const user = getUserById(claims.id);
+  if (!user || user.status !== "active") return null;
+  return { user, jti: claims.jti };
 }
 
 // GET /api/auth/me - get current user from cookie or Authorization header
@@ -56,15 +69,12 @@ async function handleGET(req: Request) {
     });
   }
 
-  const id = await authId(req);
+  const session = await authSession(req);
   // Keep the response body stable for JSON-only clients while returning the
-  // semantically correct status for a missing or expired session.
-  if (!id) return NextResponse.json({ user: null }, { status: 401 });
+  // semantically correct status for a missing/expired session or a banned account.
+  if (!session) return NextResponse.json({ user: null }, { status: 401 });
 
-  const user = getUserById(id);
-  if (!user) return NextResponse.json({ user: null }, { status: 401 });
-
-  return NextResponse.json({ user: withEffectivePlan(req, user) });
+  return NextResponse.json({ user: withEffectivePlan(req, session.user) });
 }
 
 /**
@@ -81,10 +91,11 @@ function withEffectivePlan(req: Request, user: User) {
 // PATCH /api/auth/me - update profile (name) and/or password
 // Body: { name?, currentPassword?, newPassword? }
 async function handlePATCH(req: Request) {
-  const id = await authId(req);
-  if (!id) {
+  const session = await authSession(req);
+  if (!session) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
+  const id = session.user.id;
 
   const parsed = await parseBody(req, UpdateProfileRequest);
   if (!parsed.ok) return parsed.response;
@@ -106,7 +117,11 @@ async function handlePATCH(req: Request) {
     return NextResponse.json({ error: result.error }, { status: 400 });
   }
 
-  // Re-issue JWT so the token carries the updated name
+  // Re-issue JWT so the token carries the updated name.
+  // 第 0 批止血：重签前先吊销上一枚 token 的 jti（会话轮换）。否则旧 token
+  // 在改密/改名后仍然有效，且之后的注销只会拉黑新 jti —— 旧 token 变成一条
+  // 无法撤销的 7 天影子会话。
+  if (session.jti) revokeJti(session.jti);
   const token = await createToken({
     id: result.id,
     email: result.email,
@@ -130,15 +145,12 @@ async function handlePATCH(req: Request) {
 // DELETE /api/auth/me - permanently delete the current user's account and all
 // associated data (KBs, conversations, agent tasks, security, billing).
 async function handleDELETE(req: Request) {
-  const id = await authId(req);
-  if (!id) {
+  const session = await authSession(req);
+  if (!session) {
     return NextResponse.json({ error: "未登录" }, { status: 401 });
   }
 
-  const user = getUserById(id);
-  if (!user) {
-    return NextResponse.json({ error: "用户不存在" }, { status: 404 });
-  }
+  const user = session.user;
 
   // Prevent the only owner from deleting their account (team would be
   // left ownerless). In a real app this would check for other owners.
@@ -160,12 +172,12 @@ async function handleDELETE(req: Request) {
   });
 
   // Delete all user data across stores.
-  for (const kb of listKbs(id)) await deleteKb(kb.id);
-  deleteAllConversations(id);
-  deleteAllTasks(id);
-  deleteSecurityData(id);
-  deleteBillingData(id);
-  deleteUser(id);
+  for (const kb of listKbs(user.id)) await deleteKb(kb.id);
+  deleteAllConversations(user.id);
+  deleteAllTasks(user.id);
+  deleteSecurityData(user.id);
+  deleteBillingData(user.id);
+  deleteUser(user.id);
 
   const res = NextResponse.json({ ok: true });
   res.cookies.set("kai-token", "", { httpOnly: true, maxAge: 0, path: "/" });

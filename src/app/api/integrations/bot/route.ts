@@ -21,6 +21,10 @@ export const dynamic = "force-dynamic";
 // token is the credential; created once, stored hashed).
 
 async function handleGET(req: Request) {
+  // 第 0 批止血：绑定的读取也要 scope —— 否则一把只有 chat:read 的 key
+  // 就能列出租户内所有机器人的平台/知识库/调用量（名单即攻击面）。
+  const scope = await requireApiKeyScope(req, "kb:read");
+  if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
   const bots = listBotBindings(u.workspaceId).map(({ tokenHash: _t, ...rest }) => rest);

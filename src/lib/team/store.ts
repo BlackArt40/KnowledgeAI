@@ -2,6 +2,7 @@ import type { Team, Member, AuditEntry, Role, KbAccess, KbMemberRole } from "./t
 import { persistTeam, persistAuditEntry, persistTeamMember, deleteTeamMemberFromDb } from "@/lib/db/persist";
 import { getUserById, setUserRole } from "@/lib/auth/store";
 import { getWorkspace } from "@/lib/workspace/store";
+import { listPendingInviteEmails } from "@/lib/team/invite-seats";
 import { uid } from "@/lib/ids";
 import { createEmptyTeamStore } from "@/lib/db/store-factories";
 
@@ -107,6 +108,26 @@ export function listMembers(workspaceId?: string): Member[] {
 export function getMember(id: string): Member | undefined {
   seed();
   return store().members.get(id);
+}
+
+/**
+ * 租户边界校验（第 0 批止血）：团队成员行只按邮箱全局唯一，**不带 workspaceId**，
+ * 因此 `updateMemberRole` / `removeMember` 只凭成员 id 就能改到任意租户的行 ——
+ * A 租户的 owner/admin 可以改 B 租户成员的角色、甚至把对方移除（移除会把账号
+ * 降级成 viewer）。管理动作必须先确认目标成员属于调用者的工作区。
+ *
+ * "属于"包含两种状态：已加入工作区的成员，以及**邀请该工作区、尚未接受**的
+ * 待入群成员行（邀请先占席位，接受时才写进 ws.members，见 invite-seats）。
+ * 只做校验，不改权限模型（角色矩阵/成员行归属的收敛另批处理）。
+ */
+export function isMemberInWorkspace(id: string, workspaceId: string): boolean {
+  const member = getMember(id);
+  if (!member) return false;
+  const ws = getWorkspace(workspaceId);
+  if (!ws) return false;
+  const email = member.email.toLowerCase();
+  if (ws.members.some((m) => m.toLowerCase() === email)) return true;
+  return listPendingInviteEmails(workspaceId).includes(email);
 }
 
 /** Duplicate-invite guard / email-keyed lookups (case-insensitive). */
