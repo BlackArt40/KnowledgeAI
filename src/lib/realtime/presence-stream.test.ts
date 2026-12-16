@@ -29,7 +29,7 @@ describe("GET /api/team/presence/events", () => {
     expect(res.headers.get("x-accel-buffering")).toBe("no");
     await res.body?.cancel();
     await vi.waitFor(() =>
-      expect(getOnlineUsers().some((u) => u.userId === "usr_presence")).toBe(false)
+      expect(getOnlineUsers("ws_default").some((u) => u.userId === "usr_presence")).toBe(false)
     );
   });
 
@@ -47,6 +47,6 @@ describe("GET /api/team/presence/events", () => {
     expect(frames[frames.length - 1]).toContain('"type":"presence"');
 
     // close 走到 handler 的 cleanup：unsubscribe + leave()（该用户不再在线）
-    expect(getOnlineUsers().some((u) => u.userId === "usr_presence")).toBe(false);
+    expect(getOnlineUsers("ws_default").some((u) => u.userId === "usr_presence")).toBe(false);
   }, 10_000);
 });
