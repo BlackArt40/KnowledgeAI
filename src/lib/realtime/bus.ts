@@ -3,7 +3,7 @@
 //
 // Lightweight in-process pub/sub used by the collaboration features:
 //   - KB changes        channel `kb:<kbId>`
-//   - Presence          channel `presence`
+//   - Presence          channel `presence:<workspaceId>` (tenant-scoped)
 //   - Shared chat       channel `conv:<conversationId>`
 //
 // The listener map lives on globalThis so dev HMR doesn't orphan state.
