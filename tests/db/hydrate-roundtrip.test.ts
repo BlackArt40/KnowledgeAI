@@ -24,10 +24,11 @@ import { persistTask } from "@/lib/db/persist/agent";
 import { persistOrder } from "@/lib/db/persist/billing";
 import { persistConversation, persistMessage } from "@/lib/db/persist/chat";
 import { persistNotification, persistWebhookSubscription } from "@/lib/db/persist/integrations";
-import { persistDoc, persistKb } from "@/lib/db/persist/kb";
+import { persistKbShare, persistDocShare, persistDoc, persistKb } from "@/lib/db/persist/kb";
 import { loadDocFromDb, loadOrderFromDb, loadTaskFromDb, loadWebhookFromDb } from "@/lib/db/hydrate";
 import { hydrateConversations, hydrateNotifications } from "@/lib/db/hydrate/feeds";
-import { hydrateSecurityStates } from "@/lib/db/hydrate/identity";
+import { hydrateKb, hydrateSecurityStates } from "@/lib/db/hydrate/identity";
+import { hydrateDocShares, hydrateKbShares } from "@/lib/db/hydrate/shares";
 import { hydrateFromDb } from "@/lib/db/hydrate";
 import { searchBM25, clearBM25Kb } from "@/lib/rag/bm25";
 import { getKbEmbeddingSpace, clearKb } from "@/lib/rag/vector-index";
@@ -81,6 +82,8 @@ beforeEach(async () => {
   g.__KAI_NOTIF_STORE__ = createEmptyNotificationStore();
   g.__KAI_CHAT_STORE__ = createEmptyChatStore();
   g.__KAI_SECURITY_STORE__ = createEmptySecurityStore();
+  g.__KAI_KB_SHARE_STORE__ = new Map();
+  g.__KAI_DOC_SHARE_STORE__ = new Map();
 
   if (!DB_URL) return;
   await prisma.message.deleteMany({ where: { conversation: { id: { startsWith: PREFIX } } } });
@@ -340,6 +343,75 @@ suite("写穿 → 回源往返", () => {
     await expect(loadWebhookFromDb(`${PREFIX}_missing_wh`)).resolves.toBe(false);
     await expect(loadOrderFromDb(`${PREFIX}_missing_ord`)).resolves.toBe(false);
     expect(kbStore().docs.size).toBe(0);
+  });
+
+  it("KB 展示字段 / OCC 版本 / 分享链接在真库往返（第 2 批·数据正确性）", async () => {
+    const owner = `${PREFIX}_usr_kbfields`;
+    await createUser(owner);
+    const kbId = `${PREFIX}_kb_fields`;
+    const docId = `${PREFIX}_doc_fields`;
+    const now = Date.now();
+
+    await persistKb({
+      id: kbId,
+      name: "分享知识库",
+      desc: "描述文本",
+      color: "#6366f1",
+      initial: "分",
+      ownerId: owner,
+      workspaceId: "ws_default",
+      settings: { chunkSize: 300, chunkOverlap: 30, embeddingModel: "bge-m3", topK: 6, graphRag: false },
+      version: 4,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await persistDoc({
+      id: docId,
+      kbId,
+      name: "s.md",
+      type: "markdown",
+      size: 1,
+      status: "ready",
+      progress: 100,
+      chunks: 0,
+      uploadedAt: now,
+    });
+
+    // 列确实存在并写入了（desc 死列已删 → 只有 description）
+    const row = await prisma.knowledgeBase.findUnique({ where: { id: kbId } });
+    expect(row).toMatchObject({ color: "#6366f1", initial: "分", version: 4 });
+    expect((row?.settings as Record<string, unknown>).graphRag).toBe(false);
+
+    // 行 → 内存（重启水合）
+    g.__KAI_KB_STORE__ = createEmptyKbStore();
+    hydrateKb(row!);
+    const kb = kbStore().kbs.get(kbId) as Record<string, unknown>;
+    expect(kb).toMatchObject({ color: "#6366f1", initial: "分", version: 4, desc: "描述文本" });
+    expect((kb.settings as Record<string, unknown>).graphRag).toBe(false);
+
+    // 分享链接：写入 → 水合 → 同库替换只保留一行
+    await persistKbShare({
+      token: `${PREFIX}_ks1`, kbId, createdBy: owner, createdAt: now,
+      expiresAt: now + 60_000, maxViews: 5, views: 2,
+    });
+    await persistDocShare({
+      token: `${PREFIX}_ds1`, docId, createdBy: owner, createdAt: now,
+      passwordHash: "pbkdf2-sha256$1$c2FsdA==$aGFzaA==", views: 1,
+    });
+    await hydrateKbShares();
+    await hydrateDocShares();
+    const kbShareStore = g.__KAI_KB_SHARE_STORE__ as Map<string, Record<string, unknown>>;
+    const docShareStore = g.__KAI_DOC_SHARE_STORE__ as Map<string, Record<string, unknown>>;
+    expect(kbShareStore.get(`${PREFIX}_ks1`)).toMatchObject({ kbId, views: 2, maxViews: 5, createdBy: owner });
+    expect(docShareStore.get(`${PREFIX}_ds1`)).toMatchObject({ docId, views: 1 });
+
+    await persistKbShare({ token: `${PREFIX}_ks2`, kbId, createdBy: owner, createdAt: now, views: 0 });
+    await expect(prisma.kbShare.count({ where: { kbId } })).resolves.toBe(1);
+
+    // 级联：删 KB 带走 KB 分享链接与它下面文档的分享链接
+    await prisma.knowledgeBase.delete({ where: { id: kbId } });
+    await expect(prisma.kbShare.count({ where: { kbId } })).resolves.toBe(0);
+    await expect(prisma.docShare.count({ where: { docId } })).resolves.toBe(0);
   });
 });
 

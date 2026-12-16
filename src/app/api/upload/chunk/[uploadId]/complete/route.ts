@@ -1,23 +1,27 @@
 import { NextResponse } from "next/server";
 import { getRequestUser } from "@/lib/auth/guard";
 import { getSession, deleteSession } from "@/lib/upload/store";
-import { isStorageEnabled, validateFile, docStorageKey } from "@/lib/storage";
-import { completeMultipartUpload, downloadFromS3, copyS3Object, deleteFromS3 } from "@/lib/storage/s3";
-import { getKb, addDocument, docTypeFromName, isTextLike } from "@/lib/kb/store";
+import { isStorageEnabled, validateFile, docStorageKey, saveDocFile } from "@/lib/storage";
+import { completeMultipartUpload, copyS3Object, deleteFromS3 } from "@/lib/storage/s3";
+import {
+  getKb,
+  addDocument,
+  deleteDocument,
+  enqueueDocProcessing,
+} from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
 import { notify } from "@/lib/notifications/store";
-import { parseDocument } from "@/lib/rag/parser";
 import { promises as fs } from "fs";
 import path from "path";
 
 export const dynamic = "force-dynamic";
 
-const MAX_TEXT = 2 * 1024 * 1024; // 2 MB of text indexed per file
-
 type Params = { params: Promise<{ uploadId: string }> };
 
 // POST /api/upload/chunk/[uploadId]/complete
-// Merges all chunks, processes the document, and adds it to the KB.
+// Merges all chunks, then hands the assembled file to the doc-process queue -
+// parsing/indexing never runs on the request thread (ADR-0002), exactly like
+// the direct upload path (knowledge-base/[id]/upload).
 export async function POST(_req: Request, { params }: Params) {
   const u = await getRequestUser(_req);
   if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
@@ -52,18 +56,24 @@ export async function POST(_req: Request, { params }: Params) {
     return NextResponse.json({ error: typeCheck.error }, { status: 400 });
   }
 
+  // S3 mode: the multipart object is the assembled file - keep the pending
+  // key so it can be renamed (copied) to the deterministic docStorageKey.
+  const s3 =
+    isStorageEnabled() && session.s3UploadId && session.s3Key
+      ? { uploadId: session.s3UploadId, key: session.s3Key }
+      : null;
+
   try {
     // ── Assemble the complete file ──────────────────────────────
-    let buf: Buffer;
+    let buf: Buffer | undefined;
 
-    if (isStorageEnabled() && session.s3UploadId && session.s3Key) {
-      // S3 mode: complete multipart upload, then download for processing
+    if (s3) {
+      // S3 mode: complete the multipart upload; the object is the whole file.
       const parts = Array.from(session.partETags.entries()).map(([partNumber, etag]) => ({
         partNumber,
         etag,
       }));
-      await completeMultipartUpload(session.s3Key, session.s3UploadId, parts);
-      buf = await downloadFromS3(session.s3Key);
+      await completeMultipartUpload(s3.key, s3.uploadId, parts);
     } else if (session.tempDir) {
       // Local mode: merge chunk files
       const chunks: Buffer[] = [];
@@ -81,41 +91,50 @@ export async function POST(_req: Request, { params }: Params) {
       return NextResponse.json({ error: "上传会话状态异常" }, { status: 500 });
     }
 
-    // ── Parse + index ───────────────────────────────────────────
-    const dtype = docTypeFromName(session.filename);
-    let content: string | undefined;
-    if (isTextLike(dtype)) {
-      content = buf.toString("utf-8").slice(0, MAX_TEXT);
-    } else {
-      const parsed = await parseDocument(buf, session.filename, dtype);
-      if (parsed) content = parsed.text.slice(0, MAX_TEXT);
-    }
-
+    // ── Create the doc, store the file, then enqueue ───────────
+    // M-3 / ADR-0002: 与直传路径同顺序——先建文档（skipEnqueue）拿到 docId，
+    // 再把完整文件写到 docStorageKey 让 worker 能按 docId 找到它，最后才入队。
+    // 解析/切片/嵌入全部发生在 doc-process worker 里，请求线程不解析文件。
     const doc = addDocument({
       kbId: session.kbId,
       name: session.filename,
       size: session.fileSize,
-      content,
+      skipEnqueue: true,
     });
+
+    try {
+      if (s3) {
+        // 阶段 2：S3 模式把 pending 分片对象改名到 docStorageKey（kbId/docId 前缀，
+        // 删除路径可由 doc 信息确定性推导），保证「对象存储为文件唯一来源」。
+        await copyS3Object(s3.key, docStorageKey(session.kbId, doc.id, session.filename));
+        await deleteFromS3(s3.key).catch(() => {});
+      } else {
+        await saveDocFile(session.kbId, doc.id, session.filename, buf!);
+      }
+    } catch (e) {
+      // 文件没落成，worker 解析必然失败：收回文档行，按合并失败返回。
+      await deleteDocument(doc.id).catch(() => {});
+      return NextResponse.json(
+        { error: `合并处理失败: ${e instanceof Error ? e.message : e}` },
+        { status: 500 }
+      );
+    }
+
+    // X5/X6: backpressure / enqueue failure marks the doc failed instead of
+    // becoming an unhandled rejection (same handling as the direct path).
+    enqueueDocProcessing(doc.id);
 
     // ── Clean up ────────────────────────────────────────────────
     if (session.tempDir) {
       await fs.rm(session.tempDir, { recursive: true, force: true }).catch(() => {});
-    }
-    // 阶段 2：S3 模式把 pending 分片对象改名到 docStorageKey（kbId/docId 前缀，
-    // 删除路径可由 doc 信息确定性推导），保证「对象存储为文件唯一来源」。
-    if (isStorageEnabled() && session.s3Key) {
-      const dstKey = docStorageKey(session.kbId, doc.id, session.filename);
-      await copyS3Object(session.s3Key, dstKey).catch(() => {});
-      await deleteFromS3(session.s3Key).catch(() => {});
     }
     deleteSession(uploadId);
 
     notify(
       u.id,
       "kbReady",
-      `知识库「${kb.name}」处理完成`,
-      `${session.filename} 已成功上传并处理，可以开始问答了。`,
+      `知识库「${kb.name}」已接收上传`,
+      `${session.filename} 已合并完成，正在后台解析与索引，完成后即可问答。`,
       "/knowledge-base"
     );
 

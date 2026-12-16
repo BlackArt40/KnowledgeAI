@@ -171,6 +171,17 @@ export function markDocFailed(docId: string, error: string): void {
 }
 
 /**
+ * 入队解析（导出版 startProcessing）。
+ *
+ * 上传路由（直传 / 分片合并）必须先 `addDocument({ skipEnqueue: true })` 拿到
+ * docId、把文件写到 docStorageKey，再调用本函数入队，避免 worker 抢在文件落盘
+ * 之前开始解析。入队期间的背压/失败会被标记为文档失败（见 startProcessing）。
+ */
+export function enqueueDocProcessing(docId: string): void {
+  startProcessing(docId);
+}
+
+/**
  * Run the document processing pipeline in the queue worker context.
  * Updates doc status/progress through parsing -> chunking -> vectorizing ->
  * ready, then indexes into the vector + BM25 stores. Exported for the queue
@@ -385,10 +396,11 @@ export function getKb(id: string): KnowledgeBase | undefined {
 
 /** 只接受可直接用于 CSS `background` 的颜色字面量。历史行里的 Tailwind 类片段
  *  （如 `from-indigo-500/15`）不再生成也不透传——统一留空，由前端 kb-color.ts
- *  回退到哈希调色板；列本身保留读兼容，删列另议。 */
+ *  回退到哈希调色板；列本身保留读兼容，删列另议。
+ *  exported for hydration（水合历史行时同样要过滤，见 db/hydrate/identity.ts）。 */
 const CSS_COLOR_RE = /^(#[0-9a-f]{3,8}|(rgb|hsl)a?\(.+\))$/i;
 
-function normalizeKbColor(raw?: string): string {
+export function normalizeKbColor(raw?: string | null): string {
   const value = (raw ?? "").trim();
   return CSS_COLOR_RE.test(value) ? value : "";
 }

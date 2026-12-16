@@ -5,11 +5,9 @@
 // per-share random salt + 100k-iteration PBKDF2 (same primitive as user
 // passwords). Stored format: `pbkdf2-sha256$<iters>$<salt>$<hash>`.
 //
-// 2026-11-28 re-review: the legacy unsalted-SHA-256 branch was removed. Share
-// links live in an in-memory Map (no Prisma model, no persist/hydrate), and
-// every write path has produced the PBKDF2 format for a long time - a legacy
-// SHA-256 value could never exist in the store, so the branch was unreachable.
-// A stored value without the PBKDF2 prefix is now simply "wrong password".
+// 2026-11-28 re-review: the legacy unsalted-SHA-256 branch was removed.
+// 2026-12-16: KB / 文档分享链接已落库（KbShare / DocShare），密码哈希随行持久化，
+// 重启后仍可校验；历史格式仍只认 PBKDF2 前缀，其余一律按「密码错误」处理。
 // ---------------------------------------------------------------------------
 
 import crypto from "crypto";
