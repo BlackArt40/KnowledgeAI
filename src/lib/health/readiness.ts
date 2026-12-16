@@ -6,10 +6,14 @@
 //   - redis -> ioredis PING (skipped without REDIS_URL)
 //   - llm   -> GET {baseUrl}/models (skipped without OPENAI_API_KEY)
 //
-// Demo mode (no external deps configured) is a valid running state, so
-// unconfigured deps report "skipped" and the aggregate stays ready. A
-// configured-but-unreachable dependency reports "degraded" and flips the
-// aggregate to 503.
+// Demo mode (no external deps configured) is a valid running state **only in
+// development**: unconfigured deps report "skipped" and the aggregate stays
+// ready. In production (批 3) a missing DATABASE_URL / REDIS_URL is *not* a
+// valid ready state - the instance is running on the in-memory store /
+// in-process queue, so db/redis report "degraded" and the aggregate flips to
+// 503 (see lib/health/deps.ts; KAI_ALLOW_MEMORY_STORE=1 is the explicit
+// opt-in for throwaway demo instances). A configured-but-unreachable
+// dependency reports "degraded" in both environments.
 //
 // Alerting: on the ok->degraded transition (and every RE_ALERT_MS while
 // degraded) admins get an in-app notification + a structured error log line
@@ -19,6 +23,7 @@
 // ---------------------------------------------------------------------------
 
 import { isDbEnabled, getDb } from "@/lib/db/prisma";
+import { requiresExternalDeps } from "@/lib/health/deps";
 import { listUsers } from "@/lib/auth/store";
 import { notify } from "@/lib/notifications/store";
 import { log } from "@/lib/obs/log";
@@ -102,7 +107,11 @@ export interface DbProbeClient {
 /** DB connectivity: real SELECT 1 (getDb() never connects by itself). */
 export async function checkDb(dbOverride?: DbProbeClient | null): Promise<DepStatus> {
   if (!isDbEnabled()) {
-    return { name: "db", status: "skipped", detail: "DATABASE_URL 未配置（演示模式）" };
+    // 批 3：生产缺 DATABASE_URL 不是「合法演示态」——必须 degraded，否则容器
+    // 带着内存 store 拿到 200，部署门禁会把它切进流量。
+    return requiresExternalDeps()
+      ? { name: "db", status: "degraded", detail: "DATABASE_URL 未配置（生产环境必需，内存模式已禁用）" }
+      : { name: "db", status: "skipped", detail: "DATABASE_URL 未配置（演示模式）" };
   }
   const db = dbOverride === undefined ? await getDb() : dbOverride;
   if (!db) return { name: "db", status: "degraded", detail: "Prisma 客户端不可用" };
@@ -122,7 +131,11 @@ export async function checkDb(dbOverride?: DbProbeClient | null): Promise<DepSta
 export async function checkRedis(): Promise<DepStatus> {
   const url = process.env.REDIS_URL;
   if (!url) {
-    return { name: "redis", status: "skipped", detail: "REDIS_URL 未配置（演示模式）" };
+    // 同上：生产缺 REDIS_URL 时队列退化成进程内队列，独立 worker 会空转，
+    // 探针必须 503 而不是 skipped/200。
+    return requiresExternalDeps()
+      ? { name: "redis", status: "degraded", detail: "REDIS_URL 未配置（生产环境必需，进程内队列已禁用）" }
+      : { name: "redis", status: "skipped", detail: "REDIS_URL 未配置（演示模式）" };
   }
   try {
     const { default: Redis } = await import("ioredis");

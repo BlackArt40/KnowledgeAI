@@ -79,10 +79,14 @@ export function registerHandler(type: JobType, handler: JobHandler): void {
   getQueue().registerHandler(type, handler);
 }
 
-/** Start the queue worker (called on server boot). */
-export function startQueue(): void {
+/** Start the queue worker (called on server boot).
+ *  批 3: returns a promise that rejects when the backend cannot start (Redis
+ *  unreachable / bullmq load failure). The worker entrypoint awaits it and
+ *  exits non-zero so the orchestrator restarts the container instead of
+ *  leaving a healthy-looking process that consumes nothing. */
+export async function startQueue(): Promise<void> {
   ensureHandlers();
-  getQueue().start();
+  await getQueue().start();
 }
 
 /** Graceful shutdown. */

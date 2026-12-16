@@ -64,6 +64,33 @@ describe("skipped branches (demo mode)", () => {
   });
 });
 
+describe("production requires external deps (批 3)", () => {
+  it("checkDb reports degraded (not skipped) without DATABASE_URL in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DATABASE_URL", "");
+    const r = await checkDb();
+    expect(r.status).toBe("degraded");
+    expect(r.detail).toContain("生产环境必需");
+  });
+
+  it("checkRedis reports degraded (not skipped) without REDIS_URL in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("REDIS_URL", "");
+    const r = await checkRedis();
+    expect(r.status).toBe("degraded");
+    expect(r.detail).toContain("生产环境必需");
+  });
+
+  it("显式逃生阀：KAI_ALLOW_MEMORY_STORE=1 时仍是 skipped", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("REDIS_URL", "");
+    vi.stubEnv("KAI_ALLOW_MEMORY_STORE", "1");
+    expect((await checkDb()).status).toBe("skipped");
+    expect((await checkRedis()).status).toBe("skipped");
+  });
+});
+
 describe("db probe API shape (regression: Prisma $queryRaw is a tag function)", () => {
   it("checkDb calls $queryRawUnsafe and reports ok", async () => {
     vi.stubEnv("DATABASE_URL", "postgresql://u:p@127.0.0.1:5432/kai");

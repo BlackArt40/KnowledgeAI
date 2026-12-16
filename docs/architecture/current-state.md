@@ -80,6 +80,10 @@ pnpm start                  # :3000，页面与 API 同源
 **内存是读真源，DB 是恢复副本**。多实例或 worker 写入后需要 `loadXxxFromDb()` 补拉；不要把内存 store
 当成跨进程共享状态。
 
+> 批 3 起：生产（`NODE_ENV=production`）缺 `DATABASE_URL` / `REDIS_URL` 直接拒绝启动，
+> `/api/health/ready` 对「未配置」报 degraded（503）；compose、blue-green 与镜像的健康检查
+> 都打 readiness。内存 store / 进程内队列只允许在显式设置 `KAI_ALLOW_MEMORY_STORE=1` 的演示实例中使用。
+
 量化入口：`GET /api/admin/monitoring` 的 `memory` 字段给出水合耗时/行数、各 store 条目数
 （`src/lib/db/footprint.ts`）与跨进程回源次数/耗时（`recordStaleRead`）。
 

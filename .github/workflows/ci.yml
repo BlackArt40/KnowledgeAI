@@ -190,6 +190,9 @@ jobs:
       # NODE_ENV=production 下 instrumentation 会拒绝在缺少 AUTH_SECRET 时启动
       # （防止用硬编码回退密钥跑生产）。CI 用一次性哑值，仅本 job 有效。
       AUTH_SECRET: "ci-integration-only-not-a-real-secret-0123456789"
+      # 批 3：生产 fail-fast 要求 DATABASE_URL + REDIS_URL；本 job 的 `next start`
+      # 是临时演示实例（内存 store + 进程内队列），显式声明内存模式才能启动。
+      KAI_ALLOW_MEMORY_STORE: "1"
       # 抬高限流阈值避免测试流量误触 429（默认 200/min 用户级）；测速门禁的
       # 10 并发 × 10s 也依赖这个窗口，否则分位数测的是限流器而不是路由。
       RATE_LIMIT_PER_MIN: "20000"
@@ -399,6 +402,10 @@ jobs:
   # DATABASE_URL 缺失的脚本由 runner 前置探测判定为 SKIP（不计失败）。
   smoke-infra:
     runs-on: ubuntu-latest
+    env:
+      # 批 3：本 job 的 `pnpm start` 与各脚本 spawn 的 :3100 实例都是临时演示实例
+      # （无 DB/Redis），显式声明内存模式，否则生产 fail-fast 会让它们起不来。
+      KAI_ALLOW_MEMORY_STORE: "1"
     steps:
       - uses: actions/checkout@v7
       - name: Setup pnpm

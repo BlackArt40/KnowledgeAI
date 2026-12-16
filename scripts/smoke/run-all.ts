@@ -23,6 +23,11 @@ const ROOT = resolve(__dirname, "../..");
 const REPORT_DIR = join(ROOT, "scripts/smoke/.report");
 const DEFAULT_TIMEOUT_MS = 180_000;
 
+// 批 3：脚本 spawn 的一次性 `next start` 实例都跑内存演示数据（无 DB/Redis），
+// 生产 fail-fast 会拒绝在缺 DATABASE_URL/REDIS_URL 时启动。显式声明内存模式，
+// 让本机与 CI 的 smoke 行为一致（CI job 里也设置了同名变量）。
+process.env.KAI_ALLOW_MEMORY_STORE ||= "1";
+
 type Verdict = "pass" | "fail" | "skip" | "timeout";
 
 interface Result {

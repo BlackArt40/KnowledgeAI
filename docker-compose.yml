@@ -36,11 +36,12 @@ services:
         condition: service_completed_successfully
     restart: unless-stopped
     healthcheck:
-      # P6-4: liveness probe (dependency connectivity = /api/health/ready)
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      # 批 3：探针指向 readiness（DB + Redis 连通性），不再是永远 200 的
+      # liveness——否则 DATABASE_URL/REDIS_URL 指向坏地址时容器照样 healthy。
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health/ready"]
       interval: 30s
       timeout: 5s
-      start_period: 10s
+      start_period: 20s
       retries: 3
 
   # Background worker: consumes the BullMQ queue (doc-process, agent-run,
@@ -71,8 +72,10 @@ services:
         condition: service_healthy
       migrate:
         condition: service_completed_successfully
-    # worker 是纯队列消费者，无 HTTP 端口——禁用镜像自带的 wget HEALTHCHECK，
-    # 进程存活由 restart: unless-stopped 保障。
+    # worker 是纯队列消费者，无 HTTP 端口——禁用镜像自带的 HTTP healthcheck
+    # （批 3：那套探测只对 app 有意义，worker 上永远 unhealthy）。存活语义由
+    # 两件事保证：启动/连接失败非 0 退出（worker.ts + bullmq start），
+    # restart: unless-stopped 负责重试。
     healthcheck:
       disable: true
     restart: unless-stopped

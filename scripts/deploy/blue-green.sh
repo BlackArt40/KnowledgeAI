@@ -3,6 +3,8 @@
 # 蓝绿部署脚本（P6-3，生产）
 #
 # 容器级蓝绿：新版本先在备用端口启动并通过健康检查，通过后接管 :3000。
+# 健康检查打 readiness（/api/health/ready，含 DB/Redis 连通性），不是永远 200 的
+# liveness——依赖不可用时新版本直接判为不健康，不会切进流量（批 3）。
 # promote 阶段保留旧容器（改名 GREEN-old）直到新容器启动成功，任一环节失败
 # 自动回滚（恢复旧容器继续服务）——不会出现"新旧都不可用"的空窗。
 #
@@ -57,7 +59,7 @@ docker run -d \
   --env-file "${ENV_FILE}" \
   -v "${KAI_UPLOADS_VOLUME}:/app/.uploads" \
   -p "${ALT_PORT}:3000" \
-  --health-cmd "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1" \
+  --health-cmd "wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health/ready || exit 1" \
   --health-interval 5s \
   --health-timeout 3s \
   --health-retries 3 \
@@ -103,6 +105,7 @@ if [ -n "${KAI_WORKER_IMAGE}" ]; then
   if ! docker run -d \
     --name "${WORKER_NAME}-next" \
     --restart no \
+    --no-healthcheck \
     --env-file "${ENV_FILE}" \
     -v "${KAI_UPLOADS_VOLUME}:/app/.uploads" \
     "${KAI_WORKER_IMAGE}" node worker.mjs >/dev/null; then

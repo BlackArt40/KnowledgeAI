@@ -92,9 +92,11 @@ EXPOSE 3000
 ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 
-# P6-4: liveness probe - /api/health answers 200 while the process is alive
-# (dependency connectivity is /api/health/ready, not part of container liveness).
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health || exit 1
+# 批 3: 镜像自带的健康检查指向 readiness（依赖连通性），不再是永远 200 的
+# liveness——`docker run` / blue-green 的接管判断据此发现"进程活着但依赖挂了"。
+# 纯 liveness 仍由 /api/health 提供，外部监控需要独立存活信号时打它。
+# worker 容器无 HTTP 端口：compose 与 blue-green 都对它禁用了这套检查。
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget --no-verbose --tries=1 --spider http://127.0.0.1:3000/api/health/ready || exit 1
 
 CMD ["node", "server.js"]
