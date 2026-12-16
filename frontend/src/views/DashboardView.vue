@@ -33,7 +33,10 @@ onMounted(async () => {
     const [meRes, kbRes, usageRes, convRes, taskRes] = await Promise.all([
       api.get<{ user?: CurrentUser }>("/api/auth/me").catch(() => null),
       api.get<{ kbs?: KbItem[] }>("/api/knowledge-base").catch(() => null),
-      api.get<{ usage?: { qaUsed?: number; qaLimit?: number | null; trend?: { date: string; qa: number }[] } }>("/api/usage").catch(() => null),
+      api.get<{
+        usage?: { qaUsed?: number; qaLimit?: number | null };
+        userUsage?: { trend?: { date: string; qa: number }[] };
+      }>("/api/usage").catch(() => null),
       api.get<{ conversations?: Conversation[] }>("/api/chat/conversations?limit=5").catch(() => null),
       api.get<{ tasks?: AgentTask[] }>("/api/agent/tasks").catch(() => null),
     ]);
@@ -43,8 +46,9 @@ onMounted(async () => {
     if (u) {
       qaUsed.value = u.qaUsed ?? 0;
       qaLimit.value = u.qaLimit ?? null;
-      trend.value = (u.trend ?? []).map((x) => ({ date: x.date, qa: x.qa }));
     }
+    // 趋势序列在工作区接口的 userUsage 下（workspace.usage 只有汇总计数）。
+    trend.value = (usageRes?.userUsage?.trend ?? []).map((x) => ({ date: x.date, qa: x.qa }));
     convs.value = convRes?.conversations ?? [];
     tasks.value = taskRes?.tasks ?? [];
   } finally {
