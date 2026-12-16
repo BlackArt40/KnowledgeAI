@@ -1,9 +1,16 @@
-import { describe, expect, it } from "vitest";
-import { DELETE, GET } from "@/app/api/auth/me/route";
-import { createToken } from "@/lib/auth/session";
+import { beforeEach, describe, expect, it } from "vitest";
+import { DELETE, GET, PATCH } from "@/app/api/auth/me/route";
+import { createToken, isJtiRevoked } from "@/lib/auth/session";
+import { setUserStatus } from "@/lib/auth/store";
 import { listAudit, verifyAuditChain } from "@/lib/security/audit";
 import { createWorkspace, getWorkspace } from "@/lib/workspace/store";
 import type { Role } from "@/lib/roles";
+
+// 撤销名单挂在 globalThis 上，文件内用例之间要清干净（否则一条 revoked jti
+// 会让后面的用例误判）。
+beforeEach(() => {
+  delete (globalThis as Record<string, unknown>).__KAI_REVOKED_JTI__;
+});
 
 const OWNER = {
   id: "usr_owner",
@@ -93,5 +100,62 @@ describe("DELETE /api/auth/me（自助删号）", () => {
     );
     expect(res.status).toBe(403);
     expect(listAudit({ action: "account.delete" }).total).toBe(before);
+  });
+});
+
+describe("封禁状态与 token 轮换（第 0 批止血）", () => {
+  const VIEWER = {
+    id: "usr_viewer",
+    email: "viewer@knowledgeai.dev",
+    name: "赵琳（Viewer）",
+    role: "viewer" as Role,
+  };
+
+  it("封禁账号的旧 token 立即失效：GET 与 PATCH 都是 401", async () => {
+    const cookie = `kai-token=${await createToken(VIEWER, 60)}`;
+    await setUserStatus(VIEWER.id, "banned");
+    try {
+      expect((await GET(meRequest(cookie))).status).toBe(401);
+
+      const patched = await PATCH(
+        new Request("http://localhost/api/auth/me", {
+          method: "PATCH",
+          headers: { cookie, "content-type": "application/json" },
+          body: JSON.stringify({ name: "封禁后改名" }),
+        })
+      );
+      expect(patched.status).toBe(401);
+    } finally {
+      // 别把封禁状态留给后续用例
+      await setUserStatus(VIEWER.id, "active");
+    }
+  });
+
+  it("改资料重签后旧 token 被吊销，新 token 可用（注销不会留下影子会话）", async () => {
+    const admin = {
+      id: "usr_admin",
+      email: "admin@knowledgeai.dev",
+      name: "李芳（Admin）",
+      role: "admin" as Role,
+    };
+    const oldToken = await createToken(admin, 60, { jti: "ses_me_rotate" });
+
+    const res = await PATCH(
+      new Request("http://localhost/api/auth/me", {
+        method: "PATCH",
+        headers: { cookie: `kai-token=${oldToken}`, "content-type": "application/json" },
+        body: JSON.stringify({ name: "李芳" }),
+      })
+    );
+
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { token: string; user: { name: string } };
+    expect(body.user.name).toBe("李芳");
+    expect(body.token).toBeTruthy();
+
+    // 旧 token 的 jti 进撤销名单：旧 token 立即失效，新 token 正常可用
+    expect(isJtiRevoked("ses_me_rotate")).toBe(true);
+    expect((await GET(meRequest(`kai-token=${oldToken}`))).status).toBe(401);
+    expect((await GET(meRequest(`kai-token=${body.token}`))).status).toBe(200);
   });
 });

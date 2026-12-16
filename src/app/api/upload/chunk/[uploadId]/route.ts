@@ -5,10 +5,16 @@ import { uploadPart, abortMultipartUpload } from "@/lib/storage/s3";
 import { isStorageEnabled } from "@/lib/storage";
 import { promises as fs } from "fs";
 import path from "path";
+import { readFormData } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ uploadId: string }> };
+
+/** multipart 边界/字段头的余量：请求体积上限 = 服务端下发的分片大小 + 这部分。
+ *  第 0 批止血：此前 `req.formData()` 先整包进内存、再校验 chunk.size，
+ *  超大分片在鉴权之后仍能打爆内存。 */
+const MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 // POST /api/upload/chunk/[uploadId]
 // Upload a single chunk. Body: multipart/form-data with "chunk" (File) + "index" (number).
@@ -21,12 +27,10 @@ export async function POST(req: Request, { params }: Params) {
   if (!session) return NextResponse.json({ error: "上传会话不存在或已过期" }, { status: 404 });
   if (session.userId !== u.id) return NextResponse.json({ error: "无权限" }, { status: 403 });
 
-  let form: FormData;
-  try {
-    form = await req.formData();
-  } catch {
-    return NextResponse.json({ error: "无法解析表单数据" }, { status: 400 });
-  }
+  // 先按服务端下发的分片大小封顶再解析表单：体积闸门在缓冲之前，而不是之后。
+  const formRead = await readFormData(req, session.chunkSize + MULTIPART_OVERHEAD_BYTES);
+  if (!formRead.ok) return formRead.response;
+  const form = formRead.form;
 
   const chunk = form.get("chunk");
   const indexStr = form.get("index");
