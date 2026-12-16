@@ -1,6 +1,6 @@
 // 订阅计费 API（V4，契约与 /api/billing* /api/usage 冻结一致）。套餐目录、
 // 对比表与状态/支付方式标签单源复用 src/lib/billing/{types,plans}（纯 TS）。
-import { request } from "./client";
+import { ApiError, request } from "./client";
 import type { Invoice, PayMethod, Plan, PlanId, Subscription, Usage } from "@kai/shared/billing/types";
 
 export type { Invoice, PayMethod, Plan, PlanId, Subscription, Usage } from "@kai/shared/billing/types";
@@ -62,4 +62,17 @@ export function cancelResume(action: "cancel" | "resume"): Promise<unknown> {
 
 export async function fetchUsage(): Promise<WorkspaceUsage> {
   return request<WorkspaceUsage>("/api/usage");
+}
+
+/** 支付 / 订阅变更的角色闸门：后端只放行 owner/admin，其余角色一律 403。 */
+const BILLING_MANAGE_ROLES = ["owner", "admin"];
+
+/** 当前角色能否发起支付或变更订阅（用于隐藏/禁用可点击入口）。 */
+export function canManageBilling(role: string | null | undefined): boolean {
+  return !!role && BILLING_MANAGE_ROLES.includes(role);
+}
+
+/** 403 = 权限不足（角色非 owner/admin），必须与通用失败分开提示。 */
+export function isBillingForbidden(e: unknown): boolean {
+  return e instanceof ApiError && e.status === 403;
 }
