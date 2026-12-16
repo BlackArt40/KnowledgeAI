@@ -56,7 +56,7 @@ export function generate(query: string, chunks: RetrievedChunk[]): GenerationRes
     const snippet = c.text.slice(0, 140);
     return {
       text: snippet,
-      citations: [{ n: 1, docId: c.docId, docName: c.docName, chunkIndex: c.chunkIndex, snippet: c.text.slice(0, 180), score: c.score, ...(c.url ? { url: c.url } : {}), ...(c.sourceType ? { sourceType: c.sourceType } : {}) }],
+      citations: [{ n: 1, docId: c.docId, docName: c.docName, chunkIndex: c.chunkIndex, snippet: c.text.slice(0, 180), score: c.score, ...(c.url ? { url: c.url } : {}), ...(c.sourceType ? { sourceType: c.sourceType } : {}), ...(c.demo ? { demo: true } : {}) }],
     };
   }
 
@@ -81,6 +81,7 @@ export function generate(query: string, chunks: RetrievedChunk[]): GenerationRes
         score: chunk.score,
         ...(chunk.url ? { url: chunk.url } : {}),
         ...(chunk.sourceType ? { sourceType: chunk.sourceType } : {}),
+        ...(chunk.demo ? { demo: true } : {}),
       });
     }
     text += (text ? " " : "") + s.sentence + `[${n}]`;
@@ -92,7 +93,11 @@ export function generate(query: string, chunks: RetrievedChunk[]): GenerationRes
 
 function buildRagPrompt(query: string, chunks: RetrievedChunk[], history?: ChatMessage[], images?: ChatImage[]): LlmChatMessage[] {
   const sources = chunks
-    .map((c, i) => `[${i + 1}] 《${c.docName}》${c.url ? `（来源：${c.url}）` : ""}\n${c.text.slice(0, 600)}`)
+    .map((c, i) => {
+      // demo 来源必须显式标注：外部检索未配置/失败时的占位结果不能冒充真实资料。
+      const demoTag = c.demo ? "（演示数据，非真实来源）" : "";
+      return `[${i + 1}] 《${c.docName}》${demoTag}${c.url ? `（来源：${c.url}）` : ""}\n${c.text.slice(0, 600)}`;
+    })
     .join("\n\n");
 
 
@@ -107,6 +112,7 @@ function buildRagPrompt(query: string, chunks: RetrievedChunk[], history?: ChatM
 2. 在引用来源处标注 [n]，n 对应来源编号
 3. 如果来源中没有相关信息，请如实说明并建议换一种问法
 4. 回答简洁专业，使用中文
+5. 标注「演示数据，非真实来源」的来源不是真实资料，不得作为事实依据或真实引用
 
 【来源】
 ${sources}`;
@@ -147,6 +153,7 @@ function parseCitations(text: string, chunks: RetrievedChunk[]): Citation[] {
       score: c.score,
       ...(c.url ? { url: c.url } : {}),
       ...(c.sourceType ? { sourceType: c.sourceType } : {}),
+      ...(c.demo ? { demo: true } : {}),
     });
   }
   return citations;

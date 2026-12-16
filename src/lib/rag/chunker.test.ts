@@ -57,6 +57,15 @@ describe("chunker smartChunk", () => {
     for (const c of chunks) expect(c.text.length).toBeLessThanOrEqual(110);
   });
 
+  it("keeps the text between a snapped boundary and the next chunk", () => {
+    // 每行 10 字符、行尾换行；chunkSize=50 时第一块会回退到第 43 位的换行，
+    // 旧实现下一块从 50 开始，第 44-49 位的行首被永久跳过。
+    const lines = Array.from({ length: 8 }, (_, i) => `L${String(i).padStart(4, "0")}乙乙乙乙乙`);
+    const chunks = chunkText(lines.join("\n"), 50, 0);
+    const joined = chunks.join("\n");
+    for (const line of lines) expect(joined).toContain(line);
+  });
+
   it("parent-child produces children with parent context", () => {
     const md = "# Sparse Section\n\n" + "Narrative paragraph with a moderate amount of descriptive text. ".repeat(10) +
       "\n\n## Dense Section\n\n```typescript\ninterface Config {\n  apiKey: string;\n  baseUrl: string;\n  model: string;\n  temperature: number;\n}\n```";

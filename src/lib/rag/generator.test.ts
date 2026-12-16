@@ -36,4 +36,13 @@ describe("generate (extractive fallback)", () => {
     expect(out.citations.length).toBe(1);
     expect(out.citations[0].docId).toBe("doc-1");
   });
+
+  it("propagates the demo flag into citations", () => {
+    const chunks: RetrievedChunk[] = [
+      { ...chunk("web:demo-0", "演示来源内容，用于关键词匹配。"), demo: true, sourceType: "web" },
+    ];
+    const out = generate("演示来源", chunks);
+    expect(out.citations.length).toBeGreaterThan(0);
+    expect(out.citations.every((c) => c.demo === true)).toBe(true);
+  });
 });

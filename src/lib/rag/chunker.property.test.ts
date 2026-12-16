@@ -44,6 +44,33 @@ describe("chunkText properties", () => {
     );
   });
 
+  it("loses no line when a chunk boundary snaps back to a newline", () => {
+    // 回归：characterChunk 把 end 回退到换行处后，游标仍按 chunkSize-overlap
+    // 的固定步长推进，[end, i+step) 整段被跳过。上面「单字符出现过」的断言
+    // 会被重复字掩盖，这里用每行唯一编号 + 行宽远小于 chunkSize 的文本，
+    // 保证块尾一定落在换行处，任何整段丢失都会让某一行彻底消失。
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 60, max: 240 }), // chunkSize（远大于行宽，结尾必落在换行）
+        fc.integer({ min: 0, max: 15 }), // chunkOverlap
+        fc.integer({ min: 10, max: 120 }), // 行数
+        fc.integer({ min: 1, max: 10 }), // 行内填充宽度
+        (size, overlap, count, width) => {
+          fc.pre(overlap < size / 2);
+          const lines = Array.from(
+            { length: count },
+            (_, i) => `L${String(i).padStart(4, "0")}${"甲".repeat(width)}`
+          );
+          const chunks = chunkText(lines.join("\n"), size, overlap);
+          const joined = chunks.join("\n");
+          for (const line of lines) {
+            expect(joined).toContain(line);
+          }
+        }
+      )
+    );
+  });
+
   it("bounds chunk length: sparse text grows at most 1.3x, dense shrinks", () => {
     fc.assert(
       fc.property(plainText(), fc.integer({ min: 40, max: 400 }), (text, size) => {

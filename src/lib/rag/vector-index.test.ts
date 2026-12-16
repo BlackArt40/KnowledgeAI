@@ -1,7 +1,7 @@
 // P6-3 unit tests: rag/vector-index (public API over the memory backend).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { indexChunks, clearDoc, clearKb, search, chunkCount, getKbEmbeddingSpace } from "./vector-index";
-import { embed } from "@/lib/llm/embeddings";
+import { embed, EmbeddingDimensionMismatchError } from "@/lib/llm/embeddings";
 
 const env = process.env;
 const KB = "vs-test-kb";
@@ -49,6 +49,14 @@ describe("vector-index public API", () => {
     vi.stubEnv("OPENAI_API_KEY", "");
     await indexChunks(KB, "doc-a", "Doc A", ["本地嵌入回退测试内容"]);
     expect(await chunkCount(KB)).toBe(1);
+  });
+
+  it("search 在查询维度与索引维度不一致时明确失败（不再返回 NaN 排序）", async () => {
+    await indexChunks(KB, "doc-a", "Doc A", ["维度校验测试内容"]);
+    // 模拟：索引来自本地哈希（2048），查询来自真实 embedding（1536）
+    await expect(search(KB, new Float32Array(1536), 5)).rejects.toThrow(
+      EmbeddingDimensionMismatchError
+    );
   });
 
   describe("embedding space guard", () => {

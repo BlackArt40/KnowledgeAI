@@ -107,6 +107,7 @@ function demoWebResults(query: string, maxResults: number): ExternalResult[] {
     id: `web:demo-${i}`, sourceType: "web" as const,
     title: t.title, url: `https://example.com/${encodeURIComponent(query)}/${i}`,
     snippet: t.snippet, score: qualityScore(0.7 - i * 0.1),
+    demo: true,
   }));
 }
 
@@ -190,6 +191,7 @@ function demoArxivResults(query: string, maxResults: number): ExternalResult[] {
     score: qualityScore(0.7 - i * 0.1, `https://arxiv.org/abs/2026.${10000 + i}`),
     publishedAt: new Date(Date.now() - i * 86_400_000).toISOString(),
     author: ["Zhang, Y.", "Li, M.", "Wang, X."][i] ?? "Unknown",
+    demo: true,
   }));
 }
 
@@ -229,6 +231,7 @@ function demoGithubResults(query: string, maxResults: number): ExternalResult[] 
     score: qualityScore(0.65 - i * 0.1, `https://github.com/example/${query}-${i + 1}`),
     publishedAt: new Date(Date.now() - i * 86_400_000 * 7).toISOString(),
     author: "example-org",
+    demo: true,
   }));
 }
 

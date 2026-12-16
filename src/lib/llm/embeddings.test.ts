@@ -1,6 +1,6 @@
 // P6-3 unit tests: llm/embeddings (pure deterministic hashed embeddings).
 import { describe, it, expect } from "vitest";
-import { embed, cosine, DIM } from "./embeddings";
+import { embed, cosine, DIM, EmbeddingDimensionMismatchError } from "./embeddings";
 
 describe("embeddings", () => {
   it("produces DIM-dimensional unit vectors", () => {
@@ -40,5 +40,25 @@ describe("embeddings", () => {
   it("identical vectors have cosine 1", () => {
     const a = embed("same phrase here");
     expect(cosine(a, a)).toBeCloseTo(1, 5);
+  });
+
+  // 回归：cosine 曾按固定 DIM=2048 循环，当索引是本地哈希（2048）而查询来自
+  // 真实 embedding（1536/1024）时越界读取得到 undefined，相似度恒为 NaN，
+  // 排序退化为插入顺序且没有任何报错。
+  it("throws on dimension mismatch instead of returning NaN", () => {
+    const local = embed("本地哈希 2048 维");
+    const apiLike = new Float32Array(1536).fill(0.1);
+
+    expect(() => cosine(apiLike, local)).toThrow(EmbeddingDimensionMismatchError);
+    try {
+      cosine(apiLike, local);
+      throw new Error("should have thrown");
+    } catch (err) {
+      expect(err).toBeInstanceOf(EmbeddingDimensionMismatchError);
+      expect((err as EmbeddingDimensionMismatchError).dimA).toBe(1536);
+      expect((err as EmbeddingDimensionMismatchError).dimB).toBe(DIM);
+      expect((err as Error).message).toContain("1536");
+      expect((err as Error).message).toContain(String(DIM));
+    }
   });
 });

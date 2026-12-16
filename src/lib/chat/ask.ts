@@ -235,6 +235,8 @@ export async function handleChatRequest(
         score: r.score,
         url: r.url,
         sourceType: r.sourceType,
+        // 演示来源必须一路透传到 citation/SSE，不能冒充真实来源。
+        ...(r.demo ? { demo: true } : {}),
       }));
       chunks = [...chunks, ...webChunks];
     }
@@ -260,6 +262,7 @@ export async function handleChatRequest(
               score: c.score,
               ...(c.url ? { url: c.url } : {}),
               ...(c.sourceType ? { sourceType: c.sourceType } : {}),
+              ...(c.demo ? { demo: true } : {}),
             })),
           });
           let fullText = "";

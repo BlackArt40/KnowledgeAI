@@ -10,6 +10,8 @@ export interface RetrievedChunk {
   url?: string;
   /** External source type. Present when this chunk is from web search. */
   sourceType?: SourceType;
+  /** 演示数据（外部检索未配置/失败时的占位来源），不是真实资料。 */
+  demo?: boolean;
 }
 
 export interface Citation {
@@ -23,6 +25,8 @@ export interface Citation {
   url?: string;
   /** External source type. Present when this citation is from web search. */
   sourceType?: SourceType;
+  /** 演示数据（外部检索未配置/失败时的占位来源），不是真实资料。 */
+  demo?: boolean;
 }
 
 export interface GenerationResult {

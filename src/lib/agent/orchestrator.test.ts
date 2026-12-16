@@ -225,6 +225,40 @@ describe("runTask - 带 KB", () => {
   });
 });
 
+describe("runTask - 演示来源标记", () => {
+  it("外部演示结果带 demo 标记，引用与报告都显式标注而非冒充真实来源", async () => {
+    h.externalResults = [
+      {
+        id: "web:demo-0",
+        sourceType: "web",
+        title: "演示资料",
+        url: "https://example.com/demo/0",
+        snippet: "演示摘要",
+        score: 0.7,
+        demo: true,
+      },
+    ];
+
+    const { task, events } = await run();
+    const cite = task.citations.find((c) => c.title === "演示资料");
+
+    expect(cite?.demo).toBe(true);
+    expect(cite?.source).toContain("演示数据");
+    expect(task.report).toContain("**演示资料**（演示数据，非真实来源）");
+    const searcher = events.map((e) => e.step).find((s) => s?.role === "searcher");
+    expect(searcher?.detail).toContain("演示数据");
+  });
+
+  it("真实外部结果不带 demo 标记，报告也不出现演示标注", async () => {
+    h.externalResults = externalFixture;
+
+    const { task } = await run();
+
+    expect(task.citations.every((c) => !c.demo)).toBe(true);
+    expect(task.report).not.toContain("演示数据");
+  });
+});
+
 describe("runTask - 输出格式", () => {
   it("ppt 格式按幻灯片分节", async () => {
     const { task } = await run({ outputFormat: "ppt" });

@@ -80,7 +80,8 @@ export function buildContextualSystemPrompt(
 1. 仅基于提供的来源内容回答，不要编造信息
 2. 在引用来源处标注 [n]，n 对应来源编号
 3. 如果来源中没有相关信息，请如实说明并建议换一种问法
-4. 回答简洁专业，使用中文`;
+4. 回答简洁专业，使用中文
+5. 标注「演示数据，非真实来源」的来源不是真实资料，不得作为事实依据或真实引用`;
 
   let systemContent = basePrompt;
 
