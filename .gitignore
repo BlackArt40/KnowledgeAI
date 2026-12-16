@@ -104,6 +104,9 @@ __pycache__/
 # smoke runner reports (scripts/smoke/run-all.ts)
 /scripts/smoke/.report/
 
+# RAG 质量基线 JSON 报告（scripts/eval/rag-baseline.ts --json）
+/scripts/eval/.report/
+
 # agent tooling state / scratch artifacts (session-local, never source)
 .mimosa/
 .workbuddy/

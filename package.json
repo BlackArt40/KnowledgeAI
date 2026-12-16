@@ -18,6 +18,7 @@
     "docs:build": "vitepress build",
     "docs:preview": "vitepress preview",
     "test:db": "vitest run --config vitest.db.config.ts --coverage",
+    "test:rag-eval": "tsx scripts/eval/rag-baseline.ts",
     "verify:migrations": "tsx scripts/db/verify-migrations.ts",
     "db:audit-legacy": "tsx scripts/db/audit-legacy-rows.ts",
     "test:perf": "node scripts/perf/load.mjs",
