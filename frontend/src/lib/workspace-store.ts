@@ -7,6 +7,7 @@
 // 升级/取消后调用 refreshWorkspaces() 即可让侧栏、工作区徽标、工作台同步更新。
 import { computed, ref } from "vue";
 import { fetchWorkspaces, type Workspace } from "@/api/workspaces";
+import { useThemeStore } from "@/stores/theme";
 
 const list = ref<Workspace[]>([]);
 const name = ref("");
@@ -35,6 +36,8 @@ export async function refreshWorkspaces(): Promise<void> {
     list.value = d.workspaces ?? [];
     name.value = d.currentName ?? "";
     loaded.value = true;
+    // 品牌色属于工作区：刷新后由后端权威值恢复（theme.init 先落了默认色）。
+    if (d.currentBrandColor) useThemeStore().setBrandColor(d.currentBrandColor);
   } catch {
     /* 离线或未登录：保持上次结果，不误判为免费版 */
   }
