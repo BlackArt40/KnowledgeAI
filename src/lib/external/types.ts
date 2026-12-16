@@ -24,6 +24,9 @@ export interface ExternalResult {
   publishedAt?: string;
   /** Author/source site. */
   author?: string;
+  /** 演示数据标记：真实检索未配置或失败时返回的占位结果。
+   *  这类结果不是真实来源，禁止当作事实依据或真实引用展示。 */
+  demo?: boolean;
 }
 
 /** Which external sources are enabled. Driven by env vars + user config. */
@@ -49,6 +52,8 @@ export function deduplicateResults(results: ExternalResult[]): ExternalResult[] 
       if (r.fullText && (!existing.fullText || r.fullText.length > existing.fullText.length)) {
         existing.fullText = r.fullText;
       }
+      // 只要有一条是真实结果，合并后的条目就不再是演示数据。
+      existing.demo = !!existing.demo && !!r.demo;
     }
   }
   // Sort by score descending.

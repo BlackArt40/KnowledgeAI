@@ -73,6 +73,23 @@ describe("generateAsync with LLM", () => {
     expect(lastUser.role).toBe("user");
     expect(lastUser.images).toEqual(images);
   });
+
+  it("marks demo sources in the prompt and in citations", async () => {
+    vi.mocked(chatComplete).mockResolvedValue("基于演示来源的回答[1]。");
+    const demoChunk: RetrievedChunk = {
+      ...chunk("web:demo-0", "演示来源内容"),
+      url: "https://example.com/demo/0",
+      sourceType: "web",
+      demo: true,
+    };
+
+    const out = await generateAsync("问题", [demoChunk]);
+    const messages = vi.mocked(chatComplete).mock.calls[0][0];
+
+    expect(messages[0].content).toContain("[1] 《web:demo-0.md》（演示数据，非真实来源）");
+    expect(messages[0].content).toContain("不得作为事实依据");
+    expect(out.citations[0].demo).toBe(true);
+  });
 });
 
 describe("generateStream with LLM", () => {

@@ -5,7 +5,8 @@
 // Uses brute-force cosine similarity - fine for small datasets (< 50k chunks).
 // ---------------------------------------------------------------------------
 
-import { cosine } from "@/lib/llm/embeddings";
+import { cosine, EmbeddingDimensionMismatchError } from "@/lib/llm/embeddings";
+import { log } from "@/lib/obs/log";
 import type { VectorStore, SearchResult } from "./vector-index-interface";
 
 interface StoredChunk {
@@ -62,6 +63,20 @@ export class MemoryVectorStore implements VectorStore {
     topK: number
   ): Promise<SearchResult[]> {
     const list = store().get(kbId) ?? [];
+    if (list.length === 0) return [];
+
+    // 维度校验：查询向量必须与索引向量同一空间。维度不同时宁可让检索失败
+    // （上层会记录 RAG 失败并返回错误），也不返回 NaN 分数导致"看起来有结果、
+    // 实际是随机顺序"的静默降级。
+    const indexDims = [...new Set(list.map((c) => c.vector.length))];
+    if (indexDims.length > 1 || queryVec.length !== indexDims[0]) {
+      const msg =
+        `[rag] kb=${kbId} 向量维度不一致：query=${queryVec.length}，` +
+        `index=${indexDims.join("/")}；请重建该知识库的索引（本次不返回向量召回结果）`;
+      log.error(msg);
+      throw new EmbeddingDimensionMismatchError(queryVec.length, indexDims[0], `kb=${kbId}`);
+    }
+
     return list
       .map((c) => ({
         docId: c.docId,

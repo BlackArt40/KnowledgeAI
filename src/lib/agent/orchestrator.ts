@@ -95,13 +95,14 @@ function buildGraph(templateId: TemplateId) {
       await gatherSources(state, SECTIONS, tpl.parallelSearch, emit);
 
     // 2. Build deduplicated citations across KB + external sources.
-    const { citations, internalCount, externalCount } =
+    const { citations, internalCount, externalCount, demoCount } =
       buildCitations(state, SECTIONS, sectionChunks, externalResults);
 
     await animateProgress(searcherStep, 150);
 
     searcherStep.detail =
-      `共检索到 ${citations.length} 条引用来源（内部 ${internalCount} + 外部 ${externalCount}）`;
+      `共检索到 ${citations.length} 条引用来源（内部 ${internalCount} + 外部 ${externalCount}）` +
+      (demoCount > 0 ? `，其中 ${demoCount} 条为演示数据（非真实来源）` : "");
     searcherStep.status = "done";
     return { sectionChunks, citeKey: state.citeKey, citations, parallelExecuted };
   });
@@ -248,22 +249,27 @@ function buildCitations(
   sections: Section[],
   sectionChunks: Map<string, RetrievedChunk[]>,
   externalResults: Map<string, ExternalResult[]>
-): { citations: AgentCitation[]; internalCount: number; externalCount: number } {
+): { citations: AgentCitation[]; internalCount: number; externalCount: number; demoCount: number } {
   const citations: AgentCitation[] = [];
   const citeKey = state.citeKey;
   let internalCount = 0;
   let externalCount = 0;
+  let demoCount = 0;
 
   const add = (
     key: string, title: string, sourceType: string, label: string,
-    snippet: string, score: number
+    snippet: string, score: number, demo?: boolean
   ): void => {
     if (citeKey.has(key)) return;
     const n = citations.length + 1;
     citeKey.set(key, n);
-    // Count by the actual source type, not by emoji prefix heuristics.
-    citations.push({ n, title, source: sourceLabel(sourceType, label), snippet, score });
+    // 演示来源显式标注，避免把占位数据当成真实出处。
+    const source = demo
+      ? `⚠ 演示数据（非真实来源）｜${sourceLabel(sourceType, label)}`
+      : sourceLabel(sourceType, label);
+    citations.push({ n, title, source, snippet, score, ...(demo ? { demo: true } : {}) });
     if (sourceType === "kb") internalCount += 1; else externalCount += 1;
+    if (demo) demoCount += 1;
   };
 
   for (const s of sections) {
@@ -273,15 +279,15 @@ function buildCitations(
     }
     // External citations (criterion #2: source type + URL).
     for (const r of (externalResults.get(s.id) ?? []).slice(0, 2)) {
-      add(r.id, r.title, r.sourceType, r.url, r.snippet.slice(0, 140), r.score);
+      add(r.id, r.title, r.sourceType, r.url, r.snippet.slice(0, 140), r.score, r.demo);
     }
   }
   // Also add global external results.
   for (const r of (externalResults.get("global") ?? []).slice(0, 3)) {
-    add(r.id, r.title, r.sourceType, r.url, r.snippet.slice(0, 140), r.score);
+    add(r.id, r.title, r.sourceType, r.url, r.snippet.slice(0, 140), r.score, r.demo);
   }
 
-  return { citations, internalCount, externalCount };
+  return { citations, internalCount, externalCount, demoCount };
 }
 
 async function animateProgress(step: AgentStep, durationMs: number) {
@@ -418,7 +424,9 @@ async function generateLlmReport(
   ctx: { outline: string[]; citations: AgentCitation[]; findings: { section: string; text: string; nums: number[] }[] }
 ): Promise<string | null> {
   const findings = ctx.findings.map((f, i) => `[${i + 1}] ${f.section}：${f.text}`).join("\n");
-  const sources = ctx.citations.map((c) => `[${c.n}] ${c.title}：${c.snippet}`).join("\n");
+  const sources = ctx.citations
+    .map((c) => `[${c.n}] ${c.title}${c.demo ? "（演示数据，非真实来源）" : ""}：${c.snippet}`)
+    .join("\n");
   const formatHint =
     task.outputFormat === "ppt" ? "PPT 大纲格式（## 幻灯片 N · 标题）" :
     task.outputFormat === "mindmap" ? "Markdown 思维导图格式（缩进列表）" :
@@ -430,6 +438,7 @@ async function generateLlmReport(
 1. 使用中文，专业简洁
 2. 保留来源引用标记 [n]
 3. 使用 Markdown 格式
+4. 标注「演示数据，非真实来源」的来源不是真实资料，不得作为事实依据或真实引用
 
 【分析结果】
 ${findings}
@@ -468,7 +477,7 @@ function composeReport(
     for (const f of findings) {
       md += `- ${f.section}\n  - ${f.text}${citeStr(f.nums)}\n`;
     }
-    md += `\n- 引用来源\n` + ctx.citations.map((c) => `  - [${c.n}] ${c.title}`).join("\n");
+    md += `\n- 引用来源\n` + ctx.citations.map((c) => `  - [${c.n}] ${c.title}${c.demo ? "（演示数据，非真实来源）" : ""}`).join("\n");
     return md;
   }
 
@@ -494,7 +503,7 @@ function composeReport(
     md += "本次调研未检索到可引用的来源。\n";
   } else {
     ctx.citations.forEach((c) => {
-      md += `[${c.n}] **${c.title}** — ${c.snippet}\n\n`;
+      md += `[${c.n}] **${c.title}**${c.demo ? "（演示数据，非真实来源）" : ""} — ${c.snippet}\n\n`;
     });
   }
   return md;

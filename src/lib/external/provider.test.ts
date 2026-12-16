@@ -242,6 +242,50 @@ describe("GitHub", () => {
   });
 });
 
+describe("演示来源标记", () => {
+  it("web 失败降级的结果带 demo:true", async () => {
+    vi.stubEnv("TAVILY_API_KEY", "t");
+    stubFetch(() => json({ error: "boom" }, 500));
+
+    const results = await searchExternal("q", { config: WEB_ONLY });
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every((r) => r.demo === true)).toBe(true);
+  });
+
+  it("arxiv 失败降级的结果带 demo:true", async () => {
+    stubFetch(() => new Response("nope", { status: 503 }));
+
+    const results = await searchExternal("q", { config: ARXIV_ONLY });
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results.every((r) => r.demo === true)).toBe(true);
+  });
+
+  it("github 失败降级与「没有任何源」的演示结果同样带 demo:true", async () => {
+    stubFetch(() => json({}, 403));
+    const gh = await searchExternal("q", { config: GITHUB_ONLY });
+    expect(gh.length).toBeGreaterThan(0);
+    expect(gh.every((r) => r.demo === true)).toBe(true);
+
+    const none = await searchExternal("q", { config: NONE });
+    expect(none.length).toBeGreaterThan(0);
+    expect(none.every((r) => r.demo === true)).toBe(true);
+  });
+
+  it("真实检索结果不带 demo 标记", async () => {
+    vi.stubEnv("TAVILY_API_KEY", "t");
+    stubFetch(() =>
+      json({ results: [{ title: "真实结果", url: "https://real.example/a", content: "摘要", score: 0.8 }] })
+    );
+
+    const [r] = await searchExternal("q", { config: WEB_ONLY });
+
+    expect(r.title).toBe("真实结果");
+    expect(r.demo).toBeUndefined();
+  });
+});
+
 describe("crawlUrl / deepCrawl", () => {
   it("抓取后剥掉 script/style/标签/实体并压缩空白", async () => {
     stubFetch(

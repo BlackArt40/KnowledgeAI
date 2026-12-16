@@ -269,7 +269,6 @@ function characterChunk(
   const clean = text.replace(/\r\n/g, "\n").trim();
   if (clean.length <= chunkSize) return clean ? [clean] : [];
 
-  const step = Math.max(1, chunkSize - chunkOverlap);
   const chunks: string[] = [];
   let i = 0;
   while (i < clean.length) {
@@ -282,7 +281,11 @@ function characterChunk(
     const chunk = clean.slice(i, end).trim();
     if (chunk) chunks.push(chunk);
     if (end >= clean.length) break;
-    i += step;
+    // 下一个切片必须从「实际结束位置」回退 overlap，而不是按 chunkSize-overlap
+    // 的固定步长推进：end 被回退到换行处后固定步长会跳过 [end, i+step) 整段
+    // （曾导致纯文本/超长段落切片静默丢字）。Math.max 保证 overlap >= chunkSize
+    // 时仍每轮前进至少一个字符。
+    i = Math.max(i + 1, end - chunkOverlap);
   }
   return chunks;
 }

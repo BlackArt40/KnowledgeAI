@@ -42,6 +42,8 @@ export interface AgentCitation {
   source: string;
   snippet: string;
   score: number;
+  /** 演示数据（外部检索未配置/失败时的占位来源），不是真实资料。 */
+  demo?: boolean;
 }
 
 export interface AgentTask {
