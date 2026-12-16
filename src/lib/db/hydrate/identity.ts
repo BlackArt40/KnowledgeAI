@@ -17,6 +17,8 @@ import { hydrateSecurityState } from "@/lib/security/store";
 
 import type { SecurityState } from "@/lib/security/types";
 import type { PrismaUser, PrismaUserSecurity, PrismaKb, PrismaDoc, PrismaAgentTask } from "../types";
+// 与写入侧共用同一个颜色归一化实现（历史行可能是 Tailwind 类片段）。
+import { normalizeKbColor } from "@/lib/kb/store";
 
 
 
@@ -130,29 +132,40 @@ export function hydrateUser(u: PrismaUser): void {
 export function hydrateKb(kb: PrismaKb): void {
   const g = globalThis as unknown as { __KAI_KB_STORE__?: { kbs: Map<string, unknown>; docs: Map<string, unknown>; seeded: boolean } };
   if (!g.__KAI_KB_STORE__) return;
-  const settings = (kb.settings as Record<string, number>) ?? {};
+  const settings = (kb.settings as Record<string, unknown>) ?? {};
+  const num = (value: unknown, fallback: number): number =>
+    typeof value === "number" ? value : fallback;
   g.__KAI_KB_STORE__.kbs.set(kb.id, {
     id: kb.id,
     name: kb.name,
     desc: kb.description ?? "",
-    // 历史列：旧行是 Tailwind 类片段（如 "from-primary/15"），读取侧不解析也不用，
-    // 统一留空由前端 kb-color.ts 回退哈希调色板。
-    color: "",
-    initial: kb.name.charAt(0) || "K",
+    // 2026-12-16: color / initial 现在真的从列里读回（此前硬编码为空串 / name
+    // 首字，重启即丢）。历史行仍可能是 Tailwind 类片段，统一归一为空串，由
+    // 前端 kb-color.ts 回退哈希调色板。
+    color: normalizeKbColor(kb.color),
+    initial: kb.initial?.trim().charAt(0) || kb.name.charAt(0) || "K",
     ownerId: kb.ownerId,
     // D1 (engineering-assurance 2026-09-30): read the real column. This used to
     // hard-code "ws_default" because the field was memory-only, which silently
     // merged every other tenant's KB into the default workspace on restart.
     // Rows written before the column existed default to "ws_default" in SQL,
     // so the fallback only covers a genuinely absent value.
-    workspaceId: (kb as unknown as { workspaceId?: string | null }).workspaceId || "ws_default",
+    workspaceId: kb.workspaceId || "ws_default",
     createdAt: kb.createdAt.getTime(),
     updatedAt: kb.updatedAt.getTime(),
+    // P4-1: OCC 版本号必须回读——重启后归 1 会让客户端带着旧 baseVersion 的
+    // settings PATCH 持续收到 409。
+    version: typeof kb.version === "number" ? kb.version : 1,
     settings: {
-      chunkSize: settings.chunkSize ?? 500,
-      chunkOverlap: settings.chunkOverlap ?? 50,
-      embeddingModel: settings.embeddingModel ?? "text-embedding-3-small",
-      topK: settings.topK ?? 5,
+      chunkSize: num(settings.chunkSize, 500),
+      chunkOverlap: num(settings.chunkOverlap, 50),
+      embeddingModel:
+        typeof settings.embeddingModel === "string"
+          ? settings.embeddingModel
+          : "text-embedding-3-small",
+      topK: num(settings.topK, 5),
+      // P7-3: GraphRAG 开关此前漏了水合（只回填 4 个键），重启后静默回到默认。
+      ...(typeof settings.graphRag === "boolean" ? { graphRag: settings.graphRag } : {}),
     },
   });
 }

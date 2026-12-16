@@ -136,7 +136,6 @@ async function main() {
         id: kbId,
         name: kbSeed.name,
         description: kbSeed.description,
-        desc: kbSeed.description,
         // 历史列：旧行是 Tailwind 类片段，水合时不再读取；新库写空串由前端回退。
         color: "",
         initial: kbSeed.initial,

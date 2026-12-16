@@ -72,7 +72,7 @@ suite("real PostgreSQL semantics", () => {
     await createUser(owner);
     const kb = kbId("cascade");
     await prisma.knowledgeBase.create({
-      data: { id: kb, name: "级联测试", desc: "", ownerId: owner, workspaceId: "ws_default" },
+      data: { id: kb, name: "级联测试", ownerId: owner, workspaceId: "ws_default" },
     });
     await prisma.kbDocument.create({
       data: { id: `${PREFIX}_doc_1`, kbId: kb, name: "a.md", size: 3, type: "markdown", content: "abc" },
@@ -91,7 +91,7 @@ suite("real PostgreSQL semantics", () => {
     await expect(
       prisma.$transaction(async (tx) => {
         await tx.knowledgeBase.create({
-          data: { id: kb, name: "事务测试", desc: "", ownerId: owner, workspaceId: "ws_default" },
+          data: { id: kb, name: "事务测试", ownerId: owner, workspaceId: "ws_default" },
         });
         throw new Error("boom");
       })

@@ -27,10 +27,16 @@ export async function persistKb(kb: {
   id: string;
   name: string;
   desc: string;
+  /** 2026-12-16: 展示字段此前只在内存里（createKb 接收但不落库），重启后水合
+   *  只能回默认值。省略时不写该列，避免把已有值重置回默认。 */
+  color?: string;
+  initial?: string;
   ownerId: string;
   /** D1: the owning tenant - persisted so the boundary survives a restart. */
   workspaceId?: string;
   settings: object;
+  /** P4-1: OCC 版本号。此前只存在内存，重启归 1 会让客户端旧 baseVersion 持续 409。 */
+  version?: number;
   createdAt: number;
   updatedAt: number;
 }): Promise<void> {
@@ -40,13 +46,18 @@ export async function persistKb(kb: {
   try {
     const data = {
       name: kb.name,
+      // desc 是应用侧字段名，落库走 `description` 列（`desc` 死列已在
+      // 20261216100000_kb_display_fields 删除）。
       description: kb.desc,
+      ...(kb.color !== undefined ? { color: kb.color } : {}),
+      ...(kb.initial !== undefined ? { initial: kb.initial } : {}),
       ownerId: kb.ownerId,
       // D1: only write the column when the caller knows the tenant - keeps
       // pre-existing call sites (which omitted it) from resetting a row back
       // to the default workspace.
       ...(kb.workspaceId ? { workspaceId: kb.workspaceId } : {}),
       settings: kb.settings,
+      ...(kb.version !== undefined ? { version: kb.version } : {}),
       updatedAt: new Date(kb.updatedAt),
     };
     await db.knowledgeBase.upsert({
@@ -189,6 +200,102 @@ export async function deleteDocFromDb(docId: string): Promise<void> {
     await db.kbDocument.delete({ where: { id: docId } }).catch((err) => bestEffort(err));
   } catch (err) {
     log.error({ err }, "[db] deleteDocFromDb error");
+  }
+}
+
+// ── 公开分享链接（2026-12-16） ────────────────────────────────────────────
+// 语义与 Agent 报告 shareConfig 一致：expiresAt（undefined = 永久）、
+// passwordHash（undefined = 无密码）、maxViews（undefined = 不限）、views。
+// 一个 KB / 文档只保留一条有效链接：写入前清掉同对象下的其它 token，避免
+// 重启水合出两条链接（DB 侧 kbId/docId 唯一索引兜底）。
+
+/** Share row as the in-memory stores see it (epoch ms, not Date). */
+export interface ShareRow {
+  token: string;
+  createdBy: string;
+  createdAt: number;
+  expiresAt?: number;
+  passwordHash?: string;
+  maxViews?: number;
+  views: number;
+}
+
+export interface KbShareRow extends ShareRow {
+  kbId: string;
+}
+
+export interface DocShareRow extends ShareRow {
+  docId: string;
+}
+
+function shareColumns(row: ShareRow) {
+  return {
+    createdBy: row.createdBy,
+    createdAt: new Date(row.createdAt),
+    expiresAt: row.expiresAt === undefined ? null : new Date(row.expiresAt),
+    passwordHash: row.passwordHash ?? null,
+    maxViews: row.maxViews ?? null,
+    views: row.views,
+  };
+}
+
+/** Persist (or replace) the single active share link of a KB. */
+export async function persistKbShare(row: KbShareRow): Promise<void> {
+  if (!isDbEnabled()) return;
+  const db = await getDb();
+  if (!db) return;
+  try {
+    const data = shareColumns(row);
+    await db.kbShare.deleteMany({ where: { kbId: row.kbId, token: { not: row.token } } });
+    await db.kbShare.upsert({
+      where: { token: row.token },
+      update: data,
+      create: { token: row.token, kbId: row.kbId, ...data },
+    });
+  } catch (err) {
+    log.error({ err }, "[db] persistKbShare error");
+  }
+}
+
+/** Delete a KB share link from DB. */
+export async function deleteKbShareFromDb(token: string): Promise<void> {
+  if (!isDbEnabled()) return;
+  const db = await getDb();
+  if (!db) return;
+  try {
+    await db.kbShare.delete({ where: { token } }).catch((err) => bestEffort(err));
+  } catch (err) {
+    log.error({ err }, "[db] deleteKbShareFromDb error");
+  }
+}
+
+/** Persist (or replace) the single active share link of a document. */
+export async function persistDocShare(row: DocShareRow): Promise<void> {
+  if (!isDbEnabled()) return;
+  const db = await getDb();
+  if (!db) return;
+  try {
+    const data = shareColumns(row);
+    await db.docShare.deleteMany({ where: { docId: row.docId, token: { not: row.token } } });
+    await db.docShare.upsert({
+      where: { token: row.token },
+      update: data,
+      create: { token: row.token, docId: row.docId, ...data },
+    });
+  } catch (err) {
+    log.error({ err }, "[db] persistDocShare error");
+  }
+}
+
+/** Delete a document share link from DB. */
+export async function deleteDocShareFromDb(token: string): Promise<void> {
+  if (!isDbEnabled()) return;
+  const db = await getDb();
+  if (!db) return;
+  try {
+    await db.docShare.delete({ where: { token } }).catch((err) => bestEffort(err));
+  } catch (err) {
+    log.error({ err }, "[db] deleteDocShareFromDb error");
   }
 }
 

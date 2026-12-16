@@ -8,6 +8,7 @@
 import crypto from "crypto";
 import { getDocument } from "./store";
 import { hashSharePassword, verifySharePassword } from "@/lib/security/share-password";
+import { persistDocShare, deleteDocShareFromDb } from "@/lib/db/persist";
 
 export interface DocShare {
   token: string;
@@ -59,6 +60,8 @@ export function createDocShare(input: {
     views: 0,
   };
   s.set(share.token, share);
+  // 2026-12-16: 落库（此前只挂进程内 Map，重启后所有公开链接失效）。
+  void persistDocShare(share);
   return share;
 }
 
@@ -74,7 +77,9 @@ export function getDocShareByDoc(docId: string): DocShare | undefined {
 }
 
 export function revokeDocShare(token: string): boolean {
-  return store().delete(token);
+  const ok = store().delete(token);
+  void deleteDocShareFromDb(token);
+  return ok;
 }
 
 export function revokeDocShareByDoc(docId: string): boolean {
@@ -82,6 +87,7 @@ export function revokeDocShareByDoc(docId: string): boolean {
   for (const [token, sh] of s) {
     if (sh.docId === docId) {
       s.delete(token);
+      void deleteDocShareFromDb(token);
       return true;
     }
   }
@@ -111,5 +117,7 @@ export function checkDocShare(token: string, password?: string): ShareCheckResul
   const doc = getDocument(share.docId);
   if (!doc) return { ok: false, status: 404, code: "notFound" };
   share.views += 1;
+  // 次数预算必须跨重启保留（与 Agent 报告 shareConfig 的 views 同语义）。
+  void persistDocShare(share);
   return { ok: true, share, doc };
 }

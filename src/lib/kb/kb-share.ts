@@ -12,6 +12,7 @@ import crypto from "crypto";
 import { getKb, listDocuments } from "./store";
 import type { KbDocument, KnowledgeBase } from "./types";
 import { hashSharePassword, verifySharePassword } from "@/lib/security/share-password";
+import { persistKbShare, deleteKbShareFromDb } from "@/lib/db/persist";
 
 /** Content window exposed by the public page (same cap as doc-share). */
 export const KB_SHARE_PREVIEW_CHARS = 3000;
@@ -74,6 +75,8 @@ export function createKbShare(input: {
     views: 0,
   };
   s.set(share.token, share);
+  // 2026-12-16: 落库（此前只挂进程内 Map，重启后所有公开链接失效）。
+  void persistKbShare(share);
   return share;
 }
 
@@ -89,7 +92,9 @@ export function getKbShareByKb(kbId: string): KbShare | undefined {
 }
 
 export function revokeKbShare(token: string): boolean {
-  return store().delete(token);
+  const ok = store().delete(token);
+  void deleteKbShareFromDb(token);
+  return ok;
 }
 
 export function revokeKbShareByKb(kbId: string): boolean {
@@ -97,6 +102,7 @@ export function revokeKbShareByKb(kbId: string): boolean {
   for (const [token, sh] of s) {
     if (sh.kbId === kbId) {
       s.delete(token);
+      void deleteKbShareFromDb(token);
       return true;
     }
   }
@@ -145,6 +151,10 @@ export function checkKbShare(
   }
   const kb = getKb(share.kbId);
   if (!kb) return { ok: false, status: 404, code: "notFound" };
-  if (opts.countView !== false) share.views += 1;
+  if (opts.countView !== false) {
+    share.views += 1;
+    // 次数预算必须跨重启保留（与 Agent 报告 shareConfig 的 views 同语义）。
+    void persistKbShare(share);
+  }
   return { ok: true, share, kb, docs: publicDocs(kb.id) };
 }

@@ -36,7 +36,7 @@ function makeDb() {
     "modelConfig", "notification", "team", "systemConfig", "securityAudit",
     "subscription", "invoice", "order", "workspace", "webhookSubscription",
     "botIntegration", "kgEntity", "kgRelation", "userSecurity", "notificationPrefs",
-    "usageDaily", "userUsageDaily",
+    "usageDaily", "userUsageDaily", "kbShare", "docShare",
   ]) {
     // findUnique: some hydrators (team / systemConfig) read single rows -
     // P1-10 makes a missing method throw, so the fake must cover them.
