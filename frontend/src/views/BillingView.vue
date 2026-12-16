@@ -2,13 +2,20 @@
 // 订阅计费（V4，复刻 src/app/(app)/billing/page.tsx）：当前套餐卡（状态/
 // 周期/席位/支付方式/cancelAtPeriodEnd）、取消|恢复|升级、套餐对比表
 // （PLANS+COMPARISON 单源 @kai/shared/billing/plans）、账单列表 + CSV 导出。
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { CreditCard, Download, RefreshRight, MagicStick, Star, Coin } from "@element-plus/icons-vue";
 import { COMPARISON } from "@kai/shared/billing/plans";
 import { METHOD_LABEL, STATUS_LABEL, type Invoice, type Plan } from "@kai/shared/billing/types";
-import { cancelResume, fetchBilling, type BillingData } from "@/api/billing";
+import {
+  canManageBilling,
+  cancelResume,
+  fetchBilling,
+  isBillingForbidden,
+  type BillingData,
+} from "@/api/billing";
+import { fetchCurrentUser } from "@/api/auth";
 import { refreshWorkspaces } from "@/lib/workspace-store";
 
 const { t } = useTranslation();
@@ -17,30 +24,45 @@ const router = useRouter();
 const data = ref<BillingData | null>(null);
 const loading = ref(true);
 const canceling = ref(false);
+/** 当前角色：支付/订阅变更只对 owner/admin 开放（后端 403 闸门）。 */
+const role = ref("");
+const roleLoaded = ref(false);
+const canPay = computed(() => canManageBilling(role.value));
+/** 加载被 403 拒绝（非 owner/admin 打开了计费页），与网络失败区分提示。 */
+const loadForbidden = ref(false);
+/** 订阅操作（取消/恢复）失败文案：403 单独提示权限。 */
+const actionError = ref<string | null>(null);
 
 async function fetchAll() {
+  loadForbidden.value = false;
   try {
     data.value = await fetchBilling();
-  } catch {
-    /* 渲染层由 data null 走加载失败态 */
+  } catch (e) {
+    loadForbidden.value = isBillingForbidden(e);
   }
   loading.value = false;
 }
 
-onMounted(() => {
+onMounted(async () => {
   void fetchAll();
   // 套餐可能在其他标签页/设备上变过：进页面对齐一次后端权威值
   void refreshWorkspaces();
+  const me = await fetchCurrentUser().catch(() => null);
+  role.value = me?.role ?? "";
+  roleLoaded.value = true;
 });
 
 async function toggleCancel(action: "cancel" | "resume") {
   canceling.value = true;
+  actionError.value = null;
   try {
     await cancelResume(action);
     await fetchAll();
     void refreshWorkspaces();
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = isBillingForbidden(e)
+      ? t("page.billing.s28")
+      : t("page.billing.s29");
   } finally {
     canceling.value = false;
   }
@@ -74,7 +96,7 @@ const currentPlan = (): Plan | undefined => {
 
 <template>
   <div class="billing-page">
-    <template v-if="loading || !data">
+    <template v-if="loading">
       <el-skeleton
         class="sk"
         animated
@@ -92,7 +114,29 @@ const currentPlan = (): Plan | undefined => {
       </el-skeleton>
     </template>
 
+    <!-- 加载失败：403（角色无权）与网络失败文案分开，不显示成通用失败 -->
+    <div
+      v-else-if="!data"
+      class="fail"
+    >
+      <p>{{ loadForbidden ? t("page.billing.s27") : t("page.billing.s30") }}</p>
+      <el-button
+        :icon="RefreshRight"
+        @click="fetchAll"
+      >
+        {{ t("common.retry") }}
+      </el-button>
+    </div>
+
     <template v-else>
+      <p
+        v-if="actionError"
+        class="page-error"
+        role="alert"
+      >
+        {{ actionError }}
+      </p>
+
       <!-- 当前套餐 -->
       <div class="plan-card">
         <div class="plan-grad" />
@@ -124,6 +168,12 @@ const currentPlan = (): Plan | undefined => {
                 {{ t("page.billing.s21") }}{{ new Date(data.subscription.periodStart).toLocaleDateString("zh-CN") }} ~
                 {{ new Date(data.subscription.periodEnd).toLocaleDateString("zh-CN") }}
               </p>
+              <p
+                v-if="roleLoaded && !canPay"
+                class="plan-hint"
+              >
+                {{ t("page.billing.s31") }}
+              </p>
             </div>
           </div>
           <div class="plan-actions">
@@ -131,6 +181,7 @@ const currentPlan = (): Plan | undefined => {
               v-if="data.subscription.status === 'canceled'"
               type="primary"
               :loading="canceling"
+              :disabled="!canPay"
               :icon="RefreshRight"
               @click="toggleCancel('resume')"
             >
@@ -140,6 +191,7 @@ const currentPlan = (): Plan | undefined => {
               v-else-if="data.subscription.plan !== 'enterprise'"
               type="primary"
               :icon="MagicStick"
+              :disabled="!canPay"
               @click="router.push('/checkout?plan=enterprise')"
             >
               {{ t("page.billing.s23") }}
@@ -147,6 +199,7 @@ const currentPlan = (): Plan | undefined => {
             <el-button
               v-if="data.subscription.status !== 'canceled' && data.subscription.plan !== 'free'"
               :loading="canceling"
+              :disabled="!canPay"
               @click="toggleCancel('cancel')"
             >
               {{ t("page.billing.s24") }}
@@ -224,6 +277,7 @@ const currentPlan = (): Plan | undefined => {
                     <el-button
                       v-else-if="p.price === null"
                       size="small"
+                      :disabled="!canPay"
                       @click="router.push(`/checkout?plan=${p.id}`)"
                     >
                       {{ t("page.billing.s5") }}
@@ -232,6 +286,7 @@ const currentPlan = (): Plan | undefined => {
                       v-else
                       size="small"
                       :type="p.highlight ? 'primary' : 'default'"
+                      :disabled="!canPay"
                       @click="router.push(`/checkout?plan=${p.id}`)"
                     >
                       {{ p.price === 0 ? t("page.billing.s15") : t("page.billing.s16") }}
@@ -372,6 +427,31 @@ const currentPlan = (): Plan | undefined => {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+.plan-hint {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: hsl(var(--warning-text));
+}
+.page-error {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid hsl(var(--destructive) / 0.3);
+  border-radius: var(--radius);
+  background: hsl(var(--destructive) / 0.08);
+  font-size: 13px;
+  color: hsl(var(--destructive));
+}
+.fail {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 64px 0;
+  font-size: 14px;
+  color: hsl(var(--muted-foreground));
+}
+.fail p {
+  margin: 0;
 }
 .badge { font-weight: 500; }
 

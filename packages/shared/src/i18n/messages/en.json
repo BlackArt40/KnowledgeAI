@@ -110,7 +110,12 @@
       "s23": "Upgrade to Enterprise",
       "s24": "Cancel subscription",
       "s25": "Billing history",
-      "s26": "Export CSV"
+      "s26": "Export CSV",
+      "s27": "Permission denied: billing and subscriptions are visible to owners/admins only.",
+      "s28": "Permission denied: only owners/admins can change the subscription or pay.",
+      "s29": "Action failed, please try again later.",
+      "s30": "Failed to load billing information.",
+      "s31": "Your role cannot manage the subscription: only owners/admins can upgrade, switch or cancel."
     },
     "checkout": {
       "s0": "Order summary",
@@ -141,7 +146,9 @@
       "s27": "Upgraded to",
       "s28": " — your subscription is active immediately.",
       "s29": "View invoices",
-      "s30": "Checkout"
+      "s30": "Checkout",
+      "s31": "Only owners/admins can complete the payment.",
+      "s32": "Permission denied: only owners/admins can pay. Please contact an administrator."
     },
     "dashboard": {
       "s0": "Usage trend",
