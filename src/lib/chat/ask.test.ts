@@ -52,7 +52,7 @@ interface Harness {
   trace: ApiTraceHandle;
 }
 
-async function harness(): Promise<Harness> {
+async function harness(signal?: AbortSignal): Promise<Harness> {
   const kb = createKb({ name: "空回答测试", desc: "" }, "usr_owner");
   const user = findUserByEmail("owner@knowledgeai.dev");
   if (!user) throw new Error("seed user missing");
@@ -61,6 +61,7 @@ async function harness(): Promise<Harness> {
     method: "POST",
     headers: { "content-type": "application/json", cookie: `kai-token=${token}` },
     body: JSON.stringify({ kbId: kb.id, query: "向量检索怎么实现？" }),
+    ...(signal ? { signal } : {}),
   });
   const trace: ApiTraceHandle = {
     traceId: "trace_test",
@@ -176,6 +177,79 @@ describe("shared conversation permission boundary (C3)", () => {
     // regenerate：旧回答被 pop，不重复添加 user 消息
     const after = getConversation(conv.id);
     expect(after?.messages.map((m) => m.role)).toEqual(["user"]);
+  });
+});
+
+describe("SSE 稳定性：空闲超时与客户端断开", () => {
+  /** 产出一片 token 后挂起，直到 signal 被中止才抛 AbortError（模拟上游 LLM）。 */
+  function pendingStream(capture: (signal: AbortSignal | undefined) => void) {
+    return async function* (
+      _query: string,
+      _chunks: unknown,
+      _history: unknown,
+      _temperature: number,
+      _images: unknown,
+      signal?: AbortSignal
+    ) {
+      capture(signal);
+      yield { type: "token" as const, text: "部分回答。" };
+      await new Promise((_, reject) => {
+        signal?.addEventListener(
+          "abort",
+          () => reject(new DOMException("The operation was aborted.", "AbortError")),
+          { once: true }
+        );
+      });
+    };
+  }
+
+  it("空闲超时：下发 error(stream_timeout) 收尾，保留部分回答且不误报 500", async () => {
+    vi.stubEnv("CHAT_STREAM_TIMEOUT_SECONDS", "1");
+    let captured: AbortSignal | undefined;
+    mocks.generateStream.mockImplementation(pendingStream((s) => (captured = s)));
+    try {
+      const { kbId, userId, req, trace } = await harness();
+      const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+      const body = await res.text();
+
+      expect(res.headers.get("x-accel-buffering")).toBe("no");
+      expect(body).toContain('"code":"stream_timeout"');
+      expect(body).not.toContain('"type":"done"');
+      // 超时必须中止上游 fetch，而不是让生成继续跑。
+      expect(captured?.aborted).toBe(true);
+      // 超时是有序收尾：不当作 provider 故障上报，trace 仍是 200。
+      expect(mocks.reportError).not.toHaveBeenCalled();
+      expect(trace.end).toHaveBeenCalledWith(200);
+      // 用户已经看到的部分回答照常落库。
+      const [conv] = listConversations(kbId, userId);
+      expect(conv.messages[1]).toMatchObject({ role: "assistant", content: "部分回答。" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }, 10_000);
+
+  it("客户端断开：中止上游生成，不再发起追问，也不上报错误", async () => {
+    let captured: AbortSignal | undefined;
+    mocks.generateStream.mockImplementation(pendingStream((s) => (captured = s)));
+    const ac = new AbortController();
+    const { kbId, userId, req, trace } = await harness(ac.signal);
+
+    const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+    const bodyPromise = res.text();
+    await vi.waitFor(() => expect(captured).toBeDefined());
+    ac.abort();
+    const body = await bodyPromise;
+
+    expect(captured?.aborted).toBe(true);
+    expect(body).not.toContain('"type":"error"');
+    expect(body).not.toContain('"type":"done"');
+    expect(mocks.reportError).not.toHaveBeenCalled();
+    expect(trace.end).toHaveBeenCalledWith(200);
+    // 断开后不再为追问额外调用一次 LLM。
+    expect(mocks.suggestFollowUps).not.toHaveBeenCalled();
+    // 已产出的部分回答保留。
+    const [conv] = listConversations(kbId, userId);
+    expect(conv.messages[1]).toMatchObject({ role: "assistant", content: "部分回答。" });
   });
 });
 

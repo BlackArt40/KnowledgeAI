@@ -35,7 +35,7 @@ import { canAccessKb } from "@/lib/team/store";
 import { classifyChatError } from "@/lib/chat/errors";
 import { getRequestUser, type RequestUser } from "@/lib/auth/guard";
 import { runWithUser } from "@/lib/models/context";
-import { createSseResponse } from "@/lib/sse-produce";
+import { createSseResponse, resolveSseIdleTimeoutMs } from "@/lib/sse-produce";
 import { validateApiKey, logCall } from "@/lib/apikeys/store";
 import type { ApiTraceHandle } from "@/lib/obs/trace";
 import { reportError } from "@/lib/obs/errors";
@@ -238,82 +238,117 @@ export async function handleChatRequest(
       }));
       chunks = [...chunks, ...webChunks];
     }
-    return createSseResponse(req, async (sse) => {
-      try {
-        // Send chunk metadata upfront so the frontend can render citation
-        // chips in real-time during streaming (before the final `done` event).
-        sse.send({
-          type: "sources",
-          count: chunks.length,
-          chunks: chunks.map((c) => ({
-            n: 0, // assigned dynamically as [n] markers appear in the stream
-            docId: c.docId,
-            docName: c.docName,
-            chunkIndex: c.chunkIndex,
-            snippet: c.text.slice(0, 180),
-            score: c.score,
-            ...(c.url ? { url: c.url } : {}),
-            ...(c.sourceType ? { sourceType: c.sourceType } : {}),
-          })),
-        });
-        let fullText = "";
-        let citations: Citation[] = [];
-        // 追问生成只依赖回答的前 500 字（llmFollowUps 内部 answer.slice(0, 500)），
-        // 所以正文累计到这个长度后就与剩余流并行生成，而不是等流结束后再串行
-        // 一次 LLM 往返去阻塞 `done`。短回答仍在流结束后生成，行为不变。
-        let followUpsPromise: Promise<string[]> | null = null;
+    // 客户端断开 / 空闲超时 / 正常收尾都会 abort sse.signal（见 sse-produce），
+    // 上游 LLM fetch 直接绑它，流一停生成就停（不烧 token）。
+    let idleTimedOut = false;
+    return createSseResponse(
+      req,
+      async (sse) => {
+        const stopped = () => idleTimedOut || sse.signal.aborted || sse.closed;
+        try {
+          // Send chunk metadata upfront so the frontend can render citation
+          // chips in real-time during streaming (before the final `done` event).
+          sse.send({
+            type: "sources",
+            count: chunks.length,
+            chunks: chunks.map((c) => ({
+              n: 0, // assigned dynamically as [n] markers appear in the stream
+              docId: c.docId,
+              docName: c.docName,
+              chunkIndex: c.chunkIndex,
+              snippet: c.text.slice(0, 180),
+              score: c.score,
+              ...(c.url ? { url: c.url } : {}),
+              ...(c.sourceType ? { sourceType: c.sourceType } : {}),
+            })),
+          });
+          let fullText = "";
+          let citations: Citation[] = [];
+          // 追问生成只依赖回答的前 500 字（llmFollowUps 内部 answer.slice(0, 500)），
+          // 所以正文累计到这个长度后就与剩余流并行生成，而不是等流结束后再串行
+          // 一次 LLM 往返去阻塞 `done`。短回答仍在流结束后生成，行为不变。
+          let followUpsPromise: Promise<string[]> | null = null;
 
-        // M-10: pass the request's abort signal so a client disconnect
-        // cancels the underlying LLM fetch (not just this loop).
-        const gen = generateStream(effectiveQuery, chunks, history, body.temperature ?? 0.3, llmImages, req.signal);
-        let result;
-        while (true) {
-          // Stop generating as soon as the client disconnects / aborts.
-          if (req.signal.aborted) break;
-          const { value, done } = await gen.next();
-          if (done) { result = value; break; }
-          if (value.type === "token" && value.text) {
-            fullText += value.text;
-            // If send() returns false the client has gone away -- stop the loop.
-            const ok = sse.send({ type: "token", text: value.text });
-            if (!ok) break;
-            if (!followUpsPromise && fullText.length >= FOLLOW_UP_PREVIEW_CHARS) {
-              followUpsPromise = suggestFollowUps(query, fullText, chunks);
+          // M-10: pass the stream-lifetime signal so a client disconnect cancels
+          // the underlying LLM fetch (not just this loop).
+          const gen = generateStream(effectiveQuery, chunks, history, body.temperature ?? 0.3, llmImages, sse.signal);
+          let result;
+          try {
+            while (true) {
+              // Stop generating as soon as the client disconnects / aborts.
+              if (stopped()) break;
+              const { value, done } = await gen.next();
+              if (done) { result = value; break; }
+              if (value.type === "token" && value.text) {
+                fullText += value.text;
+                // If send() returns false the client has gone away -- stop the loop.
+                const ok = sse.send({ type: "token", text: value.text });
+                if (!ok) break;
+                if (!followUpsPromise && fullText.length >= FOLLOW_UP_PREVIEW_CHARS) {
+                  followUpsPromise = suggestFollowUps(query, fullText, chunks, sse.signal);
+                }
+              }
             }
+          } catch (err) {
+            // 断开/超时已经中止了上游，AbortError 不是生成失败：保留用户已经看到
+            // 的部分回答，走下面的落库分支，而不是当成 internal 500 上报。
+            if (!stopped()) throw err;
           }
-        }
-        if (result) citations = result.citations;
+          if (result) citations = result.citations;
 
-        // An empty stream is a failure, not an answer: persisting it would
-        // create a blank assistant bubble in history and count the question
-        // against the billing meter. (Client aborts land here too and are
-        // deliberately kept: the partial text the user saw must survive.)
-        if (!fullText.trim() && !req.signal.aborted) {
-          throw new Error("模型未返回内容（empty_response）");
+          // An empty stream is a failure, not an answer: persisting it would
+          // create a blank assistant bubble in history and count the question
+          // against the billing meter. (Client aborts land here too and are
+          // deliberately kept: the partial text the user saw must survive.)
+          if (!fullText.trim()) {
+            // 客户端已走 / 空闲超时：不落空回答、不计量，也没人在听 error 帧。
+            if (!stopped()) throw new Error("模型未返回内容（empty_response）");
+          } else {
+            const assistant = addMessage(conv!.id, { role: "assistant", content: fullText, citations });
+            // Count this answered question against the current user's + workspace's meters.
+            recordQa(authUser.id, authUser.workspaceId);
+            // Generate follow-up question suggestions（长回答时此时已与流并行完成大半）
+            // 流已关闭时不再额外发起上游 LLM 调用。
+            const followUps = stopped()
+              ? []
+              : await (followUpsPromise ?? suggestFollowUps(query, fullText, chunks, sse.signal));
+            sse.send({ type: "done", messageId: assistant?.id, conversationId: conv!.id, title: conv!.title, citations, followUps });
+          }
+        } catch (err) {
+          // 断开/超时导致的收尾不再上报（没有客户端能收到 error 帧）。
+          if (stopped()) return;
+          // Failures are classified before reaching the client: a quota/auth
+          // problem must not read as "please retry" (see lib/chat/errors.ts).
+          const failure = classifyChatError(err);
+          log.error({ err, code: failure.code, status: failure.status }, "[chat] stream error");
+          // P6-1: error reporting + trace finalization (status 500). `end` is
+          // idempotent, so the finally below cannot overwrite this status.
+          reportError(err, { source: opts.endpoint, context: `conv ${conv!.id} code ${failure.code}` });
+          trace.end(500, err);
+          sse.send({ type: "error", code: failure.code, message: failure.message });
+        } finally {
+          // P6-1: the trace covers the full SSE lifetime - finalize here.
+          trace.end(200);
+          sse.close();
         }
-
-        const assistant = addMessage(conv!.id, { role: "assistant", content: fullText, citations });
-        // Count this answered question against the current user's + workspace's meters.
-        recordQa(authUser.id, authUser.workspaceId);
-        // Generate follow-up question suggestions（长回答时此时已与流并行完成大半）
-        const followUps = await (followUpsPromise ?? suggestFollowUps(query, fullText, chunks));
-        sse.send({ type: "done", messageId: assistant?.id, conversationId: conv!.id, title: conv!.title, citations, followUps });
-      } catch (err) {
-        // Failures are classified before reaching the client: a quota/auth
-        // problem must not read as "please retry" (see lib/chat/errors.ts).
-        const failure = classifyChatError(err);
-        log.error({ err, code: failure.code, status: failure.status }, "[chat] stream error");
-        // P6-1: error reporting + trace finalization (status 500). `end` is
-        // idempotent, so the finally below cannot overwrite this status.
-        reportError(err, { source: opts.endpoint, context: `conv ${conv!.id} code ${failure.code}` });
-        trace.end(500, err);
-        sse.send({ type: "error", code: failure.code, message: failure.message });
-      } finally {
-        // P6-1: the trace covers the full SSE lifetime - finalize here.
-        trace.end(200);
-        sse.close();
+      },
+      {
+        // 统一空闲超时口径：连续这么久没有任何 token/业务帧才收尾，与总时长无关。
+        timeoutMs: resolveSseIdleTimeoutMs("CHAT_STREAM_TIMEOUT_SECONDS"),
+        onTimeout: (sse) => {
+          idleTimedOut = true;
+          log.warn({ conversationId: conv!.id }, "[chat] stream idle timeout");
+          // 收尾复用既有 error 事件与既有 code 词表（不新增事件类型）。
+          sse.send({
+            type: "error",
+            code: "stream_timeout",
+            message: "回答生成超时，已结束本次流；可重试。",
+          });
+          // close() 会 abort sse.signal，上游 LLM fetch 随即中止。
+          sse.close();
+        },
       }
-    });
+    );
   };
 
   // Log the API call if an API key was used.

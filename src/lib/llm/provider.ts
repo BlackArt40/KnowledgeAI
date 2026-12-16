@@ -246,6 +246,8 @@ export async function chatComplete(
       maxOutputTokens: opts?.maxTokens,
       // generator.ts passes the system prompt as the first message
       allowSystemInMessages: true,
+      // 调用方（追问生成等）需要能随 SSE 断开/超时中止这次请求。
+      abortSignal: opts?.signal,
     });
     const text = result.text;
     span.ctx.usage = {

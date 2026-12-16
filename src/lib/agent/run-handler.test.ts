@@ -139,6 +139,8 @@ describe("agent run SSE 终态载荷（多进程）", () => {
   it("优先推送 worker 事件快照（本地副本仍是 queued 旧版）", async () => {
     const res = await handleAgentRun(runRequest("回归：终态快照优先"));
     expect(res.headers.get("content-type")).toContain("text/event-stream");
+    // SSE 稳定性：禁止代理缓冲，逐帧下发
+    expect(res.headers.get("x-accel-buffering")).toBe("no");
 
     // The web process only has the queued snapshot it created itself.
     const taskId = jobs[0].payload.taskId as string;
