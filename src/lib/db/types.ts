@@ -30,11 +30,41 @@ export interface PrismaKb {
   id: string;
   name: string;
   description: string | null;
+  /** 2026-12-16: 展示字段（历史行可能是 Tailwind 类片段，水合时归一化）。 */
+  color?: string | null;
+  initial?: string | null;
   ownerId: string;
   teamId: string | null;
+  /** D1: owning tenant (column default "ws_default" for pre-migration rows). */
+  workspaceId?: string | null;
+  /** P4-1: OCC version bumped on every settings update. */
+  version?: number;
   settings: unknown;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** 2026-12-16: KB / 文档公开分享链接（此前只挂在进程内 Map，重启即失效）。 */
+export interface PrismaKbShare {
+  token: string;
+  kbId: string;
+  createdBy: string;
+  createdAt: Date;
+  expiresAt: Date | null;
+  passwordHash: string | null;
+  maxViews: number | null;
+  views: number;
+}
+
+export interface PrismaDocShareRow {
+  token: string;
+  docId: string;
+  createdBy: string;
+  createdAt: Date;
+  expiresAt: Date | null;
+  passwordHash: string | null;
+  maxViews: number | null;
+  views: number;
 }
 
 export interface PrismaDoc {
@@ -186,6 +216,18 @@ export interface PrismaClient {
     create(opts: { data: unknown }): Promise<PrismaDoc>;
     update(opts: { where: { id: string }; data: unknown }): Promise<PrismaDoc>;
     delete(opts: { where: { id: string } }): Promise<PrismaDoc>;
+  };
+  kbShare: {
+    findMany(opts?: { where?: unknown; orderBy?: unknown }): Promise<PrismaKbShare[]>;
+    upsert(opts: { where: { token: string }; update: unknown; create: unknown }): Promise<unknown>;
+    delete(opts: { where: { token: string } }): Promise<PrismaKbShare>;
+    deleteMany(opts?: { where?: unknown }): Promise<{ count: number }>;
+  };
+  docShare: {
+    findMany(opts?: { where?: unknown; orderBy?: unknown }): Promise<PrismaDocShareRow[]>;
+    upsert(opts: { where: { token: string }; update: unknown; create: unknown }): Promise<unknown>;
+    delete(opts: { where: { token: string } }): Promise<PrismaDocShareRow>;
+    deleteMany(opts?: { where?: unknown }): Promise<{ count: number }>;
   };
   conversation: {
     findUnique(opts: { where: { id: string } }): Promise<PrismaConversation | null>;

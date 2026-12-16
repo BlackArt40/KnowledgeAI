@@ -34,7 +34,7 @@ import {
 import {
   hydrateTeam, hydrateWorkspace, hydrateWebhookSubscriptions, hydrateSystemConfig,
   hydrateBotIntegrations, hydrateKnowledgeGraph, hydrateApiKeys, hydrateBilling,
-  hydrateInviteReservations,
+  hydrateInviteReservations, hydrateKbShares, hydrateDocShares,
 } from "./hydrate/admin";
 
 export * from "./hydrate/load";
@@ -121,6 +121,9 @@ export async function hydrateFromDb(): Promise<void> {
     const graph = await hydrateKnowledgeGraph();
     // 2026-11: pending invite seat reservations (seat budget survives restarts).
     const invites = await hydrateInviteReservations();
+    // 2026-12-16: KB / 文档公开分享链接（此前只存在进程内 Map，重启即 404）。
+    const kbShares = await hydrateKbShares();
+    const docShares = await hydrateDocShares();
 
     state.hydrated = true;
     // With DB rows loaded, block the demo seed() paths (seed only runs while
@@ -149,7 +152,7 @@ export async function hydrateFromDb(): Promise<void> {
     // ADR-0001 量化：水合耗时与主实体行数（供 /api/admin/monitoring 观察）。
     recordHydrate(Date.now() - startedAt, true, counts.users + counts.kbs + counts.docs + counts.tasks);
     log.info(
-      `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, webhooks=${webhooks}, bots=${bots}, graph=${graph}, invites=${invites}, keys=${keys}, billing=${billing}, usage=${usage}, resumedDocs=${resumed}, reindexedDocs=${reindexedDocs}`
+      `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, webhooks=${webhooks}, bots=${bots}, graph=${graph}, invites=${invites}, kbShares=${kbShares}, docShares=${docShares}, keys=${keys}, billing=${billing}, usage=${usage}, resumedDocs=${resumed}, reindexedDocs=${reindexedDocs}`
     );
   } catch (err) {
     recordHydrate(Date.now() - startedAt, false);
@@ -175,6 +178,10 @@ function ensureStores(): void {
   if (!g.__KAI_USER_STORE__) g.__KAI_USER_STORE__ = createEmptyAuthStore();
   if (!g.__KAI_SECURITY_STORE__) g.__KAI_SECURITY_STORE__ = createEmptySecurityStore();
   if (!g.__KAI_KB_STORE__) g.__KAI_KB_STORE__ = createEmptyKbStore();
+  // 2026-12-16: 分享链接 store 是普通 Map，先建好再水合，否则 hydrateKbShares()
+  // 会在「首个请求还没碰过该 store」时写进一个随后被替换掉的 Map。
+  if (!g.__KAI_KB_SHARE_STORE__) g.__KAI_KB_SHARE_STORE__ = new Map();
+  if (!g.__KAI_DOC_SHARE_STORE__) g.__KAI_DOC_SHARE_STORE__ = new Map();
   if (!g.__KAI_CHAT_STORE__) g.__KAI_CHAT_STORE__ = createEmptyChatStore();
   if (!g.__KAI_AGENT_STORE__) g.__KAI_AGENT_STORE__ = createEmptyAgentStore();
   if (!g.__KAI_MODEL_STORE__) g.__KAI_MODEL_STORE__ = createEmptyModelStore();

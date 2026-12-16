@@ -159,7 +159,6 @@ model KnowledgeBase {
   id          String       @id @default(cuid())
   name        String
   description String?
-  desc        String       @default("")
   // 历史列：旧行存 Next 版 Tailwind 类片段；服务端只写合法 CSS 颜色或空串
   // （kb/store.ts normalizeKbColor），默认值同步改为空串。
   color       String       @default("")
@@ -172,6 +171,9 @@ model KnowledgeBase {
   // default workspace. Now it round-trips through the DB.
   workspaceId String       @default("ws_default")
   settings    Json         @default("{}")
+  /// P4-1: 设置更新的乐观并发版本号。此前只存在内存，重启归 1 会让客户端
+  /// 带着旧 baseVersion 的 PATCH 持续 409（2026-12-16 落库）。
+  version     Int          @default(1)
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   // P1（2026-11-19 审查）：此前无 onDelete，Prisma 对必选关系默认 Restrict，
@@ -180,6 +182,7 @@ model KnowledgeBase {
   owner       User         @relation("OwnedKBs", fields: [ownerId], references: [id], onDelete: Cascade)
   team        Team?        @relation(fields: [teamId], references: [id])
   documents   KbDocument[]
+  shares      KbShare[]
 
   @@index([workspaceId])
 }
@@ -207,8 +210,40 @@ model KbDocument {
   kb            KnowledgeBase @relation(fields: [kbId], references: [id], onDelete: Cascade)
   uploadedAt    DateTime      @default(now())
   updatedAt     DateTime      @updatedAt
+  shares        DocShare[]
 
   @@index([kbId])
+}
+
+// ── Public share links (2026-12-16) ──────────────────────
+// One active read-only link per KB / document, with expiry / password / view
+// budget - same semantics as the Agent report `shareConfig`. They used to live
+// only in a process-global Map, so every restart silently 404'd all links.
+model KbShare {
+  token        String        @id
+  kbId         String        @unique
+  createdBy    String
+  createdAt    DateTime      @default(now())
+  /// Epoch ms converted on hydrate; null = never expires.
+  expiresAt    DateTime?
+  /// PBKDF2+salt hash (security/share-password.ts); null = no password.
+  passwordHash String?
+  /// null = unlimited views.
+  maxViews     Int?
+  views        Int           @default(0)
+  kb           KnowledgeBase @relation(fields: [kbId], references: [id], onDelete: Cascade)
+}
+
+model DocShare {
+  token        String     @id
+  docId        String     @unique
+  createdBy    String
+  createdAt    DateTime   @default(now())
+  expiresAt    DateTime?
+  passwordHash String?
+  maxViews     Int?
+  views        Int        @default(0)
+  doc          KbDocument @relation(fields: [docId], references: [id], onDelete: Cascade)
 }
 
 // ── Chat ──────────────────────────────────────────────────

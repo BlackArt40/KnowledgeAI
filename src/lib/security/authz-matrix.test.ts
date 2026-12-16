@@ -24,6 +24,7 @@ import { POST as wsMembersPOST } from "@/app/api/workspaces/members/route";
 import { PATCH as wsPATCH } from "@/app/api/workspaces/route";
 import { POST as convPOST } from "@/app/api/chat/conversations/route";
 import { PATCH as notifReadPATCH } from "@/app/api/notifications/[id]/read/route";
+import { POST as billingCancelPOST } from "@/app/api/billing/cancel/route";
 
 import { createToken } from "@/lib/auth/session";
 import { findUserByEmail, seed as seedUsers } from "@/lib/auth/store";
@@ -225,6 +226,14 @@ function mutatingRows(): Row[] {
         apiKeyDELETE(r(a, "/api/api-keys/key_missing", { method: "DELETE" }), {
           params: Promise.resolve({ id: "key_missing" }),
         })
+    ),
+
+    // 订阅取消 / 恢复（action=resume 走同一路由）与支付、创建订单同口径：
+    // 计费管理动作只对 owner/admin 开放，读写的仍是调用者自己的订阅。
+    ...perActor(
+      "POST billing cancel",
+      { anon: 401, viewer: 403, editor: 403, owner: 200, otherTenant: 200 },
+      (a, r) => billingCancelPOST(r(a, "/api/billing/cancel", json("POST", { action: "cancel" })))
     ),
   ];
 }

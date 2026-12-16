@@ -26,6 +26,8 @@ const MIGRATIONS = join(ROOT, "prisma", "migrations");
 const DESTRUCTIVE_ALLOWLIST: Record<string, string> = {
   "20260816100000_drop_dead_tables":
     "P7 清理：删除从未写入的遗留表（与 schema.prisma 同步移除），空库重放时无数据损失",
+  "20261216100000_kb_display_fields":
+    "第 2 批数据正确性：删除从未被读写的 KnowledgeBase.desc 死列（应用侧一直写 description），initial 按 name 首字回填",
 };
 
 function log(msg: string): void {
