@@ -15,6 +15,8 @@ export interface WorkspaceList {
   workspaces: Workspace[];
   currentWorkspace?: string;
   currentName?: string;
+  /** 当前工作区品牌色（后端 GET /api/workspaces）；用于刷新后恢复主题。 */
+  currentBrandColor?: string;
 }
 
 export function setWorkspaceCookie(id: string): void {
