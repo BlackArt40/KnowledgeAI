@@ -131,15 +131,16 @@ services:
       retries: 5
 
   # ── Bootstrap（新电脑部署零手动步骤）────────────────────────────────────
-  # 一次性容器：prisma migrate deploy（空库建全部表）+ 演示数据 seed。
-  # 使用 deps 阶段镜像（含 prisma CLI / tsx / pino），挂载 prisma/ 与 src/。
-  # 幂等：重复 up 为 no-op；已有数据时 KB 种子自动跳过。
+  # 一次性容器：只做 prisma migrate deploy（空库建全部表）。幂等：重复 up 为 no-op。
+  # 使用 deps 阶段镜像（含 prisma CLI / 迁移文件），挂载 prisma/ 与 src/ 便于本地改迁移。
+  # **不执行 seed**：演示账号（password123 的 owner/admin/editor/viewer）只属于本地开发，
+  # 生产 up 一次就进库属于事故；要演示数据用 seed profile（见下面的 seed 服务）。
   migrate:
     build:
       context: .
       target: deps
     working_dir: /app
-    command: sh -c "npx prisma generate && npx prisma migrate deploy && npx tsx prisma/seed.ts"
+    command: sh -c "npx prisma generate && npx prisma migrate deploy"
     env_file: ${KAI_ENV_FILE:-.env.local}
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://user:knowledgeai-dev@postgres:5432/knowledgeai}
@@ -149,6 +150,30 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: "no"
+
+  # 演示数据（仅本地/开发）：默认不跑 —— 普通 `docker compose up -d` 只迁移不种子。
+  # 需要 4 个演示账号时显式执行：
+  #   docker compose --profile seed run --rm seed
+  # 生产环境不要执行（会写入 password123 的 owner/admin/editor/viewer 账号）。
+  seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      target: deps
+    working_dir: /app
+    command: sh -c "npx prisma generate && npx tsx prisma/seed.ts"
+    env_file: ${KAI_ENV_FILE:-.env.local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://user:knowledgeai-dev@postgres:5432/knowledgeai}
+    volumes:
+      - ./prisma:/app/prisma:ro
+      - ./src:/app/src:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     restart: "no"
 
   # pgvector image: the KbChunk embedding column needs the `vector` extension

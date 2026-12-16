@@ -3,7 +3,7 @@
 //
 // Runs the background job queue consumer as a standalone process, separate
 // from the Next.js web server. Started by `docker-compose.yml`'s worker
-// service via `node worker.js`.
+// service via `node worker.mjs`.
 //
 // Responsibilities:
 //   1. Connect to Redis (REDIS_URL must be set).
