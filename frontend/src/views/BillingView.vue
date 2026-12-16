@@ -7,7 +7,7 @@ import { useRouter } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { CreditCard, Download, RefreshRight, MagicStick, Star, Coin } from "@element-plus/icons-vue";
 import { COMPARISON } from "@kai/shared/billing/plans";
-import { METHOD_LABEL, STATUS_LABEL, type Invoice, type Plan } from "@kai/shared/billing/types";
+import { METHOD_LABEL, STATUS_LABEL, type Invoice, type Plan, type PlanId } from "@kai/shared/billing/types";
 import {
   canManageBilling,
   cancelResume,
@@ -88,10 +88,15 @@ function downloadInvoices() {
 function isPlan(p: Plan | undefined): p is Plan {
   return !!p;
 }
-const currentPlan = (): Plan | undefined => {
-  const s = data.value?.subscription;
-  return s ? data.value?.plans.find((p) => p.id === s.plan) : undefined;
-};
+// 套餐属于工作区（升级只写 workspace.plan）：读个人订阅会把非付款成员
+// 显示成免费版，因此优先取 /api/billing 返回的 workspace.plan。
+const planId = computed<PlanId>(
+  () => data.value?.workspace?.plan ?? data.value?.subscription.plan ?? "free"
+);
+const currentPlan = computed<Plan | undefined>(() =>
+  data.value?.plans.find((p) => p.id === planId.value)
+);
+const seats = computed(() => currentPlan.value?.seats ?? data.value?.subscription.seats ?? 1);
 </script>
 
 <template>
@@ -149,7 +154,7 @@ const currentPlan = (): Plan | undefined => {
             </span>
             <div>
               <div class="plan-name-row">
-                <h2>{{ currentPlan()?.name }}</h2>
+                <h2>{{ currentPlan?.name }}</h2>
                 <span
                   class="badge"
                   :class="data.subscription.status === 'active' ? 'ok' : 'warn'"
@@ -160,8 +165,8 @@ const currentPlan = (): Plan | undefined => {
                 >{{ t("page.billing.s0") }}</span>
               </div>
               <p class="plan-meta">
-                {{ currentPlan()?.price === null ? t("page.billing.s12") : `¥${currentPlan()?.price}/${currentPlan()?.period}` }} ·
-                {{ t("page.billing.s20", { count: data.subscription.seats }) }} ·
+                {{ currentPlan?.price === null ? t("page.billing.s12") : `¥${currentPlan?.price}/${currentPlan?.period}` }} ·
+                {{ t("page.billing.s20", { count: seats }) }} ·
                 {{ t("page.billing.s11") }} {{ data.subscription.paymentMethod ? METHOD_LABEL[data.subscription.paymentMethod.type] : "—" }}
               </p>
               <p class="plan-period">
@@ -188,7 +193,7 @@ const currentPlan = (): Plan | undefined => {
               {{ t("page.billing.s22") }}
             </el-button>
             <el-button
-              v-else-if="data.subscription.plan !== 'enterprise'"
+              v-else-if="planId !== 'enterprise'"
               type="primary"
               :icon="MagicStick"
               :disabled="!canPay"
@@ -197,7 +202,7 @@ const currentPlan = (): Plan | undefined => {
               {{ t("page.billing.s23") }}
             </el-button>
             <el-button
-              v-if="data.subscription.status !== 'canceled' && data.subscription.plan !== 'free'"
+              v-if="data.subscription.status !== 'canceled' && planId !== 'free'"
               :loading="canceling"
               :disabled="!canPay"
               @click="toggleCancel('cancel')"
@@ -227,11 +232,11 @@ const currentPlan = (): Plan | undefined => {
                   >
                     <div
                       class="th-name"
-                      :class="{ on: p.id === data.subscription.plan }"
+                      :class="{ on: p.id === planId }"
                     >
                       {{ p.name }}
                       <span
-                        v-if="p.id === data.subscription.plan"
+                        v-if="p.id === planId"
                         class="badge mini"
                       >{{ t("page.billing.s3") }}</span>
                     </div>
@@ -271,7 +276,7 @@ const currentPlan = (): Plan | undefined => {
                     class="val"
                   >
                     <span
-                      v-if="p.id === data.subscription.plan"
+                      v-if="p.id === planId"
                       class="cur"
                     >{{ t("page.billing.s4") }}</span>
                     <el-button

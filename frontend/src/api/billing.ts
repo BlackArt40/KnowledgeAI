@@ -5,11 +5,26 @@ import type { Invoice, PayMethod, Plan, PlanId, Subscription, Usage } from "@kai
 
 export type { Invoice, PayMethod, Plan, PlanId, Subscription, Usage } from "@kai/shared/billing/types";
 
+/** 当前工作区（租户）计费口径：套餐属于工作区，订阅记录属于付款人。 */
+export interface BillingWorkspace {
+  id: string;
+  name: string;
+  plan: PlanId;
+  usage: {
+    workspaceId: string;
+    qaUsed: number;
+    agentTasks: number;
+    storageBytes: number;
+  };
+}
+
 export interface BillingData {
   subscription: Subscription;
   usage: Usage;
   invoices: Invoice[];
   plans: Plan[];
+  /** 当前工作区套餐 + 计量；无法解析租户时为 null。 */
+  workspace?: BillingWorkspace | null;
 }
 
 export interface WorkspaceUsage {
