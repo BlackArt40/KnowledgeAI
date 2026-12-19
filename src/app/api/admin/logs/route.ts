@@ -1,5 +1,6 @@
 import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
 import { recentLogs } from "@/lib/obs/log";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,8 @@ export const dynamic = "force-dynamic";
 // (correlate one request's lines), ?limit=<n> (default 200, max 500).
 // Backed by the in-memory ring in src/lib/obs/log.ts (same process as the
 // API server; Edge proxy lines land on stdout, not here).
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/admin/logs", handleGET);
+async function handleGET(req: Request) {
   const guard = await requireRole(req, ["owner", "admin"]);
   if (guard.error) return guard.error;
 

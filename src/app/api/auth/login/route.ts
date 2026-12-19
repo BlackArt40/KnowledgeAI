@@ -9,6 +9,8 @@ import { effectiveWorkspacePlan } from "@/lib/workspace/store";
 import { ensureHydrated } from "@/lib/db/hydrate";
 import { LoginRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
+import { apiError } from "@/lib/http/errors";
+import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 
 // POST /api/auth/login { email, password, totpCode? }
@@ -17,7 +19,8 @@ export const dynamic = "force-dynamic";
 //   2. 2FA required by admin  -> { mustEnroll2FA: true, preAuthToken } (forced enrollment)
 //                               but not yet enabled
 //   3. Otherwise              -> { user, token } (session issued)
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/auth/login", handlePOST);
+async function handlePOST(req: Request) {
   // P0: hydration is otherwise fire-and-forget (proxy). If the first request
   // after a restart is a login, 2FA state may not be loaded yet and the check
   // below would be skipped - await it before making any auth decision.
@@ -45,9 +48,9 @@ export async function POST(req: Request) {
     // L-10: surface the lockout so the client can tell the user to wait
     // instead of retrying (which would just extend the lock window).
     if (isAccountLocked(email)) {
-      return NextResponse.json({ error: "账户已被暂时锁定，请 15 分钟后重试", locked: true }, { status: 429 });
+      return apiError(429, "account_locked", "账户已被暂时锁定，请 15 分钟后重试", { locked: true });
     }
-    return NextResponse.json({ error: "邮箱或密码不正确" }, { status: 401 });
+    return apiError(401, "invalid_credentials", "邮箱或密码不正确");
   }
 
   // Ban must block new sessions too, otherwise the admin action is cosmetic
@@ -61,7 +64,7 @@ export async function POST(req: Request) {
       detail: `账号状态为 ${user.status}，拒绝登录`,
       ip: info.ip,
     });
-    return NextResponse.json({ error: "账号已被封禁，请联系管理员" }, { status: 403 });
+    return apiError(403, "account_banned", "账号已被封禁，请联系管理员");
   }
 
   // ── 2FA check ──────────────────────────────────────────────────────────
@@ -77,10 +80,7 @@ export async function POST(req: Request) {
     // lockout is enforced inside verify2FALogin (5 fails / 15 min); check it
     // up front so a locked user gets an explicit 429 instead of a generic 401.
     if (is2FAVerificationLocked(user.id)) {
-      return NextResponse.json(
-        { error: "两步验证失败次数过多，请 15 分钟后重试", locked: true },
-        { status: 429 }
-      );
+      return apiError(429, "account_locked", "两步验证失败次数过多，请 15 分钟后重试", { locked: true });
     }
     // Verify TOTP or backup code. A wrong code is a failed login attempt -
     // record it so brute-force tries surface in the user's login history.
@@ -95,12 +95,9 @@ export async function POST(req: Request) {
         ip: info.ip,
       });
       if (is2FAVerificationLocked(user.id)) {
-        return NextResponse.json(
-          { error: "两步验证失败次数过多，请 15 分钟后重试", locked: true },
-          { status: 429 }
-        );
+        return apiError(429, "account_locked", "两步验证失败次数过多，请 15 分钟后重试", { locked: true });
       }
-      return NextResponse.json({ error: "两步验证码不正确" }, { status: 401 });
+      return apiError(401, "twofa_invalid", "两步验证码不正确");
     }
   } else if (mustEnroll2FA(user.id, user.role)) {
     // Admin requires 2FA for this role but the user hasn't enrolled yet.

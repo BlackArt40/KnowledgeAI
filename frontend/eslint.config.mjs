@@ -53,4 +53,13 @@ export default [
       ],
     },
   },
+  {
+    // P1-5 防反弹：单个 SFC 超过 400 行（不计空行/注释）给出 warning。
+    // 现有超标文件按批次拆（composable → 子组件 → 外置 CSS），新代码不应再加长；
+    // 只报 warning 不阻断 lint（`pnpm -C frontend lint` 退出码仍为 0）。
+    files: ["src/**/*.vue"],
+    rules: {
+      "max-lines": ["warn", { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
 ];

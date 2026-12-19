@@ -135,14 +135,16 @@ export async function persistSecurityState(userId: string, state: {
 
 /** Delete a user's security row (account deletion / GDPR erasure). */
 
-export async function deleteSecurityStateFromDb(userId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+export async function deleteSecurityStateFromDb(userId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     await db.userSecurity.deleteMany({ where: { userId } });
+    return true;
   } catch (err) {
     log.error({ err }, "[db] deleteSecurityStateFromDb error");
+    return false;
   }
 }
 

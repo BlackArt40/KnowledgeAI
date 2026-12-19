@@ -119,10 +119,14 @@ export function updateBotBinding(
   return next;
 }
 
-export function deleteBotBinding(id: string): boolean {
-  const existed = store().bots.delete(id);
-  if (existed) void deleteBotIntegrationFromDb(id);
-  return existed;
+/** Delete a bot binding. P1-2: DB row first; throws on failure so the binding
+ *  stays in memory (retryable) instead of resurrecting after restart. */
+export async function deleteBotBinding(id: string): Promise<boolean> {
+  const s = store();
+  if (!s.bots.has(id)) return false;
+  const persisted = await deleteBotIntegrationFromDb(id);
+  if (persisted === false) throw new Error(`deleteBotBinding: DB delete failed for ${id}`);
+  return s.bots.delete(id);
 }
 
 /** Look up a binding by its plaintext callback token (hash match). */

@@ -162,13 +162,16 @@ export function unreadCount(userId: string): number {
   return inbox(userId).filter((n) => !n.read).length;
 }
 
-export function deleteNotification(userId: string, id: string): boolean {
+/** Delete a notification. P1-2: DB row first; throws on failure so the item
+ *  stays in the inbox (retryable) instead of resurrecting after restart. */
+export async function deleteNotification(userId: string, id: string): Promise<boolean> {
   ensureSeed(userId);
   const list = inbox(userId);
   const idx = list.findIndex((x) => x.id === id);
   if (idx === -1) return false;
+  const persisted = await deleteNotificationFromDb(id);
+  if (persisted === false) throw new Error(`deleteNotification: DB delete failed for ${id}`);
   list.splice(idx, 1);
-  void deleteNotificationFromDb(id);
   publishUnread(userId);
   return true;
 }

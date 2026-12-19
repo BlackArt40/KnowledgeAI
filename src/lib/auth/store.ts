@@ -311,15 +311,19 @@ export async function setUserStatus(
   return u;
 }
 
-/** Account deletion: remove user from auth store. */
-export function deleteUser(userId: string): boolean {
+/** Account deletion: remove user from auth store.
+ *  P1-2: DB cleanup runs FIRST (user row + tables without FK cascade); throws on
+ *  failure so callers keep the account and can retry instead of leaving DB
+ *  rows that resurrect on the next hydration. */
+export async function deleteUser(userId: string): Promise<boolean> {
   seed();
   const s = store();
   const u = s.users.get(userId);
   if (!u) return false;
+  const persisted = await deleteUserFromDb(userId);
+  if (persisted === false) throw new Error(`deleteUser: DB delete failed for ${userId}`);
   s.emailIndex.delete(u.email.toLowerCase());
   s.users.delete(userId);
-  void deleteUserFromDb(userId);
   return true;
 }
 

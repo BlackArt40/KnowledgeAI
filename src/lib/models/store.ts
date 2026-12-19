@@ -217,9 +217,14 @@ export function updateModel(
   return m;
 }
 
-export function deleteModel(userId: string, id: string): boolean {
-  void deleteModelConfigFromDb(id);
-  return userModels(userId).delete(id);
+/** Delete a model config. P1-2: DB first; throws on failure so the model stays
+ *  in memory (retryable) instead of resurrecting after restart. */
+export async function deleteModel(userId: string, id: string): Promise<boolean> {
+  const models = userModels(userId);
+  if (!models.has(id)) return false;
+  const persisted = await deleteModelConfigFromDb(id);
+  if (persisted === false) throw new Error(`deleteModel: DB delete failed for ${id}`);
+  return models.delete(id);
 }
 
 export function setTestResult(userId: string, id: string, ok: boolean) {

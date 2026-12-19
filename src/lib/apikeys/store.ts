@@ -84,11 +84,14 @@ export function toggleKey(id: string, status: KeyStatus, userId: string): ApiKey
   return k ?? null;
 }
 
-export function deleteKey(id: string, userId: string): boolean {
+/** Delete an API key. P1-2: DB row first; throws on failure so the key stays
+ *  usable/retryable instead of resurrecting after restart. */
+export async function deleteKey(id: string, userId: string): Promise<boolean> {
   const s = store();
   const idx = s.keys.findIndex((k) => k.id === id && k.userId === userId);
   if (idx < 0) return false;
-  void deleteApiKeyFromDb(id);
+  const persisted = await deleteApiKeyFromDb(id);
+  if (persisted === false) throw new Error(`deleteKey: DB delete failed for ${id}`);
   s.keys.splice(idx, 1);
   // Also remove logs for this key
   s.logs = s.logs.filter((l) => l.keyId !== id);

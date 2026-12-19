@@ -7,6 +7,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { ResendVerificationRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,8 @@ export const dynamic = "force-dynamic";
 // response; demo links are body-carried only outside production (same
 // enumeration reasoning as forgot-password). Per-email throttle: see the
 // forgot-password route - same unauthenticated mail-trigger shape.
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/auth/verify-email/resend", handlePOST);
+async function handlePOST(req: Request) {
   const parsed = await parseBody(req, ResendVerificationRequest);
   if (!parsed.ok) return parsed.response;
   const { email } = parsed.data;

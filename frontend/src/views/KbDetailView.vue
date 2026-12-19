@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// KB 详情（V3，复刻 knowledge-base/[id]/page.tsx）：统计头 + 上传区
+// KB 详情（V3）：统计头 + 上传区
 // （multipart files，201=已入队）+ 文档表（状态/轮询/删除）+ KB 设置
 // （改名/删库）+ 图谱入口。上传后 3s 轮询刷新直到无 processing 文档。
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
@@ -105,11 +105,13 @@ onBeforeUnmount(() => {
 
 async function removeDoc(doc: KbDoc) {
   if (!window.confirm(t("page.kb.s8", { name: doc.name }) )) return;
+  reindexMsg.value = null;
   try {
     await deleteDoc(kbId, doc.id);
     await refresh();
-  } catch {
-    /* ignore */
+  } catch (e) {
+    // 删除失败复用文档区消息条提示（P1-4：不再静默）
+    reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.s21");
   }
 }
 

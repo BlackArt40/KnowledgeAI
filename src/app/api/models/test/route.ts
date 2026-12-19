@@ -4,12 +4,15 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { resolveSafeModelBaseUrl } from "@/lib/security/ssrf";
 import { TestModelRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // POST /api/models/test  { id }  or  { provider, apiKey, baseUrl, chatModel }
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/models/test", handlePOST);
+async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const parsed = await parseBody(req, TestModelRequest);
   if (!parsed.ok) return parsed.response;
@@ -19,13 +22,13 @@ export async function POST(req: Request) {
 
   if (body.id) {
     const m = getModel(u.id, body.id);
-    if (!m) return NextResponse.json({ error: "模型配置不存在" }, { status: 404 });
+    if (!m) return apiNotFound("模型配置不存在");
     baseUrl = m.baseUrl; apiKey = m.apiKey; chatModel = m.chatModel; modelId = m.id;
   } else {
     baseUrl = (body.baseUrl ?? "").replace(/\/$/, "");
     apiKey = body.apiKey ?? ""; chatModel = body.chatModel ?? "";
     if (!baseUrl || !chatModel)
-      return NextResponse.json({ error: "baseUrl 和 chatModel 必填" }, { status: 400 });
+      return apiBadRequest("baseUrl 和 chatModel 必填");
   }
 
   // F1: this endpoint performs a real outbound POST to {baseUrl}/{...} and
@@ -35,10 +38,7 @@ export async function POST(req: Request) {
     await resolveSafeModelBaseUrl(baseUrl);
   } catch (err) {
     if (modelId) setTestResult(u.id, modelId, false);
-    return NextResponse.json(
-      { ok: false, error: err instanceof Error ? err.message : "模型地址不被允许" },
-      { status: 400 }
-    );
+    return apiError(400, "bad_request", err instanceof Error ? err.message : "模型地址不被允许", { ok: false });
   }
 
   const start = Date.now();
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     if (!res.ok) {
       const text = await res.text().catch(() => "");
       if (modelId) setTestResult(u.id, modelId, false);
-      return NextResponse.json({ ok: false, error: `HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ""}`, latency });
+      return apiError(502, "upstream_error", `HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ""}`, { ok: false, latency });
     }
     const data = await res.json();
     const reply = data.choices?.[0]?.message?.content ?? "";
@@ -66,6 +66,6 @@ export async function POST(req: Request) {
   } catch (err) {
     const latency = Date.now() - start;
     if (modelId) setTestResult(u.id, modelId, false);
-    return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : "连接失败", latency });
+    return apiError(502, "upstream_error", err instanceof Error ? err.message : "连接失败", { ok: false, latency });
   }
 }

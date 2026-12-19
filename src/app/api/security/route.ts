@@ -2,15 +2,21 @@ import { NextResponse } from "next/server";
 import { getSecurity, ensureCurrentSession, runRetentionCleanup, is2FARequiredForRole } from "@/lib/security/store";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { getRequestUser } from "@/lib/auth/guard";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
-export async function GET(req: Request) {
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   // Make sure the current browser session is represented even if the
   // in-memory store was reset (e.g. dev server restart).
   ensureCurrentSession(u.id, clientInfoFromRequest(req));
   // Run data-retention cleanup: delete conversations and login history
-  // older than the user's configured retention period.
-  runRetentionCleanup(u.id);
+  // older than the user's configured retention period. P1-2: DB delete is
+  // awaited; a failure must not break the settings read (retry next time).
+  await runRetentionCleanup(u.id).catch(() => {});
   return NextResponse.json({ ...getSecurity(u.id), twoFactorRequired: is2FARequiredForRole(u.role) });
 }
+
+// P1-7: route-level tracing (was one of the untraced routes).
+export const GET = withRoute("GET /api/security", handleGET);

@@ -11,6 +11,7 @@ import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { withApiTrace } from "@/lib/obs/trace";
 import { CreateBotRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
+import { apiBadRequest, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ export const dynamic = "force-dynamic";
 
 async function handleGET(req: Request) {
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const bots = listBotBindings(u.workspaceId).map(({ tokenHash: _t, ...rest }) => rest);
   return NextResponse.json({ bots });
 }
@@ -33,9 +34,9 @@ async function handlePOST(req: Request) {
   const scope = await requireApiKeyScope(req, "kb:write");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   if (!["owner", "admin", "editor"].includes(u.role)) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
+    return apiForbidden();
   }
 
   const parsed = await parseBody(req, CreateBotRequest);
@@ -44,9 +45,9 @@ async function handlePOST(req: Request) {
   const platform = body.platform;
 
   const kb = getKb(body.kbId);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   if (!canAccessKb(u, kb)) {
-    return NextResponse.json({ error: "无权使用该知识库" }, { status: 403 });
+    return apiForbidden("无权使用该知识库");
   }
 
   const created = await createBotBinding({
@@ -56,7 +57,7 @@ async function handlePOST(req: Request) {
     kbId: kb.id,
     kbName: kb.name,
   });
-  if (!created) return NextResponse.json({ error: "创建失败" }, { status: 400 });
+  if (!created) return apiBadRequest("创建失败");
 
   auditBot(u.id, u.name, "bot.create", created.binding.id, `platform=${platform} kb=${kb.id}`);
   return NextResponse.json({ bot: { ...created.binding, token: created.token } }, { status: 201 });

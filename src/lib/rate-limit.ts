@@ -439,7 +439,7 @@ export type RateLimitDimension =
 export function rateLimitResponse(result: RateLimitResult, dimension: RateLimitDimension): Response {
   const retryAfter = Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000));
   return Response.json(
-    { error: "请求过于频繁，请稍后再试", retryAfter, dimension },
+    { error: "请求过于频繁，请稍后再试", code: "rate_limited", retryAfter, dimension },
     {
       status: 429,
       headers: {

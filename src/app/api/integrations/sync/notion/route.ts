@@ -12,11 +12,12 @@ import { isNotionConfigured } from "@/lib/integrations/sync/notion";
 import { withApiTrace } from "@/lib/obs/trace";
 import { NotionSyncRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
+import { apiBadRequest, apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 async function handlePOST(req: Request) {
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const scope = await requireApiKeyScope(req, "kb:write");
   if (scope.error) return scope.error;
 
@@ -24,13 +25,13 @@ async function handlePOST(req: Request) {
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
   if (!isNotionConfigured() && !body.token?.trim()) {
-    return NextResponse.json({ error: "未配置 Notion Token（NOTION_TOKEN 或请求体 token）" }, { status: 400 });
+    return apiBadRequest("未配置 Notion Token（NOTION_TOKEN 或请求体 token）");
   }
 
   const kb = getKb(body.kbId ?? "");
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   if (!canAccessKb(u, kb, "edit")) {
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   }
 
   try {
@@ -38,7 +39,7 @@ async function handlePOST(req: Request) {
     return NextResponse.json(result);
   } catch (err) {
     const message = err instanceof Error ? err.message : "同步失败";
-    return NextResponse.json({ error: message }, { status: 502 });
+    return apiError(502, "upstream_error", message);
   }
 }
 

@@ -8,15 +8,18 @@ import { findUserByEmail } from "@/lib/auth/store";
 import { getWorkspace } from "@/lib/workspace/store";
 import { listMembers } from "@/lib/team/store";
 import { can } from "@/lib/team/rbac";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // GET /api/usage - usage meters for the CURRENT WORKSPACE (P4-3 tenant):
 // per-workspace QA / agent counts + real storage & KB figures, with quotas
 // derived from the workspace plan. Per-user meters remain available through
 // the billing API.
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/usage", handleGET);
+async function handleGET(req: Request) {
   const user = await getRequestUser(req);
-  if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!user) return apiUnauthorized();
 
   const ws = getWorkspace(user.workspaceId);
   const wsUsage = getWorkspaceUsage(user.workspaceId);

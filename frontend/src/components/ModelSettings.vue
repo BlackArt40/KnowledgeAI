@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 模型配置（settings/models tab，复刻 ModelSettings）：列表 + 启用开关 +
+// 模型配置（settings/models tab）：列表 + 启用开关 +
 // 测试 + 删除 + 新增对话框。GET /api/models / PATCH|DELETE /api/models/{id} /
 // POST /api/models/test|/api/models。apiKey 只显示掩码。
 import { computed, onMounted, ref } from "vue";
@@ -8,6 +8,7 @@ import {
   fetchModels, patchModel, removeModel, testModel, createModel,
   type ModelConfigSafe, type ProviderPreset,
 } from "@/api/models";
+import { errorMessage } from "@/api/client";
 
 const { t } = useTranslation();
 
@@ -18,6 +19,8 @@ const showAdd = ref(false);
 const testingId = ref<string | null>(null);
 const addError = ref<string | null>(null);
 const addBusy = ref(false);
+/** 列表级操作失败提示（P1-4：启停/删除/测试/加载失败不再静默） */
+const actionError = ref<string | null>(null);
 
 const form = ref({
   name: "", provider: "openai", apiKey: "", baseUrl: "",
@@ -33,36 +36,39 @@ async function refresh() {
     const d = await fetchModels();
     models.value = d.models ?? [];
     providers.value = d.providers ?? [];
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   loading.value = false;
 }
 
 async function patch(id: string, body: Record<string, unknown>) {
+  actionError.value = null;
   try {
     await patchModel(id, body);
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   await refresh();
 }
 
 async function remove(id: string) {
+  actionError.value = null;
   try {
     await removeModel(id);
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   await refresh();
 }
 
 async function test(id: string) {
   testingId.value = id;
+  actionError.value = null;
   try {
     await testModel(id);
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   await refresh();
   testingId.value = null;
@@ -100,6 +106,13 @@ async function submitAdd() {
 
 <template>
   <div class="space">
+    <p
+      v-if="actionError"
+      class="err"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
     <div class="card">
       <div class="card-head between">
         <h3>{{ t("page.model-settings.s29") }}</h3>

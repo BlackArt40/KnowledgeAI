@@ -3,38 +3,48 @@ import { getTask, deleteTask, canAccessTask } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
 import { recordAudit } from "@/lib/security/audit";
+import { apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 async function loadOwned(req: Request, id: string) {
   const u = await getRequestUser(req);
-  if (!u) return { error: NextResponse.json({ error: "未登录" }, { status: 401 }) };
+  if (!u) return { error: apiUnauthorized() };
   const task = getTask(id);
-  if (!task) return { error: NextResponse.json({ error: "任务不存在" }, { status: 404 }) };
+  if (!task) return { error: apiNotFound("任务不存在") };
   // P4-3: owner, or any member of the task's workspace.
   if (!canAccessTask(task, u))
-    return { error: NextResponse.json({ error: "无权访问" }, { status: 403 }) };
+    return { error: apiForbidden("无权访问") };
   return { task, u };
 }
 
-export async function GET(req: Request, { params }: Params) {
+export const GET = withRoute("GET /api/agent/tasks/[id]", handleGET);
+async function handleGET(req: Request, { params }: Params) {
   const { id } = await params;
   const r = await loadOwned(req, id);
   if ("error" in r) return r.error;
   return NextResponse.json({ task: r.task });
 }
 
-export async function DELETE(req: Request, { params }: Params) {
+export const DELETE = withRoute("DELETE /api/agent/tasks/[id]", handleDELETE);
+async function handleDELETE(req: Request, { params }: Params) {
   const { id } = await params;
   const r = await loadOwned(req, id);
   if ("error" in r) return r.error;
   // Deleting someone else's research report is destructive: keep it to the task
   // owner (or a manager), not just "any member of the workspace".
   if (r.task.userId !== r.u.id && !can(r.u.role, "member.manage"))
-    return NextResponse.json({ error: "权限不足：仅任务所有者或 Owner/Admin 可删除任务" }, { status: 403 });
-  const ok = deleteTask(id);
-  if (!ok) return NextResponse.json({ error: "任务不存在" }, { status: 404 });
+    return apiForbidden("权限不足：仅任务所有者或 Owner/Admin 可删除任务");
+  let ok: boolean;
+  try {
+    ok = await deleteTask(id);
+  } catch {
+    // P1-2：DB 删除失败时任务仍在内存，返回 5xx 让客户端重试（幂等）。
+    return apiInternalError("删除失败，请稍后重试");
+  }
+  if (!ok) return apiNotFound("任务不存在");
   recordAudit({
     actorId: r.u.id,
     actor: r.u.name,

@@ -12,6 +12,8 @@ import { recordAudit } from "@/lib/security/audit";
 import { ensureHydrated } from "@/lib/db/hydrate";
 import { TwoFactorManageRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiError, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -21,16 +23,19 @@ export const dynamic = "force-dynamic";
 //   { action: "verify", code: "123456" }      -> verify enrollment code, activates 2FA
 //   { action: "disable", code: "123456" }     -> disable 2FA (requires valid TOTP or backup code)
 //   {}                                        -> defaults to enroll
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/security/2fa", handlePOST);
+async function handlePOST(req: Request) {
   await ensureHydrated();
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const parsed = await parseBody(req, TwoFactorManageRequest, { lenient: true });
   if (!parsed.ok) return parsed.response;
   const { code } = parsed.data;
 
   const action = parsed.data.action ?? "enroll";
+  const lockedResponse = () =>
+    apiError(429, "rate_limited", "验证码失败次数过多，请 15 分钟后重试", { locked: true });
 
   switch (action) {
     case "enroll": {
@@ -50,23 +55,17 @@ export async function POST(req: Request) {
     case "verify": {
       // Verify enrollment code and activate 2FA
       if (!code || !/^\d{6}$/.test(code.trim())) {
-        return NextResponse.json({ error: "请输入 6 位验证码" }, { status: 400 });
+        return apiBadRequest("请输入 6 位验证码");
       }
       if (is2FAVerificationLocked(u.id)) {
-        return NextResponse.json(
-          { error: "验证码失败次数过多，请 15 分钟后重试", locked: true },
-          { status: 429 }
-        );
+        return lockedResponse();
       }
       const ok = verify2FAEnrollment(u.id, code.trim());
       if (!ok) {
         if (is2FAVerificationLocked(u.id)) {
-          return NextResponse.json(
-            { error: "验证码失败次数过多，请 15 分钟后重试", locked: true },
-            { status: 429 }
-          );
+          return lockedResponse();
         }
-        return NextResponse.json({ error: "验证码不正确，请重试" }, { status: 400 });
+        return apiError(400, "twofa_invalid", "验证码不正确，请重试");
       }
       recordAudit({
         actorId: u.id,
@@ -85,23 +84,17 @@ export async function POST(req: Request) {
     case "disable": {
       // Disable 2FA (require verification)
       if (!code) {
-        return NextResponse.json({ error: "关闭两步验证需要验证码" }, { status: 400 });
+        return apiBadRequest("关闭两步验证需要验证码");
       }
       if (is2FAVerificationLocked(u.id)) {
-        return NextResponse.json(
-          { error: "验证码失败次数过多，请 15 分钟后重试", locked: true },
-          { status: 429 }
-        );
+        return lockedResponse();
       }
       const ok = verify2FALogin(u.id, code.trim());
       if (!ok) {
         if (is2FAVerificationLocked(u.id)) {
-          return NextResponse.json(
-            { error: "验证码失败次数过多，请 15 分钟后重试", locked: true },
-            { status: 429 }
-          );
+          return lockedResponse();
         }
-        return NextResponse.json({ error: "验证码不正确" }, { status: 400 });
+        return apiError(400, "twofa_invalid", "验证码不正确");
       }
       const tf = disable2FA(u.id);
       recordAudit({
@@ -119,6 +112,6 @@ export async function POST(req: Request) {
     }
 
     default:
-      return NextResponse.json({ error: "未知操作" }, { status: 400 });
+      return apiBadRequest("未知操作");
   }
 }

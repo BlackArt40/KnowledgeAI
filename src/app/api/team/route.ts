@@ -7,15 +7,18 @@ import { getUserById } from "@/lib/auth/store";
 import { can, ROLE_PERMS } from "@/lib/team/rbac";
 import { TeamSettingsRequest } from "@kai/shared/contracts/team";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/team - team info + members + stats + shared KB access.
 // Audit log and per-member role maps are only returned to managers (or the
 // KB's owner); everyone else sees counts, not who-has-what.
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/team", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const canManage = can(u.role, "member.manage");
   const team = getTeam();
@@ -74,11 +77,12 @@ export async function GET(req: Request) {
 }
 
 // PATCH /api/team - update team settings (owner only: team.settings)
-export async function PATCH(req: Request) {
+export const PATCH = withRoute("PATCH /api/team", handlePATCH);
+async function handlePATCH(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   if (!can(u.role, "team.settings")) {
-    return NextResponse.json({ error: "权限不足：仅 Owner 可修改团队设置" }, { status: 403 });
+    return apiForbidden("权限不足：仅 Owner 可修改团队设置");
   }
 
   const parsed = await parseBody(req, TeamSettingsRequest);

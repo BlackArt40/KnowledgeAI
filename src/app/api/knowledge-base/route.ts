@@ -8,6 +8,7 @@ import { getUserById } from "@/lib/auth/store";
 import { withApiTrace } from "@/lib/obs/trace";
 import { CreateKbRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
+import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ async function handleGET(req: Request) {
   const scope = await requireApiKeyScope(req, "kb:read");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const kbs = listAllKbs(u.workspaceId)
     .filter((kb) => canAccessKb(u, kb))
     .map((kb) => {
@@ -51,9 +52,9 @@ async function handlePOST(req: Request) {
   const scope = await requireApiKeyScope(req, "kb:write");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   if (!["owner", "admin", "editor"].includes(u.role)) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
+    return apiForbidden();
   }
   const parsed = await parseBody(req, CreateKbRequest);
   if (!parsed.ok) return parsed.response;

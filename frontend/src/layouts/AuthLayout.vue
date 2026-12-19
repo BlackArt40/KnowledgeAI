@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// (auth) 组布局：左品牌右表单分屏（复刻 Next 的 (auth)/layout.tsx）。
+// (auth) 组布局：左品牌右表单分屏。
 // 品牌 panel 仅 lg+ 显示；slot 为具体表单视图。
 import { computed } from "vue";
 import { useTranslation } from "i18next-vue";

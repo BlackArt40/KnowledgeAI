@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// OpenAPI 文档页（V5，复刻 src/app/docs/page.tsx）：独立无壳页（不在
+// OpenAPI 文档页（V5）：独立无壳页（不在
 // AppShell 组），顶栏 + Swagger UI 渲染 /api/openapi.json（Authorize 支持
 // kai_sk_ API Key 或会话 JWT）。swagger-ui-dist 资产从 /vendor/swagger-ui
 // 加载（单源：生产网关兜底到 Next public/，开发 vite proxy）。

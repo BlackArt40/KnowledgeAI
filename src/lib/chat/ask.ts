@@ -15,7 +15,14 @@
 
 import { AskRequest, type AskInput } from "@kai/shared/contracts/chat";
 import { parseBody } from "@/lib/http/body";
-import { getKb, getDocument } from "@/lib/kb/store";
+import {
+  apiBadRequest,
+  apiForbidden,
+  apiNotFound,
+  apiServiceUnavailable,
+  apiUnauthorized,
+} from "@/lib/http/errors";
+import { getKb, getDocument, canViewDoc } from "@/lib/kb/store";
 import { retrieve } from "@/lib/rag/retriever";
 import { generateStream } from "@/lib/rag/generator";
 import { searchExternal } from "@/lib/external/provider";
@@ -77,7 +84,7 @@ export async function handleChatRequest(
   const apiKey = bearerToken?.startsWith("kai_sk_") ? validateApiKey(bearerToken) : null;
 
   const authUser = opts.user ?? (await getRequestUser(req, { allowApiKey: opts.allowApiKey === true }));
-  if (!authUser) return early(Response.json({ error: "未登录" }, { status: 401 }));
+  if (!authUser) return early(apiUnauthorized());
 
   // 注意：400（body 校验）先于 KB 404/403——kbId 只能从 body 解析出来，鉴权
   // 必须先拿到 kbId 才能判断。规范语义是「保持各 route 原有权限判断优先级」，
@@ -90,9 +97,9 @@ export async function handleChatRequest(
   const query = body.query.trim();
 
   const kb = getKb(kbId);
-  if (!kb) return early(Response.json({ error: "知识库不存在" }, { status: 404 }));
+  if (!kb) return early(apiNotFound("知识库不存在"));
   if (!canAccessKb(authUser, kb))
-    return early(Response.json({ error: "无权访问该知识库" }, { status: 403 }));
+    return early(apiForbidden("无权访问该知识库"));
 
   // P3-3: chat routes are skipped by the proxy (SSE), so enforce the user + KB
   // tiers here. Checked after auth/permission so invalid requests don't burn quota.
@@ -120,10 +127,10 @@ export async function handleChatRequest(
         conv.workspaceId === authUser.workspaceId &&
         canAccessKb(authUser, kb);
       if (!sharedOk) {
-        return early(Response.json({ error: "无权访问该会话" }, { status: 403 }));
+        return early(apiForbidden("无权访问该会话"));
       }
     } else if (conv.kbId !== kbId) {
-      return early(Response.json({ error: "会话与知识库不匹配" }, { status: 400 }));
+      return early(apiBadRequest("会话与知识库不匹配"));
     }
   }
   if (!conv) conv = createConversation(kbId, query.slice(0, 24), authUser.id, authUser.workspaceId);
@@ -137,11 +144,20 @@ export async function handleChatRequest(
     // 消息（addMessage 广播是设计行为），但 regenerate 会删除最后一条回答
     // （内存 + DB），可能是他人的回答，必须仅 owner 可触发。
     if (conv.userId !== authUser.id) {
-      return early(Response.json({ error: "无权重新生成共享会话的回答" }, { status: 403 }));
+      return early(apiForbidden("无权重新生成共享会话的回答"));
+    }
+    // P1-2（2026-12-17）：被替换的旧回答必须先落库删除并确认成功——失败返回
+    // 503 且不 pop 内存（旧实现 pop 后 `void deleteMessageFromDb`，DB 失败时
+    // 重启后旧回答复活，且与内存不一致）。
+    const last = conv.messages[conv.messages.length - 1];
+    if (last && last.role === "assistant") {
+      const persisted = await deleteMessageFromDb(last.id);
+      if (!persisted) {
+        return early(apiServiceUnavailable("重新生成失败，请稍后重试"));
+      }
     }
     const removed = popLastAssistantMessage(conv.id);
     if (removed) {
-      void deleteMessageFromDb(removed.id);
       regenReplaced = true;
     }
   }
@@ -212,14 +228,23 @@ export async function handleChatRequest(
         .map((c) => (downvoted.has(c.docId) ? { ...c, score: c.score * 0.4 } : c))
         .sort((a, b) => b.score - a.score);
     }
-    // P4-2: document-level permissions - drop chunks from private documents
-    // (non-owner callers must not see their content through chat retrieval).
-    if (authUser.id !== kb.ownerId) {
-      chunks = chunks.filter((c) => {
+    // P4-2（2026-12-16 P0-2）：文档级权限必须复用唯一策略 canViewDoc，不能再手写
+    // `access !== "private"` 的简化判断——
+    //   - canViewDoc 同时覆盖 owner、文档级 private、KB 成员角色（kbMemberRoles）
+    //     与 workspace 租户边界；
+    //   - 文档已不存在（残留向量 / 索引滞后）的 chunk 一律丢弃（fail-closed），
+    //     不再把 `!doc` 当作"可见"。
+    // 注：web 检索结果在此之后追加（无 docId 对应的文档），不经过本过滤器。
+    const docVisibility = new Map<string, boolean>();
+    chunks = chunks.filter((c) => {
+      let visible = docVisibility.get(c.docId);
+      if (visible === undefined) {
         const doc = getDocument(c.docId);
-        return !doc || doc.access !== "private";
-      });
-    }
+        visible = !!doc && canViewDoc(kb, doc, authUser.id, authUser.workspaceId);
+        docVisibility.set(c.docId, visible);
+      }
+      return visible;
+    });
     // 联网搜索：开启时同时检索外部 web 结果，合并进上下文，使回答可引用网络来源。
     if (body.webSearch) {
       const ext = await searchExternal(query, {

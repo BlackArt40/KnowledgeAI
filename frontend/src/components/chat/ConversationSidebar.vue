@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 会话侧栏（V4，复刻 src/components/app/chat/conversation-list.tsx）：
+// 会话侧栏（V4）：
 // 新建/搜索/近期|归档切换/我的+团队共享分组/⋯菜单（归档恢复|标签|删除）。
 // 移动端长按手势后置——⋯按钮点击菜单在触屏同样可用。
 import { computed, ref } from "vue";

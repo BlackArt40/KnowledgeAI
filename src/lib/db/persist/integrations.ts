@@ -113,17 +113,19 @@ export async function persistWebhookSubscription(sub: {
   }
 }
 
-/** Delete a webhook subscription row. */
-
-export async function deleteWebhookSubscriptionFromDb(id: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete a webhook subscription row (P1-2: false on failure; P2025 = success). */
+export async function deleteWebhookSubscriptionFromDb(id: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const wh = db as unknown as { webhookSubscription: { delete: (o: unknown) => Promise<unknown> } };
-    await wh.webhookSubscription.delete({ where: { id } }).catch((err) => bestEffort(err));
+    await wh.webhookSubscription.delete({ where: { id } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteWebhookSubscriptionFromDb error");
+    return false;
   }
 }
 
@@ -174,17 +176,19 @@ export async function persistBotIntegration(bot: {
   }
 }
 
-/** Delete a bot integration row. */
-
-export async function deleteBotIntegrationFromDb(id: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete a bot integration row (P1-2: false on failure; P2025 = success). */
+export async function deleteBotIntegrationFromDb(id: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const bi = db as unknown as { botIntegration: { delete: (o: unknown) => Promise<unknown> } };
-    await bi.botIntegration.delete({ where: { id } }).catch((err) => bestEffort(err));
+    await bi.botIntegration.delete({ where: { id } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteBotIntegrationFromDb error");
+    return false;
   }
 }
 
@@ -283,29 +287,35 @@ export async function deleteRelationFromDb(id: string): Promise<void> {
   }
 }
 
-export async function deleteNotificationFromDb(id: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete a notification row (P1-2: false on failure). */
+export async function deleteNotificationFromDb(id: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     await (db as unknown as { notification: { deleteMany: (o: unknown) => Promise<unknown> } })
-      .notification.deleteMany({ where: { id } }).catch((err) => bestEffort(err));
+      .notification.deleteMany({ where: { id } });
+    return true;
   } catch (err) {
     log.error({ err }, "[db] deleteNotificationFromDb error");
+    return false;
   }
 }
 
 /** Persist per-user notification preferences. */
 
-export async function deleteModelConfigFromDb(id: string): Promise<void> {
-  if (!isDbEnabled()) return;
+export async function deleteModelConfigFromDb(id: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     await (db as unknown as { modelConfig: { delete: (o: unknown) => Promise<unknown> } })
-      .modelConfig.delete({ where: { id } }).catch((err) => bestEffort(err));
+      .modelConfig.delete({ where: { id } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteModelConfigFromDb error");
+    return false;
   }
 }
 

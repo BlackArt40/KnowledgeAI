@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 引用来源面板（V4，复刻 src/components/app/chat/sources-panel.tsx）：
+// 引用来源面板（V4）：
 // 桌面 xl 侧栏与移动端抽屉共用。web 来源（url）展示可点击外链（🌐 + 域名），
 // 本地来源展示块序与相似度。
 import { useTranslation } from "i18next-vue";

@@ -29,6 +29,7 @@ describe("UsageChart", () => {
 
     const svg = wrapper.get("svg.usage-chart");
     expect(svg.attributes("role")).toBe("img");
+    expect(svg.attributes("aria-label")).toBe("common.usageChartLabel");
     expect(svg.attributes("viewBox")).toBe("0 0 560 200");
 
     const line = wrapper.findAll("path").at(-1)!.attributes("d") ?? "";

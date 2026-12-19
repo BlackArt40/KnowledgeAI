@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// AppShell（V2，复刻 src/components/app/app-shell.tsx）：
+// AppShell（V2）：
 // 桌面侧栏 + 移动端抽屉 + 顶栏（标题/搜索/通知/语言/主题/用户菜单）。
 // 导航路由区分已接管（router-link）与未迁移（<a> 整页跳转，跨壳纪律）。
 // 401 → /login；网络失败保留壳（离线策略）；Cmd/Ctrl+K 开全局搜索。
@@ -71,7 +71,7 @@ const navGroups: { titleKey: string; items: NavItem[] }[] = [
   },
 ];
 
-// 顶栏标题：与 Next app-shell.tsx 的 titleMap 逐字一致（未列出的路径回退通用标题）
+// 顶栏标题表：按路由映射页面标题（未列出的路径回退通用标题）
 const titleMap: Record<string, string> = {
   "/dashboard": "page.app-shell.s6",
   "/knowledge-base": "page.app-shell.s7",

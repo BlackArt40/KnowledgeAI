@@ -3,6 +3,7 @@ import { reportError, buildSentryEvent } from "@/lib/obs/errors";
 import { sendToSentry } from "@/lib/obs/errors";
 import { ReportErrorRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
 // Records the error in the in-memory ring and forwards it to Sentry when
 // SENTRY_DSN is configured. Anonymous by design (errors are telemetry); the
 // proxy rate limit still applies (best-effort - the client reporter throttles).
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/obs/report", handlePOST);
+async function handlePOST(req: Request) {
   const parsed = await parseBody(req, ReportErrorRequest);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;

@@ -9,6 +9,8 @@ import { notify } from "@/lib/notifications/store";
 import { parseDocument } from "@/lib/rag/parser";
 import { promises as fs } from "fs";
 import path from "path";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -18,27 +20,25 @@ type Params = { params: Promise<{ uploadId: string }> };
 
 // POST /api/upload/chunk/[uploadId]/complete
 // Merges all chunks, processes the document, and adds it to the KB.
-export async function POST(_req: Request, { params }: Params) {
+export const POST = withRoute("POST /api/upload/chunk/[uploadId]/complete", handlePOST);
+async function handlePOST(_req: Request, { params }: Params) {
   const u = await getRequestUser(_req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { uploadId } = await params;
 
   const session = getSession(uploadId);
-  if (!session) return NextResponse.json({ error: "上传会话不存在或已过期" }, { status: 404 });
-  if (session.userId !== u.id) return NextResponse.json({ error: "无权限" }, { status: 403 });
+  if (!session) return apiNotFound("上传会话不存在或已过期");
+  if (session.userId !== u.id) return apiForbidden("无权限");
 
   // Verify all chunks received
   if (session.receivedChunks.size !== session.totalChunks) {
-    return NextResponse.json(
-      { error: `分片不完整: ${session.receivedChunks.size}/${session.totalChunks}` },
-      { status: 400 }
-    );
+    return apiBadRequest(`分片不完整: ${session.receivedChunks.size}/${session.totalChunks}`);
   }
 
   const kb = getKb(session.kbId);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   if (!canAccessKb(u, kb, "edit")) {
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   }
 
   // F8: re-validate the type at assembly time. The init route already checked
@@ -49,7 +49,7 @@ export async function POST(_req: Request, { params }: Params) {
   // the direct-upload MAX_UPLOAD_MB limit does not apply here.
   const typeCheck = validateFile(session.filename, 0);
   if (!typeCheck.ok) {
-    return NextResponse.json({ error: typeCheck.error }, { status: 400 });
+    return apiBadRequest(typeCheck.error);
   }
 
   try {
@@ -78,7 +78,7 @@ export async function POST(_req: Request, { params }: Params) {
       }
       buf = Buffer.concat(chunks);
     } else {
-      return NextResponse.json({ error: "上传会话状态异常" }, { status: 500 });
+      return apiInternalError("上传会话状态异常");
     }
 
     // ── Parse + index ───────────────────────────────────────────
@@ -121,9 +121,6 @@ export async function POST(_req: Request, { params }: Params) {
 
     return NextResponse.json({ doc }, { status: 201 });
   } catch (e) {
-    return NextResponse.json(
-      { error: `合并处理失败: ${e instanceof Error ? e.message : e}` },
-      { status: 500 }
-    );
+    return apiInternalError(`合并处理失败: ${e instanceof Error ? e.message : e}`);
   }
 }

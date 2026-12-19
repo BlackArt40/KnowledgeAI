@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 营销导航栏（V5，复刻 src/components/marketing/navbar.tsx）：sticky 顶栏
+// 营销导航栏（V5）：sticky 顶栏
 // （锚点原生 <a>/跨页 router-link 分流）+ 登录态区分（进入工作台 vs 登录/
 // 免费开始）+ 移动端菜单。signedIn 由 HomeView 查询会话后传入。
 import { ref } from "vue";

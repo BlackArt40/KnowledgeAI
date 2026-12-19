@@ -9,6 +9,7 @@ import { getUserById } from "@/lib/auth/store";
 import { unlinkOauthProvider } from "@/lib/auth/oauth-link";
 import { recordAudit } from "@/lib/security/audit";
 import { withApiTrace } from "@/lib/obs/trace";
+import { apiBadRequest, apiNotFound } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 async function handleDELETE(req: Request) {
@@ -17,15 +18,15 @@ async function handleDELETE(req: Request) {
 
   const provider = new URL(req.url).searchParams.get("provider");
   if (!provider) {
-    return NextResponse.json({ error: "缺少 provider 参数（google / github）" }, { status: 400 });
+    return apiBadRequest("缺少 provider 参数（google / github）");
   }
 
   const user = getUserById(guard.user.id);
-  if (!user) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
+  if (!user) return apiNotFound("用户不存在");
 
   const result = await unlinkOauthProvider(user, provider);
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return apiBadRequest(result.error);
   }
 
   recordAudit({

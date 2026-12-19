@@ -18,12 +18,15 @@ const data = ref<WorkspaceMembersData | null>(null);
 const email = ref("");
 const busy = ref(false);
 const error = ref<string | null>(null);
+const loadError = ref<string | null>(null);
 
 async function load() {
+  loadError.value = null;
   try {
     data.value = await fetchWorkspaceMembers();
-  } catch {
+  } catch (e) {
     data.value = null;
+    loadError.value = errorMessage(e, t("common.requestFailed"));
   }
 }
 
@@ -119,6 +122,22 @@ onMounted(load);
       >
         {{ error }}
       </p>
+    </div>
+  </div>
+  <div
+    v-else-if="loadError"
+    class="card"
+  >
+    <div class="card-body">
+      <p class="sub">
+        {{ loadError }}
+      </p>
+      <el-button
+        size="small"
+        @click="load"
+      >
+        {{ t("common.retry") }}
+      </el-button>
     </div>
   </div>
 </template>

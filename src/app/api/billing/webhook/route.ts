@@ -3,6 +3,8 @@ import { verifyWebhook } from "@/lib/billing/provider";
 import { payOrder, getOrder } from "@/lib/billing/store";
 import { loadOrderFromDb } from "@/lib/db/hydrate";
 import { log } from "@/lib/obs/log";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // F12: processed event ids (Stripe retries on any non-2xx, and the same event
@@ -31,12 +33,13 @@ function alreadyProcessed(id: string): boolean {
 
 // POST /api/billing/webhook — Stripe webhook handler
 // Verifies signature → confirms payment → upgrades subscription
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/billing/webhook", handlePOST);
+async function handlePOST(req: Request) {
   const payload = await req.text();
   const signature = req.headers.get("stripe-signature") || "";
 
   if (!(await verifyWebhook(payload, signature))) {
-    return NextResponse.json({ error: "无效的签名" }, { status: 400 });
+    return apiBadRequest("无效的签名");
   }
 
   // F12: a correctly-signed but non-JSON body used to throw out of the handler

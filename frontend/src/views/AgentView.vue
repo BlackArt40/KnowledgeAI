@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Agent 调研（V4，复刻 src/app/(app)/agent/page.tsx）：SSE 运行流
+// Agent 调研（V4）：SSE 运行流
 // （@kai/shared/sse 单源解析，事件 init/step/done/error/end 冻结）、composer
 // （主题/知识库含公开检索哨兵/输出格式/深度/模板/Agent 组合）、时间线 +
 // DAG 可视化、报告 markdown+引用（复制/编辑/分享/导出 md|pdf|pptx|mindmap）、
@@ -17,14 +17,10 @@ import {
   Share,
   Download,
   Document,
-  Delete,
-  RefreshRight,
-  Plus,
 } from "@element-plus/icons-vue";
 import { consumeSseStream } from "@kai/shared/sse";
-import { formatDateTime } from "@kai/shared/format";
 import { streamRequest } from "@/api/client";
-import { diffLines, type DiffLine } from "@kai/shared/agent/diff";
+import { localizeApiError } from "@/lib/error-text";
 import { TEMPLATES, type TemplateId } from "@kai/shared/agent/templates";
 import type { AgentStep, AgentTask, DagEdge, DagNode, ExportFormat, OutputFormat, ReportVersion, ShareConfig } from "@kai/shared/agent/types";
 import { fetchKbs } from "@/api/kb";
@@ -36,10 +32,6 @@ import {
   restoreAgentVersion,
   putAgentShare,
   fetchAgentShare,
-  fetchAgentComments,
-  postAgentComment,
-  deleteAgentComment,
-  type AgentComment,
 } from "@/api/agent";
 import { renderChatMarkdown } from "@/lib/markdown";
 import "@/styles/agent-view.css";
@@ -48,11 +40,13 @@ import AgentComposer from "@/components/agent/AgentComposer.vue";
 import AgentRunPanel from "@/components/agent/AgentRunPanel.vue";
 import AgentShareDialog from "@/components/agent/AgentShareDialog.vue";
 import AgentSideColumn from "@/components/agent/AgentSideColumn.vue";
+import AgentVersionsPanel from "@/components/agent/AgentVersionsPanel.vue";
+import AgentCommentsPanel from "@/components/agent/AgentCommentsPanel.vue";
 
 // 公开检索哨兵（与 Next 页一致）：选择器空值语义规避，提交时转 undefined
 const PUBLIC_SEARCH = "public";
 
-const { t, i18next } = useTranslation();
+const { t } = useTranslation();
 const route = useRoute();
 
 interface KbLite {
@@ -127,10 +121,6 @@ const myRole = ref("");
 const myUserId = ref("");
 const canEditReport = computed(() => ["owner", "admin", "editor"].includes(myRole.value));
 const canManageTeam = computed(() => ["owner", "admin"].includes(myRole.value));
-/** 删除评论：评论作者、任务所有者或管理者；服务端同样校验。 */
-function canDeleteComment(c: AgentComment): boolean {
-  return canManageTeam.value || c.userId === myUserId.value || task.value?.userId === myUserId.value;
-}
 
 onMounted(() => {
   const taskParam = typeof route.query.task === "string" ? route.query.task : "";
@@ -173,9 +163,11 @@ async function run() {
       controller.signal
     );
     if (!res.ok || !res.body) {
-      // 限流/配额/鉴权拒绝在 SSE 流之前以 JSON 返回——优先展示服务端原因
-      const denied = (await res.json().catch(() => null)) as { error?: string } | null;
-      runError.value = denied?.error || t("common.requestFailed");
+      // 限流/配额/鉴权拒绝在 SSE 流之前以 JSON 返回——按 code/状态本地化后展示
+      const denied = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
+      runError.value =
+        localizeApiError({ status: res.status, code: denied?.code, message: denied?.error }) ||
+        t("common.requestFailed");
       return;
     }
     await consumeSseStream(res, (data) => {
@@ -191,11 +183,11 @@ async function run() {
         void refreshHistory();
       } else if (d.type === "error") {
         settled = true;
-        // 已知失败带稳定 code（按 UI 语言本地化），未知错误原样展示
+        // 已知失败带稳定 code（按 UI 语言本地化），未知错误按 code/状态兜底
         runError.value =
           d.code === "queue_busy" ? t("page.agent.s86")
           : d.code === "queue_failed" ? t("page.agent.s87")
-          : d.message || t("page.agent.s88");
+          : localizeApiError({ code: d.code, message: d.message }) || t("page.agent.s88");
         void refreshHistory();
       }
     });
@@ -304,17 +296,9 @@ const sortedSteps = computed(() =>
 
 const showTimeline = computed(() => running.value || steps.value.length > 0);
 
-// ── 版本历史（diff + 恢复）──────────────────────────────────────────────
+// ── 版本历史（diff 在 AgentVersionsPanel；恢复由父级执行）───────────────────
 const versions = computed<ReportVersion[]>(() => task.value?.versions ?? []);
-const diffVid = ref<string | null>(null);
-const diffLinesState = ref<DiffLine[]>([]);
 const restoreBusy = ref(false);
-const diffSelected = computed(() => versions.value.find((v) => v.id === diffVid.value) ?? null);
-
-function showDiff(v: ReportVersion) {
-  diffVid.value = v.id;
-  diffLinesState.value = diffLines(v.content, task.value?.report ?? "");
-}
 
 async function restore(v: ReportVersion) {
   if (!canEditReport.value || !task.value || !window.confirm(t("page.agent.s55", { label: v.label }))) return;
@@ -322,73 +306,14 @@ async function restore(v: ReportVersion) {
   try {
     await restoreAgentVersion(task.value.id, v.id);
     await loadTask(task.value.id);
-    diffVid.value = null;
   } finally {
     restoreBusy.value = false;
   }
 }
 
-const addedCount = computed(() => diffLinesState.value.filter((d) => d.op === "add").length);
-const removedCount = computed(() => diffLinesState.value.filter((d) => d.op === "remove").length);
-
-// ── 协作评论 ────────────────────────────────────────────────────────────
-const comments = ref<AgentComment[]>([]);
-const commentText = ref("");
-const commentCite = ref("general");
-const replyTo = ref<string | null>(null);
-const replyText = ref("");
-
-async function loadComments() {
-  if (!task.value) return;
-  try {
-    comments.value = await fetchAgentComments(task.value.id);
-  } catch {
-    comments.value = [];
-  }
-}
-
-async function submitComment() {
-  if (!task.value || !commentText.value.trim()) return;
-  const body: { text: string; citeN?: number } = { text: commentText.value.trim() };
-  if (commentCite.value !== "general") body.citeN = Number(commentCite.value);
-  await postAgentComment(task.value.id, body).catch(() => {});
-  commentText.value = "";
-  void loadComments();
-}
-
-async function submitReply(parentId: string) {
-  if (!task.value || !replyText.value.trim()) return;
-  await postAgentComment(task.value.id, { text: replyText.value.trim(), parentId }).catch(() => {});
-  replyText.value = "";
-  replyTo.value = null;
-  void loadComments();
-}
-
-async function removeComment(id: string) {
-  if (!task.value) return;
-  const target = comments.value.find((c) => c.id === id);
-  if (!target || !canDeleteComment(target)) return;
-  await deleteAgentComment(task.value.id, id).catch(() => {});
-  void loadComments();
-}
-
-const generalComments = computed(() => comments.value.filter((c) => c.citeN === undefined && !c.parentId));
-const citeGroups = computed(() => {
-  const map = new Map<number, AgentComment[]>();
-  for (const c of comments.value) {
-    if (c.citeN !== undefined && !c.parentId) {
-      const arr = map.get(c.citeN) ?? [];
-      arr.push(c);
-      map.set(c.citeN, arr);
-    }
-  }
-  return Array.from(map.entries());
-});
-const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === pid);
-
+// ── 协作评论（AgentCommentsPanel；挂载即拉取） ──────────────────────────
 function onTabChange(name: string | number) {
   activeTab.value = String(name);
-  if (activeTab.value === "comments") void loadComments();
 }
 
 // ── 分享设置 ────────────────────────────────────────────────────────────
@@ -613,255 +538,22 @@ const durationText = computed(() => {
             rows="24"
             class="edit-area"
           />
-          <template v-else-if="activeTab === 'versions'">
-            <div class="versions">
-              <div
-                v-for="v in versions"
-                :key="v.id"
-                class="version"
-                :class="{ active: diffVid === v.id }"
-              >
-                <el-icon
-                  :size="13"
-                  class="v-ico"
-                >
-                  <Document />
-                </el-icon>
-                <div class="v-main">
-                  <div class="v-label">
-                    {{ v.label }}
-                  </div>
-                  <div class="v-time">
-                    {{ formatDateTime(v.createdAt, i18next.language) }}{{ v.author ? ` · ${v.author}` : "" }}
-                  </div>
-                </div>
-                <el-button
-                  size="small"
-                  text
-                  @click="showDiff(v)"
-                >
-                  {{ t("page.agent.s76") }}
-                </el-button>
-                <el-button
-                  v-if="canEditReport"
-                  size="small"
-                  text
-                  :icon="RefreshRight"
-                  :disabled="restoreBusy"
-                  @click="restore(v)"
-                >
-                  {{ t("page.agent.s77") }}
-                </el-button>
-              </div>
-              <p
-                v-if="versions.length === 0"
-                class="empty-hint"
-              >
-                {{ t("page.agent.s13") }}
-              </p>
-            </div>
-            <div v-if="diffSelected">
-              <div class="diff-head">
-                <span class="diff-title">{{ t("page.agent.s78", { label: diffSelected.label }) }}</span>
-                <el-button
-                  size="small"
-                  text
-                  :icon="Close"
-                  @click="diffVid = null"
-                >
-                  {{ t("common.close") }}
-                </el-button>
-              </div>
-              <p
-                v-if="diffLinesState.every((d) => d.op === 'equal')"
-                class="empty-hint"
-              >
-                {{ t("page.agent.s14") }}
-              </p>
-              <template v-else>
-                <div class="diff-stat">
-                  <span class="add">+{{ addedCount }} {{ t("page.agent.s79") }}</span>
-                  <span class="del">-{{ removedCount }} {{ t("page.agent.s80") }}</span>
-                </div>
-                <div class="diff-view">
-                  <div
-                    v-for="(d, i) in diffLinesState"
-                    :key="i"
-                    class="diff-line"
-                    :class="d.op"
-                  >
-                    <span class="diff-op">{{ d.op === "add" ? "+" : d.op === "remove" ? "-" : " " }}</span>{{ d.text || " " }}
-                  </div>
-                </div>
-              </template>
-            </div>
-          </template>
-          <div
+          <AgentVersionsPanel
+            v-else-if="activeTab === 'versions'"
+            :versions="versions"
+            :current-report="task.report ?? ''"
+            :can-edit="canEditReport"
+            :restore-busy="restoreBusy"
+            @restore="restore"
+          />
+          <AgentCommentsPanel
             v-else-if="activeTab === 'comments'"
-            class="comments"
-          >
-            <div class="comment-new">
-              <div class="cn-head">
-                <el-icon
-                  :size="13"
-                  class="cn-ico"
-                >
-                  <Plus />
-                </el-icon>
-                <span class="cn-title">{{ t("page.agent.s16") }}</span>
-                <el-select
-                  v-model="commentCite"
-                  size="small"
-                  class="cn-select"
-                >
-                  <el-option
-                    value="general"
-                    :label="t('page.agent.s17')"
-                  />
-                  <el-option
-                    v-for="c in task.citations"
-                    :key="c.n"
-                    :value="String(c.n)"
-                    :label="t('page.agent.s82', { n: c.n })"
-                  />
-                </el-select>
-              </div>
-              <textarea
-                v-model="commentText"
-                rows="2"
-                class="cn-input"
-                :placeholder="t('page.agent.s47')"
-              />
-              <p class="hint">
-                {{ t("page.agent.mentionHint") }}
-              </p>
-              <div class="cn-foot">
-                <el-button
-                  size="small"
-                  type="primary"
-                  :disabled="!commentText.trim()"
-                  @click="submitComment"
-                >
-                  {{ t("page.agent.s18") }}
-                </el-button>
-              </div>
-            </div>
-            <p
-              v-if="comments.length === 0"
-              class="empty-hint"
-            >
-              {{ t("page.agent.s19") }}
-            </p>
-            <template v-else>
-              <div
-                v-for="c in generalComments"
-                :key="c.id"
-              >
-                <div class="comment">
-                  <div class="c-head">
-                    <span class="c-ava">{{ (c.userName || "?").charAt(0).toUpperCase() }}</span>
-                    <span class="c-name">{{ c.userName }}</span>
-                    <span class="c-time">{{ formatDateTime(c.createdAt, i18next.language) }}</span>
-                    <el-button
-                      v-if="canDeleteComment(c)"
-                      size="small"
-                      text
-                      :icon="Delete"
-                      class="c-del"
-                      :title="t('page.agent.s45')"
-                      @click="removeComment(c.id)"
-                    />
-                  </div>
-                  <p class="c-text">
-                    {{ c.text }}
-                  </p>
-                  <button
-                    type="button"
-                    class="c-reply"
-                    @click="replyTo = replyTo === c.id ? null : c.id"
-                  >
-                    {{ t("page.agent.s81") }}
-                  </button>
-                  <div
-                    v-if="replyTo === c.id"
-                    class="c-reply-box"
-                  >
-                    <input
-                      v-model="replyText"
-                      class="c-reply-input"
-                      :placeholder="t('page.agent.s46')"
-                    >
-                    <el-button
-                      size="small"
-                      @click="submitReply(c.id)"
-                    >
-                      {{ t("page.agent.s15") }}
-                    </el-button>
-                  </div>
-                  <div
-                    v-if="childrenOf(c.id).length > 0"
-                    class="c-children"
-                  >
-                    <div
-                      v-for="ch in childrenOf(c.id)"
-                      :key="ch.id"
-                      class="comment reply"
-                    >
-                      <div class="c-head">
-                        <span class="c-ava">{{ (ch.userName || "?").charAt(0).toUpperCase() }}</span>
-                        <span class="c-name">{{ ch.userName }}</span>
-                        <span class="c-time">{{ formatDateTime(ch.createdAt, i18next.language) }}</span>
-                        <el-button
-                          v-if="canDeleteComment(ch)"
-                          size="small"
-                          text
-                          :icon="Delete"
-                          class="c-del"
-                          :title="t('page.agent.s45')"
-                          @click="removeComment(ch.id)"
-                        />
-                      </div>
-                      <p class="c-text">
-                        {{ ch.text }}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div
-                v-for="[n, list] in citeGroups"
-                :key="n"
-              >
-                <div class="c-group">
-                  <span class="n-badge">{{ n }}</span>
-                  {{ t("page.agent.s83", { n }) }}
-                </div>
-                <div
-                  v-for="c in list"
-                  :key="c.id"
-                  class="comment"
-                >
-                  <div class="c-head">
-                    <span class="c-ava">{{ (c.userName || "?").charAt(0).toUpperCase() }}</span>
-                    <span class="c-name">{{ c.userName }}</span>
-                    <span class="c-time">{{ formatDateTime(c.createdAt, i18next.language) }}</span>
-                    <el-button
-                      v-if="canDeleteComment(c)"
-                      size="small"
-                      text
-                      :icon="Delete"
-                      class="c-del"
-                      :title="t('page.agent.s45')"
-                      @click="removeComment(c.id)"
-                    />
-                  </div>
-                  <p class="c-text">
-                    {{ c.text }}
-                  </p>
-                </div>
-              </div>
-            </template>
-          </div>
+            :task-id="task.id"
+            :citations="task.citations"
+            :task-user-id="task.userId"
+            :my-user-id="myUserId"
+            :can-manage="canManageTeam"
+          />
           <!-- 报告正文（markdown + [n] 引用 chip） -->
           <div
             v-else

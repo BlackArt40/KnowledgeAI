@@ -4,6 +4,7 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { withApiTrace } from "@/lib/obs/trace";
 import { CreateConversationRequest } from "@kai/shared/contracts/chat";
 import { parseBody } from "@/lib/http/body";
+import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 // list them (restore / review), which excludes the active ones.
 async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const url = new URL(req.url);
   const kbId = url.searchParams.get("kbId");
   const archivedOnly = url.searchParams.get("archived") === "1";
@@ -31,7 +32,7 @@ async function handleGET(req: Request) {
 // POST /api/chat/conversations  { kbId, title? }
 async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const parsed = await parseBody(req, CreateConversationRequest);
   if (!parsed.ok) return parsed.response;
   const conv = createConversation(parsed.data.kbId, parsed.data.title, u.id, u.workspaceId);

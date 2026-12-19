@@ -7,6 +7,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { ForgotPasswordRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,8 @@ export const dynamic = "force-dynamic";
 // Per-email throttle (auth-email dimension): the endpoint is unauthenticated
 // and triggers an outbound email, so the IP tiers alone don't stop someone
 // mail-bombing one inbox from many addresses.
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/auth/forgot-password", handlePOST);
+async function handlePOST(req: Request) {
   const parsed = await parseBody(req, ForgotPasswordRequest);
   if (!parsed.ok) return parsed.response;
   const { email } = parsed.data;

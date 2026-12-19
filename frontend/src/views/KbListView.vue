@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 知识库列表（V3，复刻 src/app/(app)/knowledge-base/page.tsx）：
+// 知识库列表（V3）：
 // 卡片网格（统计/共享标识/owner）、新建对话框（name/desc/color/initial）、
 // 删除（owner）、?new=1 深链接自动开新建。
 import { onMounted, ref } from "vue";
@@ -7,7 +7,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { Plus } from "@element-plus/icons-vue";
 import { createKb, deleteKb, fetchKbs, type KbListItem } from "@/api/kb";
-import { ApiError } from "@/api/client";
+import { ApiError, errorMessage } from "@/api/client";
 import { kbAvatarBackground } from "@/lib/kb-color";
 import { KB_COLORS } from "@/lib/palette";
 import { formatRelative } from "@kai/shared/format";
@@ -21,6 +21,8 @@ const loading = ref(true);
 const createOpen = ref(false);
 const creating = ref(false);
 const createError = ref<string | null>(null);
+/** 列表级写操作失败（删除知识库）：不再吞错，展示原因供重试（P1-4） */
+const actionError = ref<string | null>(null);
 const form = ref({ name: "", desc: "", color: KB_COLORS[0] as string, initial: "" });
 
 const COLORS = KB_COLORS;
@@ -66,11 +68,12 @@ async function submitCreate() {
 
 async function remove(kb: KbListItem) {
   if (!window.confirm(t("page.kb.s8", { name: kb.name }) )) return;
+  actionError.value = null;
   try {
     await deleteKb(kb.id);
     await refresh();
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
 }
 </script>
@@ -92,6 +95,14 @@ async function remove(kb: KbListItem) {
         {{ t("page.kb.newKb") }}
       </el-button>
     </div>
+
+    <p
+      v-if="actionError"
+      class="err action-err"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
 
     <div
       v-if="loading"
@@ -380,6 +391,12 @@ html.dark .graph-link {
   margin: 0;
   font-size: 13px;
   color: hsl(var(--destructive));
+}
+.action-err {
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid hsl(var(--destructive) / 0.35);
+  background: hsl(var(--destructive) / 0.08);
 }
 
 </style>

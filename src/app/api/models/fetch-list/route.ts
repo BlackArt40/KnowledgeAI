@@ -3,12 +3,15 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { resolveSafeModelBaseUrl } from "@/lib/security/ssrf";
 import { FetchModelListRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiError, apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // POST /api/models/fetch-list  { apiKey, baseUrl }
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/models/fetch-list", handlePOST);
+async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const parsed = await parseBody(req, FetchModelListRequest);
   if (!parsed.ok) return parsed.response;
@@ -23,10 +26,7 @@ export async function POST(req: Request) {
   try {
     target = (await resolveSafeModelBaseUrl(baseUrl)).toString().replace(/\/$/, "");
   } catch (err) {
-    return NextResponse.json(
-      { error: err instanceof Error ? err.message : "模型地址不被允许" },
-      { status: 400 }
-    );
+    return apiBadRequest(err instanceof Error ? err.message : "模型地址不被允许");
   }
 
   const start = Date.now();
@@ -49,31 +49,28 @@ export async function POST(req: Request) {
       if (!REDIRECT_STATUS.has(res.status)) break;
       const location = res.headers.get("location");
       if (!location) {
-        return NextResponse.json({ error: `HTTP ${res.status}（重定向缺少 Location）`, latency: Date.now() - start }, { status: 502 });
+        return apiError(502, "upstream_error", `HTTP ${res.status}（重定向缺少 Location）`, { latency: Date.now() - start });
       }
       // Follow the Location as-is (RFC 7231), but validate the hop first.
       const next = new URL(location, requestUrl).toString();
       try {
         await resolveSafeModelBaseUrl(next);
       } catch (err) {
-        return NextResponse.json(
-          { error: err instanceof Error ? err.message : "重定向目标不被允许" },
-          { status: 400 }
-        );
+        return apiBadRequest(err instanceof Error ? err.message : "重定向目标不被允许");
       }
       requestUrl = next;
       if (hop === MAX_REDIRECTS) {
-        return NextResponse.json({ error: "重定向次数过多", latency: Date.now() - start }, { status: 502 });
+        return apiError(502, "upstream_error", "重定向次数过多", { latency: Date.now() - start });
       }
     }
     if (!res) {
-      return NextResponse.json({ error: "连接失败", latency: Date.now() - start }, { status: 502 });
+      return apiError(502, "upstream_error", "连接失败", { latency: Date.now() - start });
     }
     const latency = Date.now() - start;
     if (!res.ok) {
       // Never echo the upstream body: it can contain internal host names or
       // metadata responses (the original SSRF leak channel).
-      return NextResponse.json({ error: `HTTP ${res.status}`, latency });
+      return apiError(502, "upstream_error", `HTTP ${res.status}`, { latency });
     }
 
     const data = await res.json();
@@ -88,7 +85,7 @@ export async function POST(req: Request) {
       .sort();
 
     if (models.length === 0)
-      return NextResponse.json({ error: "提供商返回了空的模型列表", latency });
+      return apiError(502, "upstream_error", "提供商返回了空的模型列表", { latency });
 
     const EMBED_PATTERNS = /embed|bge|e5|voyage|nomic|gte|jina|sentence/;
     const embedding = models.filter((m) => EMBED_PATTERNS.test(m.toLowerCase()));
@@ -98,6 +95,6 @@ export async function POST(req: Request) {
   } catch {
     const latency = Date.now() - start;
     // Generic message: err.message can leak internal hostnames / DNS details.
-    return NextResponse.json({ error: "连接失败", latency });
+    return apiError(502, "upstream_error", "连接失败", { latency });
   }
 }

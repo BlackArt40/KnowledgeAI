@@ -1,4 +1,38 @@
 {
+  "apiError": {
+    "generic": "Request failed. Please try again.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "forbidden": "You don't have permission to do that.",
+    "badRequest": "The request is invalid.",
+    "notFound": "The requested resource was not found.",
+    "conflict": "The data was changed or already exists. Refresh and try again.",
+    "invalidBody": "Some request fields are invalid.",
+    "rateLimited": "Too many requests. Please slow down and try again.",
+    "payloadTooLarge": "The content is too large.",
+    "unsupportedMediaType": "Unsupported request format.",
+    "serviceUnavailable": "The service is temporarily unavailable. Please try again later.",
+    "upstreamError": "An upstream service failed. Please try again later.",
+    "internalError": "An unexpected server error occurred. Please try again later.",
+    "invalidCredentials": "Incorrect email or password.",
+    "accountBanned": "This account has been banned. Please contact an administrator.",
+    "accountLocked": "Too many attempts. Please try again later.",
+    "twofaInvalid": "Incorrect verification code.",
+    "registrationDisabled": "New sign-ups are disabled by the administrator.",
+    "needPassword": "A password is required to open this link.",
+    "expired": "This share link has expired.",
+    "disabled": "This share link has been disabled.",
+    "exhausted": "This share link has reached its access limit.",
+    "seatsFull": "The workspace seat limit is full. Upgrade your plan to invite more members.",
+    "versionConflict": "Someone else updated this content. Refresh and try again.",
+    "queueBusy": "The task queue is busy. Please try again shortly.",
+    "queueFailed": "Failed to queue or run the task. Please try again.",
+    "streamTimeout": "Timed out. Check the task list for the result shortly.",
+    "upstreamQuota": "The model provider is out of quota or rate-limited. Try again later, or contact an administrator if it persists.",
+    "upstreamAuth": "The model provider rejected the API key. Please contact an administrator.",
+    "upstreamTimeout": "The model provider timed out. Please try again later.",
+    "emptyResponse": "The model returned no content. Try again, or check the model configuration if it persists.",
+    "internal": "Something went wrong while generating the answer. Please try again."
+  },
   "email": {
     "reset": {
       "subject": "Reset your KnowledgeAI password",
@@ -40,9 +74,16 @@
       "analyze": "Analysis",
       "write": "Writing"
     },
+    "agentNames": {
+      "planner": "Planner Agent",
+      "searcher": "Search Agent",
+      "analyzer": "Analysis Agent",
+      "writer": "Writer Agent"
+    },
     "navMain": "Main navigation",
     "navMobile": "Mobile navigation",
-    "navFooter": "Footer navigation"
+    "navFooter": "Footer navigation",
+    "usageChartLabel": "Usage trend chart"
   },
   "page": {
     "api-keys": {

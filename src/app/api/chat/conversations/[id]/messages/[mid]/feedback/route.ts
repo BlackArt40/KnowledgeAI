@@ -5,6 +5,8 @@ import { canAccessKb } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { MessageFeedbackRequest } from "@kai/shared/contracts/chat";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +17,10 @@ type Params = { params: Promise<{ id: string; mid: string }> };
 // Owner, or a team member who can read the shared conversation, may rate an
 // assistant answer. The feedback is persisted per-message and consumed by
 // /api/chat to down-weight a disliked answer's cited documents (RAG loop).
-export async function POST(req: Request, { params }: Params) {
+export const POST = withRoute("POST /api/chat/conversations/[id]/messages/[mid]/feedback", handlePOST);
+async function handlePOST(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id, mid } = await params;
 
   const parsed = await parseBody(req, MessageFeedbackRequest);
@@ -25,13 +28,13 @@ export async function POST(req: Request, { params }: Params) {
   const body = parsed.data;
 
   const conv = getConversation(id);
-  if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
+  if (!conv) return apiNotFound("会话不存在");
   const owned = conv.workspaceId === u.workspaceId && (!conv.userId || conv.userId === u.id);
   const sharedReadable = conv.shared && conv.workspaceId === u.workspaceId &&
     (() => { const kb = getKb(conv.kbId); return !!kb && canAccessKb(u, kb); })();
-  if (!owned && !sharedReadable) return NextResponse.json({ error: "无权访问" }, { status: 403 });
+  if (!owned && !sharedReadable) return apiForbidden("无权访问");
 
   const msg = setMessageFeedback(id, mid, body.value, body.note);
-  if (!msg) return NextResponse.json({ error: "消息不存在" }, { status: 404 });
+  if (!msg) return apiNotFound("消息不存在");
   return NextResponse.json({ message: msg });
 }

@@ -3,6 +3,7 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { getWebhookSubscription, auditWebhook } from "@/lib/webhooks/store";
 import { withApiTrace } from "@/lib/obs/trace";
+import { apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -12,12 +13,12 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ id: string }> }
   const scope = await requireApiKeyScope(req, "webhooks:write");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await ctx.params;
 
   const sub = getWebhookSubscription(id);
   if (!sub || sub.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "Webhook 不存在" }, { status: 404 });
+    return apiNotFound("Webhook 不存在");
   }
 
   const { enqueue } = await import("@/lib/queue");

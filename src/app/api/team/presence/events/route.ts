@@ -7,6 +7,8 @@ import {
   touchPresence,
 } from "@/lib/realtime/presence";
 import { createSseResponse } from "@/lib/sse-produce";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -15,9 +17,11 @@ export const dynamic = "force-dynamic";
 // connection count, and the user goes OFFLINE only when the last stream
 // closes. Events: { type: "presence", online: PresenceUser[] } (full list on
 // every change, teams are small). An initial snapshot is sent on connect.
-export async function GET(req: Request) {
+// Trace ends when the stream opens (SSE lifetime is not part of the SLI).
+export const GET = withRoute("GET /api/team/presence/events", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return Response.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   return createSseResponse(
     req,

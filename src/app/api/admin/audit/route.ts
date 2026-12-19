@@ -1,5 +1,6 @@
 import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
 import { listAudit, verifyAuditChain } from "@/lib/security/audit";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -8,7 +9,8 @@ export const dynamic = "force-dynamic";
 //               from/to (epoch ms), limit (default 50, max 200)
 // Returns { audit, total, chainValid } - chainValid reports whether the
 // tamper-evident hash chain is intact.
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/admin/audit", handleGET);
+async function handleGET(req: Request) {
   const guard = await requireRole(req, ["owner", "admin"]);
   if (guard.error) return guard.error;
 

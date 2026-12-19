@@ -12,6 +12,7 @@ import {
 import { withApiTrace } from "@/lib/obs/trace";
 import { CreateWebhookRequest } from "@kai/shared/contracts/webhooks";
 import { parseBody } from "@/lib/http/body";
+import { apiBadRequest, apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -25,11 +26,11 @@ async function handleGET(req: Request) {
   const scope = await requireApiKeyScope(req, "webhooks:write");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
   // bypass requireApiKeyScope and were previously let through unchecked.
   if (!["owner", "admin", "editor"].includes(u.role)) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
+    return apiForbidden();
   }
   const subs = listWebhookSubscriptions(u.workspaceId);
   return NextResponse.json({
@@ -43,18 +44,18 @@ async function handlePOST(req: Request) {
   const scope = await requireApiKeyScope(req, "webhooks:write");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
   // bypass requireApiKeyScope and were previously let through unchecked.
   if (!["owner", "admin", "editor"].includes(u.role)) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
+    return apiForbidden();
   }
 
   const parsed = await parseBody(req, CreateWebhookRequest);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
   if (!isValidWebhookUrl(body.url)) {
-    return NextResponse.json({ error: "Webhook 地址必须是 http/https URL" }, { status: 400 });
+    return apiBadRequest("Webhook 地址必须是 http/https URL");
   }
   // P1-4 / F6: reject private / loopback / link-local targets (SSRF via webhook
   // delivery - the server would POST to an internal service on every event).
@@ -64,7 +65,7 @@ async function handlePOST(req: Request) {
   try {
     await resolveSafeUrl(body.url);
   } catch {
-    return NextResponse.json({ error: "Webhook 地址禁止指向内网/回环地址" }, { status: 400 });
+    return apiBadRequest("Webhook 地址禁止指向内网/回环地址");
   }
 
   const sub = createWebhookSubscription({
@@ -75,7 +76,7 @@ async function handlePOST(req: Request) {
     secret: body.secret,
     events: body.events,
   });
-  if (!sub) return NextResponse.json({ error: "创建失败" }, { status: 400 });
+  if (!sub) return apiBadRequest("创建失败");
 
   auditWebhook(u.id, u.name, "webhook.create", sub.id, `events=${sub.events.join(",")} url=${sub.url}`);
   return NextResponse.json({ webhook: sub }, { status: 201 });

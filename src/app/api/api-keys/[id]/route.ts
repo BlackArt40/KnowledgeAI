@@ -4,18 +4,21 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { ApiKeyStatusRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
+import { apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 // PATCH /api/api-keys/[id] - toggle status (owner only)
-export async function PATCH(req: Request, { params }: Params) {
+export const PATCH = withRoute("PATCH /api/api-keys/[id]", handlePATCH);
+async function handlePATCH(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await params;
   const parsed = await parseBody(req, ApiKeyStatusRequest);
   if (!parsed.ok) return parsed.response;
   const key = toggleKey(id, parsed.data.status, u.id);
-  if (!key) return NextResponse.json({ error: "密钥不存在" }, { status: 404 });
+  if (!key) return apiNotFound("密钥不存在");
   recordAudit({
     actorId: u.id,
     actor: u.name,
@@ -27,13 +30,20 @@ export async function PATCH(req: Request, { params }: Params) {
 }
 
 // DELETE /api/api-keys/[id] - delete key (owner only)
-export async function DELETE(req: Request, { params }: Params) {
+export const DELETE = withRoute("DELETE /api/api-keys/[id]", handleDELETE);
+async function handleDELETE(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await params;
   const key = listKeys(u.id).find((k) => k.id === id);
-  const ok = deleteKey(id, u.id);
-  if (!ok) return NextResponse.json({ error: "密钥不存在" }, { status: 404 });
+  let ok: boolean;
+  try {
+    ok = await deleteKey(id, u.id);
+  } catch {
+    // P1-2：DB 删除失败时密钥仍在内存，返回 5xx 可重试。
+    return apiInternalError("删除失败，请稍后重试");
+  }
+  if (!ok) return apiNotFound("密钥不存在");
   recordAudit({
     actorId: u.id,
     actor: u.name,

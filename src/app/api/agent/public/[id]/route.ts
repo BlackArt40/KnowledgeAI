@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getTask, recordShareView, verifyPassword } from "@/lib/agent/store";
 import { publicShareRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiError, apiNotFound } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
@@ -10,22 +12,23 @@ type Params = { params: Promise<{ id: string }> };
 //   - No shareConfig configured  -> 403 (default-deny, including legacy tasks)
 //   - shareConfig.enabled === false -> 403 (sharing disabled)
 //   - shareConfig.enabled === true  -> check expiry (410) / password (401) / views (403)
-export async function GET(req: Request, { params }: Params) {
+export const GET = withRoute("GET /api/agent/public/[id]", handleGET);
+async function handleGET(req: Request, { params }: Params) {
   // Public + password-protected: rate-limit before any lookup so tokens cannot
   // be enumerated and passwords cannot be brute-forced.
   const rl = await publicShareRateLimit(clientIpFromHeaders(req.headers));
   if (!rl.allowed) return rateLimitResponse(rl, "share");
   const { id } = await params;
   const task = getTask(id);
-  if (!task) return NextResponse.json({ error: "报告不存在" }, { status: 404 });
-  if (task.status !== "done") return NextResponse.json({ error: "报告尚未完成" }, { status: 400 });
+  if (!task) return apiNotFound("报告不存在");
+  if (task.status !== "done") return apiBadRequest("报告尚未完成");
 
   const cfg = task.shareConfig;
   if (!cfg || cfg.enabled !== true) {
-    return NextResponse.json({ error: "分享链接已关闭", code: "disabled" }, { status: 403 });
+    return apiError(403, "disabled", "分享链接已关闭");
   }
   if (cfg.expiresAt && Date.now() > cfg.expiresAt) {
-    return NextResponse.json({ error: "分享链接已过期", code: "expired" }, { status: 410 });
+    return apiError(410, "expired", "分享链接已过期");
   }
   if (cfg.passwordHash) {
     // F13: header only. The `?password=` query fallback leaked the share
@@ -33,11 +36,11 @@ export async function GET(req: Request, { params }: Params) {
     // share page (src/app/r/[id]/page.tsx) already sends the header.
     const pwd = req.headers.get("x-share-password") ?? "";
     if (!verifyPassword(pwd, cfg.passwordHash)) {
-      return NextResponse.json({ error: "需要访问密码", code: "needPassword" }, { status: 401 });
+      return apiError(401, "needPassword", "需要访问密码");
     }
   }
   if (cfg.maxViews !== undefined && cfg.views >= cfg.maxViews) {
-    return NextResponse.json({ error: "访问次数已用尽", code: "exhausted" }, { status: 403 });
+    return apiError(403, "exhausted", "访问次数已用尽");
   }
   recordShareView(id);
 

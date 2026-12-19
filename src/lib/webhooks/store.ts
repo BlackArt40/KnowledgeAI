@@ -84,10 +84,14 @@ export function updateWebhookSubscription(
   return next;
 }
 
-export function deleteWebhookSubscription(id: string): boolean {
-  const existed = store().subs.delete(id);
-  if (existed) void deleteWebhookSubscriptionFromDb(id);
-  return existed;
+/** Delete a webhook subscription. P1-2: DB first; throws on failure so the
+ *  subscription stays in memory (retryable) instead of resurrecting on restart. */
+export async function deleteWebhookSubscription(id: string): Promise<boolean> {
+  const s = store();
+  if (!s.subs.has(id)) return false;
+  const persisted = await deleteWebhookSubscriptionFromDb(id);
+  if (persisted === false) throw new Error(`deleteWebhookSubscription: DB delete failed for ${id}`);
+  return s.subs.delete(id);
 }
 
 /** Test helper (HMR-safe store reset). */

@@ -123,7 +123,7 @@ describe("regenerate permission truth table（C3）", () => {
           const res = await callAs(ctx, caller, { regenerate: true });
           expect(res.status).toBe(403);
           const body = await res.json();
-          expect(body).toEqual({ error: "无权重新生成共享会话的回答" });
+          expect(body).toMatchObject({ error: "无权重新生成共享会话的回答", code: "forbidden" });
 
           const after = getConversation(ctx.convId)!;
           expect(after.messages.map((m) => m.id)).toEqual([

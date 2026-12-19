@@ -12,6 +12,7 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { withApiTrace } from "@/lib/obs/trace";
 import { UpdateConversationRequest } from "@kai/shared/contracts/chat";
 import { parseBody } from "@/lib/http/body";
+import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +36,12 @@ function canReadShared(conv: { kbId: string; shared?: boolean; workspaceId: stri
 // GET /api/chat/conversations/[id] - owner, or team members for shared ones
 async function handleGET(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await params;
   const conv = getConversation(id);
-  if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
+  if (!conv) return apiNotFound("会话不存在");
   if (!owns(conv, u.id, u.workspaceId) && !canReadShared(conv, u.id, u.workspaceId))
-    return NextResponse.json({ error: "无权访问" }, { status: 403 });
+    return apiForbidden("无权访问");
   return NextResponse.json({ conversation: conv });
 }
 
@@ -50,21 +51,21 @@ async function handleGET(req: Request, { params }: Params) {
 //   { tags: string[] }    (P5-3 tag grouping)
 async function handlePATCH(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await params;
   const parsed = await parseBody(req, UpdateConversationRequest, { lenient: true });
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
   const conv = getConversation(id);
-  if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
-  if (!owns(conv, u.id, u.workspaceId)) return NextResponse.json({ error: "无权访问" }, { status: 403 });
+  if (!conv) return apiNotFound("会话不存在");
+  if (!owns(conv, u.id, u.workspaceId)) return apiForbidden("无权访问");
 
   let updated = conv;
   if (typeof body.shared === "boolean") updated = setConversationShared(id, body.shared) ?? updated;
   if (typeof body.archived === "boolean") updated = setConversationArchived(id, body.archived) ?? updated;
   if (Array.isArray(body.tags)) updated = setConversationTags(id, body.tags) ?? updated;
   if (updated === conv && !("shared" in body) && !("archived" in body) && !("tags" in body)) {
-    return NextResponse.json({ error: "缺少可更新字段（shared / archived / tags）" }, { status: 400 });
+    return apiBadRequest("缺少可更新字段（shared / archived / tags）");
   }
   return NextResponse.json({ conversation: updated });
 }
@@ -72,13 +73,19 @@ async function handlePATCH(req: Request, { params }: Params) {
 // DELETE /api/chat/conversations/[id]
 async function handleDELETE(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await params;
   const conv = getConversation(id);
-  if (!conv) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
-  if (!owns(conv, u.id, u.workspaceId)) return NextResponse.json({ error: "无权访问" }, { status: 403 });
-  const ok = deleteConversation(id);
-  if (!ok) return NextResponse.json({ error: "会话不存在" }, { status: 404 });
+  if (!conv) return apiNotFound("会话不存在");
+  if (!owns(conv, u.id, u.workspaceId)) return apiForbidden("无权访问");
+  let ok: boolean;
+  try {
+    ok = await deleteConversation(id);
+  } catch {
+    // P1-2：DB 删除失败时内存未动，返回 5xx 让客户端重试（幂等）。
+    return apiInternalError("删除失败，请稍后重试");
+  }
+  if (!ok) return apiNotFound("会话不存在");
   return NextResponse.json({ ok: true });
 }
 

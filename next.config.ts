@@ -3,8 +3,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   transpilePackages: ["@kai/shared"],
   output: "standalone",
-  // 类型检查由 CI quality job 的 tsc --noEmit 门禁（ci.yml）与 frontend job 的
-  // vue-tsc 承担；next build 内嵌的重复 tsc 每次多花 ~6s，跳过（2026-12-11 决策）。
+  // 类型检查由 CI quality job 的 tsc --noEmit、frontend job 的 vue-tsc，以及
+  // Dockerfile builder 阶段显式执行的 `tsc --noEmit && pnpm -C frontend typecheck`
+  // 承担（2026-12-16 P0-3：镜像构建不在 CI 里，必须自带类型门禁）；next build
+  // 内嵌的重复 tsc 每次多花 ~6s，跳过（2026-12-11 决策）。
   typescript: {
     ignoreBuildErrors: true,
   },

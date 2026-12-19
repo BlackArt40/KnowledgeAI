@@ -5,9 +5,13 @@ import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { UserStatusRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
+import { log } from "@/lib/obs/log";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
-export async function PATCH(req: Request, { params }: Params) {
+export const PATCH = withRoute("PATCH /api/admin/users/[id]", handlePATCH);
+async function handlePATCH(req: Request, { params }: Params) {
   const guard = await requireRole(req, ["owner", "admin"]);
   if (guard.error) return guard.error;
   const { id } = await params;
@@ -15,7 +19,7 @@ export async function PATCH(req: Request, { params }: Params) {
   if (!parsed.ok) return parsed.response;
   const { status } = parsed.data;
   const user = await setUserStatus(id, status);
-  if (!user) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
+  if (!user) return apiNotFound("用户不存在");
   recordAudit({
     actorId: guard.user.id,
     actor: guard.user.name,
@@ -34,22 +38,30 @@ export async function PATCH(req: Request, { params }: Params) {
  * 不能删自己（避免误操作把当前会话变成幽灵）、不能删 Owner（团队会失去所有者），
  * 且操作写入审计。数据清理口径与自助删号一致（见 admin/store.deleteUserDeep）。
  */
-export async function DELETE(req: Request, { params }: Params) {
+export const DELETE = withRoute("DELETE /api/admin/users/[id]", handleDELETE);
+async function handleDELETE(req: Request, { params }: Params) {
   const guard = await requireRole(req, ["owner"]);
   if (guard.error) return guard.error;
   const { id } = await params;
 
   if (id === guard.user.id) {
-    return NextResponse.json({ error: "不能删除自己的账号" }, { status: 400 });
+    return apiBadRequest("不能删除自己的账号");
   }
   const target = getUserById(id);
-  if (!target) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
+  if (!target) return apiNotFound("用户不存在");
   if (target.role === "owner") {
-    return NextResponse.json({ error: "Owner 账户不可删除，请先转移所有权" }, { status: 403 });
+    return apiForbidden("Owner 账户不可删除，请先转移所有权");
   }
 
-  const ok = await deleteUserDeep(target.id);
-  if (!ok) return NextResponse.json({ error: "用户不存在" }, { status: 404 });
+  let ok: boolean;
+  try {
+    ok = await deleteUserDeep(target.id);
+  } catch (err) {
+    // P1-2：KB 库删除失败会中断 deleteUserDeep（用户行保留），返回 5xx 可重试。
+    log.error({ err, userId: target.id }, "[admin] deleteUserDeep failed");
+    return apiInternalError("删除失败，请稍后重试");
+  }
+  if (!ok) return apiNotFound("用户不存在");
 
   recordAudit({
     actorId: guard.user.id,

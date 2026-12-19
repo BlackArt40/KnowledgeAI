@@ -36,13 +36,19 @@ export async function requireApiKeyScope(req: Request, scope: string): Promise<S
   // created on another instance validates here without a restart.
   const key = await validateApiKeyShared(bearerToken);
   if (!key) {
-    return { key: null, error: Response.json({ error: "无效的 API Key" }, { status: 401 }) };
+    return {
+      key: null,
+      error: Response.json(
+        { error: "无效的 API Key", code: "unauthorized" },
+        { status: 401 }
+      ),
+    };
   }
   if (!key.scopes.includes(scope)) {
     return {
       key: null,
       error: Response.json(
-        { error: `API Key 缺少所需权限: ${scope}` },
+        { error: `API Key 缺少所需权限: ${scope}`, code: "forbidden" },
         { status: 403, headers: { "X-KAI-Required-Scope": scope } }
       ),
     };

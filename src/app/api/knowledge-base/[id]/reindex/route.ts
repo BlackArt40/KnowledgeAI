@@ -12,6 +12,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { withApiTrace } from "@/lib/obs/trace";
 import { clearKb } from "@/lib/rag/vector-index";
 import { log } from "@/lib/obs/log";
+import { apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -27,15 +28,15 @@ const PROCESSING = ["queued", "parsing", "chunking", "vectorizing"];
 async function handlePOST(req: Request, { params }: Params) {
   const { id } = await params;
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const kb = getKb(id);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   if (kb.workspaceId && u.workspaceId && kb.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "无权访问" }, { status: 403 });
+    return apiForbidden("无权访问");
   }
   if (!canAccessKb(u, kb, "edit")) {
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   }
 
   const docs = listDocuments(id);

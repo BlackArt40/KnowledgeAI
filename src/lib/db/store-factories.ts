@@ -4,6 +4,7 @@
 // the single place where a new field/default must be added; otherwise DB
 // hydration can silently create a different shape than the runtime store.
 import type { SystemConfig } from "@kai/shared/admin/types";
+import { defaultSystemConfig } from "@/lib/config/store";
 import type { AgentTask } from "@kai/shared/agent/types";
 import type { ApiKey, CallLog } from "@/lib/apikeys/types";
 import type { User } from "@/lib/auth/store";
@@ -60,17 +61,9 @@ export interface WebhookStore { subs: Map<string, WebhookSubscription>; deliveri
 export type WorkspaceStore = Map<string, Workspace>;
 
 export function createEmptyAdminStore(): AdminStore {
-  return {
-    config: {
-      defaultModel: "gpt-4o",
-      embeddingModel: "bge-m3",
-      rateLimitPerMin: parseInt(process.env.RATE_LIMIT_PER_MIN || "200", 10),
-      maxUploadMb: 50,
-      maintenanceMode: false,
-      allowSignup: true,
-      required2FARoles: [],
-    },
-  };
+  // P1-3: defaults live in config/store (single source shared with the
+  // runtime config store) so hydration cannot drift from first-boot shape.
+  return { config: defaultSystemConfig() };
 }
 
 export function createEmptyAgentStore(): AgentStore {

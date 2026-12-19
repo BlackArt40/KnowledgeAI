@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { listAllKbs, listDocuments } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
 import { getRequestUser } from "@/lib/auth/guard";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +20,10 @@ function bigrams(text: string): Set<string> {
   return out;
 }
 
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/knowledge-base/recommend", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const url = new URL(req.url);
   const q = url.searchParams.get("q")?.trim() ?? "";
   const excludeKbId = url.searchParams.get("excludeKbId") ?? "";

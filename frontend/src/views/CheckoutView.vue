@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 收银台（V4，复刻 src/app/(app)/checkout/page.tsx）：?plan= 深链接、订单
+// 收银台（V4）：?plan= 深链接、订单
 // 摘要、支付方式（微信/支付宝/卡）、模拟支付（POST checkout → sleep →
 // POST checkout/{id}）、处理中/成功/免支付四态。网关与 Next 完全同契约。
 import { computed, onMounted, ref } from "vue";

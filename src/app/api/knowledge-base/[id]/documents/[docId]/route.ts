@@ -5,6 +5,14 @@ import { recordAudit } from "@/lib/security/audit";
 import { notifyKbOwner } from "@/lib/team/notify";
 import { SetDocAccessRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
+import {
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/lib/http/errors";
+import { log } from "@/lib/obs/log";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -15,18 +23,19 @@ type Params = { params: Promise<{ id: string; docId: string }> };
 // let a user from another tenant read the doc metadata AND content.
 async function loadDoc(req: Request, docId: string) {
   const u = await getRequestUser(req);
-  if (!u) return { error: NextResponse.json({ error: "未登录" }, { status: 401 }) };
+  if (!u) return { error: apiUnauthorized() };
   const doc = getDocument(docId);
-  if (!doc) return { error: NextResponse.json({ error: "文档不存在" }, { status: 404 }) };
+  if (!doc) return { error: apiNotFound("文档不存在") };
   const kb = getKb(doc.kbId);
-  if (!kb) return { error: NextResponse.json({ error: "知识库不存在" }, { status: 404 }) };
+  if (!kb) return { error: apiNotFound("知识库不存在") };
   if (!canViewDoc(kb, doc, u.id, u.workspaceId))
-    return { error: NextResponse.json({ error: "无权访问" }, { status: 403 }) };
+    return { error: apiForbidden("无权访问") };
   return { u, doc, kb };
 }
 
 // GET /api/knowledge-base/[id]/documents/[docId] — poll a single doc's status
-export async function GET(req: Request, { params }: Params) {
+export const GET = withRoute("GET /api/knowledge-base/[id]/documents/[docId]", handleGET);
+async function handleGET(req: Request, { params }: Params) {
   const { docId } = await params;
   const r = await loadDoc(req, docId);
   if ("error" in r) return r.error;
@@ -36,18 +45,19 @@ export async function GET(req: Request, { params }: Params) {
 // PATCH /api/knowledge-base/[id]/documents/[docId] — set document-level access
 // { access: "view" | "edit" | "private" | null } (P4-2, edit permission).
 // null clears the override (inherit KB access). Audited via doc.access_change.
-export async function PATCH(req: Request, { params }: Params) {
+export const PATCH = withRoute("PATCH /api/knowledge-base/[id]/documents/[docId]", handlePATCH);
+async function handlePATCH(req: Request, { params }: Params) {
   const { docId } = await params;
   const r = await loadDoc(req, docId);
   if ("error" in r) return r.error;
   if (!canEditDoc(r.kb, r.doc, r.u.id, r.u.workspaceId))
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   const parsed = await parseBody(req, SetDocAccessRequest);
   if (!parsed.ok) return parsed.response;
   const { access } = parsed.data;
   const prev = r.doc.access ?? null;
   const updated = setDocumentAccess(docId, access);
-  if (!updated) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+  if (!updated) return apiNotFound("文档不存在");
   recordAudit({
     actorId: r.u.id,
     actor: r.u.name,
@@ -68,14 +78,22 @@ export async function PATCH(req: Request, { params }: Params) {
 }
 
 // DELETE /api/knowledge-base/[id]/documents/[docId] — edit-level permission
-export async function DELETE(req: Request, { params }: Params) {
+export const DELETE = withRoute("DELETE /api/knowledge-base/[id]/documents/[docId]", handleDELETE);
+async function handleDELETE(req: Request, { params }: Params) {
   const { docId } = await params;
   const r = await loadDoc(req, docId);
   if ("error" in r) return r.error;
   if (!canEditDoc(r.kb, r.doc, r.u.id, r.u.workspaceId))
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
-  const ok = await deleteDocument(docId);
-  if (!ok) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+    return apiForbidden("无编辑权限");
+  let ok: boolean;
+  try {
+    ok = await deleteDocument(docId);
+  } catch (err) {
+    // P1-2：DB 删除失败时内存未动，明确返回 5xx 让客户端重试（幂等）。
+    log.error({ err, docId }, "[kb] deleteDocument failed");
+    return apiInternalError("删除失败，请稍后重试");
+  }
+  if (!ok) return apiNotFound("文档不存在");
   recordAudit({
     actorId: r.u.id,
     actor: r.u.name,

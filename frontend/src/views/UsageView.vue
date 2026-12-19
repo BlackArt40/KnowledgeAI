@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 用量计量（V4，复刻 src/app/(app)/usage/page.tsx）：workspace 级四张用量卡
+// 用量计量（V4）：workspace 级四张用量卡
 // （问答/API 调用/存储/Agent，额度按套餐动态派生，>80% 警告）+ 每用户
 // QA 趋势图（UsageChart 复用）。加载失败可重试。
 import { computed, onMounted, ref } from "vue";

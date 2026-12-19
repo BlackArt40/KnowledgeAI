@@ -5,6 +5,8 @@ import { uploadPart, abortMultipartUpload } from "@/lib/storage/s3";
 import { isStorageEnabled } from "@/lib/storage";
 import { promises as fs } from "fs";
 import path from "path";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiError, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -12,31 +14,32 @@ type Params = { params: Promise<{ uploadId: string }> };
 
 // POST /api/upload/chunk/[uploadId]
 // Upload a single chunk. Body: multipart/form-data with "chunk" (File) + "index" (number).
-export async function POST(req: Request, { params }: Params) {
+export const POST = withRoute("POST /api/upload/chunk/[uploadId]", handlePOST);
+async function handlePOST(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { uploadId } = await params;
 
   const session = getSession(uploadId);
-  if (!session) return NextResponse.json({ error: "上传会话不存在或已过期" }, { status: 404 });
-  if (session.userId !== u.id) return NextResponse.json({ error: "无权限" }, { status: 403 });
+  if (!session) return apiNotFound("上传会话不存在或已过期");
+  if (session.userId !== u.id) return apiForbidden("无权限");
 
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
-    return NextResponse.json({ error: "无法解析表单数据" }, { status: 400 });
+    return apiBadRequest("无法解析表单数据");
   }
 
   const chunk = form.get("chunk");
   const indexStr = form.get("index");
   if (!(chunk instanceof File) || indexStr === null) {
-    return NextResponse.json({ error: "缺少 chunk 或 index" }, { status: 400 });
+    return apiBadRequest("缺少 chunk 或 index");
   }
 
   const index = parseInt(indexStr.toString(), 10);
   if (isNaN(index) || index < 0 || index >= session.totalChunks) {
-    return NextResponse.json({ error: `无效的分片索引: ${index}` }, { status: 400 });
+    return apiBadRequest(`无效的分片索引: ${index}`);
   }
 
   // ── F7: enforce the DECLARED chunk size before buffering anything ────────
@@ -46,13 +49,9 @@ export async function POST(req: Request, { params }: Params) {
   // blowing up request memory and the disk/S3 bucket. The server now validates
   // the actual payload against the size it handed out at init.
   if (chunk.size > session.chunkSize) {
-    return NextResponse.json(
-      {
-        error: `分片过大: ${chunk.size} 字节，上限 ${session.chunkSize} 字节`,
-        maxChunkSize: session.chunkSize,
-      },
-      { status: 413 }
-    );
+    return apiError(413, "payload_too_large", `分片过大: ${chunk.size} 字节，上限 ${session.chunkSize} 字节`, {
+      maxChunkSize: session.chunkSize,
+    });
   }
 
   // Already received? Skip (idempotent for resume)
@@ -65,9 +64,10 @@ export async function POST(req: Request, { params }: Params) {
   // any overage means the declaration was forged.
   const alreadyBytes = session.receivedBytes ?? 0;
   if (alreadyBytes + chunk.size > session.fileSize) {
-    return NextResponse.json(
-      { error: `分片总量超出声明的文件大小: ${alreadyBytes + chunk.size} > ${session.fileSize}` },
-      { status: 413 }
+    return apiError(
+      413,
+      "payload_too_large",
+      `分片总量超出声明的文件大小: ${alreadyBytes + chunk.size} > ${session.fileSize}`
     );
   }
 
@@ -79,17 +79,14 @@ export async function POST(req: Request, { params }: Params) {
       const etag = await uploadPart(session.s3Key, session.s3UploadId, index + 1, data);
       markChunkReceived(uploadId, index, { etag, bytes: data.byteLength });
     } catch (e) {
-      return NextResponse.json(
-        { error: `S3 分片上传失败: ${e instanceof Error ? e.message : e}` },
-        { status: 500 }
-      );
+      return apiInternalError(`S3 分片上传失败: ${e instanceof Error ? e.message : e}`);
     }
   } else if (session.tempDir) {
     // Local mode: save chunk file
     await fs.writeFile(path.join(session.tempDir, `${index}`), data);
     markChunkReceived(uploadId, index, { bytes: data.byteLength });
   } else {
-    return NextResponse.json({ error: "上传会话状态异常" }, { status: 500 });
+    return apiInternalError("上传会话状态异常");
   }
 
   return NextResponse.json({
@@ -102,14 +99,15 @@ export async function POST(req: Request, { params }: Params) {
 
 // DELETE /api/upload/chunk/[uploadId]
 // Abort an upload session and clean up.
-export async function DELETE(_req: Request, { params }: Params) {
+export const DELETE = withRoute("DELETE /api/upload/chunk/[uploadId]", handleDELETE);
+async function handleDELETE(_req: Request, { params }: Params) {
   const u = await getRequestUser(_req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { uploadId } = await params;
 
   const session = getSession(uploadId);
-  if (!session) return NextResponse.json({ error: "上传会话不存在" }, { status: 404 });
-  if (session.userId !== u.id) return NextResponse.json({ error: "无权限" }, { status: 403 });
+  if (!session) return apiNotFound("上传会话不存在");
+  if (session.userId !== u.id) return apiForbidden("无权限");
 
   // Clean up
   if (isStorageEnabled() && session.s3UploadId && session.s3Key) {

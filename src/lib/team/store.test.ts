@@ -55,13 +55,13 @@ describe("team + members", () => {
     expect(listAudit()[0].action).toBe("邀请成员");
   });
 
-  it("updateMemberRole changes roles and removeMember deletes", () => {
+  it("updateMemberRole changes roles and removeMember deletes", async () => {
     const m = listMembers().find((x) => x.email === "viewer@knowledgeai.dev")!;
     updateMemberRole(m.id, "editor");
     expect(getMember(m.id)?.role).toBe("editor");
-    expect(removeMember(m.id)).toBe(true);
+    await expect(removeMember(m.id)).resolves.toBe(true);
     expect(getMember(m.id)).toBeUndefined();
-    expect(removeMember("missing")).toBe(false);
+    await expect(removeMember("missing")).resolves.toBe(false);
   });
 
   it("findMemberByEmail is case-insensitive", () => {
@@ -75,10 +75,10 @@ describe("team + members", () => {
     expect(findUserByEmail("viewer@knowledgeai.dev")?.role).toBe("editor");
   });
 
-  it("removeMember demotes the account so a removed admin loses authority", () => {
+  it("removeMember demotes the account so a removed admin loses authority", async () => {
     const m = listMembers().find((x) => x.email === "admin@knowledgeai.dev")!;
     expect(findUserByEmail("admin@knowledgeai.dev")?.role).toBe("admin");
-    expect(removeMember(m.id)).toBe(true);
+    await expect(removeMember(m.id)).resolves.toBe(true);
     expect(findUserByEmail("admin@knowledgeai.dev")?.role).toBe("viewer");
   });
 });

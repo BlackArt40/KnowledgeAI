@@ -21,7 +21,6 @@ import { log } from "@/lib/obs/log";
  * found") is expected and ignored; every other failure is logged. Previously
  * these paths used `.catch((err) => bestEffort(err))`, which silently diverged memory from DB.
  */
-import { bestEffort } from "./core";
 
 export async function persistApiKey(key: {
   id: string;
@@ -61,17 +60,18 @@ export async function persistApiKey(key: {
   }
 }
 
-/** Delete an API key from DB. */
-
-
-export async function deleteApiKeyFromDb(keyId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete an API key from DB (P1-2: false on failure; P2025 counts as success). */
+export async function deleteApiKeyFromDb(keyId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
-    await db.apiKey.delete({ where: { id: keyId } }).catch((err) => bestEffort(err));
+    await db.apiKey.delete({ where: { id: keyId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteApiKeyFromDb error");
+    return false;
   }
 }
 

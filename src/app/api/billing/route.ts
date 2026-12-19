@@ -3,13 +3,16 @@ import { getSubscription, listInvoices, getUsage, getWorkspaceUsage } from "@/li
 import { PLANS } from "@kai/shared/billing/plans";
 import { getRequestUser } from "@/lib/auth/guard";
 import { getWorkspace } from "@/lib/workspace/store";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // GET /api/billing - subscription (org) + CURRENT user's usage + invoices + plans
 // P4-3: also returns the current workspace's plan + usage (tenant billing).
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/billing", handleGET);
+async function handleGET(req: Request) {
   const user = await getRequestUser(req);
-  if (!user) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!user) return apiUnauthorized();
   const ws = getWorkspace(user.workspaceId);
   return NextResponse.json({
     subscription: getSubscription(user.id),

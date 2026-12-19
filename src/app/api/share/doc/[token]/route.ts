@@ -1,6 +1,7 @@
 import { checkDocShare } from "@/lib/kb/doc-share";
 import { publicShareRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -12,7 +13,8 @@ type Params = { params: Promise<{ token: string }> };
 // 403 view limit exhausted / 404 unknown or revoked.
 // Only a text preview (first 3000 chars) is exposed - full content stays in
 // the knowledge base.
-export async function GET(req: Request, { params }: Params) {
+export const GET = withRoute("GET /api/share/doc/[token]", handleGET);
+async function handleGET(req: Request, { params }: Params) {
   const rl = await publicShareRateLimit(clientIpFromHeaders(req.headers));
   if (!rl.allowed) return rateLimitResponse(rl, "share");
   const { token } = await params;

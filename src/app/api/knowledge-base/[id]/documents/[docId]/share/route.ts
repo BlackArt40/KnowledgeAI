@@ -10,6 +10,8 @@ import { recordAudit } from "@/lib/security/audit";
 import { notifyKbOwner } from "@/lib/team/notify";
 import { DocShareRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -17,30 +19,32 @@ type Params = { params: Promise<{ id: string; docId: string }> };
 
 // GET /api/knowledge-base/[id]/documents/[docId]/share
 // Returns the active share link config (token + settings), if any.
-export async function GET(req: Request, { params }: Params) {
+export const GET = withRoute("GET /api/knowledge-base/[id]/documents/[docId]/share", handleGET);
+async function handleGET(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { docId } = await params;
   const doc = getDocument(docId);
-  if (!doc) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+  if (!doc) return apiNotFound("文档不存在");
   const kb = getKb(doc.kbId);
   if (!kb || !canEditDoc(kb, doc, u.id, u.workspaceId))
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   const share = getDocShareByDoc(docId);
   return NextResponse.json({ share: share ? { ...share, passwordHash: undefined } : null });
 }
 
 // POST /api/knowledge-base/[id]/documents/[docId]/share
 // { expiresAt?, password?, maxViews? } - create or replace the share link.
-export async function POST(req: Request, { params }: Params) {
+export const POST = withRoute("POST /api/knowledge-base/[id]/documents/[docId]/share", handlePOST);
+async function handlePOST(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { docId } = await params;
   const doc = getDocument(docId);
-  if (!doc) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+  if (!doc) return apiNotFound("文档不存在");
   const kb = getKb(doc.kbId);
   if (!kb || !canEditDoc(kb, doc, u.id, u.workspaceId))
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
 
   const parsed = await parseBody(req, DocShareRequest, { lenient: true });
   if (!parsed.ok) return parsed.response;
@@ -75,15 +79,16 @@ export async function POST(req: Request, { params }: Params) {
 }
 
 // DELETE /api/knowledge-base/[id]/documents/[docId]/share - revoke the link
-export async function DELETE(req: Request, { params }: Params) {
+export const DELETE = withRoute("DELETE /api/knowledge-base/[id]/documents/[docId]/share", handleDELETE);
+async function handleDELETE(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { docId } = await params;
   const doc = getDocument(docId);
-  if (!doc) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+  if (!doc) return apiNotFound("文档不存在");
   const kb = getKb(doc.kbId);
   if (!kb || !canEditDoc(kb, doc, u.id, u.workspaceId))
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   const ok = revokeDocShareByDoc(docId);
   recordAudit({
     actorId: u.id,

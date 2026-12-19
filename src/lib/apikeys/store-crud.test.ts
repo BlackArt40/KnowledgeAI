@@ -101,22 +101,22 @@ describe("toggleKey / deleteKey", () => {
     expect(g.__KAI_APIKEY_STORE__!.keys[0].status).toBe("disabled");
   });
 
-  it("refuses to delete another user's key", () => {
+  it("refuses to delete another user's key", async () => {
     const key = createKey("mine", [], "usr_1", null);
-    expect(deleteKey(key.id, "usr_2")).toBe(false);
+    await expect(deleteKey(key.id, "usr_2")).resolves.toBe(false);
     expect(listKeys("usr_1")).toHaveLength(1);
   });
 
-  it("deletes the key, its DB row and its call logs", () => {
+  it("deletes the key, its DB row and its call logs", async () => {
     const key = createKey("gone", [], "usr_1", null);
     logCall(key.id, "/api/knowledge-base", "GET", 200, 12);
     expect(g.__KAI_APIKEY_STORE__!.logs).toHaveLength(1);
 
-    expect(deleteKey(key.id, "usr_1")).toBe(true);
+    await expect(deleteKey(key.id, "usr_1")).resolves.toBe(true);
     expect(listKeys("usr_1")).toEqual([]);
     expect(g.__KAI_APIKEY_STORE__!.logs).toHaveLength(0);
     expect(deleteApiKeyFromDb).toHaveBeenCalledWith(key.id);
-    expect(deleteKey("key_missing", "usr_1")).toBe(false);
+    await expect(deleteKey("key_missing", "usr_1")).resolves.toBe(false);
   });
 });
 

@@ -17,7 +17,6 @@ import { getDb } from "../prisma";
 
 
 
-import { hydrateInviteReservation } from "@/lib/team/invite-seats";
 import { log } from "@/lib/obs/log";
 
 
@@ -121,6 +120,8 @@ export async function hydrateInviteReservations(): Promise<number> {
     const rows = await table.teamInviteReservation.findMany({
       where: { expiresAt: { gt: new Date() } },
     });
+    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
+    const { hydrateInviteReservation } = await import("@/lib/team/invite-seats");
     for (const row of rows) {
       hydrateInviteReservation({
         workspaceId: row.workspaceId,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 集成市场（V5，复刻 src/components/app/developer-integrations.tsx）：
+// 集成市场（V5）：
 // Embeddable Widget 片段生成（apiKey/kbId → 可复制 script）+ 群机器人管理
 // （创建一次性 token/启停/删除）+ Chrome 扩展 + n8n/Zapier 文档 + Notion/
 // Confluence 文档同步（同步结果计数）。文案全走 page.developer.s44+。
@@ -7,6 +7,7 @@ import { computed, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";
 import { Plus, Delete, CopyDocument, Check, MagicStick, Compass, Setting, RefreshRight, Download, Loading } from "@element-plus/icons-vue";
 import { fetchKbs } from "@/api/kb";
+import { errorMessage } from "@/api/client";
 import {
   fetchBots, createBot, patchBot, deleteBot, runSync,
   type BotBinding,
@@ -31,6 +32,8 @@ const botPlatform = ref<CreateBotInput["platform"]>("slack");
 const botKb = ref("");
 const botToken = ref<{ token: string; id: string } | null>(null);
 const error = ref("");
+/** 页面级写操作失败提示（P1-4：启停/删除机器人、加载失败不再静默） */
+const actionError = ref("");
 
 const syncKb = ref("");
 const notionDb = ref("");
@@ -53,8 +56,8 @@ async function load() {
     ]);
     bots.value = b;
     kbs.value = k;
-  } catch {
-    /* keep lists */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   loading.value = false;
 }
@@ -86,19 +89,21 @@ async function submitCreateBot() {
 }
 
 async function toggleBot(bot: BotBinding) {
+  actionError.value = "";
   try {
     await patchBot(bot.id, { active: !bot.active });
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   void load();
 }
 
 async function removeBot(id: string) {
+  actionError.value = "";
   try {
     await deleteBot(id);
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   void load();
 }
@@ -152,6 +157,13 @@ const widgetSnippet = computed(
 
 <template>
   <div class="integrations">
+    <p
+      v-if="actionError"
+      class="action-error"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
     <!-- Embeddable Widget -->
     <div class="card">
       <h3 class="card-title">
@@ -727,5 +739,14 @@ const widgetSnippet = computed(
 .dialog-form {
   display: grid;
   gap: 10px;
+}
+.action-error {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid hsl(var(--destructive) / 0.35);
+  border-radius: 10px;
+  background: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+  font-size: 13px;
 }
 </style>

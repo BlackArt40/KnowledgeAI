@@ -28,6 +28,7 @@ const router = useRouter();
 const query = ref("");
 const results = ref<SearchResults | null>(null);
 const loading = ref(false);
+const searchError = ref(false);
 const tab = ref<TabKey>("all");
 const activeIdx = ref(0);
 const recent = ref<string[]>([]);
@@ -58,6 +59,7 @@ watch(() => props.open, (open) => {
   if (open) {
     query.value = "";
     results.value = null;
+    searchError.value = false;
     tab.value = "all";
     activeIdx.value = 0;
     recent.value = loadRecentSearches();
@@ -71,21 +73,26 @@ watch(query, (q) => {
   if (!term) {
     results.value = null;
     loading.value = false;
+    searchError.value = false;
     activeIdx.value = 0;
     return;
   }
   loading.value = true;
+  searchError.value = false;
   if (debounceTimer) clearTimeout(debounceTimer);
   debounceTimer = setTimeout(async () => {
     abortCtrl?.abort();
-    abortCtrl = new AbortController();
+    const ctrl = new AbortController();
+    abortCtrl = ctrl;
     try {
-      results.value = await search(term, abortCtrl.signal);
+      const res = await search(term, ctrl.signal);
+      if (ctrl.signal.aborted) return;
+      results.value = res;
       activeIdx.value = 0;
     } catch {
-      /* aborted or network */
+      if (!ctrl.signal.aborted) searchError.value = true;
     } finally {
-      loading.value = false;
+      if (abortCtrl === ctrl) loading.value = false;
     }
   }, 250);
 });
@@ -249,31 +256,39 @@ function onRecentClick(term: string) {
 
         <template v-else>
           <div
-            v-if="loading && flat.length === 0"
+            v-if="searchError"
             class="gs-empty"
           >
-            {{ t("page.app-shell.s20") }}…
+            {{ t("common.requestFailed") }}
           </div>
-          <div
-            v-else-if="flat.length === 0"
-            class="gs-empty"
-          >
-            {{ t("page.global-search.s12") }}
-          </div>
-          <button
-            v-for="(item, i) in flat"
-            :key="item.type + item.id"
-            type="button"
-            class="gs-row"
-            :class="{ active: i === activeIdx }"
-            @mouseenter="activeIdx = i"
-            @click="go(item)"
-          >
-            <span class="gs-row-main">
-              <span class="gs-row-title">{{ item.title }}</span>
-              <span class="gs-row-sub">{{ item.subtitle }}</span>
-            </span>
-          </button>
+          <template v-else>
+            <div
+              v-if="loading && flat.length === 0"
+              class="gs-empty"
+            >
+              {{ t("page.app-shell.s20") }}…
+            </div>
+            <div
+              v-else-if="flat.length === 0"
+              class="gs-empty"
+            >
+              {{ t("page.global-search.s12") }}
+            </div>
+            <button
+              v-for="(item, i) in flat"
+              :key="item.type + item.id"
+              type="button"
+              class="gs-row"
+              :class="{ active: i === activeIdx }"
+              @mouseenter="activeIdx = i"
+              @click="go(item)"
+            >
+              <span class="gs-row-main">
+                <span class="gs-row-title">{{ item.title }}</span>
+                <span class="gs-row-sub">{{ item.subtitle }}</span>
+              </span>
+            </button>
+          </template>
         </template>
       </div>
     </div>

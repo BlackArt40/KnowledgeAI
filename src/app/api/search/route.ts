@@ -6,6 +6,7 @@ import { listTasks } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { getUserById } from "@/lib/auth/store";
 import { withApiTrace } from "@/lib/obs/trace";
+import { apiUnauthorized } from "@/lib/http/errors";
 import type { Role } from "@/lib/team/types";
 
 export const dynamic = "force-dynamic";
@@ -70,7 +71,7 @@ function rankOf(q: string, text: string): number {
 
 async function handleSearch(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const start = Date.now();
   const q = new URL(req.url).searchParams.get("q")?.trim() ?? "";

@@ -2,6 +2,8 @@
 // VITE_API_BASE 覆盖。401 一律跳 /login（仅 401；网络失败保留界面，与
 // AppShell 离线策略对齐）——豁免清单：认证接口（登录页自管错误）、
 // 公开分享接口（分享令牌/密码本身就是凭据，401=密码错误而非未登录）。
+import { localizeApiError } from "@/lib/error-text";
+
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 
 /** 拼出绝对 URL（长连接订阅走 fetch，需要和 request() 一致的 base）。 */
@@ -59,7 +61,11 @@ export async function request<T = unknown>(path: string, opts: RequestOptions = 
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = data as { error?: string; code?: string } | null;
-    throw new ApiError(res.status, err?.code, err?.error, data);
+    // P1-4：按 code / 状态本地化（英文界面不再展示服务端中文 error）；
+    // ApiError.code 保留原始机器码供调用方分支判断（如 needPassword）。
+    const message =
+      localizeApiError({ status: res.status, code: err?.code, message: err?.error }) ?? err?.error;
+    throw new ApiError(res.status, err?.code, message, data);
   }
   return data as T;
 }

@@ -95,10 +95,10 @@ describe("admin ops", () => {
     expect(await setUserStatus("missing", "banned")).toBeNull();
   });
 
-  it("deleteUser removes and returns false for unknown", () => {
-    expect(deleteUser("usr_viewer")).toBe(true);
+  it("deleteUser removes and returns false for unknown", async () => {
+    await expect(deleteUser("usr_viewer")).resolves.toBe(true);
     expect(findUserByEmail("viewer@knowledgeai.dev")).toBeNull();
-    expect(deleteUser("missing")).toBe(false);
+    await expect(deleteUser("missing")).resolves.toBe(false);
   });
 
   it("sanitize strips the password hash", () => {

@@ -193,10 +193,10 @@ export async function bumpUserUsage(
 /** Delete all billing rows for a user (account deletion). */
 
 
-export async function deleteBillingDataFromDb(userId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+export async function deleteBillingDataFromDb(userId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const d = db as unknown as {
       subscription: { deleteMany: (o: unknown) => Promise<unknown> };
@@ -204,12 +204,14 @@ export async function deleteBillingDataFromDb(userId: string): Promise<void> {
       order: { deleteMany: (o: unknown) => Promise<unknown> };
     };
     await Promise.all([
-      d.subscription.deleteMany({ where: { userId } }).catch((err) => bestEffort(err)),
-      d.invoice.deleteMany({ where: { userId } }).catch((err) => bestEffort(err)),
-      d.order.deleteMany({ where: { userId } }).catch((err) => bestEffort(err)),
+      d.subscription.deleteMany({ where: { userId } }),
+      d.invoice.deleteMany({ where: { userId } }),
+      d.order.deleteMany({ where: { userId } }),
     ]);
+    return true;
   } catch (err) {
     log.error({ err }, "[db] deleteBillingDataFromDb error");
+    return false;
   }
 }
 

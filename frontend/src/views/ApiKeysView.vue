@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// API 密钥页（V3，复刻 /api-keys）：列表（脱敏）+ 创建（一次性明文展示 +
+// API 密钥页（V3）：列表（脱敏）+ 创建（一次性明文展示 +
 // 复制提醒）+ 启停 + 撤销。scope 白名单与 /lib/apikeys/types 一致。
 import { onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";

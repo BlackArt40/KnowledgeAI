@@ -218,38 +218,42 @@ export function listSharedConversations(): Conversation[] {
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export function deleteConversation(id: string): boolean {
-  void deleteConversationFromDb(id);
-  return store().conversations.delete(id);
+/** Delete a conversation (P1-2: await DB first; throws when the DB delete
+ *  fails so the route can answer 5xx without removing the in-memory row). */
+export async function deleteConversation(id: string): Promise<boolean> {
+  const s = store();
+  if (!s.conversations.has(id)) return false;
+  const persisted = await deleteConversationFromDb(id);
+  if (!persisted) throw new Error(`deleteConversation: DB delete failed for ${id}`);
+  return s.conversations.delete(id);
 }
 
 /** Delete all conversations older than `cutoff` timestamp for a given user.
  *  Used by the data-retention cleanup. Returns the number deleted. */
-export function deleteConversationsOlderThan(userId: string, cutoff: number): number {
+export async function deleteConversationsOlderThan(userId: string, cutoff: number): Promise<number> {
   const s = store();
-  let count = 0;
+  const ids: string[] = [];
   for (const [id, conv] of s.conversations) {
-    if (conv.userId === userId && conv.updatedAt < cutoff) {
-      s.conversations.delete(id);
-      count++;
-    }
+    if (conv.userId === userId && conv.updatedAt < cutoff) ids.push(id);
   }
-  // P1: retention cleanup used to be memory-only, so "deleted" conversations
-  // resurrected on the next hydration. Mirror the same filter in SQL.
-  void deleteConversationsByUserFromDb(userId, cutoff);
-  return count;
+  // P1-2: DB first - rows left behind would resurrect on the next hydration.
+  const persisted = await deleteConversationsByUserFromDb(userId, cutoff);
+  if (!persisted) throw new Error(`deleteConversationsOlderThan: DB delete failed for ${userId}`);
+  for (const id of ids) s.conversations.delete(id);
+  return ids.length;
 }
 
 /** Delete ALL conversations for a user (account deletion). */
-export function deleteAllConversations(userId: string): number {
+export async function deleteAllConversations(userId: string): Promise<number> {
   const s = store();
-  let count = 0;
+  const ids: string[] = [];
   for (const [id, conv] of s.conversations) {
-    if (conv.userId === userId) {
-      s.conversations.delete(id);
-      count++;
-    }
+    if (conv.userId === userId) ids.push(id);
   }
-  void deleteConversationsByUserFromDb(userId);
-  return count;
+  // P1-2: DB first - a silent DB failure used to leave the account's
+  // conversations behind to resurrect after the next hydration.
+  const persisted = await deleteConversationsByUserFromDb(userId);
+  if (!persisted) throw new Error(`deleteAllConversations: DB delete failed for ${userId}`);
+  for (const id of ids) s.conversations.delete(id);
+  return ids.length;
 }

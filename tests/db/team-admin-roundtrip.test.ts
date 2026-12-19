@@ -193,7 +193,7 @@ suite("团队 / 审计 / 预留席位", () => {
     await deleteTeamMemberFromDb(`${PREFIX}_tm3`);
     expect(await prisma.teamMember.count({ where: { id: `${PREFIX}_tm3` } })).toBe(0);
 
-    await expect(deleteTeamMemberFromDb(`${PREFIX}_tm3`)).resolves.toBeUndefined();
+    await expect(deleteTeamMemberFromDb(`${PREFIX}_tm3`)).resolves.toBe(true);
   });
 });
 

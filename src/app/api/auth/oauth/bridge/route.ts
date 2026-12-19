@@ -26,6 +26,7 @@ import { clientInfoFromRequest } from "@/lib/security/ua";
 import { recordAudit } from "@/lib/security/audit";
 import { notify } from "@/lib/notifications/store";
 import { log } from "@/lib/obs/log";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,8 @@ function safeCallback(req: Request, fallback: string): string {
   return fallback;
 }
 
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/auth/oauth/bridge", handleGET);
+async function handleGET(req: Request) {
   // Read the Auth.js JWT (encrypted, carries the oauthProvider claims set by
   // the jwt callback) - this route is the post-dance redirect target, so the
   // authjs.session-token cookie is present here. Secret must be explicit:

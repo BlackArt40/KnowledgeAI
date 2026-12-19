@@ -237,18 +237,20 @@ export async function deleteInviteReservation(
   }
 }
 
-/** Delete a team member row (best-effort). */
-
-
-export async function deleteTeamMemberFromDb(memberId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete a team member row (P1-2: DB first, false on failure; P2025 counts
+ *  as success). */
+export async function deleteTeamMemberFromDb(memberId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const tm = db as unknown as { teamMember: { delete: (o: unknown) => Promise<unknown> } };
-    await tm.teamMember.delete({ where: { id: memberId } }).catch((err) => bestEffort(err));
+    await tm.teamMember.delete({ where: { id: memberId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteTeamMemberFromDb error");
+    return false;
   }
 }
 

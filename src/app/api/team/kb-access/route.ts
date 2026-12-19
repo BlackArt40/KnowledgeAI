@@ -14,6 +14,8 @@ import { notifyManagers, notifyMember, notifyTeam } from "@/lib/team/notify";
 import type { KbAccess } from "@/lib/team/types";
 import { KbAccessRequest } from "@kai/shared/contracts/team";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -32,15 +34,16 @@ const ACCESS_LABEL: Record<KbAccess, string> = {
 // Who may call: team Owner/Admin (member.manage) OR the KB's owner. The KB
 // owner is the authority for their own library - they must not need a global
 // admin to open or lock it.
-export async function PATCH(req: Request) {
+export const PATCH = withRoute("PATCH /api/team/kb-access", handlePATCH);
+async function handlePATCH(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const parsed = await parseBody(req, KbAccessRequest);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
   const kb = getKb(body.kbId);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   // P4-3: tenant boundary. The KB comes from a caller-supplied id, so this
   // route must scope exactly like /api/knowledge-base/[id] (canViewKb /
   // canEditKb already deny the cross-workspace read). Without it an admin of
@@ -48,11 +51,11 @@ export async function PATCH(req: Request) {
   // "edit" loosens it for every member of the owning workspace, "private"
   // locks those members out.
   if (kb.workspaceId !== u.workspaceId)
-    return NextResponse.json({ error: "无权访问" }, { status: 403 });
+    return apiForbidden("无权访问");
 
   const isKbOwner = kb.ownerId === u.id;
   if (!can(u.role, "member.manage") && !isKbOwner) {
-    return NextResponse.json({ error: "权限不足：仅 Owner/Admin 或知识库所有者可调整共享权限" }, { status: 403 });
+    return apiForbidden("权限不足：仅 Owner/Admin 或知识库所有者可调整共享权限");
   }
 
   // Per-member role override (P4-2) - only the KB owner may set member roles.
@@ -60,14 +63,14 @@ export async function PATCH(req: Request) {
   // a specific person stays with the library's owner.
   if (body.email !== undefined) {
     if (!isKbOwner) {
-      return NextResponse.json({ error: "仅知识库所有者可设置成员权限" }, { status: 403 });
+      return apiForbidden("仅知识库所有者可设置成员权限");
     }
     const email = body.email.trim().toLowerCase();
     if (!findMemberByEmail(email)) {
-      return NextResponse.json({ error: "该邮箱不是团队成员" }, { status: 404 });
+      return apiNotFound("该邮箱不是团队成员");
     }
     if (body.role !== "editor" && body.role !== "viewer" && body.role !== null) {
-      return NextResponse.json({ error: "role 必须是 editor / viewer / null" }, { status: 400 });
+      return apiBadRequest("role 必须是 editor / viewer / null");
     }
     const prev = listKbMemberRoles(kb.id)[email] ?? null;
     setKbMemberRole(kb.id, email, body.role);
@@ -92,7 +95,7 @@ export async function PATCH(req: Request) {
 
   // Shared access level
   if (!body.access || !ACCESS_LEVELS.includes(body.access)) {
-    return NextResponse.json({ error: "access 必须是 view / edit / private" }, { status: 400 });
+    return apiBadRequest("access 必须是 view / edit / private");
   }
   const prev = getKbAccess(body.kbId, kb.name);
   setKbAccess(body.kbId, body.access);

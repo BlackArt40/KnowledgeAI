@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 设置页（V2，复刻 src/app/(app)/settings/page.tsx）：5 个 tab 与 URL
+// 设置页（V2）：5 个 tab 与 URL
 // ?tab= 双向同步（全局搜索深链接契约）。
 // security：2FA（enroll/verify/disable 真流程）+ OAuth 绑定 + 会话 + 登录历史
 // profile：资料/密码/语言/通知偏好
@@ -9,7 +9,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { fetchCurrentUser } from "@/api/auth";
-import { ApiError, request } from "@/api/client";
+import { ApiError, errorMessage, request } from "@/api/client";
 import { getI18nInstance } from "@kai/shared/i18n/translate";
 import { applyLocale, type Locale } from "@/lib/i18n";
 import { currentPlan } from "@/lib/workspace-store";
@@ -133,6 +133,8 @@ async function setLocale(v: string) {
 // ── 通知偏好 ─────────────────────────────────────────────────────────────
 const notifPrefs = ref<NotifPrefs | null>(null);
 const savingNotif = ref<string | null>(null);
+/** 写操作失败提示（P1-4：通知偏好保存失败不再静默，回滚乐观值） */
+const actionError = ref<string | null>(null);
 
 async function refreshNotifPrefs() {
   notifPrefs.value = await fetchNotifPrefs().catch(() => null);
@@ -140,12 +142,15 @@ async function refreshNotifPrefs() {
 
 async function toggleNotif(key: keyof NotifPrefs, val: boolean) {
   if (!notifPrefs.value) return;
+  const prev = notifPrefs.value[key];
   notifPrefs.value = { ...notifPrefs.value, [key]: val };
   savingNotif.value = key;
+  actionError.value = null;
   try {
     await patchNotifPref(key, val);
-  } catch {
-    /* ignore */
+  } catch (e) {
+    notifPrefs.value = { ...notifPrefs.value, [key]: prev };
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   }
   savingNotif.value = null;
 }
@@ -194,6 +199,14 @@ const planLabel = computed(() => {
         {{ t("page.settings.s98") }}
       </p>
     </div>
+
+    <p
+      v-if="actionError"
+      class="action-error"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
 
     <div
       v-if="loading"

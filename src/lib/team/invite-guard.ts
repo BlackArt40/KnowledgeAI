@@ -5,6 +5,7 @@ import { getRequestIdentity, type RequestIdentity } from "@/lib/auth/guard";
 import { InviteTokenRequest } from "@kai/shared/contracts/team";
 import { parseBody } from "@/lib/http/body";
 import { verifyInviteToken, type InvitePayload } from "./invite-token";
+import { apiError, apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 
 export type InviteGuardResult =
   | { u: RequestIdentity; invite: InvitePayload }
@@ -14,7 +15,7 @@ export async function readInviteRequest(req: Request): Promise<InviteGuardResult
   // Identity only: the invitee does not belong to the workspace before accepting
   // (and may not belong to none at all), so tenant resolution must not gate this.
   const u = await getRequestIdentity(req);
-  if (!u) return { error: NextResponse.json({ error: "请先登录后再处理邀请" }, { status: 401 }) };
+  if (!u) return { error: apiUnauthorized("请先登录后再处理邀请") };
 
   const parsed = await parseBody(req, InviteTokenRequest);
   if (!parsed.ok) return { error: parsed.response };
@@ -23,19 +24,14 @@ export async function readInviteRequest(req: Request): Promise<InviteGuardResult
   const result = verifyInviteToken(token);
   if (!result.ok) {
     return {
-      error: NextResponse.json(
-        {
-          error:
-            result.reason === "expired"
-              ? "邀请链接已过期，请让管理员重新邀请"
-              : "邀请链接无效",
-        },
-        { status: result.reason === "expired" ? 410 : 400 }
-      ),
+      error:
+        result.reason === "expired"
+          ? apiError(410, "expired", "邀请链接已过期，请让管理员重新邀请")
+          : apiError(400, "bad_request", "邀请链接无效"),
     };
   }
   if (result.payload.email !== u.email.toLowerCase()) {
-    return { error: NextResponse.json({ error: "该邀请不属于当前登录账号" }, { status: 403 }) };
+    return { error: apiForbidden("该邀请不属于当前登录账号") };
   }
   return { u, invite: result.payload };
 }

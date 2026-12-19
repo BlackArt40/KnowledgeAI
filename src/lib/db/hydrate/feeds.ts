@@ -12,8 +12,6 @@
 import { getDb } from "../prisma";
 import { decryptFromString } from "@/lib/crypto";
 
-import { markNotificationsHydrated } from "@/lib/notifications/store";
-import { hydrateUserUsage, hydrateWorkspaceUsage } from "@/lib/billing/store";
 import type { UsagePoint } from "@kai/shared/billing/types";
 
 
@@ -220,6 +218,8 @@ export async function hydrateNotifications(): Promise<number> {
     for (const list of g.__KAI_NOTIF_STORE__.notificationsByUser.values()) {
       (list as { createdAt: number }[]).sort((a, b) => b.createdAt - a.createdAt).splice(50);
     }
+    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store，见 hydrate.ts）。
+    const { markNotificationsHydrated } = await import("@/lib/notifications/store");
     markNotificationsHydrated();
     return count;
   } catch (err) {
@@ -236,6 +236,8 @@ export async function hydrateUsage(): Promise<number> {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
   try {
+    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
+    const { hydrateUserUsage, hydrateWorkspaceUsage } = await import("@/lib/billing/store");
     const d = db as unknown as {
       usageDaily: { findMany: (o?: unknown) => Promise<unknown[]> };
       userUsageDaily: { findMany: (o?: unknown) => Promise<unknown[]> };
