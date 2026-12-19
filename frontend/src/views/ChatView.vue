@@ -13,6 +13,7 @@ import ChatComposer from "@/components/chat/ChatComposer.vue";
 import ChatMessages from "@/components/chat/ChatMessages.vue";
 import ChatTagDialog from "@/components/chat/ChatTagDialog.vue";
 import { useChatView } from "./useChatView";
+import "@/styles/chat-view.css";
 
 const scrollRef = ref<HTMLDivElement | null>(null);
 const composerRef = ref<{ focus: () => void } | null>(null);
