@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 营销首页（V5，复刻 src/app/page.tsx + src/components/marketing/*）：
+// 营销首页（V5）：
 // Navbar（登录态区分）→ Hero（含实时演示台）→ Features → Workflow →
 // Pricing（三档套餐 @kai/shared/billing/plans）→ CTA → Footer。构建期由
 // scripts/prerender-home.mjs 经 @vue/server-renderer 预渲染出 dist/home.html

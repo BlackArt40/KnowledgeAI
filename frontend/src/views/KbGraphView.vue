@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 知识图谱（V3，复刻 knowledge-base/[id]/graph + KnowledgeGraph）：
+// 知识图谱（V3）：
 // computeGraphLayout（@shared，d3-force 同步 tick(300)，坐标 SSR/客户端一致）
 // + SVG 渲染（节点按类型着色、边粗细按权重、点击选中高亮邻居）+ 搜索高亮。
 import { computed, onMounted, ref } from "vue";

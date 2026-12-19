@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 营销 Hero（V5，复刻 src/components/marketing/hero.tsx）：网格/锥形渐变
+// 营销 Hero（V5）：网格/锥形渐变
 // 背景、主标题、双 CTA（注册 / 锚点到实时演示）、信任点、内嵌实时演示台
 // 与 compact 服务状态条。同页锚点用原生 <a>（见 MktNavbar 说明）。
 import { Check, ArrowRight } from "@element-plus/icons-vue";

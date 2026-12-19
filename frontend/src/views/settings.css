@@ -272,3 +272,12 @@
     flex-wrap: wrap;
   }
 }
+.action-error {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid hsl(var(--destructive) / 0.35);
+  border-radius: 10px;
+  background: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+  font-size: 13px;
+}

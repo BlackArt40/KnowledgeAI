@@ -499,3 +499,32 @@
 .chat-page .tag-input:focus {
   outline: none;
 }
+/* P1-4: 会话写操作失败横幅（绝对定位，不参与三栏 flex 布局） */
+.chat-page {
+  position: relative;
+}
+.chat-page .action-error {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(520px, calc(100% - 32px));
+  transform: translateX(-50%);
+  padding: 8px 12px;
+  border: 1px solid hsl(var(--destructive) / 0.35);
+  border-radius: 10px;
+  background: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+  font-size: 13px;
+}
+.chat-page .action-error-close {
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}

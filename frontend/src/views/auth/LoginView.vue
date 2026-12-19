@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 登录页（复刻 src/app/(auth)/login/page.tsx，契约冻结）：
+// 登录页（契约冻结）：
 // step1 {email,password} → {token} | {requires2FA} | {mustEnroll2FA,preAuthToken}
 // step2 追加 totpCode（6 位验证码或含 - 的恢复码）。会话由服务端 HttpOnly
 // Cookie 承载；成功后跳 /dashboard（Vue 路由由 AppShell 工作台承载）。

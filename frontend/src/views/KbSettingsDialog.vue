@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { useTranslation } from "i18next-vue";
-import { ApiError } from "@/api/client";
+import { ApiError, errorMessage } from "@/api/client";
 import { deleteKb, patchKb, type Kb } from "@/api/kb";
 
 const { t } = useTranslation();
@@ -33,12 +33,14 @@ async function save() {
 
 async function remove() {
   if (!window.confirm(t("page.kb.s8", { name: props.kb?.name ?? "" }))) return;
+  settingsMsg.value = null;
   try {
     await deleteKb(props.kbId);
     open.value = false;
     emit("deleted");
-  } catch {
-    /* ignore */
+  } catch (e) {
+    // 删除失败保留弹窗并提示（P1-4：不再静默）
+    settingsMsg.value = errorMessage(e, t("common.requestFailed"));
   }
 }
 

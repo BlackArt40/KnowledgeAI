@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 用量趋势图（纯 SVG 面积图，复刻 UsageChart 视觉：渐变面积 + 主线 + 空态）。
+// 用量趋势图（纯 SVG 面积图：渐变面积 + 主线 + 空态）。
 // 空态必须显式展示：早前用固定示例序列兜底，会把「0 次问答」画成一条上升曲线。
 import { computed } from "vue";
 import { useTranslation } from "i18next-vue";
@@ -49,6 +49,7 @@ const areaPath = () => {
     class="usage-chart"
     preserveAspectRatio="none"
     role="img"
+    :aria-label="t('common.usageChartLabel')"
   >
     <defs>
       <linearGradient

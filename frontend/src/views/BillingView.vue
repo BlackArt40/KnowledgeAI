@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 订阅计费（V4，复刻 src/app/(app)/billing/page.tsx）：当前套餐卡（状态/
+// 订阅计费（V4）：当前套餐卡（状态/
 // 周期/席位/支付方式/cancelAtPeriodEnd）、取消|恢复|升级、套餐对比表
 // （PLANS+COMPARISON 单源 @kai/shared/billing/plans）、账单列表 + CSV 导出。
 import { onMounted, ref } from "vue";
@@ -9,6 +9,7 @@ import { CreditCard, Download, RefreshRight, MagicStick, Star, Coin } from "@ele
 import { COMPARISON } from "@kai/shared/billing/plans";
 import { METHOD_LABEL, STATUS_LABEL, type Invoice, type Plan } from "@kai/shared/billing/types";
 import { cancelResume, fetchBilling, type BillingData } from "@/api/billing";
+import { errorMessage } from "@/api/client";
 import { refreshWorkspaces } from "@/lib/workspace-store";
 
 const { t } = useTranslation();
@@ -17,6 +18,8 @@ const router = useRouter();
 const data = ref<BillingData | null>(null);
 const loading = ref(true);
 const canceling = ref(false);
+/** 写操作失败提示（P1-4：取消/恢复订阅失败不再静默） */
+const actionError = ref<string | null>(null);
 
 async function fetchAll() {
   try {
@@ -35,12 +38,13 @@ onMounted(() => {
 
 async function toggleCancel(action: "cancel" | "resume") {
   canceling.value = true;
+  actionError.value = null;
   try {
     await cancelResume(action);
     await fetchAll();
     void refreshWorkspaces();
-  } catch {
-    /* ignore */
+  } catch (e) {
+    actionError.value = errorMessage(e, t("common.requestFailed"));
   } finally {
     canceling.value = false;
   }
@@ -74,6 +78,13 @@ const currentPlan = (): Plan | undefined => {
 
 <template>
   <div class="billing-page">
+    <p
+      v-if="actionError"
+      class="action-error"
+      role="alert"
+    >
+      {{ actionError }}
+    </p>
     <template v-if="loading || !data">
       <el-skeleton
         class="sk"
@@ -520,5 +531,14 @@ const currentPlan = (): Plan | undefined => {
 }
 .sk {
   display: block;
+}
+.action-error {
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid hsl(var(--destructive) / 0.35);
+  border-radius: 10px;
+  background: hsl(var(--destructive) / 0.08);
+  color: hsl(var(--destructive));
+  font-size: 13px;
 }
 </style>
