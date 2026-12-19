@@ -13,12 +13,12 @@
 | 团队协作 | RBAC 权限矩阵 / 邀请与成员管理（同级不可互管）/ 共享 KB 与成员授权可编辑 / 审计日志 / 实时协作（在线成员、KB 共览者、变更与共享会话实时推送）/ 文档级权限 + 临时分享链接 / 多租户 Workspace 隔离与切换 | 4 角色 × 10 能力（继承式声明）+ SSE 实时推送（连接引用计数 + 心跳续期）+ 继承链权限 + 角色变更即时生效 + 租户隔离 |
 | 移动端 & PWA | 响应式布局（375px 可用）/ 抽屉导航 / 相机拍照上传 / 可安装 + 离线访问已加载内容 | Sheet 抽屉 + 手写 Service Worker（零新依赖） |
 | 全局搜索 | Cmd+K 命令面板 / 覆盖知识库·文档·对话·Agent 任务·设置 / 分类 Tab + 高亮 / 最近搜索 / 快捷操作 / 深链直达（会话·任务·设置区块·新建 KB） | 单端点内存检索（<100ms）+ 键盘导航 + localStorage 历史 |
-| 对话体验 | Markdown 渲染（代码高亮 + 一键复制 / 表格 / 流程图）/ 点赞点踩 + 备注（负反馈降权检索闭环）/ 重新生成（不同温度·检索）/ 相关知识库推荐 / 会话归档与标签分组 | markdown-it 渲染（html:false 净化 + `[n]` 引用 chip 注入）+ 反馈持久化 + 2-gram 推荐打分（零新依赖） |
-| 国际化 | 中 / 英双语切换（AppShell Globe + 设置页）/ 全站 UI 文案语言包（1394 key）/ 日期·数字本地化 / 语言偏好持久化（localStorage + cookie + 用户 profile） | i18next（Context + useT + 静态扫描零残留断言） |
+| 对话体验 | Markdown 渲染（表格 / 代码块 / 一键复制 / `[n]` 引用 chip，html:false 净化）/ 点赞点踩 + 备注（负反馈降权检索闭环）/ 重新生成（不同温度·检索）/ 相关知识库推荐 / 会话归档与标签分组 | markdown-it 渲染（html:false 净化 + `[n]` 引用 chip 注入）+ 反馈持久化 + 2-gram 推荐打分（零新依赖） |
+| 国际化 | 中 / 英双语切换（AppShell Globe + 设置页）/ 全站 UI 文案语言包（中英 key 对齐）/ 日期·数字本地化 / 语言偏好持久化（localStorage + cookie + 用户 profile） | i18next（Context + useT + 静态扫描零残留断言） |
 | 主题增强 | 系统 / 亮 / 暗三模式（跟随系统实时切换）/ 高对比度模式（WCAG AA）/ 主题切换动画 / Workspace 级品牌色（6 色板，owner 定制，DB 持久化） | 自研主题引擎 + CSS 变量令牌单源（frontend tokens.css）+ matchMedia 监听 + 客户端品牌注入 |
 | 应用监控 | 分布式追踪（API→RAG→LLM 全链路 span 树）/ QPS·错误率·延迟 P50/P95/P99 仪表盘 / LLM Token·成本·模型分布 / 前端+后端错误自动上报 Sentry | 自研 ALS 追踪 + 内存 SLI 存储 + Sentry Envelope 零依赖直投（SENTRY_DSN 门控） |
 | 结构化日志 | JSON 结构化日志 / requestId 全链路串联（X-Trace-Id）/ 分级过滤 / 敏感字段自动脱敏（含嵌套）/ Loki 聚合 / 管理端日志查询 | pino（LOG_LEVEL / LOG_REDACT_KEYS / LOG_LOKI_URL 门控）+ Edge/浏览器同构适配 + /api/admin/logs |
-| CI/CD | CI 七 job（quality：typecheck·lint·构建 / unit：单测+覆盖率门槛 / frontend：前端 typecheck·lint·vitest·build / integration：集成三套件 / e2e：Playwright 根 + 前端双套件 / smoke：验收 smoke / smoke-infra：基建 smoke；另有两个独立 workflow：生产蓝绿发布、视觉基线）/ 依赖漏洞审计（critical 阻断）/ 单镜像（Vue 页面 + Next API）GHCR 推送 / 生产手动审批蓝绿切换（健康检查门 + 自动回滚） | vitest（按目录 ratchet，明细见 `vitest.config.ts`）+ Playwright（双套件）+ pnpm audit + buildx/GHCR + 蓝绿脚本（secrets 门控） |
+| CI/CD | CI 七 job（quality：typecheck·迁移漂移校验·迁移重放·真库回归·lint·构建 / unit：单测+覆盖率门槛 / frontend：前端 typecheck·lint·vitest·build / integration：集成三套件 / e2e：Playwright 根 + 前端双套件 / smoke：验收 smoke / smoke-infra：基建 smoke；另有两个独立 workflow：生产蓝绿发布、视觉基线）/ 依赖漏洞审计（critical 阻断）/ 单镜像（Vue 页面 + Next API）GHCR 推送 / 生产手动审批蓝绿切换（健康检查门 + 自动回滚） | vitest（按目录 ratchet，明细见 `vitest.config.ts`）+ Playwright（双套件）+ pnpm audit + buildx/GHCR + 蓝绿脚本（secrets 门控） |
 | 健康检查 | 存活探针（/api/health，与依赖解耦）/ 就绪探针（DB·Redis·LLM 连通性，不可用返回 503）/ 数据库检查 / 就绪失败自动告警（站内通知 admin + 日志 + Sentry）/ Docker·K8s 三探针配置 | 真实连通性探测（SELECT 1 / Redis connect / /models）+ 转移告警状态机（10 分钟重报去重） |
 | 开放 API | OpenAPI 3.0 规范 + `/docs` Swagger UI 交互式文档 / 单 API 面 `/api/*`（KB·流式问答·Agent·Webhook，API Key scope 强制）/ Webhook 事件推送（kb.ready·agent.completed·usage.alert，HMAC 签名 + 队列重试 + 死信）/ 三语言官方 SDK(JavaScript / Python / Go)/ 开发者门户（用量统计 + Webhook 管理 + 集成市场） | zod 契约生成 OpenAPI + swagger-ui-dist + scope 校验 + webhook-deliver 队列 + 零依赖 SDK |
 | 集成市场 | Embeddable Widget（单文件独立部署）/ Slack·飞书·钉钉群机器人（token 哈希鉴权 + 独立限流）/ Chrome 扩展（右键选中即问答）/ n8n·Zapier（API + Webhook 工作流） | 自包含 JS 组件 + 平台消息适配器 + MV3 扩展 + CORS 放行 |
@@ -139,7 +139,7 @@ public/                 # 静态资产单源（PWA sw.js / manifest / icons、wi
 prisma/                 # 数据库 schema + 迁移 + 种子
 scripts/                # 运维脚本（deploy / 清理 / 迁移 / CI 检查）
 ├── smoke/              # 验收 smoke 套件（run-all.ts 分组调度，CI 的 smoke / smoke-infra 两个 job）
-└── tools/              # 本地工具（env parity / docs frontmatter / OpenAPI 与 API 参考生成 / swagger-ui 与 vue dist 拷贝 / 覆盖率分目录）
+└── tools/              # 本地工具（swagger-ui 静态资源拷贝 / vue dist 复制到 public / OpenAPI JSON 生成）
 tests/                  # 集成测试（需 dev server）
 e2e/                    # 根 Playwright 主流程套件（双 webServer）
 sdk/                    # 三语言官方 SDK（JavaScript / Python / Go）
@@ -181,6 +181,24 @@ pnpm dev
 
 管理后台 `/admin` → 系统配置面板可实时查看各 Provider 启用状态。
 
+## 🧪 开发与测试门禁
+
+本地提交前门禁（与 CI 对齐；`main` 受保护，走分支 + PR）：
+
+```bash
+pnpm lint && npx tsc --noEmit          # 后端 lint + 类型检查
+pnpm -C frontend lint && pnpm -C frontend typecheck && pnpm -C frontend test
+pnpm test:unit                         # vitest + 按目录覆盖率 ratchet（见 vitest.config.ts）
+pnpm test:smoke                        # 验收 smoke 的 lib 组（其余分组见 tsx scripts/smoke/run-all.ts --help）
+pnpm test:db                           # 真库回归（需 DATABASE_URL，无库时整体 SKIP）
+pnpm verify:migrations                 # 空库重放迁移 + 破坏性语句扫描（需 DATABASE_URL）
+pnpm test:integration                  # 集成三套件（需先启动 pnpm dev + 前端 preview）
+pnpm test:e2e                          # Playwright 根套件（前端套件：pnpm -C frontend test:e2e）
+```
+
+- 生产镜像构建（`Dockerfile`）在 `pnpm build` 之前显式执行 `tsc --noEmit` 与 `vue-tsc`：`next.config.ts` 关闭了 `next build` 内嵌类型检查以省时，类型门禁由 CI 与镜像构建两道承担。
+- schema 变更必须用 `npx prisma migrate dev --name <desc>` 生成迁移（CI 有漂移检查）；新增环境变量需同步 `.env.example`。
+- API 错误响应统一 `{ error, code }`：服务端用 `src/lib/http/errors.ts` 的 `apiError()` / `apiUnauthorized()` 等构造，错误码目录在 `packages/shared/src/errors.ts`（文案在 `apiError.*`，中英各一份）；前端 `localizeApiError()` 按 code / HTTP 状态本地化，英文界面不再回显服务端中文 `error`。
 
 ## 📄 文档
 
