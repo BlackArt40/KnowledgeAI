@@ -17,13 +17,15 @@ import { parseBody } from "@/lib/http/body";
 import { integrationRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { withApiTrace, type ApiTraceHandle } from "@/lib/obs/trace";
 import { log } from "@/lib/obs/log";
+import { apiInternalError, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/integrations/bot/m/[token] - platform webhook callback (P7-2).
 //
 // The token IS the credential (SHA-256-hashed server-side; delivered once at
-// creation). In the proxy SKIP_PATHS: enforcement happens here via the
+// creation). Exempt from the proxy limiter via src/lib/http/proxy-rules.ts
+// (POST prefix /api/integrations/bot/m/): enforcement happens here via the
 // integration tier (integration:<id>), so one bot can't starve its owner.
 //
 // Supported platforms (the binding's platform decides the parse):
@@ -36,7 +38,7 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ token: string }
   const { token } = await ctx.params;
   const binding = await getBotByToken(token);
   if (!binding || !binding.active) {
-    return NextResponse.json({ error: "无效的机器人令牌" }, { status: 401 });
+    return apiUnauthorized("无效的机器人令牌");
   }
 
   // Independent rate limit per integration (P7-2 acceptance: integrations
@@ -72,12 +74,12 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ token: string }
   // workspace is the BINDING's workspace (captured at creation), not the
   // owner's default - bot usage + conversations must meter the right tenant.
   const owner = getUserById(binding.userId);
-  if (!owner) return NextResponse.json({ error: "机器人属主不存在" }, { status: 500 });
+  if (!owner) return apiInternalError("机器人属主不存在");
   const botUser = requestUserFromUser(owner);
   // The owner must still belong to a tenant: resolution now fails closed
   // instead of adopting the shared default workspace (P1, review 2026-11-19).
   if (!botUser) {
-    return NextResponse.json({ error: "机器人属主不属于任何工作区" }, { status: 500 });
+    return apiInternalError("机器人属主不属于任何工作区");
   }
   const user = {
     ...botUser,

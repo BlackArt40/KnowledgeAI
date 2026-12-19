@@ -5,7 +5,7 @@
 // 进度动画是 setTimeout 链，用 fake timers + runAllTimersAsync 压缩掉 4.2 秒等待。
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { AgentTask } from "../../../packages/shared/src/agent/types";
+import type { AgentTask } from "@kai/shared/agent/types";
 import { runTask, type AgentEvent } from "./orchestrator";
 
 const h = vi.hoisted(() => ({

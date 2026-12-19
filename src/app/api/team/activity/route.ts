@@ -9,6 +9,8 @@ import {
   isActivityCategory,
   mergeActivity,
 } from "@/lib/team/activity";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -22,17 +24,18 @@ const MAX_QUERY = 120;
 // plus share-link and document-permission events (security audit). Security
 // audit is global, so only events whose actor is a current team member are
 // included; legacy rows without actorId fall back to the actor name.
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/team/activity", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   if (!can(u.role, "member.manage")) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
+    return apiForbidden();
   }
 
   const params = new URL(req.url).searchParams;
   const category = params.get("category")?.trim() || "all";
   if (category !== "all" && !isActivityCategory(category)) {
-    return NextResponse.json({ error: "category 不合法" }, { status: 400 });
+    return apiBadRequest("category 不合法");
   }
 
   const q = (params.get("q") ?? "").trim().slice(0, MAX_QUERY);
@@ -42,7 +45,7 @@ export async function GET(req: Request) {
   if (beforeRaw !== null && beforeRaw !== "") {
     const n = Number(beforeRaw);
     if (!Number.isFinite(n) || n <= 0) {
-      return NextResponse.json({ error: "before 必须是时间戳" }, { status: 400 });
+      return apiBadRequest("before 必须是时间戳");
     }
     before = n;
   }

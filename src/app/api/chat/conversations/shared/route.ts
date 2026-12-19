@@ -3,6 +3,8 @@ import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
 import { getUserById } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -10,9 +12,10 @@ export const dynamic = "force-dynamic";
 // Returns conversations marked shared by their owners; each carries the
 // owner's display name. Only conversations whose KB the caller can view are
 // included (private KBs keep their conversations private).
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/chat/conversations/shared", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return Response.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const convs = listSharedConversations().filter((c) => {
     const kb = getKb(c.kbId);

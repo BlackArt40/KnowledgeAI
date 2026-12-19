@@ -4,12 +4,15 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { resolveSafeModelBaseUrl } from "@/lib/security/ssrf";
 import { CreateModelRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // GET /api/models - list THIS USER's configured models + provider presets
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/models", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   return NextResponse.json({
     models: listModelsSafe(u.id),
     providers: PROVIDERS,
@@ -17,9 +20,10 @@ export async function GET(req: Request) {
 }
 
 // POST /api/models - create a new model config for THIS USER
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/models", handlePOST);
+async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const parsed = await parseBody(req, CreateModelRequest);
   if (!parsed.ok) return parsed.response;
@@ -34,10 +38,7 @@ export async function POST(req: Request) {
     try {
       await resolveSafeModelBaseUrl(baseUrl.trim());
     } catch (err) {
-      return NextResponse.json(
-        { error: err instanceof Error ? err.message : "模型地址不被允许" },
-        { status: 400 }
-      );
+      return apiBadRequest(err instanceof Error ? err.message : "模型地址不被允许");
     }
   }
 
@@ -50,6 +51,6 @@ export async function POST(req: Request) {
     embeddingModel: body.embeddingModel,
   });
 
-  if ("error" in result) return NextResponse.json({ error: result.error }, { status: 400 });
+  if ("error" in result) return apiBadRequest(result.error);
   return NextResponse.json({ model: result }, { status: 201 });
 }

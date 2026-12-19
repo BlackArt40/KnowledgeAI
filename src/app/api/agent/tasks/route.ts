@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { listTasks } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { withApiTrace } from "@/lib/obs/trace";
+import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +10,7 @@ export const dynamic = "force-dynamic";
 // scoped to the request workspace (P4-3 tenant isolation).
 async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const kbId = new URL(req.url).searchParams.get("kbId");
   // Cross-process: with a separate worker, task status is persisted to the
   // DB by the worker process - reload non-terminal tasks so this process's

@@ -1,6 +1,6 @@
-// 架构守卫（健康检查 2026-12-08）：src/lib 的**静态** import 图不允许出现新的
-// 模块环。现有基线是 ADR-0001「内存读真源 + 写穿 DB」带来的结构性双向依赖
-// （db ↔ 各 store），短期不拆；但只要有人再引入新的环，这个测试就会失败。
+// 架构守卫（健康检查 2026-12-08，2026-12-18 P1-3 收尾后基线归零）：src/lib 的
+// **静态** import 图不允许出现任何模块环（跨层回边走动态 import() / 依赖注入 /
+// 独立顶层模块）。基线为空，新增环直接失败。
 //
 // 只统计静态 import：动态 `import()` 是惰性依赖，`import type` 编译后被擦除，
 // 两者都不构成运行时环。
@@ -12,13 +12,23 @@ import { fileURLToPath } from "node:url";
 const LIB_DIR = fileURLToPath(new URL(".", import.meta.url));
 
 /**
- * 已知环成员（2026-12-08 实测的 17 模块强连通分量）。
- * 允许变少（有人拆环），不允许变多（新增环会让测试失败）。
+ * 基线为空（2026-12-18 P1-3 完成）：静态 import 图已无任何模块环。
+ *
+ * 拆环记录：2026-12-08 为 17 模块 SCC → 2026-12-18 首批拆出 kg/admin/agent/queue
+ * 剩 13 模块 → 本批去掉最后两类回边后归零：
+ *   - db → 领域 store：db/hydrate/* 的 5 个水合辅助调用
+ *     （hydrateSecurityState / markNotificationsHydrated / hydrateUserUsage +
+ *      hydrateWorkspaceUsage / mergeApiKeyRow / hydrateInviteReservation）
+ *     改为函数内动态 import()，与 hydrateFromDb 既有的 kb/rag 动态导入同模式
+ *     （动态 import 是惰性依赖，不计入静态图）。
+ *   - security → auth / chat：jti 黑名单抽到独立顶层模块 lib/jti-blacklist.ts
+ *     （auth/session.ts 与 auth/jti-shared.ts 仅兼容再导出）；
+ *     runRetentionCleanup 里对 chat/store 的调用改为动态 import。
+ * 此后 12 个领域模块的相对边为 DAG（chat → kb/rag/billing/team/auth/models/apikeys → … → db）。
+ * 基线为空 = 禁止新增任何环；需要跨层调用时请用动态 import() / 依赖注入，
+ * 不要扩充这个集合。
  */
-const BASELINE_CYCLE_MEMBERS = new Set([
-  "db", "team", "security", "auth", "admin", "notifications", "billing", "apikeys",
-  "chat", "kb", "rag", "llm", "models", "queue", "agent", "kg", "workspace",
-]);
+const BASELINE_CYCLE_MEMBERS = new Set<string>();
 
 function listSourceFiles(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -129,7 +139,27 @@ describe("module dependency guard", () => {
     expect(intruders).toEqual([]);
   });
 
-  it("环的数量不增加（基线：一个 17 模块的大环）", () => {
-    expect(cycles.length).toBeLessThanOrEqual(1);
+  it("环成员与基线一致（拆环收紧时同步更新基线，禁止残留陈旧成员）", () => {
+    // 与上一用例互补：上一用例只拦"新增环成员"，这一用例同时拦"基线里
+    // 已经不在环内的陈旧成员"——拆环后必须把基线一起收紧，否则基线会腐烂。
+    const members = cycles.flat().sort();
+    expect(members).toEqual([...BASELINE_CYCLE_MEMBERS].sort());
+  });
+
+  it("拆环后的分层契约：db 不静态依赖领域 store，security 不静态依赖 auth/chat", () => {
+    // 基线为空已能拦住重引入的环；这条用例直接锁住本批拆环的回边，
+    // 报错信息比"某个模块进入 SCC"更具体。
+    const domainModules = [
+      "team", "security", "auth", "notifications", "billing", "apikeys",
+      "chat", "kb", "rag", "llm", "models", "workspace",
+    ];
+    expect([...(graph.get("db") ?? [])].filter((m) => domainModules.includes(m))).toEqual([]);
+    expect([...(graph.get("security") ?? [])].filter((m) => m === "auth" || m === "chat")).toEqual([]);
+  });
+
+  it("auth/policy 保持纯粹：没有静态 runtime import（仅允许 import type）", () => {
+    // P1-3：策略模块不得重新依赖 store/db；数据由调用方解析后传入。
+    const src = readFileSync(join(LIB_DIR, "auth/policy.ts"), "utf8");
+    expect(staticImportSpecifiers(src)).toEqual([]);
   });
 });

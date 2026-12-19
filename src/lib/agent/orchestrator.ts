@@ -11,13 +11,14 @@ import type {
   AgentCitation,
   DagNode,
   DagEdge,
-} from "../../../packages/shared/src/agent/types";
+} from "@kai/shared/agent/types";
 import type { RetrievedChunk } from "@/lib/rag/types";
 import { GraphBuilder, runGraph } from "./graph";
 import type { GraphState, GraphEvent } from "./graph";
-import { getTemplate } from "../../../packages/shared/src/agent/templates";
-import type { TemplateId, WorkflowTemplate } from "../../../packages/shared/src/agent/templates";
+import { getTemplate } from "@kai/shared/agent/templates";
+import type { TemplateId, WorkflowTemplate } from "@kai/shared/agent/templates";
 import { saveVersion } from "./store";
+import { getI18nInstance, normalizeLocale, type Locale } from "@kai/shared/i18n/translate";
 
 export interface AgentEvent {
   type: "step" | "done" | "error";
@@ -35,16 +36,24 @@ function splitSentences(text: string): string[] {
     .filter((s) => s.length > 8);
 }
 
-function fmtDate() {
-  return new Date().toLocaleString("zh-CN", { hour12: false });
+function fmtDate(locale: Locale) {
+  return new Date().toLocaleString(locale === "en" ? "en-US" : "zh-CN", { hour12: false });
 }
 
+type TFn = (key: string) => string;
+
+/** Agent display names — localized through common.agentNames.* (zh-CN / en). */
 const AGENT_DEFS = [
-  { role: "planner" as const, name: "规划 Agent", icon: "ListChecks" },
-  { role: "searcher" as const, name: "检索 Agent", icon: "Search" },
-  { role: "analyzer" as const, name: "分析 Agent", icon: "Brain" },
-  { role: "writer" as const, name: "写作 Agent", icon: "PenLine" },
+  { role: "planner" as const, nameKey: "common.agentNames.planner", icon: "ListChecks" },
+  { role: "searcher" as const, nameKey: "common.agentNames.searcher", icon: "Search" },
+  { role: "analyzer" as const, nameKey: "common.agentNames.analyzer", icon: "Brain" },
+  { role: "writer" as const, nameKey: "common.agentNames.writer", icon: "PenLine" },
 ];
+
+function agentName(role: string, t: TFn): string {
+  const def = AGENT_DEFS.find((d) => d.role === role);
+  return def ? t(def.nameKey) : role;
+}
 
 // ── Graph State shape ──────────────────────────────────────────────────
 interface AgentGraphState extends GraphState {
@@ -62,15 +71,15 @@ interface AgentGraphState extends GraphState {
 }
 
 // Build the StateGraph for a given template.
-function buildGraph(templateId: TemplateId) {
+function buildGraph(templateId: TemplateId, t: TFn) {
   const tpl = getTemplate(templateId);
   const SECTIONS = tpl.sections;
   const builder = new GraphBuilder<AgentGraphState>();
 
   // Planner node
-  builder.addNode("planner", "规划 Agent", async (state) => {
+  builder.addNode("planner", t("common.agentNames.planner"), async (state) => {
     const plannerStep: AgentStep = {
-      role: "planner", name: "规划 Agent", status: "running", progress: 0,
+      role: "planner", name: t("common.agentNames.planner"), status: "running", progress: 0,
       detail: "正在拆解研究主题…", startedAt: Date.now(),
     };
     state.steps.push(plannerStep);
@@ -83,9 +92,9 @@ function buildGraph(templateId: TemplateId) {
   });
 
   // Searcher node
-  builder.addNode("searcher", "检索 Agent", async (state, emit) => {
+  builder.addNode("searcher", t("common.agentNames.searcher"), async (state, emit) => {
     const searcherStep: AgentStep = {
-      role: "searcher", name: "检索 Agent", status: "running", progress: 0,
+      role: "searcher", name: t("common.agentNames.searcher"), status: "running", progress: 0,
       detail: "正在检索相关资料…", startedAt: Date.now(),
     };
     state.steps.push(searcherStep);
@@ -107,9 +116,9 @@ function buildGraph(templateId: TemplateId) {
   });
 
   // Analyzer node
-  builder.addNode("analyzer", "分析 Agent", async (state) => {
+  builder.addNode("analyzer", t("common.agentNames.analyzer"), async (state) => {
     const analyzerStep: AgentStep = {
-      role: "analyzer", name: "分析 Agent", status: "running", progress: 0,
+      role: "analyzer", name: t("common.agentNames.analyzer"), status: "running", progress: 0,
       detail: "正在提炼关键洞察…", startedAt: Date.now(),
     };
     state.steps.push(analyzerStep);
@@ -147,7 +156,7 @@ function buildGraph(templateId: TemplateId) {
   });
 
   // Writer node
-  builder.addNode("writer", "写作 Agent", async () => {
+  builder.addNode("writer", t("common.agentNames.writer"), async () => {
     // Writer logic is handled after graph execution (report composition).
     return {};
   });
@@ -295,12 +304,12 @@ async function animateProgress(step: AgentStep, durationMs: number) {
 }
 
 // Build DAG nodes/edges for visualization (criterion #1).
-function buildDag(templateId: TemplateId, enabledAgents: string[]): { nodes: DagNode[]; edges: DagEdge[] } {
+function buildDag(templateId: TemplateId, enabledAgents: string[], t: TFn): { nodes: DagNode[]; edges: DagEdge[] } {
   const tpl = getTemplate(templateId);
   const roles = tpl.agents;
   const nodes: DagNode[] = roles.map((r, i) => ({
     id: r,
-    name: AGENT_DEFS.find((d) => d.role === r)?.name ?? r,
+    name: agentName(r, t),
     role: r,
     status: "pending",
     enabled: enabledAgents.includes(r),
@@ -320,14 +329,18 @@ function buildDag(templateId: TemplateId, enabledAgents: string[]): { nodes: Dag
 // Main orchestrator. Uses StateGraph engine to execute the agent workflow.
 export async function runTask(
   task: AgentTask,
-  emit: (e: AgentEvent) => Promise<void>
+  emit: (e: AgentEvent) => Promise<void>,
+  opts: { locale?: string } = {}
 ) {
   const start = Date.now();
+  const locale = normalizeLocale(opts.locale);
+  const rawT = getI18nInstance().getFixedT(locale);
+  const t: TFn = (key) => String(rawT(key));
   const templateId = (task.template as TemplateId) ?? "default";
-  const { graph } = buildGraph(templateId);
+  const { graph } = buildGraph(templateId, t);
 
   // Build DAG visualization metadata.
-  const { nodes: dagNodes, edges: dagEdges } = buildDag(templateId, task.agents);
+  const { nodes: dagNodes, edges: dagEdges } = buildDag(templateId, task.agents, t);
   task.dagNodes = dagNodes;
   task.dagEdges = dagEdges;
 
@@ -376,9 +389,9 @@ export async function runTask(
 
     if (await isLLMEnabled()) {
       const llmReport = await generateLlmReport(task, ctx);
-      task.report = llmReport ?? composeReport(task, ctx);
+      task.report = llmReport ?? composeReport(task, ctx, locale);
     } else {
-      task.report = composeReport(task, ctx);
+      task.report = composeReport(task, ctx, locale);
     }
 
     task.outline = ctx.outline;
@@ -457,7 +470,8 @@ function citeStr(nums: number[]): string {
 
 function composeReport(
   task: AgentTask,
-  ctx: { outline: string[]; citations: AgentCitation[]; findings: { section: string; text: string; nums: number[] }[] }
+  ctx: { outline: string[]; citations: AgentCitation[]; findings: { section: string; text: string; nums: number[] }[] },
+  locale: Locale
 ): string {
   const topic = task.topic;
   const source = task.kbName ?? "公开检索";
@@ -473,7 +487,7 @@ function composeReport(
   }
 
   if (task.outputFormat === "ppt") {
-    let md = `# ${topic}\n\n## 幻灯片 1 · 封面\n- ${topic}\n- 数据来源：${source}\n- 生成于 ${fmtDate()}\n`;
+    let md = `# ${topic}\n\n## 幻灯片 1 · 封面\n- ${topic}\n- 数据来源：${source}\n- 生成于 ${fmtDate(locale)}\n`;
     let i = 2;
     for (const f of findings) {
       md += `\n## 幻灯片 ${i} · ${f.section}\n- ${f.text}${citeStr(f.nums)}\n`;
@@ -484,7 +498,7 @@ function composeReport(
   }
 
   // report
-  let md = `# ${topic} 调研报告\n\n> 数据来源：${source} · 生成于 ${fmtDate()} · 由多 Agent 协作完成\n`;
+  let md = `# ${topic} 调研报告\n\n> 数据来源：${source} · 生成于 ${fmtDate(locale)} · 由多 Agent 协作完成\n`;
   const ord = ["一", "二", "三", "四", "五", "六"];
   findings.forEach((f, idx) => {
     md += `\n## ${ord[idx] ?? idx + 1}、${f.section}\n\n${f.text}${citeStr(f.nums)}\n`;

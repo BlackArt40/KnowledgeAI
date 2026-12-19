@@ -12,6 +12,8 @@ import { recordAudit } from "@/lib/security/audit";
 import { notifyManagers } from "@/lib/team/notify";
 import { KbShareRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -23,16 +25,17 @@ type Params = { params: Promise<{ id: string }> };
 
 async function loadKb(req: Request, id: string) {
   const u = await getRequestUser(req);
-  if (!u) return { error: NextResponse.json({ error: "未登录" }, { status: 401 }) };
+  if (!u) return { error: apiUnauthorized() };
   const kb = getKb(id);
-  if (!kb) return { error: NextResponse.json({ error: "知识库不存在" }, { status: 404 }) };
+  if (!kb) return { error: apiNotFound("知识库不存在") };
   const allowed = canAccessKb(u, kb, "edit");
-  if (!allowed) return { error: NextResponse.json({ error: "无编辑权限" }, { status: 403 }) };
+  if (!allowed) return { error: apiForbidden("无编辑权限") };
   return { u, kb };
 }
 
 // GET /api/knowledge-base/[id]/share — active link config (token + settings)
-export async function GET(req: Request, { params }: Params) {
+export const GET = withRoute("GET /api/knowledge-base/[id]/share", handleGET);
+async function handleGET(req: Request, { params }: Params) {
   const { id } = await params;
   const r = await loadKb(req, id);
   if ("error" in r) return r.error;
@@ -42,7 +45,8 @@ export async function GET(req: Request, { params }: Params) {
 
 // POST /api/knowledge-base/[id]/share
 // { expiresAt?: number | null, password?: string | null, maxViews?: number | null }
-export async function POST(req: Request, { params }: Params) {
+export const POST = withRoute("POST /api/knowledge-base/[id]/share", handlePOST);
+async function handlePOST(req: Request, { params }: Params) {
   const { id } = await params;
   const r = await loadKb(req, id);
   if ("error" in r) return r.error;
@@ -80,7 +84,8 @@ export async function POST(req: Request, { params }: Params) {
 }
 
 // DELETE /api/knowledge-base/[id]/share — revoke the active link
-export async function DELETE(req: Request, { params }: Params) {
+export const DELETE = withRoute("DELETE /api/knowledge-base/[id]/share", handleDELETE);
+async function handleDELETE(req: Request, { params }: Params) {
   const { id } = await params;
   const r = await loadKb(req, id);
   if ("error" in r) return r.error;

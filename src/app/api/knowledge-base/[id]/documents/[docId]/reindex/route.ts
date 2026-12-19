@@ -10,6 +10,7 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { enqueue } from "@/lib/queue";
 import { recordAudit } from "@/lib/security/audit";
 import { withApiTrace } from "@/lib/obs/trace";
+import { apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -23,38 +24,35 @@ type Params = { params: Promise<{ id: string; docId: string }> };
 async function handlePOST(req: Request, { params }: Params) {
   const { docId } = await params;
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const doc = getDocument(docId);
-  if (!doc) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+  if (!doc) return apiNotFound("文档不存在");
   const kb = getKb(doc.kbId);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   // 租户边界：KB 必须属于调用者当前工作区，否则跨租户可重建他人索引
   if (kb.workspaceId && u.workspaceId && kb.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "无权访问" }, { status: 403 });
+    return apiForbidden("无权访问");
   }
   if (!canEditDoc(kb, doc, u.id, u.workspaceId)) {
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   }
   if (!doc.content?.trim()) {
-    return NextResponse.json(
-      { error: "该文档没有可用正文，请重新上传后再试" },
-      { status: 422 }
-    );
+    return apiError(422, "bad_request", "该文档没有可用正文，请重新上传后再试");
   }
   if (["queued", "parsing", "chunking", "vectorizing"].includes(doc.status)) {
-    return NextResponse.json({ error: "文档正在处理中，请稍后再试" }, { status: 409 });
+    return apiError(409, "conflict", "文档正在处理中，请稍后再试");
   }
 
   const reset = resetDocForReindex(docId);
-  if (!reset) return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+  if (!reset) return apiNotFound("文档不存在");
 
   try {
     await enqueue("doc-process", { docId });
   } catch (err) {
     // 入队失败（背压/队列不可用）：标记 error，避免文档卡在 queued 无限转圈
     markDocFailed(docId, err instanceof Error ? err.message : "入队失败");
-    return NextResponse.json({ error: "任务队列繁忙，请稍后重试" }, { status: 503 });
+    return apiError(503, "queue_busy", "任务队列繁忙，请稍后重试");
   }
 
   recordAudit({

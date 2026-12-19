@@ -409,8 +409,11 @@ export function payOrder(orderId: string, userId: string): { order: Order; succe
   return { order, success: true };
 }
 
-/** Delete all billing data for a user (account deletion). */
-export function deleteBillingData(userId: string): void {
+/** Delete all billing data for a user (account deletion).
+ *  P1-2: DB first; throws on failure so callers abort before dropping memory. */
+export async function deleteBillingData(userId: string): Promise<void> {
+  const persisted = await deleteBillingDataFromDb(userId);
+  if (persisted === false) throw new Error(`deleteBillingData: DB delete failed for ${userId}`);
   const s = store();
   s.subscriptionsByUser.delete(userId);
   s.invoicesByUser.delete(userId);
@@ -419,5 +422,4 @@ export function deleteBillingData(userId: string): void {
   for (const [id, order] of s.orders) {
     if (order.userId === userId) s.orders.delete(id);
   }
-  void deleteBillingDataFromDb(userId);
 }

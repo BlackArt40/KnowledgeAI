@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   suggestFollowUps: vi.fn(async () => [] as string[]),
   recordQa: vi.fn(),
   reportError: vi.fn(),
+  deleteMessageFromDb: vi.fn(async () => true),
 }));
 
 vi.mock("@/lib/rag/generator", () => ({ generateStream: mocks.generateStream }));
@@ -17,10 +18,14 @@ vi.mock("@/lib/rag/retriever", () => ({ retrieve: mocks.retrieve }));
 vi.mock("@/lib/rag/conversation-context", () => ({ suggestFollowUps: mocks.suggestFollowUps }));
 vi.mock("@/lib/billing/store", () => ({ recordQa: mocks.recordQa }));
 vi.mock("@/lib/obs/errors", () => ({ reportError: mocks.reportError }));
+vi.mock("@/lib/db/persist", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/db/persist")>();
+  return { ...actual, deleteMessageFromDb: mocks.deleteMessageFromDb };
+});
 
 import { handleChatRequest } from "./ask";
 import { listConversations, createConversation, addMessage, setConversationShared, getConversation } from "./store";
-import { createKb } from "@/lib/kb/store";
+import { createKb, addDocument, setDocumentAccess } from "@/lib/kb/store";
 import { findUserByEmail, seed as seedUsers } from "@/lib/auth/store";
 import { createToken } from "@/lib/auth/session";
 import type { ApiTraceHandle } from "@/lib/obs/trace";
@@ -43,6 +48,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.retrieve.mockResolvedValue([]);
   mocks.suggestFollowUps.mockResolvedValue([]);
+  mocks.deleteMessageFromDb.mockReset();
+  mocks.deleteMessageFromDb.mockResolvedValue(true);
 });
 
 interface Harness {
@@ -176,6 +183,96 @@ describe("shared conversation permission boundary (C3)", () => {
     // regenerate：旧回答被 pop，不重复添加 user 消息
     const after = getConversation(conv.id);
     expect(after?.messages.map((m) => m.role)).toEqual(["user"]);
+  });
+});
+
+describe("retrieval honours document visibility (P0-2)", () => {
+  it("drops private-doc and missing-doc chunks for non-owners, keeps visible ones", async () => {
+    const kb = createKb({ name: "文档权限测试", desc: "" }, "usr_owner");
+    const pub = addDocument({
+      kbId: kb.id,
+      name: "公开.txt",
+      size: 10,
+      content: "公开内容",
+      skipEnqueue: true,
+    });
+    const priv = addDocument({
+      kbId: kb.id,
+      name: "私密.txt",
+      size: 10,
+      content: "私密内容",
+      skipEnqueue: true,
+    });
+    setDocumentAccess(priv.id, "private");
+
+    mocks.retrieve.mockResolvedValue([
+      { docId: pub.id, docName: pub.name, chunkIndex: 0, text: "公开内容", score: 0.9 },
+      { docId: priv.id, docName: priv.name, chunkIndex: 0, text: "私密内容", score: 0.8 },
+      // 残留向量：文档已删除 / 内存中不存在 → 必须 fail-closed 丢弃
+      { docId: "doc_missing", docName: "已删除.txt", chunkIndex: 0, text: "残留内容", score: 0.7 },
+    ]);
+    mocks.generateStream.mockImplementation(async function* () {
+      yield { type: "token" as const, text: "公开回答。" };
+      return { text: "公开回答。", citations: [] };
+    });
+
+    // editor 与 owner 同 workspace、默认 view 权限：能看公开文档，不能看 private 文档。
+    const editor = findUserByEmail("editor@knowledgeai.dev");
+    if (!editor) throw new Error("seed user missing");
+    const token = await createToken(
+      { id: editor.id, email: editor.email, name: editor.name, role: editor.role },
+      60
+    );
+    const req = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: `kai-token=${token}` },
+      body: JSON.stringify({ kbId: kb.id, query: "哪些文档可以引用？" }),
+    });
+    const trace: ApiTraceHandle = { traceId: "trace_p0_2", end: vi.fn() };
+
+    const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+    expect(res.status).toBe(200);
+    const body = await res.text();
+
+    // generateStream(query, chunks, ...) 收到的可见 chunk 只剩公开文档
+    const genArgs = (
+      mocks.generateStream.mock.calls as unknown as [string, Array<{ docId: string }>][]
+    )[0];
+    expect(genArgs[1].map((c) => c.docId)).toEqual([pub.id]);
+    expect(body).toContain('"type":"done"');
+    expect(body).not.toContain("私密.txt");
+    expect(body).not.toContain("已删除.txt");
+  });
+});
+
+describe("regenerate persistence guard (P1-2)", () => {
+  it("returns 503 and keeps the old answer when DB delete fails", async () => {
+    const kb = createKb({ name: "重答持久化失败测试", desc: "" }, "usr_owner");
+    const conv = createConversation(kb.id, "conv", "usr_owner", "ws_default");
+    addMessage(conv.id, { role: "user", content: "问题" });
+    const old = addMessage(conv.id, { role: "assistant", content: "旧回答" })!;
+    mocks.deleteMessageFromDb.mockResolvedValueOnce(false);
+
+    const owner = findUserByEmail("owner@knowledgeai.dev");
+    if (!owner) throw new Error("seed user missing");
+    const token = await createToken(
+      { id: owner.id, email: owner.email, name: owner.name, role: owner.role },
+      60
+    );
+    const req = new Request("http://localhost/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", cookie: `kai-token=${token}` },
+      body: JSON.stringify({ kbId: kb.id, conversationId: conv.id, query: "重答一次", regenerate: true }),
+    });
+    const trace: ApiTraceHandle = { traceId: "trace_p1_2", end: vi.fn() };
+
+    const res = await handleChatRequest(req, trace, { endpoint: "/api/chat" });
+    expect(res.status).toBe(503);
+    expect(mocks.deleteMessageFromDb).toHaveBeenCalledWith(old.id);
+    expect(mocks.generateStream).not.toHaveBeenCalled();
+    // 旧回答未被 pop（内存与 DB 保持一致，用户可重试）
+    const after = getConversation(conv.id);
+    expect(after?.messages.map((m) => m.id)).toEqual([conv.messages[0].id, old.id]);
   });
 });
 

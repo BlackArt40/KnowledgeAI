@@ -2,9 +2,8 @@ import type { SecurityState, TwoFactor, PrivacySettings, Session } from "./types
 import type { ClientInfo } from "./ua";
 import { generateSecret, generateOTPAuthURI, generateBackupCodes, hashBackupCode, verifyTOTPWithStep, verifyBackupCode } from "./totp";
 import { persistSecurityState, deleteSecurityStateFromDb } from "@/lib/db/persist";
-import { revokeJti } from "@/lib/auth/session";
-import { deleteConversationsOlderThan } from "@/lib/chat/store";
-import { getConfig } from "@/lib/admin/store";
+import { revokeJti } from "@/lib/jti-blacklist";
+import { getConfig } from "@/lib/config/store";
 import { uid } from "@/lib/ids";
 import { log } from "@/lib/obs/log";
 import { createEmptySecurityStore } from "@/lib/db/store-factories";
@@ -391,22 +390,29 @@ function trimLoginHistory(userId: string, cutoff: number): number {
 /** Run data-retention cleanup for a user: delete conversations and login
  *  history entries older than their configured `dataRetentionDays`.
  *  Returns a summary of what was cleaned. */
-export function runRetentionCleanup(userId: string): {
+export async function runRetentionCleanup(userId: string): Promise<{
   retentionDays: number;
   deletedConversations: number;
   trimmedLogins: number;
-} {
+}> {
   seed(userId);
   const st = stateFor(userId);
   const days = st.privacy.dataRetentionDays;
   const cutoff = Date.now() - days * 86400000;
-  const deletedConversations = deleteConversationsOlderThan(userId, cutoff);
+  // P1-3 拆环：chat/store 对 security 无反向依赖但经 kb/rag 可回到 security，
+  // 改为动态 import 去掉 security → chat 静态边（调用点在 async 函数内）。
+  const { deleteConversationsOlderThan } = await import("@/lib/chat/store");
+  const deletedConversations = await deleteConversationsOlderThan(userId, cutoff);
   const trimmedLogins = trimLoginHistory(userId, cutoff);
   return { retentionDays: days, deletedConversations, trimmedLogins };
 }
 
-/** Delete all security data for a user (account deletion). */
-export function deleteSecurityData(userId: string): void {
+/** Delete all security data for a user (account deletion).
+ *  P1-2: DB row goes first; throws on failure so the caller aborts the account
+ *  deletion instead of leaving security PII to resurrect after restart. */
+export async function deleteSecurityData(userId: string): Promise<void> {
+  const persisted = await deleteSecurityStateFromDb(userId);
+  if (persisted === false) throw new Error(`deleteSecurityData: DB delete failed for ${userId}`);
   // 先吊销该用户全部会话的 jti（拉黑进 P1-3 黑名单），再删状态——否则被删
   // 账号已签发的 7 天 JWT 在 token 校验里仍然有效，会以幽灵身份继续通过鉴权
   // （自助删号 DELETE /api/auth/me 与管理端删号共用本入口）。
@@ -414,7 +420,6 @@ export function deleteSecurityData(userId: string): void {
   if (st) for (const s of st.sessions) revokeJti(s.id);
   store().byUser.delete(userId);
   clear2FAFailures(userId);
-  void deleteSecurityStateFromDb(userId);
 }
 
 // GDPR: export the user's data as a JSON string

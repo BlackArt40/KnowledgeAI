@@ -226,7 +226,10 @@ describe("agent run 访问控制与事件转发", () => {
     const res = await handleAgentRun(runRequest("访问控制：KB 不存在", { kbId: "kb_missing" }));
 
     expect(res.status).toBe(403);
-    await expect(res.json()).resolves.toEqual({ error: "无权访问该知识库" });
+    await expect(res.json()).resolves.toMatchObject({
+      error: "无权访问该知识库",
+      code: "forbidden",
+    });
     expect(jobs).toEqual([]);
   });
 

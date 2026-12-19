@@ -1,5 +1,4 @@
 import type { AdminUser, AdminOverview, KbMonitor, SystemConfig, UserStatus } from "@kai/shared/admin/types";
-import { createEmptyAdminStore } from "@/lib/db/store-factories";
 import {
   listUsers as authListUsers,
   getUserById,
@@ -19,6 +18,7 @@ import {
   type WorkspacePlan,
 } from "@/lib/workspace/store";
 import { persistSystemConfig } from "@/lib/db/persist";
+import { setConfig } from "@/lib/config/store";
 
 /**
  * 用户所处工作区的生效套餐。P4-3 起套餐是工作区级（升级 → setWorkspacePlan）；
@@ -26,18 +26,6 @@ import { persistSystemConfig } from "@/lib/db/persist";
  */
 function effectivePlan(u: { id: string; email: string }): WorkspacePlan {
   return resolveWorkspace(u.id, u.email)?.plan ?? "free";
-}
-
-// ── System config (in-memory, the only piece that was already real) ──────
-
-type Store = { config: SystemConfig };
-const g = globalThis as unknown as { __KAI_ADMIN_STORE__?: Store };
-
-function store(): Store {
-  if (!g.__KAI_ADMIN_STORE__) {
-    g.__KAI_ADMIN_STORE__ = createEmptyAdminStore();
-  }
-  return g.__KAI_ADMIN_STORE__;
 }
 
 // ── Users ────────────────────────────────────────────────────────────────
@@ -96,13 +84,13 @@ export async function deleteUserDeep(id: string): Promise<boolean> {
   const user = getUserById(id);
   if (!user) return false;
   for (const kb of listKbsByOwner(user.id)) await deleteKb(kb.id);
-  deleteAllConversations(user.id);
-  deleteAllTasks(user.id);
-  deleteSecurityData(user.id);
-  deleteBillingData(user.id);
-  removeMemberEverywhere(user.email);
-  deleteWorkspacesOwnedBy(user.id);
-  authDeleteUser(user.id);
+  await deleteAllConversations(user.id);
+  await deleteAllTasks(user.id);
+  await deleteSecurityData(user.id);
+  await deleteBillingData(user.id);
+  await removeMemberEverywhere(user.email);
+  await deleteWorkspacesOwnedBy(user.id);
+  await authDeleteUser(user.id);
   return true;
 }
 
@@ -238,15 +226,15 @@ export function listKbs(): KbMonitor[] {
   }).sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-// ── System config (unchanged - was already real) ────────────────────────
+// ── System config ─────────────────────────────────────────────────────────
+// P1-3: the config store lives in `@/lib/config/store` (dependency-free so
+// security/2FA can read it without pulling in the admin module). Re-exported
+// here for existing callers; persistence stays in this wrapper.
 
-export function getConfig(): SystemConfig {
-  return store().config;
-}
+export { getConfig } from "@/lib/config/store";
 
 export function updateConfig(patch: Partial<SystemConfig>): SystemConfig {
-  const s = store();
-  s.config = { ...s.config, ...patch };
-  void persistSystemConfig(s.config);
-  return s.config;
+  const next = setConfig(patch);
+  void persistSystemConfig(next);
+  return next;
 }

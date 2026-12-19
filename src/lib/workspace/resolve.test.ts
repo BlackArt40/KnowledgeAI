@@ -198,7 +198,7 @@ describe("workspace queries", () => {
 });
 
 describe("workspace housekeeping", () => {
-  it("never deletes the default workspace", () => {
+  it("never deletes the default workspace", async () => {
     const own = createWorkspace({
       name: "临时",
       ownerId: "usr_owner",
@@ -206,7 +206,7 @@ describe("workspace housekeeping", () => {
       ownerName: "张明",
     });
 
-    const removed = deleteWorkspacesOwnedBy("usr_owner");
+    const removed = await deleteWorkspacesOwnedBy("usr_owner");
 
     expect(removed).toBe(1);
     expect(getDefaultWorkspace().id).toBe(DEFAULT_WORKSPACE_ID);
@@ -214,7 +214,7 @@ describe("workspace housekeeping", () => {
     expect(own.id).not.toBe(DEFAULT_WORKSPACE_ID);
   });
 
-  it("removes a deleted member from every workspace", () => {
+  it("removes a deleted member from every workspace", async () => {
     const team = createWorkspace({
       name: "客户团队",
       ownerId: "usr_admin",
@@ -223,7 +223,7 @@ describe("workspace housekeeping", () => {
       memberEmails: ["viewer@knowledgeai.dev"],
     });
 
-    const touched = removeMemberEverywhere("viewer@knowledgeai.dev");
+    const touched = await removeMemberEverywhere("viewer@knowledgeai.dev");
 
     expect(touched).toBe(2); // ws_default + the new team
     expect(getDefaultWorkspace().members).not.toContain("viewer@knowledgeai.dev");

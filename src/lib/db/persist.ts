@@ -2,17 +2,16 @@
 // `deleteUserFromDb` stays here because it spans every domain.
 import { getDb, isDbEnabled } from "./prisma";
 import { log } from "@/lib/obs/log";
-import { bestEffort } from "./persist/core";
 
 export * from "./persist/identity";
 export * from "./persist/content";
 export * from "./persist/billing-team";
 export * from "./persist/integrations";
 
-export async function deleteUserFromDb(userId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+export async function deleteUserFromDb(userId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const tables = [
       "notification",
@@ -32,12 +31,15 @@ export async function deleteUserFromDb(userId: string): Promise<void> {
     await Promise.all(
       tables.map((name) => {
         const p = d[name]?.deleteMany?.({ where: { userId } });
-        return p ? p.catch((err: unknown) => bestEffort(err)) : Promise.resolve();
+        return p ?? Promise.resolve();
       })
     );
-    await db.user.delete({ where: { id: userId } }).catch((err: unknown) => bestEffort(err));
+    await db.user.delete({ where: { id: userId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteUserFromDb error");
+    return false;
   }
 }
 

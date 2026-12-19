@@ -12,15 +12,18 @@ import path from "path";
 import { randomUUID } from "crypto";
 import { ChunkedUploadInitRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/upload/chunk/init
 // Body: { kbId, filename, fileSize }
 // Initializes a chunked upload session.
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/upload/chunk/init", handlePOST);
+async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const parsed = await parseBody(req, ChunkedUploadInitRequest);
   if (!parsed.ok) return parsed.response;
@@ -28,21 +31,20 @@ export async function POST(req: Request) {
   const { kbId, filename, fileSize } = parsed.data;
 
   const kb = getKb(kbId);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   if (!canAccessKb(u, kb, "edit")) {
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   }
 
   // Validate file type (whitelist) + chunked size limit (larger than direct upload)
   const validation = validateFile(filename, 0); // size=0 skips size check, validates type only
   if (!validation.ok) {
-    return NextResponse.json({ error: validation.error }, { status: 400 });
+    return apiBadRequest(validation.error);
   }
   const chunkedMax = parseInt(process.env.MAX_CHUNKED_UPLOAD_MB || "500", 10) * 1024 * 1024;
   if (fileSize > chunkedMax) {
-    return NextResponse.json(
-      { error: `文件过大: ${(fileSize / 1024 / 1024).toFixed(1)}MB。分片上传上限: ${chunkedMax / 1024 / 1024}MB` },
-      { status: 400 }
+    return apiBadRequest(
+      `文件过大: ${(fileSize / 1024 / 1024).toFixed(1)}MB。分片上传上限: ${chunkedMax / 1024 / 1024}MB`
     );
   }
 
@@ -63,10 +65,7 @@ export async function POST(req: Request) {
     try {
       s3UploadId = await createMultipartUpload(s3Key);
     } catch (e) {
-      return NextResponse.json(
-        { error: `S3 分片上传初始化失败: ${e instanceof Error ? e.message : e}` },
-        { status: 500 }
-      );
+      return apiInternalError(`S3 分片上传初始化失败: ${e instanceof Error ? e.message : e}`);
     }
   } else {
     // Local mode: create temp directory for chunks

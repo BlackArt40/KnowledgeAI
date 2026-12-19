@@ -63,8 +63,8 @@ describe("bot bindings", () => {
     expect(updated?.active).toBe(false);
     expect(getBotBinding(b2.id)?.name).toBe("B2");
     expect(updateBotBinding("missing", { active: true })).toBeNull();
-    expect(deleteBotBinding(b2.id)).toBe(true);
-    expect(deleteBotBinding(b2.id)).toBe(false);
+    await expect(deleteBotBinding(b2.id)).resolves.toBe(true);
+    await expect(deleteBotBinding(b2.id)).resolves.toBe(false);
   });
 
   it("tokens are unique and hash deterministically", async () => {

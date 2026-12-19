@@ -5,9 +5,11 @@ import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { SystemConfigRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/admin/config", handleGET);
+async function handleGET(req: Request) {
   const guard = await requireRole(req, ["owner", "admin"]);
   if (guard.error) return guard.error;
   const cfg = getConfig();
@@ -22,7 +24,8 @@ export async function GET(req: Request) {
   });
 }
 
-export async function PATCH(req: Request) {
+export const PATCH = withRoute("PATCH /api/admin/config", handlePATCH);
+async function handlePATCH(req: Request) {
   const guard = await requireRole(req, ["owner", "admin"]);
   if (guard.error) return guard.error;
   const parsed = await parseBody(req, SystemConfigRequest);

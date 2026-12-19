@@ -2,9 +2,11 @@
 // endpoint and is covered by the smoke `infra` group). Focus: the whitelist,
 // the deterministic document key, and the path-containment check that keeps a
 // crafted key from escaping .uploads.
-import { beforeEach, describe, expect, it } from "vitest";
+import { promises as fs } from "node:fs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deleteDocFile,
+  deleteKbUploads,
   docStorageKey,
   isStorageEnabled,
   readFile,
@@ -75,5 +77,26 @@ describe("local mode", () => {
     // Deleting twice must not throw (cleanup paths run on already-gone files).
     await expect(deleteDocFile("kb_storage", "doc_1", "a.md")).resolves.toBeUndefined();
     await expect(deleteDocFile("kb_storage", "doc_1", "a.md")).resolves.toBeUndefined();
+  });
+
+  it("deleteKbUploads removes the KB upload dir and refuses paths outside .uploads", async () => {
+    await saveDocFile("kb_delete_me", "doc_1", "a.md", Buffer.from("body"));
+    await expect(readFile("kb_delete_me/doc_1-a.md")).resolves.toEqual(Buffer.from("body"));
+
+    await expect(deleteKbUploads("kb_delete_me")).resolves.toBeUndefined();
+    await expect(readFile("kb_delete_me/doc_1-a.md")).rejects.toThrow();
+
+    // Containment guard: escaping / missing ids are no-ops, not deletes outside root.
+    await expect(deleteKbUploads("../escape")).resolves.toBeUndefined();
+    await expect(deleteKbUploads("kb_missing")).resolves.toBeUndefined();
+  });
+
+  it("deleteKbUploads swallows filesystem cleanup failures", async () => {
+    const spy = vi.spyOn(fs, "rm").mockRejectedValueOnce(new Error("EACCES"));
+    try {
+      await expect(deleteKbUploads("kb_cleanup_fail")).resolves.toBeUndefined();
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -11,6 +11,7 @@ import { withApiTrace } from "@/lib/obs/trace";
 import { log } from "@/lib/obs/log";
 import { ImportUrlRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
+import { apiBadRequest, apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +21,12 @@ type Params = { params: Promise<{ id: string }> };
 // multipart/form-data "files" (one or more) OR JSON { url, name } for a web link.
 async function handleUpload(req: Request, { params }: Params) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await params;
   const kb = getKb(id);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   if (!canAccessKb(u, kb, "edit"))
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
 
   const contentType = req.headers.get("content-type") ?? "";
 
@@ -57,19 +58,19 @@ async function handleUpload(req: Request, { params }: Params) {
   }
 
   if (!contentType.includes("multipart/form-data")) {
-    return NextResponse.json({ error: "仅支持 multipart/form-data 或 JSON" }, { status: 415 });
+    return apiError(415, "unsupported_media_type", "仅支持 multipart/form-data 或 JSON");
   }
 
   let form: FormData;
   try {
     form = await req.formData();
   } catch {
-    return NextResponse.json({ error: "无法解析表单数据" }, { status: 400 });
+    return apiBadRequest("无法解析表单数据");
   }
 
   const files = form.getAll("files").filter((f): f is File => f instanceof File);
   if (files.length === 0) {
-    return NextResponse.json({ error: "未检测到文件" }, { status: 400 });
+    return apiBadRequest("未检测到文件");
   }
 
   const created: KbDocument[] = [];

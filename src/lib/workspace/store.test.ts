@@ -123,7 +123,7 @@ describe("ensurePersonalWorkspace (F4)", () => {
 });
 
 describe("admin 删号的数据清理", () => {
-  it("deleteWorkspacesOwnedBy 删掉个人租户但保留默认工作区", () => {
+  it("deleteWorkspacesOwnedBy 删掉个人租户但保留默认工作区", async () => {
     createWorkspace({
       name: "临时租户",
       ownerId: "usr_temp",
@@ -131,16 +131,16 @@ describe("admin 删号的数据清理", () => {
       ownerName: "临时",
       memberEmails: [],
     });
-    expect(deleteWorkspacesOwnedBy("usr_temp")).toBe(1);
+    await expect(deleteWorkspacesOwnedBy("usr_temp")).resolves.toBe(1);
     expect(listOwnedWorkspaces("usr_temp")).toHaveLength(0);
     // 默认租户归 owner，不受影响
     expect(getDefaultWorkspace().id).toBe(DEFAULT_WORKSPACE_ID);
     expect(getDefaultWorkspace().ownerId).toBe("usr_owner");
     // 幂等：再删一次不会再计数
-    expect(deleteWorkspacesOwnedBy("usr_temp")).toBe(0);
+    await expect(deleteWorkspacesOwnedBy("usr_temp")).resolves.toBe(0);
   });
 
-  it("removeMemberEverywhere 从所有工作区移除该邮箱", () => {
+  it("removeMemberEverywhere 从所有工作区移除该邮箱", async () => {
     const ws = createWorkspace({
       name: "共享租户",
       ownerId: "usr_owner",
@@ -149,7 +149,7 @@ describe("admin 删号的数据清理", () => {
       memberEmails: [NEW_EMAIL],
     });
     expect(ws.members).toContain(NEW_EMAIL);
-    expect(removeMemberEverywhere(NEW_EMAIL)).toBeGreaterThanOrEqual(1);
+    await expect(removeMemberEverywhere(NEW_EMAIL)).resolves.toBeGreaterThanOrEqual(1);
     expect(listWorkspaces(NEW_EMAIL).map((w) => w.id)).not.toContain(ws.id);
   });
 });

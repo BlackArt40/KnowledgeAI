@@ -56,7 +56,7 @@ const docProcessHandler: JobHandler = async (payload) => {
 // events and relays them to the client. When REDIS_URL is set, events go
 // through Redis Pub/Sub so the worker can run in a separate process.
 //
-// Payload: { taskId: string, userId: string }
+// Payload: { taskId: string, userId: string, traceId?: string, locale?: string }
 
 const agentRunHandler: JobHandler = async (payload) => {
   const taskId = payload.taskId as string;
@@ -95,10 +95,15 @@ const agentRunHandler: JobHandler = async (payload) => {
     // the agent trace spans continue under the same trace id.
     await runWithTraceId(payload.traceId as string | undefined, "agent-run", async () => {
       await runWithUser(userId ?? "", async () => {
-        await runTask(task, async (e) => {
-          saveTask(task);
-          await publishAgentEvent(taskId, e);
-        });
+        await runTask(
+          task,
+          async (e) => {
+            saveTask(task);
+            await publishAgentEvent(taskId, e);
+          },
+          // P1-6: locale forwarded from the request cookie (defaults to zh-CN).
+          { locale: payload.locale as string | undefined }
+        );
         saveTask(task);
       });
     });

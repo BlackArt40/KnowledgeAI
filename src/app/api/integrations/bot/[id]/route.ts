@@ -9,23 +9,24 @@ import {
 import { withApiTrace } from "@/lib/obs/trace";
 import { UpdateBotRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
+import { apiBadRequest, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // PATCH /api/integrations/bot/[id] - rename / enable-disable a binding
 async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await ctx.params;
 
   const bot = getBotBinding(id);
   if (!bot || bot.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "机器人不存在" }, { status: 404 });
+    return apiNotFound("机器人不存在");
   }
   const parsed = await parseBody(req, UpdateBotRequest);
   if (!parsed.ok) return parsed.response;
   const updated = updateBotBinding(id, parsed.data);
-  if (!updated) return NextResponse.json({ error: "更新失败" }, { status: 400 });
+  if (!updated) return apiBadRequest("更新失败");
   auditBot(u.id, u.name, "bot.update", id, `active=${updated.active}`);
   const { tokenHash: _t, ...rest } = updated;
   return NextResponse.json({ bot: rest });
@@ -34,14 +35,19 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
 // DELETE /api/integrations/bot/[id]
 async function handleDELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const { id } = await ctx.params;
 
   const bot = getBotBinding(id);
   if (!bot || bot.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "机器人不存在" }, { status: 404 });
+    return apiNotFound("机器人不存在");
   }
-  deleteBotBinding(id);
+  try {
+    await deleteBotBinding(id);
+  } catch {
+    // P1-2：DB 删除失败时绑定仍在，返回 5xx 可重试。
+    return apiInternalError("删除失败，请稍后重试");
+  }
   auditBot(u.id, u.name, "bot.delete", id, "");
   return NextResponse.json({ ok: true });
 }

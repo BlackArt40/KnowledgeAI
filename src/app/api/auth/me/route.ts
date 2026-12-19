@@ -8,20 +8,30 @@ import { deleteAllTasks } from "@/lib/agent/store";
 import { deleteSecurityData } from "@/lib/security/store";
 import { recordAudit } from "@/lib/security/audit";
 import { deleteBillingData } from "@/lib/billing/store";
-import { effectiveWorkspacePlan, getWorkspace } from "@/lib/workspace/store";
+import {
+  effectiveWorkspacePlan,
+  getWorkspace,
+  deleteWorkspacesOwnedBy,
+  removeMemberEverywhere,
+} from "@/lib/workspace/store";
 import { withApiTrace } from "@/lib/obs/trace";
+import { readRequestCookie } from "@/lib/http/cookies";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/lib/http/errors";
+import { log } from "@/lib/obs/log";
 import { UpdateProfileRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";
 
 /** Extract the JWT from cookie (kai-token) or Authorization: Bearer header. */
 function extractToken(req: Request): string | null {
-  const cookieToken = req.headers
-    .get("cookie")
-    ?.split(";")
-    .map((s) => s.trim())
-    .find((s) => s.startsWith("kai-token="))
-    ?.split("=")[1];
+  const cookieToken = readRequestCookie(req, "kai-token");
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
   return cookieToken || bearerToken;
@@ -83,7 +93,7 @@ function withEffectivePlan(req: Request, user: User) {
 async function handlePATCH(req: Request) {
   const id = await authId(req);
   if (!id) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
+    return apiUnauthorized();
   }
 
   const parsed = await parseBody(req, UpdateProfileRequest);
@@ -92,7 +102,7 @@ async function handlePATCH(req: Request) {
 
   // Nothing to update
   if (body.name === undefined && !body.newPassword && body.locale === undefined) {
-    return NextResponse.json({ error: "没有需要更新的字段" }, { status: 400 });
+    return apiBadRequest("没有需要更新的字段");
   }
 
   const result = await updateUser(id, {
@@ -103,7 +113,7 @@ async function handlePATCH(req: Request) {
   });
 
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: 400 });
+    return apiError(400, "invalid_body", result.error);
   }
 
   // Re-issue JWT so the token carries the updated name
@@ -132,21 +142,18 @@ async function handlePATCH(req: Request) {
 async function handleDELETE(req: Request) {
   const id = await authId(req);
   if (!id) {
-    return NextResponse.json({ error: "未登录" }, { status: 401 });
+    return apiUnauthorized();
   }
 
   const user = getUserById(id);
   if (!user) {
-    return NextResponse.json({ error: "用户不存在" }, { status: 404 });
+    return apiNotFound("用户不存在");
   }
 
   // Prevent the only owner from deleting their account (team would be
   // left ownerless). In a real app this would check for other owners.
   if (user.role === "owner") {
-    return NextResponse.json(
-      { error: "Owner 账户不可删除，请先转移所有权" },
-      { status: 403 }
-    );
+    return apiForbidden("Owner 账户不可删除，请先转移所有权");
   }
 
   // GDPR：删除动作本身进审计链（在数据删除前写入，actor 信息才完整）。
@@ -159,13 +166,21 @@ async function handleDELETE(req: Request) {
     detail: "用户自助删除账号",
   });
 
-  // Delete all user data across stores.
-  for (const kb of listKbs(id)) await deleteKb(kb.id);
-  deleteAllConversations(id);
-  deleteAllTasks(id);
-  deleteSecurityData(id);
-  deleteBillingData(id);
-  deleteUser(id);
+  // Delete all user data across stores. P1-2：每一步都先落库、失败抛错；
+  // 整个链在一个 try 里，任何一步失败返回 5xx（重试幂等），用户行尚未删除。
+  try {
+    for (const kb of listKbs(id)) await deleteKb(kb.id);
+    await deleteAllConversations(id);
+    await deleteAllTasks(id);
+    await deleteSecurityData(id);
+    await deleteBillingData(id);
+    await removeMemberEverywhere(user.email);
+    await deleteWorkspacesOwnedBy(id);
+    await deleteUser(id);
+  } catch (err) {
+    log.error({ err, userId: id }, "[auth/me] account delete failed");
+    return apiInternalError("删除失败，请稍后重试");
+  }
 
   const res = NextResponse.json({ ok: true });
   res.cookies.set("kai-token", "", { httpOnly: true, maxAge: 0, path: "/" });

@@ -17,7 +17,7 @@ import { getDb } from "../prisma";
 
 
 
-import { mergeApiKeyRow, type ApiKeyRow } from "@/lib/apikeys/store";
+import type { ApiKeyRow } from "@/lib/apikeys/store";
 
 import { log } from "@/lib/obs/log";
 
@@ -231,6 +231,8 @@ export async function hydrateApiKeys(): Promise<number> {
     const rows = await (db as unknown as {
       apiKey: { findMany: (o?: unknown) => Promise<unknown[]> };
     }).apiKey.findMany({ orderBy: { createdAt: "desc" } });
+    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
+    const { mergeApiKeyRow } = await import("@/lib/apikeys/store");
     for (const r of rows as unknown as ApiKeyRow[]) mergeApiKeyRow(r);
     return g.__KAI_APIKEY_STORE__.keys.length;
   } catch (err) {

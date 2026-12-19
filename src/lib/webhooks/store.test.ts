@@ -68,7 +68,7 @@ describe("webhook subscriptions", () => {
     expect(isValidWebhookUrl("not-a-url")).toBe(false);
   });
 
-  it("update (toggle/rename/events) and delete", () => {
+  it("update (toggle/rename/events) and delete", async () => {
     const sub = createWebhookSubscription({
       userId: "u1", workspaceId: "w", name: "A", url: "https://a.example.com", events: ["kb.ready"],
     })!;
@@ -78,9 +78,9 @@ describe("webhook subscriptions", () => {
     expect(getWebhookSubscription(sub.id)?.name).toBe("A2");
     // invalid events patch rejected
     expect(updateWebhookSubscription(sub.id, { events: [] })).toBeNull();
-    expect(deleteWebhookSubscription(sub.id)).toBe(true);
+    await expect(deleteWebhookSubscription(sub.id)).resolves.toBe(true);
     expect(getWebhookSubscription(sub.id)).toBeUndefined();
-    expect(deleteWebhookSubscription(sub.id)).toBe(false);
+    await expect(deleteWebhookSubscription(sub.id)).resolves.toBe(false);
   });
 
   it("HMAC signing is deterministic and secret-dependent", async () => {

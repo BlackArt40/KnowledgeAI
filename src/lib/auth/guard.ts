@@ -2,11 +2,12 @@
 // API route auth guard - role-based access control for server-side routes.
 // ---------------------------------------------------------------------------
 
-import { NextResponse } from "next/server";
 import { verifyToken } from "@/lib/auth/session";
 import { validateApiKey } from "@/lib/apikeys/store";
 import { getUserById } from "@/lib/auth/store";
 import { resolveWorkspace } from "@/lib/workspace/store";
+import { readRequestCookie } from "@/lib/http/cookies";
+import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 import type { Role } from "@/lib/team/types";
 
 /** Authenticated user resolved from a request. */
@@ -51,17 +52,6 @@ export function requestUserFromUser(
   };
 }
 
-function readCookie(req: Request, name: string): string | null {
-  return (
-    req.headers
-      .get("cookie")
-      ?.split(";")
-      .map((s) => s.trim())
-      .find((s) => s.startsWith(`${name}=`))
-      ?.split("=")[1] ?? null
-  );
-}
-
 /** Extract + verify the authenticated user from a Request (cookie or Bearer).
  *  Returns the user (id/email/name/role/workspaceId) or null if not
  *  authenticated. The workspace comes from the `kai-workspace` cookie; an
@@ -74,7 +64,7 @@ export async function getRequestUser(
   req: Request,
   opts?: { allowApiKey?: boolean }
 ): Promise<RequestUser | null> {
-  const cookieToken = readCookie(req, "kai-token");
+  const cookieToken = readRequestCookie(req, "kai-token");
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
 
@@ -85,7 +75,7 @@ export async function getRequestUser(
     if (!apiKey) return null;
     const owner = getUserById(apiKey.userId);
     if (!owner || owner.status !== "active") return null;
-    return requestUserFromUser(owner, readCookie(req, "kai-workspace"));
+    return requestUserFromUser(owner, readRequestCookie(req, "kai-workspace"));
   }
 
   const token = cookieToken || bearerToken;
@@ -98,7 +88,7 @@ export async function getRequestUser(
   // the store lookup is reliable here.
   const current = getUserById(payload.id);
   if (!current || current.status !== "active") return null;
-  return requestUserFromUser(current, readCookie(req, "kai-workspace"));
+  return requestUserFromUser(current, readRequestCookie(req, "kai-workspace"));
 }
 
 /** JWT-session-only variant for internal routes (P1-6). */
@@ -115,7 +105,7 @@ function getRequestUserJwtOnly(req: Request): Promise<RequestUser | null> {
  *  not use it. This variant is identity-only: never use it to read tenant data.
  */
 export async function getRequestIdentity(req: Request): Promise<RequestIdentity | null> {
-  const cookieToken = readCookie(req, "kai-token");
+  const cookieToken = readRequestCookie(req, "kai-token");
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
   const token = cookieToken || bearerToken;
@@ -124,7 +114,7 @@ export async function getRequestIdentity(req: Request): Promise<RequestIdentity 
   if (!payload) return null;
   const current = getUserById(payload.id);
   if (!current || current.status !== "active") return null;
-  const ws = resolveWorkspace(current.id, current.email, readCookie(req, "kai-workspace"));
+  const ws = resolveWorkspace(current.id, current.email, readRequestCookie(req, "kai-workspace"));
   return {
     id: current.id,
     email: current.email,
@@ -150,13 +140,13 @@ export async function requireRole(
   if (!u) {
     return {
       user: null,
-      error: NextResponse.json({ error: "未登录" }, { status: 401 }),
+      error: apiUnauthorized(),
     };
   }
   if (!roles.includes(u.role)) {
     return {
       user: null,
-      error: NextResponse.json({ error: "权限不足" }, { status: 403 }),
+      error: apiForbidden(),
     };
   }
   return { user: u, error: null };
@@ -176,13 +166,13 @@ export async function requireRoleJwt(
   if (!u) {
     return {
       user: null,
-      error: NextResponse.json({ error: "未登录" }, { status: 401 }),
+      error: apiUnauthorized(),
     };
   }
   if (!roles.includes(u.role)) {
     return {
       user: null,
-      error: NextResponse.json({ error: "权限不足" }, { status: 403 }),
+      error: apiForbidden(),
     };
   }
   return { user: u, error: null };

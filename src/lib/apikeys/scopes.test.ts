@@ -61,7 +61,10 @@ describe("requireApiKeyScope", () => {
     const r = await requireApiKeyScope(req({ authorization: "Bearer kai_sk_deadbeef" }), "kb:read");
     expect(r.key).toBeNull();
     expect(r.error?.status).toBe(401);
-    await expect(r.error!.json()).resolves.toEqual({ error: "无效的 API Key" });
+    await expect(r.error!.json()).resolves.toEqual({
+      error: "无效的 API Key",
+      code: "unauthorized",
+    });
   });
 
   it("403s a key that lacks the required scope (#20 regression)", async () => {

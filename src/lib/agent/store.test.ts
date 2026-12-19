@@ -156,25 +156,32 @@ describe("列表与租户范围", () => {
 });
 
 describe("删除", () => {
-  it("deleteTask 同步删库并返回是否存在", () => {
+  it("deleteTask 同步删库并返回是否存在", async () => {
     const task = makeTask(newUser());
 
-    expect(deleteTask(task.id)).toBe(true);
+    await expect(deleteTask(task.id)).resolves.toBe(true);
     expect(getTask(task.id)).toBeUndefined();
     expect(persist.deleteOne).toHaveBeenCalledWith(task.id);
-    expect(deleteTask(task.id)).toBe(false);
+    await expect(deleteTask(task.id)).resolves.toBe(false);
   });
 
-  it("deleteAllTasks 只清该用户的任务并返回条数", () => {
+  it("deleteAllTasks 只清该用户的任务并返回条数", async () => {
     const userId = newUser();
     const other = newUser();
     makeTask(userId);
     makeTask(userId);
     const keep = makeTask(other);
 
-    expect(deleteAllTasks(userId)).toBe(2);
+    await expect(deleteAllTasks(userId)).resolves.toBe(2);
     expect(getTask(keep.id)?.id).toBe(keep.id);
     expect(persist.deleteByUser).toHaveBeenCalledWith(userId);
+  });
+
+  it("DB 删除失败时抛错且保留内存任务（P1-2）", async () => {
+    const task = makeTask(newUser());
+    persist.deleteOne.mockResolvedValueOnce(false);
+    await expect(deleteTask(task.id)).rejects.toThrow(/DB delete failed/);
+    expect(getTask(task.id)?.id).toBe(task.id);
   });
 });
 

@@ -10,16 +10,19 @@ import { getPlan } from "@kai/shared/billing/plans";
 import { isEmailEnabled, sendInviteEmail } from "@/lib/email";
 import { InviteMemberRequest } from "@kai/shared/contracts/team";
 import { parseBody } from "@/lib/http/body";
+import { withRoute } from "@/lib/http/route";
+import { apiError, apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 import type { Role } from "@/lib/team/types";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/team/invite  { name?, email, role }  (owner/admin only)
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/team/invite", handlePOST);
+async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   if (!can(u.role, "member.invite")) {
-    return NextResponse.json({ error: "权限不足：仅 Owner/Admin 可邀请成员" }, { status: 403 });
+    return apiForbidden("权限不足：仅 Owner/Admin 可邀请成员");
   }
 
   const parsed = await parseBody(req, InviteMemberRequest);
@@ -31,13 +34,13 @@ export async function POST(req: Request) {
   // deliberately excluded: the team stays single-owner until an explicit
   // ownership-transfer flow exists, otherwise the extra owner is unremovable.
   if (role === "owner") {
-    return NextResponse.json({ error: "团队只能有一个 Owner，暂不支持邀请新 Owner" }, { status: 403 });
+    return apiForbidden("团队只能有一个 Owner，暂不支持邀请新 Owner");
   }
   if (!outranks(u.role, role)) {
-    return NextResponse.json({ error: "权限不足：不能邀请与自己相同或更高角色的成员" }, { status: 403 });
+    return apiForbidden("权限不足：不能邀请与自己相同或更高角色的成员");
   }
   if (findMemberByEmail(email)) {
-    return NextResponse.json({ error: "该邮箱已在团队中" }, { status: 409 });
+    return apiError(409, "conflict", "该邮箱已在团队中");
   }
 
   // Seats are a plan limit (free=1 / pro=10 / enterprise=unlimited) on the

@@ -2,6 +2,7 @@ import type { Team, Member, AuditEntry, Role, KbAccess, KbMemberRole } from "./t
 import { persistTeam, persistAuditEntry, persistTeamMember, deleteTeamMemberFromDb } from "@/lib/db/persist";
 import { getUserById, setUserRole } from "@/lib/auth/store";
 import { getWorkspace } from "@/lib/workspace/store";
+import { decideKbAccess, type KbAccessFacts } from "@/lib/auth/policy";
 import { uid } from "@/lib/ids";
 import { createEmptyTeamStore } from "@/lib/db/store-factories";
 
@@ -175,12 +176,15 @@ export async function activateMemberByEmail(
 }
 
 /** Reject an invitation: drop the pending member row (active members are never
- *  touched). Returns false when there is nothing pending for that email. */
-export function removeInvitedMemberByEmail(email: string, actor = "系统"): boolean {
+ *  touched). Returns false when there is nothing pending for that email.
+ *  P1-2: DB row deleted first; throws on failure so the invite stays retryable. */
+export async function removeInvitedMemberByEmail(email: string, actor = "系统"): Promise<boolean> {
   seed();
   const s = store();
   const target = findMemberByEmail(email);
   if (!target || target.status !== "invited") return false;
+  const persisted = await deleteTeamMemberFromDb(target.id);
+  if (persisted === false) throw new Error(`removeInvitedMemberByEmail: DB delete failed for ${target.id}`);
   s.members.delete(target.id);
   const entry: AuditEntry = {
     id: uid("m"),
@@ -191,7 +195,6 @@ export function removeInvitedMemberByEmail(email: string, actor = "系统"): boo
     createdAt: Date.now(),
   };
   s.audit.unshift(entry);
-  void deleteTeamMemberFromDb(target.id);
   void persistAuditEntry(entry);
   return true;
 }
@@ -226,11 +229,15 @@ export async function updateMemberRole(
   return m;
 }
 
-export function removeMember(id: string, actor = "系统"): boolean {
+/** Remove a member. P1-2: DB delete first; throws on failure so the route
+ *  returns 5xx and the membership row cannot resurrect after restart. */
+export async function removeMember(id: string, actor = "系统"): Promise<boolean> {
   seed();
   const s = store();
   const m = s.members.get(id);
   if (!m) return false;
+  const persisted = await deleteTeamMemberFromDb(id);
+  if (persisted === false) throw new Error(`removeMember: DB delete failed for ${id}`);
   const entry: AuditEntry = {
     id: uid("m"),
     actor,
@@ -241,10 +248,9 @@ export function removeMember(id: string, actor = "系统"): boolean {
   };
   s.audit.unshift(entry);
   void persistAuditEntry(entry);
-  void deleteTeamMemberFromDb(id);
   // Revoke authority as well: a removed admin must not keep a live token with
   // admin capabilities (least privilege downgrade, not account deletion).
-  setUserRole(m.email, "viewer");
+  await setUserRole(m.email, "viewer");
   return s.members.delete(id);
 }
 
@@ -306,9 +312,21 @@ export interface KbAccessCheckOpts {
   kbWorkspaceId: string;
 }
 
-/** Can the user VIEW (read) this KB? Owner always; a per-KB role grants
- *  viewer/editor; otherwise falls back to the shared access (P4-2).
- *  A workspace mismatch denies access outright (cross-tenant isolation). */
+/** Resolve the per-user facts the policy needs for a KB: the member's per-KB
+ *  role override (keyed by email) and the KB's effective shared access.
+ *  P1-3: data adapter for `@/lib/auth/policy` — precedence rules live there,
+ *  not here. Shared with the KB store's document-level checks. */
+export function getKbAccessFacts(kbId: string, kbName: string, userId: string): KbAccessFacts {
+  const user = getUserById(userId);
+  return {
+    memberRole: user ? getKbMemberRole(kbId, user.email) : null,
+    kbAccess: getKbAccess(kbId, kbName),
+  };
+}
+
+/** Can the user VIEW (read) this KB? Delegates to `decideKbAccess`
+ *  (owner always; per-KB role grants view; shared access must not be private;
+ *  workspace mismatch denies outright). */
 export function canViewKb(
   kbId: string,
   kbName: string,
@@ -316,19 +334,16 @@ export function canViewKb(
   ownerId: string,
   opts: KbAccessCheckOpts
 ): boolean {
-  if (opts.callerWorkspaceId !== opts.kbWorkspaceId) {
-    return false;
-  }
-  if (ownerId === userId) return true;
-  const user = getUserById(userId);
-  const role = user ? getKbMemberRole(kbId, user.email) : null;
-  if (role) return true; // viewer or editor override
-  return getKbAccess(kbId, kbName) !== "private";
+  return decideKbAccess({
+    actor: { id: userId, workspaceId: opts.callerWorkspaceId },
+    kb: { ownerId, workspaceId: opts.kbWorkspaceId },
+    facts: getKbAccessFacts(kbId, kbName, userId),
+    mode: "view",
+  });
 }
 
-/** Can the user EDIT (upload/modify) this KB? Owner always; per-KB editor
- *  role grants edit; otherwise only when the shared access is "edit".
- *  A workspace mismatch denies access (see canViewKb). */
+/** Can the user EDIT (upload/modify) this KB? Delegates to `decideKbAccess`
+ *  (owner always; per-KB editor role; or shared access "edit"). */
 export function canEditKb(
   kbId: string,
   kbName: string,
@@ -336,14 +351,12 @@ export function canEditKb(
   ownerId: string,
   opts: KbAccessCheckOpts
 ): boolean {
-  if (opts.callerWorkspaceId !== opts.kbWorkspaceId) {
-    return false;
-  }
-  if (ownerId === userId) return true;
-  const user = getUserById(userId);
-  const role = user ? getKbMemberRole(kbId, user.email) : null;
-  if (role === "editor") return true;
-  return getKbAccess(kbId, kbName) === "edit";
+  return decideKbAccess({
+    actor: { id: userId, workspaceId: opts.callerWorkspaceId },
+    kb: { ownerId, workspaceId: opts.kbWorkspaceId },
+    facts: getKbAccessFacts(kbId, kbName, userId),
+    mode: "edit",
+  });
 }
 
 /** Single entry point for route/lib access checks: workspace IDs are taken

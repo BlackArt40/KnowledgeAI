@@ -50,6 +50,25 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // P1-6: workspace 包（packages/shared）必须走 `@kai/shared/*` 别名，
+  // 禁止相对路径穿透到 packages/shared/src（历史上 orchestrator 与 5 个测试
+  // 用过 `../../../packages/shared/src/...`，构建/移动目录时脆弱）。
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/packages/shared/**"],
+              message: "Import from the @kai/shared/* alias instead of crossing into packages/shared by relative path.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Manual smoke scripts + seed use @ts-nocheck (per AGENTS.md convention).
   // These are standalone tsx/node scripts, not app code, so relax
   // type-strictness rules. (*.mjs smoke suites get the same relaxation as

@@ -171,13 +171,13 @@ describe("regenerate + retention", () => {
     expect(popLastAssistantMessage("conv_missing")).toBeUndefined();
   });
 
-  it("deletes a single conversation and reports whether it existed", () => {
+  it("deletes a single conversation and reports whether it existed", async () => {
     const conv = createConversation("kb_1", "c", "usr_1");
-    expect(deleteConversation(conv.id)).toBe(true);
-    expect(deleteConversation(conv.id)).toBe(false);
+    await expect(deleteConversation(conv.id)).resolves.toBe(true);
+    await expect(deleteConversation(conv.id)).resolves.toBe(false);
   });
 
-  it("counts retention and account-deletion removals per user", () => {
+  it("counts retention and account-deletion removals per user", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-05-01T00:00:00Z"));
     const old = createConversation("kb_1", "old", "usr_1");
@@ -185,10 +185,10 @@ describe("regenerate + retention", () => {
     createConversation("kb_1", "new", "usr_1");
     createConversation("kb_1", "someone else", "usr_2");
 
-    expect(deleteConversationsOlderThan("usr_1", new Date("2026-05-01T12:00:00Z").getTime())).toBe(1);
+    await expect(deleteConversationsOlderThan("usr_1", new Date("2026-05-01T12:00:00Z").getTime())).resolves.toBe(1);
     expect(getConversation(old.id)).toBeUndefined();
 
-    expect(deleteAllConversations("usr_1")).toBe(1);
+    await expect(deleteAllConversations("usr_1")).resolves.toBe(1);
     expect(listAllConversations("usr_1", "ws_default")).toEqual([]);
     expect(listAllConversations("usr_2", "ws_default")).toHaveLength(1);
     vi.useRealTimers();

@@ -21,7 +21,7 @@ import { log } from "@/lib/obs/log";
  * found") is expected and ignored; every other failure is logged. Previously
  * these paths used `.catch((err) => bestEffort(err))`, which silently diverged memory from DB.
  */
-import { bestEffort, withFkRetry } from "./core";
+import { withFkRetry } from "./core";
 
 export async function persistConversation(conv: {
   id: string;
@@ -150,52 +150,62 @@ export async function persistMessageFeedback(
   );
 }
 
-/** Delete a conversation from DB. */
-
-
-export async function deleteConversationFromDb(convId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete a conversation from DB (P1-2). Returns false when the delete could
+ *  not be applied so callers can abort instead of leaving the row behind to
+ *  resurrect on the next hydration. DB disabled / P2025 count as success. */
+export async function deleteConversationFromDb(convId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     await (db as unknown as { conversation: { delete: (o: unknown) => Promise<unknown> } })
-      .conversation.delete({ where: { id: convId } }).catch((err) => bestEffort(err));
+      .conversation.delete({ where: { id: convId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteConversationFromDb error");
+    return false;
   }
 }
 
 /** Delete a user's conversations (all, or only those older than `cutoff`).
- *  Messages are removed by the Conversation -> Message cascade. */
-
-
-export async function deleteConversationsByUserFromDb(userId: string, cutoff?: number): Promise<void> {
-  if (!isDbEnabled()) return;
+ *  Messages are removed by the Conversation -> Message cascade.
+ *  Returns false when the delete could not be applied (P1-2: callers keep the
+ *  in-memory rows and surface a retryable error instead of letting the rows
+ *  resurrect after the next hydration). */
+export async function deleteConversationsByUserFromDb(userId: string, cutoff?: number): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const where = cutoff === undefined
       ? { userId }
       : { userId, updatedAt: { lt: new Date(cutoff) } };
     await (db as unknown as { conversation: { deleteMany: (o: unknown) => Promise<unknown> } })
-      .conversation.deleteMany({ where }).catch((err) => bestEffort(err));
+      .conversation.deleteMany({ where });
+    return true;
   } catch (err) {
     log.error({ err }, "[db] deleteConversationsByUserFromDb error");
+    return false;
   }
 }
 
-/** Delete a single message from DB (P5-3 regenerate replaces the old answer). */
-
-
-export async function deleteMessageFromDb(messageId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete a single message from DB (P5-3 regenerate replaces the old answer).
+ *  Returns false when the delete could not be applied so regenerate can abort
+ *  instead of leaving the old answer in the DB to resurrect (P1-2). P2025
+ *  (already absent) counts as success. */
+export async function deleteMessageFromDb(messageId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     await (db as unknown as { message: { delete: (o: unknown) => Promise<unknown> } })
-      .message.delete({ where: { id: messageId } }).catch((err) => bestEffort(err));
+      .message.delete({ where: { id: messageId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteMessageFromDb error");
+    return false;
   }
 }
 

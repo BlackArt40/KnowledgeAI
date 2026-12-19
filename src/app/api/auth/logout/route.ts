@@ -4,16 +4,13 @@ import { getUserById } from "@/lib/auth/store";
 import { revokeSession } from "@/lib/security/store";
 import { recordAudit } from "@/lib/security/audit";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
+import { readRequestCookie } from "@/lib/http/cookies";
+import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 
 /** Extract the JWT from cookie (kai-token) or Authorization: Bearer header. */
 function extractToken(req: Request): string | null {
-  const cookieToken = req.headers
-    .get("cookie")
-    ?.split(";")
-    .map((s) => s.trim())
-    .find((s) => s.startsWith("kai-token="))
-    ?.split("=")[1];
+  const cookieToken = readRequestCookie(req, "kai-token");
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
   return cookieToken || bearerToken;
@@ -64,6 +61,4 @@ async function handlePOST(req: Request) {
   return res;
 }
 
-export async function POST(req: Request) {
-  return handlePOST(req);
-}
+export const POST = withRoute("POST /api/auth/logout", handlePOST);

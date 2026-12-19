@@ -8,6 +8,8 @@ import { startCleanupTimer } from "@/lib/storage/cleanup";
 import { logEdge } from "@/lib/obs/log-edge";
 import { corsHeaders } from "@/lib/security/cors";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
+import { readCookie } from "@/lib/http/cookies";
+import { isHealthProbePath, isRateLimitExempt, resolveTraceId } from "@/lib/http/proxy-rules";
 
 // ---------------------------------------------------------------------------
 // Rate Limiting Proxy
@@ -26,19 +28,10 @@ import { clientIpFromHeaders } from "@/lib/security/client-ip";
 // Skipped for SSE streams, webhooks, and frequently-polled endpoints.
 // ---------------------------------------------------------------------------
 
-// Skip rate limiting for these (SSE streams, webhooks, high-frequency polls)
-const SKIP_PATHS = [
-  "/api/chat",        // SSE stream + conversation CRUD (user + KB tiers enforced in routes)
-  "/api/agent/run",   // SSE stream
-  "/api/billing/webhook",
-  "/api/notifications",  // polled every 30s
-  "/api/auth/me",        // called on every page load
-  "/api/team/presence",  // P4-1: presence SSE stream + heartbeat (long-lived)
-  "/api/share",          // P4-2: public doc share links (token is the credential)
-  "/api/health",         // P6-4: liveness/readiness probes (probed every 5-30s by Docker/K8s)
-  "/api/integrations/bot", // P7-2: platform bot callbacks (token auth + integration tier in-route)
-  "/api/openapi.json",   // P7-1: public API spec (docs page fetches it; anon tier too low)
-];
+// 免限流规则在 src/lib/http/proxy-rules.ts：精确路径 / 边界安全前缀 + 方法过滤
+// （旧实现用 startsWith 前缀，整个 /api/notifications、/api/chat、
+// /api/integrations/bot 子树连写接口一起绕过了限流 —— 2026-12-16 P0-1）。
+// 健康探针（/api/health*）在 hydrate / 限流之前短路（见下文）。
 
 interface Tier {
   key: string;
@@ -54,11 +47,7 @@ async function tierOf(req: NextRequest): Promise<Tier> {
   // P2: leftmost XFF is client-controlled; trust the nearest proxy's hop.
   const ip = clientIpFromHeaders(req.headers);
 
-  const cookieToken = req.headers.get("cookie")
-    ?.split(";")
-    .map((s) => s.trim())
-    .find((s) => s.startsWith("kai-token="))
-    ?.split("=")[1];
+  const cookieToken = readCookie(req.headers.get("cookie"), "kai-token");
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
 
@@ -81,17 +70,18 @@ async function tierOf(req: NextRequest): Promise<Tier> {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // Start periodic cleanup timer (idempotent, auto-starts on first request)
-  startCleanupTimer();
+  // P6-1: trace id - propagate an incoming one or mint a fresh id, and make it
+  // visible to the downstream route (request headers) + the client (response
+  // header). Route-level `withApiTrace` records the spans + SLIs under it.
+  // P0-1: only a well-formed client id is reused (8-64 chars [A-Za-z0-9._-]);
+  // anything else is regenerated so clients cannot inject arbitrary strings
+  // into structured logs / forge trace ids.
+  const traceId = resolveTraceId(req.headers.get("x-trace-id"), () => crypto.randomUUID());
+  const requestHeaders = new Headers(req.headers);
+  requestHeaders.set("x-trace-id", traceId);
 
-  // P1: await hydration before serving the request. Fire-and-forget let the
-  // first requests after a restart read empty stores (and race writes against
-  // the rows being loaded). It is a one-time cost; later calls return at once.
-  // config.matcher limits this proxy to /api/* - no other path reaches here.
-  await ensureHydrated();
-
-  // L-9: the old `if (!pathname.startsWith("/api/")) return next()` branch was
-  // dead code - config.matcher already limits this proxy to /api/*. Removed.
+  const base = { "x-trace-id": traceId };
+  const origin = req.headers.get("origin");
 
   // P7-2 / L-1: CORS for the public API surface. The public API authenticates
   // with headers (Bearer kai_sk_... / JWT), so it can be called cross-origin by
@@ -104,31 +94,42 @@ export async function proxy(req: NextRequest) {
   // a production process with no allowlist now sends NO
   // Access-Control-Allow-Origin at all. Vary: Origin is always sent so caches
   // key by it (see corsHeaders).
-  const origin = req.headers.get("origin");
-  if (origin) {
-    if (req.method === "OPTIONS") {
-      return new NextResponse(null, {
-        status: 204,
-        headers: corsHeaders(origin),
-      });
-    }
+  if (origin && req.method === "OPTIONS") {
+    return new NextResponse(null, {
+      status: 204,
+      headers: corsHeaders(origin),
+    });
   }
 
-  // P6-1: trace id - propagate an incoming one or mint a fresh id, and make it
-  // visible to the downstream route (request headers) + the client (response
-  // header). Route-level `withApiTrace` records the spans + SLIs under it.
-  const traceId = req.headers.get("x-trace-id") ?? crypto.randomUUID();
-  const requestHeaders = new Headers(req.headers);
-  requestHeaders.set("x-trace-id", traceId);
-
-  const base = { "x-trace-id": traceId };
   const withCors = origin ? { ...base, ...corsHeaders(origin) } : base;
 
-  // Skip SSE streams and webhooks. Long-lived change streams all end in
-  // `/events` (KB changes /team presence / shared conversation) and enforce
-  // their own tier in-route - the suffix rule keeps them out of the generic
-  // limiter without exempting the parent CRUD routes.
-  if (pathname.endsWith("/events") || SKIP_PATHS.some((p) => pathname.startsWith(p))) {
+  // P0-1 (2026-12-16 review): health probes short-circuit BEFORE the cleanup
+  // timer, DB hydration and rate limiting. /api/health promises 200 "as long
+  // as the process is alive" - awaiting hydration here let a slow/unreachable
+  // DB stall liveness probes and trigger restart loops. Readiness / db checks
+  // probe their dependencies directly and must not wait for the in-memory
+  // snapshot either.
+  if (isHealthProbePath(pathname)) {
+    return NextResponse.next({ request: { headers: requestHeaders }, headers: withCors });
+  }
+
+  // Start periodic cleanup timer (idempotent, auto-starts on first request)
+  startCleanupTimer();
+
+  // P1: await hydration before serving the request. Fire-and-forget let the
+  // first requests after a restart read empty stores (and race writes against
+  // the rows being loaded). It is a one-time cost; later calls return at once.
+  // config.matcher limits this proxy to /api/* - no other path reaches here.
+  await ensureHydrated();
+
+  // L-9: the old `if (!pathname.startsWith("/api/")) return next()` branch was
+  // dead code - config.matcher already limits this proxy to /api/*. Removed.
+
+  // P0-1: rate-limit exemptions live in @/lib/http/proxy-rules (exact paths /
+  // boundary-safe prefixes + method filters; /events suffix for SSE streams,
+  // which enforce their own tier in-route). Prefix matching on the old
+  // SKIP_PATHS exempted whole subtrees, write endpoints included.
+  if (isRateLimitExempt(pathname, req.method)) {
     return NextResponse.next({ request: { headers: requestHeaders }, headers: withCors });
   }
 
@@ -136,8 +137,8 @@ export async function proxy(req: NextRequest) {
   const result = await rateLimit(tier.key, tier.limit);
 
   // P6-2: one structured request line per rate-limited API call (Edge-safe
-  // JSON over console - see log-edge.ts). SSE/webhook/poll paths (SKIP_PATHS)
-  // skip this; their route-level http.response lines cover request tracking.
+  // JSON over console - see log-edge.ts). Exempt routes (proxy-rules) skip
+  // this; their route-level http.response lines cover request tracking.
   // requestId == the X-Trace-Id minted/propagated above.
   logEdge.info("http.request", {
     method: req.method,
@@ -151,7 +152,12 @@ export async function proxy(req: NextRequest) {
   if (!result.allowed) {
     const retryAfter = Math.max(1, Math.ceil((result.resetAt - Date.now()) / 1000));
     return NextResponse.json(
-      { error: "请求过于频繁，请稍后再试", retryAfter, dimension: tier.dimension },
+      {
+        error: "请求过于频繁，请稍后再试",
+        code: "rate_limited",
+        retryAfter,
+        dimension: tier.dimension,
+      },
       {
         status: 429,
         headers: {

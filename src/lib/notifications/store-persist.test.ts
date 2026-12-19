@@ -38,7 +38,7 @@ beforeEach(() => {
 });
 
 describe("notification persistence (P1)", () => {
-  it("writes notify / read / delete / preferences", () => {
+  it("writes notify / read / delete / preferences", async () => {
     const n = notify("usr_1", "kbReady", "done", "body");
     expect(n).not.toBeNull();
     expect(persist).toHaveBeenCalledTimes(1);
@@ -50,7 +50,7 @@ describe("notification persistence (P1)", () => {
     markAllRead("usr_1");
     expect(persist.mock.calls.length).toBeGreaterThanOrEqual(3);
 
-    expect(deleteNotification("usr_1", n!.id)).toBe(true);
+    await expect(deleteNotification("usr_1", n!.id)).resolves.toBe(true);
     expect(deleteFromDb).toHaveBeenCalledWith(n!.id);
 
     updatePrefs("usr_1", { emailDigest: true });

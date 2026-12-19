@@ -21,7 +21,7 @@ import { log } from "@/lib/obs/log";
  * found") is expected and ignored; every other failure is logged. Previously
  * these paths used `.catch((err) => bestEffort(err))`, which silently diverged memory from DB.
  */
-import { bestEffort, withFkRetry } from "./core";
+import { withFkRetry } from "./core";
 
 export async function persistKb(kb: {
   id: string;
@@ -59,17 +59,23 @@ export async function persistKb(kb: {
   }
 }
 
-/** Delete a KB from DB. */
+/** Delete a KB from DB. Returns false when the delete could not be applied
+ *  (DB configured but the write failed), so callers can abort the in-memory
+ *  deletion instead of letting the row resurrect on the next hydration (P1-2).
+ *  P2025 (row already absent) counts as success — deletes are idempotent. */
 
 
-export async function deleteKbFromDb(kbId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+export async function deleteKbFromDb(kbId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
-    await db.knowledgeBase.delete({ where: { id: kbId } }).catch((err) => bestEffort(err));
+    await db.knowledgeBase.delete({ where: { id: kbId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteKbFromDb error");
+    return false;
   }
 }
 
@@ -178,17 +184,20 @@ export async function persistDocs(
 }
 
 
-/** Delete a document from DB. */
+/** Delete a document from DB. Same success/failure contract as deleteKbFromDb. */
 
 
-export async function deleteDocFromDb(docId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+export async function deleteDocFromDb(docId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
-    await db.kbDocument.delete({ where: { id: docId } }).catch((err) => bestEffort(err));
+    await db.kbDocument.delete({ where: { id: docId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteDocFromDb error");
+    return false;
   }
 }
 

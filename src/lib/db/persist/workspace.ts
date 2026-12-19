@@ -21,7 +21,6 @@ import { log } from "@/lib/obs/log";
  * found") is expected and ignored; every other failure is logged. Previously
  * these paths used `.catch((err) => bestEffort(err))`, which silently diverged memory from DB.
  */
-import { bestEffort } from "./core";
 
 export async function persistWorkspace(ws: {
   id: string;
@@ -32,10 +31,10 @@ export async function persistWorkspace(ws: {
   /** D2: member emails - persisted so membership survives a restart. */
   members?: string[];
   createdAt: number;
-}): Promise<void> {
-  if (!isDbEnabled()) return;
+}): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const data = {
       name: ws.name,
@@ -50,8 +49,10 @@ export async function persistWorkspace(ws: {
       update: data,
       create: { id: ws.id, ...data, createdAt: new Date(ws.createdAt) },
     });
+    return true;
   } catch (err) {
     log.error({ err }, "[db] persistWorkspace error");
+    return false;
   }
 }
 
@@ -59,27 +60,26 @@ export async function persistWorkspace(ws: {
  *
  *  先清 KbChunk（向量表无 FK，会残留），再删工作区；KB/文档/会话/任务都通过
  *  workspaceId 级联或上游路由已删除，这里只兜底 workspace 本身。
- *  fire-and-forget：失败只记日志，内存态已经删掉。 */
-
-
-export async function deleteWorkspaceFromDb(workspaceId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+ *  P1-2: returns false on failure so callers delete memory only after the DB
+ *  row is gone (previously fire-and-forget -> workspace resurrected). */
+export async function deleteWorkspaceFromDb(workspaceId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     const raw = db as unknown as {
       $executeRawUnsafe?: (sql: string, ...params: unknown[]) => Promise<unknown>;
     };
-    const exec = (sql: string, ...params: unknown[]) =>
-      raw.$executeRawUnsafe?.(sql, ...params)?.catch((err: unknown) => bestEffort(err)) ?? Promise.resolve();
     // KbChunk 没有指向 Workspace 的 FK，删租户前先按 KB 清掉向量行
-    await exec(
+    await raw.$executeRawUnsafe?.(
       'DELETE FROM kb_chunks WHERE kb_id IN (SELECT id FROM "KnowledgeBase" WHERE "workspaceId" = $1)',
       workspaceId
     );
-    await exec('DELETE FROM "Workspace" WHERE id = $1', workspaceId);
+    await raw.$executeRawUnsafe?.('DELETE FROM "Workspace" WHERE id = $1', workspaceId);
+    return true;
   } catch (err) {
     log.error({ err }, "[db] deleteWorkspaceFromDb error");
+    return false;
   }
 }
 

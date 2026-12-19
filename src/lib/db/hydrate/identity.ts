@@ -11,7 +11,6 @@
 
 import { getDb } from "../prisma";
 import { decryptFromString } from "@/lib/crypto";
-import { hydrateSecurityState } from "@/lib/security/store";
 
 
 
@@ -31,15 +30,21 @@ import type { PrismaUser, PrismaUserSecurity, PrismaKb, PrismaDoc, PrismaAgentTa
 export async function hydrateSecurityStates(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
+  // P1-3 拆环：db 层不静态依赖领域 store（否则 store → db/persist 的回边成环）。
+  // 水合只在 boot 期跑一次，动态 import 与 hydrateFromDb 里 kb/rag 同模式。
+  const { hydrateSecurityState } = await import("@/lib/security/store");
   const rows = await db.userSecurity.findMany({});
-  for (const row of rows) hydrateSecurityRow(row);
+  for (const row of rows) hydrateSecurityRow(row, hydrateSecurityState);
   return rows.length;
 }
 
 /** Decrypt a stored secret. A rotated AUTH_SECRET must not silently disable
  *  2FA - we return null instead of throwing, and `enabled` stays true. */
 
-function hydrateSecurityRow(row: PrismaUserSecurity): void {
+function hydrateSecurityRow(
+  row: PrismaUserSecurity,
+  hydrateSecurityState: (userId: string, state: SecurityState) => void
+): void {
   const tf = (row.twoFactor ?? {}) as Record<string, unknown>;
   const backupCodes = Array.isArray(tf.backupCodes)
     ? tf.backupCodes.filter((c): c is string => typeof c === "string")

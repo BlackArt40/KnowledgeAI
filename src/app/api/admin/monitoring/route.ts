@@ -4,6 +4,7 @@ import { listErrors } from "@/lib/obs/errors";
 import { listTraces } from "@/lib/obs/trace";
 import { getQueueStats } from "@/lib/queue";
 import { getStoreFootprint } from "@/lib/db/footprint";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
 // Single endpoint: request SLIs (QPS/error rate/latency percentiles),
 // RAG / LLM (tokens + cost by model) / doc / agent dimensions, a backend-
 // neutral queue snapshot, plus the recent traces and errors for the lists.
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/admin/monitoring", handleGET);
+async function handleGET(req: Request) {
   const guard = await requireRole(req, ["owner", "admin"]);
   if (guard.error) return guard.error;
 

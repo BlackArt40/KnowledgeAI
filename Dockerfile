@@ -4,6 +4,11 @@ RUN apk add --no-cache libc6-compat
 WORKDIR /app
 RUN corepack enable && corepack prepare pnpm@11.7.0 --activate
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Workspace 包清单必须在 install 之前就位：pnpm 只按磁盘上存在的
+# package.json 解析 workspace（frontend / packages/shared 缺清单时根依赖
+# `@kai/shared: workspace:*` 无法解析，且前端依赖不会进 node_modules）。
+COPY frontend/package.json ./frontend/package.json
+COPY packages/shared/package.json ./packages/shared/package.json
 # postinstall (node scripts/tools/copy-swagger-ui.mjs) runs during install
 COPY scripts/tools/copy-swagger-ui.mjs ./scripts/tools/copy-swagger-ui.mjs
 RUN pnpm install --frozen-lockfile
@@ -13,7 +18,12 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 RUN corepack enable && corepack prepare pnpm@11.7.0 --activate
+# Workspace 包的 node_modules（symlink 指向根 node_modules/.pnpm）也必须从
+# deps 层带过来；只复制根 node_modules 时 `pnpm -C frontend build` /
+# `vue-tsc` 找不到 vite / vue-tsc / element-plus 等前端依赖。
 COPY --from=deps /app/node_modules ./node_modules
+COPY --from=deps /app/frontend/node_modules ./frontend/node_modules
+COPY --from=deps /app/packages/shared/node_modules ./packages/shared/node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # Re-run the postinstall copy: `COPY . .` replaces ./public with the local
@@ -22,6 +32,11 @@ RUN node scripts/tools/copy-swagger-ui.mjs
 # Generate the Prisma client before build - `next build` type-checks imports of
 # @prisma/client and CI runs `npx prisma generate` explicitly for the same reason.
 RUN npx prisma generate
+# 类型门禁（2026-12-16 审查 P0-3）：next.config.ts 关闭了 next build 内嵌的
+# tsc（省 ~6s，改由 CI 的 quality / frontend job 分别跑 tsc --noEmit 与
+# vue-tsc）。镜像构建链路不在 CI 里，所以这里必须显式补上，否则 docker build
+# 产出的镜像可以带类型错误上线。
+RUN pnpm exec tsc --noEmit && pnpm -C frontend typecheck
 RUN pnpm build
 # Bundle the worker entrypoint into a standalone worker.js that resolves the
 # @/ path alias via tsconfig and marks bullmq/ioredis/prisma as external

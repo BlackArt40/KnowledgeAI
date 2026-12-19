@@ -21,7 +21,6 @@ import { log } from "@/lib/obs/log";
  * found") is expected and ignored; every other failure is logged. Previously
  * these paths used `.catch((err) => bestEffort(err))`, which silently diverged memory from DB.
  */
-import { bestEffort } from "./core";
 
 export async function persistTask(task: {
   id: string;
@@ -79,32 +78,36 @@ export async function persistTask(task: {
 }
 
 /** M-8: delete an agent task row (deleteTask() used to only drop the
- *  in-memory entry, so deleted tasks resurrected after a restart). */
-
-
-export async function deleteAgentTaskFromDb(taskId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+ *  in-memory entry, so deleted tasks resurrected after a restart).
+ *  P1-2: returns false on failure so deleteTask() can abort before removing
+ *  the in-memory row; DB disabled / P2025 (already absent) count as success. */
+export async function deleteAgentTaskFromDb(taskId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
-    await db.agentTask.delete({ where: { id: taskId } }).catch((err) => bestEffort(err));
+    await db.agentTask.delete({ where: { id: taskId } });
+    return true;
   } catch (err) {
+    if ((err as { code?: string } | null)?.code === "P2025") return true;
     log.error({ err }, "[db] deleteAgentTaskFromDb error");
+    return false;
   }
 }
 
-/** Delete all tasks for a user (account deletion). */
-
-
-export async function deleteAgentTasksByUserFromDb(userId: string): Promise<void> {
-  if (!isDbEnabled()) return;
+/** Delete all tasks for a user (account deletion). Returns false on failure
+ *  (P1-2: callers abort account deletion before touching memory). */
+export async function deleteAgentTasksByUserFromDb(userId: string): Promise<boolean> {
+  if (!isDbEnabled()) return true;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return true;
   try {
     await (db as unknown as { agentTask: { deleteMany: (o: unknown) => Promise<unknown> } })
-      .agentTask.deleteMany({ where: { userId } }).catch((err) => bestEffort(err));
+      .agentTask.deleteMany({ where: { userId } });
+    return true;
   } catch (err) {
     log.error({ err }, "[db] deleteAgentTasksByUserFromDb error");
+    return false;
   }
 }
 

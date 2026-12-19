@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { listFeedbackMessages, getConversation } from "@/lib/chat/store";
 import { getRequestUser } from "@/lib/auth/guard";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -8,9 +10,10 @@ export const dynamic = "force-dynamic";
 // caller's conversations (workspace-scoped, P4-3), newest first. The feedback
 // itself is what the RAG retrieval loop consumes (down-weighting disliked
 // citations); this endpoint makes the data queryable (e.g. review / tuning).
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/chat/feedback", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const limit = parseInt(new URL(req.url).searchParams.get("limit") ?? "20", 10);
   const items = listFeedbackMessages()
     .filter(({ conversationId }) => {

@@ -59,6 +59,20 @@ export async function deleteDocFile(kbId: string, docId: string, filename: strin
   await fs.unlink(path.join(process.cwd(), ".uploads", kbId, `${docId}-${safeName}`)).catch(() => {});
 }
 
+/**
+ * 清理知识库的本地临时上传目录（P1-1：删除知识库时的文件清理也收口到存储
+ * 抽象，业务模块不再直接 `fs.rm(.uploads/<kbId>)`）。
+ * S3 模式文档对象由 deleteDocFile 逐个删除；对象前缀下的分片残留不在本函数
+ * 职责内（见 ADR 阶段 2 的清理边界）。containment 检查防越界删除。
+ */
+export async function deleteKbUploads(kbId: string): Promise<void> {
+  if (isStorageEnabled()) return;
+  const base = path.resolve(process.cwd(), ".uploads");
+  const dir = path.resolve(base, kbId);
+  if (!dir.startsWith(base + path.sep)) return;
+  await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
+}
+
 // ── File validation ──────────────────────────────────────────────────────
 
 const ALLOWED_EXTENSIONS = new Set([

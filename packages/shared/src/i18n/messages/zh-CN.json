@@ -1,4 +1,38 @@
 {
+  "apiError": {
+    "generic": "请求失败，请稍后重试",
+    "unauthorized": "登录已失效，请重新登录",
+    "forbidden": "没有权限执行此操作",
+    "badRequest": "请求无效",
+    "notFound": "请求的资源不存在",
+    "conflict": "数据已被修改或已存在，请刷新后重试",
+    "invalidBody": "请求参数无效",
+    "rateLimited": "操作过于频繁，请稍后再试",
+    "payloadTooLarge": "内容过大",
+    "unsupportedMediaType": "不支持的请求格式",
+    "serviceUnavailable": "服务暂时不可用，请稍后重试",
+    "upstreamError": "上游服务异常，请稍后重试",
+    "internalError": "服务器内部错误，请稍后重试",
+    "invalidCredentials": "邮箱或密码不正确",
+    "accountBanned": "账号已被封禁，请联系管理员",
+    "accountLocked": "尝试次数过多，请稍后重试",
+    "twofaInvalid": "验证码不正确",
+    "registrationDisabled": "管理员已关闭新用户注册",
+    "needPassword": "需要访问密码",
+    "expired": "分享链接已过期",
+    "disabled": "分享链接已关闭",
+    "exhausted": "访问次数已用尽",
+    "seatsFull": "当前套餐席位已满，请升级套餐后再邀请",
+    "versionConflict": "内容已被其他成员修改，请刷新后重试",
+    "queueBusy": "系统繁忙（任务队列已满），请稍后重试",
+    "queueFailed": "排队或执行失败，请稍后重试",
+    "streamTimeout": "等待超时，请稍后在任务列表查看结果",
+    "upstreamQuota": "模型服务额度不足或调用频率超限，请稍后重试；持续出现请联系管理员",
+    "upstreamAuth": "模型服务鉴权失败（密钥无效或已过期），请联系管理员",
+    "upstreamTimeout": "模型服务响应超时，请稍后重试",
+    "emptyResponse": "模型未返回内容，请稍后重试；持续出现请检查模型服务配置",
+    "internal": "生成回答时出错，请重试"
+  },
   "email": {
     "reset": {
       "subject": "重置你的 KnowledgeAI 密码",
@@ -40,9 +74,16 @@
       "analyze": "分析",
       "write": "撰写"
     },
+    "agentNames": {
+      "planner": "规划 Agent",
+      "searcher": "检索 Agent",
+      "analyzer": "分析 Agent",
+      "writer": "写作 Agent"
+    },
     "navMain": "主导航",
     "navMobile": "移动端导航",
-    "navFooter": "页脚导航"
+    "navFooter": "页脚导航",
+    "usageChartLabel": "用量趋势图"
   },
   "page": {
     "api-keys": {

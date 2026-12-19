@@ -21,6 +21,8 @@ import { log } from "@/lib/obs/log";
 import { createSseResponse } from "@/lib/sse-produce";
 import { AgentRunRequest } from "@kai/shared/contracts/agent";
 import { parseBody } from "@/lib/http/body";
+import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
+import { readRequestCookie } from "@/lib/http/cookies";
 
 /** SSE keep-alive interval; matches the split business service's 25s ping. */
 const SSE_PING_INTERVAL_MS = 25_000;
@@ -39,11 +41,11 @@ export async function handleAgentRun(
   opts?: { allowApiKey?: boolean }
 ): Promise<Response> {
   const authUser = await getRequestUser(req, { allowApiKey: opts?.allowApiKey === true });
-  if (!authUser) return Response.json({ error: "未登录" }, { status: 401 });
+  if (!authUser) return apiUnauthorized();
   // RBAC: agent.run is editor+ (viewer is read-only and must not trigger
   // expensive multi-step LLM pipelines).
   if (!can(authUser.role, "agent.run")) {
-    return Response.json({ error: "权限不足：只读角色不能发起调研" }, { status: 403 });
+    return apiForbidden("权限不足：只读角色不能发起调研");
   }
 
   // P1-2: agent runs enqueue expensive multi-step LLM tasks. The proxy skips
@@ -63,7 +65,7 @@ export async function handleAgentRun(
   // using Agent on shared knowledge bases.
   const kb = body.kbId ? getKb(body.kbId) : undefined;
   if (body.kbId && (!kb || !canAccessKb(authUser, kb)))
-    return Response.json({ error: "无权访问该知识库" }, { status: 403 });
+    return apiForbidden("无权访问该知识库");
 
   const task = createTask(
     {
@@ -110,8 +112,15 @@ export async function handleAgentRun(
           sse.send({ type: "init", taskId: task.id });
 
           // P6-1: forward the request's traceId so the queue stage continues
-          // the same trace.
-          await enqueue("agent-run", { taskId: task.id, userId: authUser.id, traceId: traceIdOf(req) });
+          // the same trace. P1-6: forward the UI locale (kai-locale cookie) so
+          // the worker names agents / formats dates in the user's language.
+          const locale = readRequestCookie(req, "kai-locale");
+          await enqueue("agent-run", {
+            taskId: task.id,
+            userId: authUser.id,
+            traceId: traceIdOf(req),
+            ...(locale ? { locale } : {}),
+          });
           queued = true;
         } catch (err) {
           log.error({ err }, "[agent/run] stream error");

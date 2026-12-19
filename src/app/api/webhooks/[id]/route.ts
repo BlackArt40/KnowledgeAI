@@ -12,6 +12,7 @@ import {
 import { resolveSafeUrl } from "@/lib/security/ssrf";
 import { withApiTrace } from "@/lib/obs/trace";
 import { UpdateWebhookRequest } from "@kai/shared/contracts/webhooks";
+import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
@@ -21,24 +22,24 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
   const scope = await requireApiKeyScope(req, "webhooks:write");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
   // bypass requireApiKeyScope and were previously let through unchecked.
   if (!["owner", "admin", "editor"].includes(u.role)) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
+    return apiForbidden();
   }
   const { id } = await ctx.params;
 
   const sub = getWebhookSubscription(id);
   if (!sub || sub.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "Webhook 不存在" }, { status: 404 });
+    return apiNotFound("Webhook 不存在");
   }
 
   const parsed = await parseBody(req, UpdateWebhookRequest);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
   if (body.url !== undefined && !isValidWebhookUrl(body.url)) {
-    return NextResponse.json({ error: "Webhook 地址必须是 http/https URL" }, { status: 400 });
+    return apiBadRequest("Webhook 地址必须是 http/https URL");
   }
   // P1-4 / F6: SSRF - a subscription URL must never point at internal targets.
   // No caller-side opt-out: the dev-only relaxation lives inside resolveSafeUrl.
@@ -46,12 +47,12 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
     try {
       await resolveSafeUrl(body.url);
     } catch {
-      return NextResponse.json({ error: "Webhook 地址禁止指向内网/回环地址" }, { status: 400 });
+      return apiBadRequest("Webhook 地址禁止指向内网/回环地址");
     }
   }
 
   const updated = updateWebhookSubscription(id, body);
-  if (!updated) return NextResponse.json({ error: "更新失败" }, { status: 400 });
+  if (!updated) return apiBadRequest("更新失败");
   auditWebhook(u.id, u.name, "webhook.update", id, `active=${updated.active}`);
   return NextResponse.json({ webhook: updated });
 }
@@ -61,19 +62,24 @@ async function handleDELETE(req: Request, ctx: { params: Promise<{ id: string }>
   const scope = await requireApiKeyScope(req, "webhooks:write");
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
   // bypass requireApiKeyScope and were previously let through unchecked.
   if (!["owner", "admin", "editor"].includes(u.role)) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
+    return apiForbidden();
   }
   const { id } = await ctx.params;
 
   const sub = getWebhookSubscription(id);
   if (!sub || sub.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "Webhook 不存在" }, { status: 404 });
+    return apiNotFound("Webhook 不存在");
   }
-  deleteWebhookSubscription(id);
+  try {
+    await deleteWebhookSubscription(id);
+  } catch {
+    // P1-2：DB 删除失败时订阅仍在，返回 5xx 可重试。
+    return apiInternalError("删除失败，请稍后重试");
+  }
   auditWebhook(u.id, u.name, "webhook.delete", id, "");
   return NextResponse.json({ ok: true });
 }
@@ -91,16 +97,16 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
     const scope = await requireApiKeyScope(req, "webhooks:write");
     if (scope.error) return scope.error;
     const u = await getRequestUser(req, { allowApiKey: true });
-    if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
-  // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
-  // bypass requireApiKeyScope and were previously let through unchecked.
-  if (!["owner", "admin", "editor"].includes(u.role)) {
-    return NextResponse.json({ error: "权限不足" }, { status: 403 });
-  }
+    if (!u) return apiUnauthorized();
+    // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
+    // bypass requireApiKeyScope and were previously let through unchecked.
+    if (!["owner", "admin", "editor"].includes(u.role)) {
+      return apiForbidden();
+    }
     const { id } = await ctx.params;
     const sub = getWebhookSubscription(id);
     if (!sub || sub.workspaceId !== u.workspaceId) {
-      return NextResponse.json({ error: "Webhook 不存在" }, { status: 404 });
+      return apiNotFound("Webhook 不存在");
     }
     return NextResponse.json({ webhook: sub, deliveries: listDeliveryRecords(u.workspaceId, id, 30) });
   });

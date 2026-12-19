@@ -42,7 +42,7 @@ describe("getRequestUser", () => {
       expect(await getRequestUser(req)).toBeNull();
       expect((await getRequestUser(req, { allowApiKey: true }))?.id).toBe(user.id);
     } finally {
-      deleteKey(key.id, user.id);
+      await deleteKey(key.id, user.id);
     }
   });
 });

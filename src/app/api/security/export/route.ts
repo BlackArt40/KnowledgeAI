@@ -2,10 +2,13 @@ import { NextResponse } from "next/server";
 import { exportData } from "@/lib/security/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
+import { withRoute } from "@/lib/http/route";
+import { apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
-export async function GET(req: Request) {
+export const GET = withRoute("GET /api/security/export", handleGET);
+async function handleGET(req: Request) {
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
   const data = exportData(u.id);
   // P3-4: GDPR-style data export is a sensitive operation - audit it.
   recordAudit({

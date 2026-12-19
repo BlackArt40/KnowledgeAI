@@ -14,6 +14,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { withApiTrace } from "@/lib/obs/trace";
 import { SaveDocContentRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
+import { apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -29,46 +30,38 @@ type Params = { params: Promise<{ id: string; docId: string }> };
 async function handlePUT(req: Request, { params }: Params) {
   const { id, docId } = await params;
   const u = await getRequestUser(req);
-  if (!u) return NextResponse.json({ error: "未登录" }, { status: 401 });
+  if (!u) return apiUnauthorized();
 
   const doc = getDocument(docId);
   if (!doc || doc.kbId !== id) {
-    return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+    return apiNotFound("文档不存在");
   }
   const kb = getKb(doc.kbId);
-  if (!kb) return NextResponse.json({ error: "知识库不存在" }, { status: 404 });
+  if (!kb) return apiNotFound("知识库不存在");
   // Tenant boundary: never edit a document from another workspace.
   if (kb.workspaceId !== u.workspaceId) {
-    return NextResponse.json({ error: "无权访问" }, { status: 403 });
+    return apiForbidden("无权访问");
   }
   if (!canEditDoc(kb, doc, u.id, u.workspaceId)) {
-    return NextResponse.json({ error: "无编辑权限" }, { status: 403 });
+    return apiForbidden("无编辑权限");
   }
 
   const parsed = await parseBody(req, SaveDocContentRequest);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
   if (body.content.length > MAX_DOC_CONTENT) {
-    return NextResponse.json(
-      { error: `正文过大（上限 ${Math.floor(MAX_DOC_CONTENT / 1024)} KB）` },
-      { status: 413 }
-    );
+    return apiError(413, "payload_too_large", `正文过大（上限 ${Math.floor(MAX_DOC_CONTENT / 1024)} KB）`);
   }
   const baseVersion = typeof body.baseVersion === "number" ? body.baseVersion : undefined;
 
   const saved = saveDocumentContent(docId, body.content, u.name || u.email, baseVersion);
   if (!saved.ok) {
     if (saved.code === "conflict") {
-      return NextResponse.json(
-        {
-          error: "正文已被其他成员修改，请刷新后重试",
-          code: "version_conflict",
-          currentVersion: saved.currentVersion,
-        },
-        { status: 409 }
-      );
+      return apiError(409, "version_conflict", "正文已被其他成员修改，请刷新后重试", {
+        currentVersion: saved.currentVersion,
+      });
     }
-    return NextResponse.json({ error: "文档不存在" }, { status: 404 });
+    return apiNotFound("文档不存在");
   }
 
   // Re-chunk/re-embed in the background; a queue failure must not lose the

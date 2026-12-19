@@ -5,6 +5,7 @@ import {
 } from "@/lib/kb/kb-share";
 import { publicShareRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
+import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +19,8 @@ type Params = { params: Promise<{ token: string }> };
 // `?doc=<docId>` returns one document's text preview (first 3000 chars). The
 // list request counts as a view; opening previews does not, so a view budget
 // is not burned by browsing.
-export async function GET(req: Request, { params }: Params) {
+export const GET = withRoute("GET /api/share/kb/[token]", handleGET);
+async function handleGET(req: Request, { params }: Params) {
   // Trust the hop appended by the nearest proxy, not the leftmost XFF value
   // (client-controlled, would let an attacker rotate fake IPs).
   const rl = await publicShareRateLimit(clientIpFromHeaders(req.headers));

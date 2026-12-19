@@ -17,6 +17,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { DEFAULT_BRAND_COLOR } from "@kai/shared/theme/brand-colors";
 import { createEmptyWorkspaceStore } from "@/lib/db/store-factories";
 import { persistWorkspace, deleteWorkspaceFromDb } from "@/lib/db/persist";
+import { readRequestCookie } from "@/lib/http/cookies";
 import { uid } from "@/lib/ids";
 
 export type WorkspacePlan = "free" | "pro" | "enterprise";
@@ -63,28 +64,33 @@ export function getWorkspace(id: string): Workspace | undefined {
 
 /**
  * 删除某用户名下的工作区（管理员删号 / 测试清理）。默认租户 `ws_default`
- * 永不删除；返回删除数量。DB 行 fire-and-forget 同步删除，否则重启会复活。
+ * 永不删除；返回删除数量。P1-2: 每个工作区先删库、成功后再删内存；失败抛错
+ * 由调用方中止账号删除（DB 行不会在重启后复活）。
  */
-export function deleteWorkspacesOwnedBy(userId: string): number {
+export async function deleteWorkspacesOwnedBy(userId: string): Promise<number> {
   const s = store();
   let removed = 0;
   for (const id of [...s.keys()]) {
     const ws = s.get(id);
     if (!ws || ws.ownerId !== userId || id === DEFAULT_WORKSPACE_ID) continue;
+    const persisted = await deleteWorkspaceFromDb(id);
+    if (persisted === false) throw new Error(`deleteWorkspacesOwnedBy: DB delete failed for ${id}`);
     s.delete(id);
-    void deleteWorkspaceFromDb(id);
     removed += 1;
   }
   return removed;
 }
 
-/** 把某邮箱从所有工作区成员列表移除（删号后不留幽灵成员）。 */
-export function removeMemberEverywhere(email: string): number {
+/** 把某邮箱从所有工作区成员列表移除（删号后不留幽灵成员）。
+ *  P1-2: 先落库成功再改内存，失败抛错。 */
+export async function removeMemberEverywhere(email: string): Promise<number> {
   let touched = 0;
   for (const ws of store().values()) {
     if (!ws.members.includes(email)) continue;
-    ws.members = ws.members.filter((m) => m !== email);
-    void persistWorkspace(ws);
+    const nextMembers = ws.members.filter((m) => m !== email);
+    const persisted = await persistWorkspace({ ...ws, members: nextMembers });
+    if (persisted === false) throw new Error(`removeMemberEverywhere: DB persist failed for ${ws.id}`);
+    ws.members = nextMembers;
     touched += 1;
   }
   return touched;
@@ -162,8 +168,7 @@ export function effectiveWorkspacePlan(
   req: Request,
   user: { id: string; email: string }
 ): WorkspacePlan {
-  const cookieId =
-    /(?:^|;\s*)kai-workspace=([^;]+)/.exec(req.headers.get("cookie") ?? "")?.[1] ?? null;
+  const cookieId = readRequestCookie(req, "kai-workspace");
   // No resolvable tenant (see resolveWorkspace step 5): report the lowest plan
   // rather than the shared default tenant's.
   return resolveWorkspace(user.id, user.email, cookieId)?.plan ?? "free";

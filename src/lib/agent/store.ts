@@ -92,25 +92,28 @@ export function saveTask(task: AgentTask) {
   void persistTask(task);
 }
 
-export function deleteTask(id: string): boolean {
-  // M-8: also delete the DB row - previously the task resurrected after a
-  // restart (memory-only delete).
-  void deleteAgentTaskFromDb(id);
-  return store().tasks.delete(id);
+export async function deleteTask(id: string): Promise<boolean> {
+  // M-8 + P1-2: delete the DB row FIRST, then memory. A DB failure throws so
+  // the route answers 5xx and the task does not resurrect on the next hydration.
+  const s = store();
+  if (!s.tasks.has(id)) return false;
+  const persisted = await deleteAgentTaskFromDb(id);
+  if (persisted === false) throw new Error(`deleteTask: DB delete failed for ${id}`);
+  return s.tasks.delete(id);
 }
 
-/** Delete ALL tasks for a user (account deletion). */
-export function deleteAllTasks(userId: string): number {
+/** Delete ALL tasks for a user (account deletion). P1-2: DB first; throws when
+ *  the DB delete fails so the account deletion aborts before memory is dropped. */
+export async function deleteAllTasks(userId: string): Promise<number> {
   const s = store();
-  let count = 0;
+  const ids: string[] = [];
   for (const [id, task] of s.tasks) {
-    if (task.userId === userId) {
-      s.tasks.delete(id);
-      count++;
-    }
+    if (task.userId === userId) ids.push(id);
   }
-  void deleteAgentTasksByUserFromDb(userId);
-  return count;
+  const persisted = await deleteAgentTasksByUserFromDb(userId);
+  if (persisted === false) throw new Error(`deleteAllTasks: DB delete failed for ${userId}`);
+  for (const id of ids) s.tasks.delete(id);
+  return ids.length;
 }
 
 // ── P2-3: Share link permissions (criterion #2) ──────────────────────────

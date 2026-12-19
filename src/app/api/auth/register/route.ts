@@ -10,22 +10,25 @@ import { isEmailEnabled } from "@/lib/email";
 import { authLink, demoLinksAllowed, enqueueEmailSend } from "@/lib/email/deliver";
 import { RegisterRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
+import { apiError } from "@/lib/http/errors";
+import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 
 // POST /api/auth/register { name, email, password }
-export async function POST(req: Request) {
+export const POST = withRoute("POST /api/auth/register", handlePOST);
+async function handlePOST(req: Request) {
   const parsed = await parseBody(req, RegisterRequest);
   if (!parsed.ok) return parsed.response;
   // Check if registration is allowed (admin config).
   if (!getConfig().allowSignup) {
-    return NextResponse.json({ error: "管理员已关闭新用户注册" }, { status: 403 });
+    return apiError(403, "registration_disabled", "管理员已关闭新用户注册");
   }
 
   const { name, email, password } = parsed.data;
 
   const result = await createUser(name, email, password, "editor");
   if ("error" in result) {
-    return NextResponse.json({ error: result.error }, { status: 409 });
+    return apiError(409, "conflict", result.error);
   }
 
   // F4: a self-registered account gets its OWN tenant. Without this the
