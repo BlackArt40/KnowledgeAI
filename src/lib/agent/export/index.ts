@@ -8,6 +8,7 @@
 // ---------------------------------------------------------------------------
 
 import type { AgentTask, ExportFormat } from "@kai/shared/agent/types";
+import { normalizeLocale } from "@kai/shared/i18n/translate";
 import { renderPrintHtml } from "./pdf-print";
 import { markdownToOpml } from "./opml";
 import { generatePptx } from "./pptx";
@@ -24,7 +25,12 @@ function safeName(topic: string): string {
 }
 
 /** Export a task's report in the requested format. */
-export function exportReport(task: AgentTask, format: ExportFormat): ExportResult {
+export function exportReport(
+  task: AgentTask,
+  format: ExportFormat,
+  opts: { locale?: string } = {}
+): ExportResult {
+  const locale = normalizeLocale(opts.locale);
   const base = safeName(task.topic);
   switch (format) {
     case "md":
@@ -32,9 +38,9 @@ export function exportReport(task: AgentTask, format: ExportFormat): ExportResul
     case "mindmap":
       return { content: markdownToOpml(task.report ?? "", task.topic), contentType: "application/xml; charset=utf-8", filename: `${base}.opml` };
     case "pdf":
-      return { content: renderPrintHtml(task), contentType: "text/html; charset=utf-8", filename: `${base}.html` };
+      return { content: renderPrintHtml(task, locale), contentType: "text/html; charset=utf-8", filename: `${base}.html` };
     case "pptx": {
-      const bytes = generatePptx(task);
+      const bytes = generatePptx(task, locale);
       return { content: bytes, contentType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", filename: `${base}.pptx` };
     }
   }

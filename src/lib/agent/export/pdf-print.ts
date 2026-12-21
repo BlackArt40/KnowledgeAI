@@ -9,11 +9,15 @@
 
 import { renderMarkdownToHtml, escapeHtml } from "./markdown-html";
 import type { AgentTask } from "@kai/shared/agent/types";
+import { getI18nInstance, normalizeLocale, type Locale } from "@kai/shared/i18n/translate";
 
-export function renderPrintHtml(task: AgentTask): string {
+export function renderPrintHtml(task: AgentTask, locale: Locale = "zh-CN"): string {
+  const loc = normalizeLocale(locale);
+  const rawT = getI18nInstance().getFixedT(loc);
+  const t = (key: string, vars?: Record<string, string | number>) => String(rawT(key, vars));
   const body = renderMarkdownToHtml(task.report ?? "");
-  const fmtDate = new Date(task.createdAt).toLocaleString("zh-CN", { hour12: false });
-  const source = task.kbName ?? "公开检索";
+  const fmtDate = new Date(task.createdAt).toLocaleString(loc === "en" ? "en-US" : "zh-CN", { hour12: false });
+  const source = task.kbName ?? t("agentReport.source.publicSearch");
   const duration = task.durationMs ? `${(task.durationMs / 1000).toFixed(1)}s` : "";
 
   const cites = (task.citations ?? []).map((c) => {
@@ -25,11 +29,11 @@ export function renderPrintHtml(task: AgentTask): string {
   }).join("\n");
 
   const citeSection = (task.citations?.length ?? 0) > 0
-    ? `<section class="citations"><h2>引用来源</h2><ol>${cites}</ol></section>`
+    ? `<section class="citations"><h2>${escapeHtml(t("agentReport.export.citations"))}</h2><ol>${cites}</ol></section>`
     : "";
 
   return `<!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="${loc === "en" ? "en" : "zh-CN"}">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
@@ -72,14 +76,14 @@ export function renderPrintHtml(task: AgentTask): string {
 </style>
 </head>
 <body>
-  <div class="toolbar"><button onclick="window.print()">🖨 打印 / 另存为 PDF</button></div>
+  <div class="toolbar"><button onclick="window.print()">${escapeHtml(t("agentReport.export.printButton"))}</button></div>
   <header class="report-head">
     <h1>${escapeHtml(task.topic)}</h1>
     <div class="meta">
-      <span>📊 数据来源：${escapeHtml(source)}</span>
+      <span>${escapeHtml(t("agentReport.export.sourceLabel", { source }))}</span>
       <span>🕒 ${fmtDate}</span>
-      ${duration ? `<span>⏱ 耗时 ${duration}</span>` : ""}
-      <span>🤖 由 KnowledgeAI 多 Agent 协作生成</span>
+      ${duration ? `<span>${escapeHtml(t("agentReport.export.durationLabel", { duration }))}</span>` : ""}
+      <span>${escapeHtml(t("agentReport.export.generatedBy"))}</span>
     </div>
   </header>
   <article class="report">

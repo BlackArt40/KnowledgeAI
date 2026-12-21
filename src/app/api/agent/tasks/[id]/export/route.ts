@@ -4,6 +4,7 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { exportReport } from "@/lib/agent/export";
 import type { ExportFormat } from "@kai/shared/agent/types";
 import { withRoute } from "@/lib/http/route";
+import { readRequestCookie } from "@/lib/http/cookies";
 import { apiBadRequest, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,7 @@ async function handleGET(req: Request, { params }: Params) {
   if (!FORMATS.includes(format))
     return apiBadRequest("不支持的导出格式");
 
-  const result = exportReport(task, format);
+  const result = exportReport(task, format, { locale: readRequestCookie(req, "kai-locale") ?? undefined });
   const isPdf = format === "pdf";
   const headers: Record<string, string> = {
     "Content-Type": result.contentType,

@@ -40,7 +40,7 @@ function fmtDate(locale: Locale) {
   return new Date().toLocaleString(locale === "en" ? "en-US" : "zh-CN", { hour12: false });
 }
 
-type TFn = (key: string) => string;
+type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
 /** Agent display names — localized through common.agentNames.* (zh-CN / en). */
 const AGENT_DEFS = [
@@ -80,13 +80,13 @@ function buildGraph(templateId: TemplateId, t: TFn) {
   builder.addNode("planner", t("common.agentNames.planner"), async (state) => {
     const plannerStep: AgentStep = {
       role: "planner", name: t("common.agentNames.planner"), status: "running", progress: 0,
-      detail: "正在拆解研究主题…", startedAt: Date.now(),
+      detail: t("agentReport.step.planning"), startedAt: Date.now(),
     };
     state.steps.push(plannerStep);
     await animateProgress(plannerStep, 150);
     const outline = SECTIONS.map((s) => s.title);
-    plannerStep.detail = `已拆解为 ${outline.length} 个研究子方向`;
-    plannerStep.result = `- 研究主题：${state.topic}\n` + outline.map((o) => `- ${o}`).join("\n");
+    plannerStep.detail = t("agentReport.step.planned", { count: outline.length });
+    plannerStep.result = t("agentReport.step.planResultTopic", { topic: state.topic }) + "\n" + outline.map((o) => `- ${o}`).join("\n");
     plannerStep.status = "done";
     return { outline };
   });
@@ -95,7 +95,7 @@ function buildGraph(templateId: TemplateId, t: TFn) {
   builder.addNode("searcher", t("common.agentNames.searcher"), async (state, emit) => {
     const searcherStep: AgentStep = {
       role: "searcher", name: t("common.agentNames.searcher"), status: "running", progress: 0,
-      detail: "正在检索相关资料…", startedAt: Date.now(),
+      detail: t("agentReport.step.searching"), startedAt: Date.now(),
     };
     state.steps.push(searcherStep);
 
@@ -105,12 +105,15 @@ function buildGraph(templateId: TemplateId, t: TFn) {
 
     // 2. Build deduplicated citations across KB + external sources.
     const { citations, internalCount, externalCount } =
-      buildCitations(state, SECTIONS, sectionChunks, externalResults);
+      buildCitations(state, SECTIONS, sectionChunks, externalResults, t);
 
     await animateProgress(searcherStep, 150);
 
-    searcherStep.detail =
-      `共检索到 ${citations.length} 条引用来源（内部 ${internalCount} + 外部 ${externalCount}）`;
+    searcherStep.detail = t("agentReport.step.searched", {
+      count: citations.length,
+      internal: internalCount,
+      external: externalCount,
+    });
     searcherStep.status = "done";
     return { sectionChunks, citeKey: state.citeKey, citations, parallelExecuted };
   });
@@ -119,7 +122,7 @@ function buildGraph(templateId: TemplateId, t: TFn) {
   builder.addNode("analyzer", t("common.agentNames.analyzer"), async (state) => {
     const analyzerStep: AgentStep = {
       role: "analyzer", name: t("common.agentNames.analyzer"), status: "running", progress: 0,
-      detail: "正在提炼关键洞察…", startedAt: Date.now(),
+      detail: t("agentReport.step.analyzing"), startedAt: Date.now(),
     };
     state.steps.push(analyzerStep);
     await animateProgress(analyzerStep, 150);
@@ -145,12 +148,12 @@ function buildGraph(templateId: TemplateId, t: TFn) {
         const n = state.citeKey.get(pick.key);
         if (n) nums = [n];
       } else {
-        text = `关于「${s.title}」，当前知识库资料有限，建议结合更多行业数据深入调研。`;
+        text = t("agentReport.step.findingFallback", { section: s.title });
       }
       return { section: s.title, text, nums };
     });
 
-    analyzerStep.detail = `已提炼 ${findings.length} 条关键洞察`;
+    analyzerStep.detail = t("agentReport.step.analyzed", { count: findings.length });
     analyzerStep.status = "done";
     return { findings };
   });
@@ -256,7 +259,8 @@ function buildCitations(
   state: AgentGraphState,
   sections: Section[],
   sectionChunks: Map<string, RetrievedChunk[]>,
-  externalResults: Map<string, ExternalResult[]>
+  externalResults: Map<string, ExternalResult[]>,
+  t: TFn
 ): { citations: AgentCitation[]; internalCount: number; externalCount: number } {
   const citations: AgentCitation[] = [];
   const citeKey = state.citeKey;
@@ -278,7 +282,7 @@ function buildCitations(
   for (const s of sections) {
     // Internal KB citations.
     for (const c of (sectionChunks.get(s.id) ?? []).slice(0, 3)) {
-      add(`${c.docId}:${c.chunkIndex}`, c.docName, "kb", state.kbName ?? "知识库", c.text.slice(0, 140), c.score);
+      add(`${c.docId}:${c.chunkIndex}`, c.docName, "kb", state.kbName ?? t("agentReport.source.knowledgeBase"), c.text.slice(0, 140), c.score);
     }
     // External citations (criterion #2: source type + URL).
     for (const r of (externalResults.get(s.id) ?? []).slice(0, 2)) {
@@ -335,7 +339,7 @@ export async function runTask(
   const start = Date.now();
   const locale = normalizeLocale(opts.locale);
   const rawT = getI18nInstance().getFixedT(locale);
-  const t: TFn = (key) => String(rawT(key));
+  const t: TFn = (key, vars) => String(rawT(key, vars));
   const templateId = (task.template as TemplateId) ?? "default";
   const { graph } = buildGraph(templateId, t);
 
@@ -388,10 +392,10 @@ export async function runTask(
     };
 
     if (await isLLMEnabled()) {
-      const llmReport = await generateLlmReport(task, ctx);
-      task.report = llmReport ?? composeReport(task, ctx, locale);
+      const llmReport = await generateLlmReport(task, ctx, t);
+      task.report = llmReport ?? composeReport(task, ctx, locale, t);
     } else {
-      task.report = composeReport(task, ctx, locale);
+      task.report = composeReport(task, ctx, locale, t);
     }
 
     task.outline = ctx.outline;
@@ -408,11 +412,11 @@ export async function runTask(
     task.status = "done";
     task.durationMs = Date.now() - start;
     // P2-3: snapshot the initial report as v1 for revision traceability.
-    saveVersion(task.id, "v1 · 初始报告");
+    saveVersion(task.id, t("agentReport.version.initial"));
     if (task.userId) {
       notify(
-        task.userId, "agentDone", `Agent 调研报告已完成`,
-        `「${task.topic}」报告已生成，耗时 ${Math.round(task.durationMs / 1000)} 秒。`,
+        task.userId, "agentDone", t("agentReport.notify.doneTitle"),
+        t("agentReport.notify.doneBody", { topic: task.topic, seconds: Math.round(task.durationMs / 1000) }),
         "/agent"
       );
     }
@@ -421,47 +425,42 @@ export async function runTask(
     task.status = "failed";
     await emit({
       type: "error",
-      message: e instanceof Error ? e.message : "执行失败",
+      message: e instanceof Error ? e.message : t("agentReport.step.failed"),
     });
   }
 }
 
 async function generateLlmReport(
   task: AgentTask,
-  ctx: { outline: string[]; citations: AgentCitation[]; findings: { section: string; text: string; nums: number[] }[] }
+  ctx: { outline: string[]; citations: AgentCitation[]; findings: { section: string; text: string; nums: number[] }[] },
+  t: TFn
 ): Promise<string | null> {
   const findings = ctx.findings.map((f, i) => `[${i + 1}] ${f.section}：${f.text}`).join("\n");
   const sources = ctx.citations.map((c) => `[${c.n}] ${c.title}：${c.snippet}`).join("\n");
   const formatHint =
-    task.outputFormat === "ppt" ? "PPT 大纲格式（## 幻灯片 N · 标题）" :
-    task.outputFormat === "mindmap" ? "Markdown 思维导图格式（缩进列表）" :
-    "调研报告格式（## 章节）";
+    task.outputFormat === "ppt" ? t("agentReport.llm.hintPpt") :
+    task.outputFormat === "mindmap" ? t("agentReport.llm.hintMindmap") :
+    t("agentReport.llm.hintReport");
 
-  const prompt = `你是 KnowledgeAI 的调研写作 Agent。请根据以下分析结果与引用来源，撰写一份关于「${task.topic}」的${formatHint}。
-
-要求：
-1. 使用中文，专业简洁
-2. 保留来源引用标记 [n]
-3. 使用 Markdown 格式
-
-【分析结果】
-${findings}
-
-【引用来源】
-${sources}`;
+  const prompt = t("agentReport.llm.systemPrompt", {
+    topic: task.topic,
+    formatHint,
+    findings,
+    sources,
+  });
 
   const result = await chatComplete(
     [
       { role: "system", content: prompt },
-      { role: "user", content: `请撰写关于「${task.topic}」的${formatLabel(task.outputFormat)}。` },
+      { role: "user", content: t("agentReport.llm.userPrompt", { topic: task.topic, formatLabel: formatLabel(task.outputFormat, t) }) },
     ],
     { temperature: 0.4, maxTokens: 1500 }
   );
   return result || null;
 }
 
-function formatLabel(f: AgentTask["outputFormat"]): string {
-  return f === "ppt" ? "PPT 大纲" : f === "mindmap" ? "思维导图" : "调研报告";
+function formatLabel(f: AgentTask["outputFormat"], t: TFn): string {
+  return f === "ppt" ? t("agentReport.format.ppt") : f === "mindmap" ? t("agentReport.format.mindmap") : t("agentReport.format.report");
 }
 
 function citeStr(nums: number[]): string {
@@ -471,10 +470,11 @@ function citeStr(nums: number[]): string {
 function composeReport(
   task: AgentTask,
   ctx: { outline: string[]; citations: AgentCitation[]; findings: { section: string; text: string; nums: number[] }[] },
-  locale: Locale
+  locale: Locale,
+  t: TFn
 ): string {
   const topic = task.topic;
-  const source = task.kbName ?? "公开检索";
+  const source = task.kbName ?? t("agentReport.source.publicSearch");
   const findings = ctx.findings;
 
   if (task.outputFormat === "mindmap") {
@@ -482,30 +482,32 @@ function composeReport(
     for (const f of findings) {
       md += `- ${f.section}\n  - ${f.text}${citeStr(f.nums)}\n`;
     }
-    md += `\n- 引用来源\n` + ctx.citations.map((c) => `  - [${c.n}] ${c.title}`).join("\n");
+    md += `\n- ${t("agentReport.report.references")}\n` + ctx.citations.map((c) => `  - [${c.n}] ${c.title}`).join("\n");
     return md;
   }
 
   if (task.outputFormat === "ppt") {
-    let md = `# ${topic}\n\n## 幻灯片 1 · 封面\n- ${topic}\n- 数据来源：${source}\n- 生成于 ${fmtDate(locale)}\n`;
+    const date = fmtDate(locale);
+    let md = `# ${topic}\n\n## ${t("agentReport.report.slideHeading", { index: 1, title: t("agentReport.report.slideCover") })}\n- ${topic}\n${t("agentReport.report.slideSource", { source })}\n${t("agentReport.report.slideGeneratedAt", { date })}\n`;
     let i = 2;
     for (const f of findings) {
-      md += `\n## 幻灯片 ${i} · ${f.section}\n- ${f.text}${citeStr(f.nums)}\n`;
+      md += `\n## ${t("agentReport.report.slideHeading", { index: i, title: f.section })}\n- ${f.text}${citeStr(f.nums)}\n`;
       i++;
     }
-    md += `\n## 幻灯片 ${i} · 总结\n- 以上为基于${source}的自动化调研结果\n- 建议结合人工判断进一步核实`;
+    md += `\n## ${t("agentReport.report.slideHeading", { index: i, title: t("agentReport.report.slideSummary") })}\n${t("agentReport.report.slideSummarySource", { source })}\n${t("agentReport.report.slideSummaryVerify")}`;
     return md;
   }
 
   // report
-  let md = `# ${topic} 调研报告\n\n> 数据来源：${source} · 生成于 ${fmtDate(locale)} · 由多 Agent 协作完成\n`;
-  const ord = ["一", "二", "三", "四", "五", "六"];
+  let md = `# ${t("agentReport.report.title", { topic })}\n\n${t("agentReport.report.meta", { source, date: fmtDate(locale) })}\n`;
+  const ord = t("agentReport.report.ordinals").split(",");
   findings.forEach((f, idx) => {
-    md += `\n## ${ord[idx] ?? idx + 1}、${f.section}\n\n${f.text}${citeStr(f.nums)}\n`;
+    const ordinal = ord[idx] ?? String(idx + 1);
+    md += `\n## ${t("agentReport.report.sectionHeading", { ordinal, section: f.section })}\n\n${f.text}${citeStr(f.nums)}\n`;
   });
-  md += `\n---\n\n## 引用来源\n\n`;
+  md += `\n---\n\n## ${t("agentReport.report.references")}\n\n`;
   if (ctx.citations.length === 0) {
-    md += "本次调研未检索到可引用的来源。\n";
+    md += `${t("agentReport.report.noReferences")}\n`;
   } else {
     ctx.citations.forEach((c) => {
       md += `[${c.n}] **${c.title}** — ${c.snippet}\n\n`;
