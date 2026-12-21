@@ -51,8 +51,9 @@ export interface RateLimitResult {
 /** All tier limits - single source of truth for proxy / routes / admin panel.
  *  The user tier (base) is M-5: admin SystemConfig.rateLimitPerMin wins when
  *  present (DB-backed, runtime changes take effect without a restart); the
- *  env default is the fallback (the Edge proxy has no access to the Node-side
- *  admin store, so it always reads the env/static value). */
+ *  env default is the fallback when the admin store is not hydrated yet.
+ *  Next.js 16 Proxy always runs on the Node.js runtime, so it can read the
+ *  same globalThis admin store (see src/proxy.ts runtime note). */
 export function getRateLimitLimits() {
   return {
     base: getBaseLimit(),
@@ -74,7 +75,7 @@ function getBaseLimit(): number {
     const v = g.__KAI_ADMIN_STORE__?.config?.rateLimitPerMin;
     if (typeof v === "number" && v > 0) return v;
   } catch {
-    /* Edge isolate or not-yet-hydrated store - fall through to env */
+    /* not-yet-hydrated store or unexpected global shape - fall through to env */
   }
   return DEFAULT_LIMIT;
 }

@@ -196,6 +196,14 @@ pnpm test:integration                  # 集成三套件（需先启动 pnpm dev
 pnpm test:e2e                          # Playwright 根套件（前端套件：pnpm -C frontend test:e2e）
 ```
 
+测试代码按职责与命名分三套，避免混淆：
+
+| 套件 | 路径 / 命名 | 日常命令 | 说明 |
+| --- | --- | --- | --- |
+| 单元 / 组件测试 | `src/lib/**/*.test.ts`、`frontend/src/**/*.test.ts` | `pnpm test:unit`、`pnpm -C frontend test` | Vitest 同级放置，随源码一起类型检查与覆盖率 ratchet |
+| 集成 / 性能 / 端到端 | `tests/*/*-test.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e` | 独立 Node 脚本需 dev/preview 或生产服务；Playwright 用例由配置自动拉起服务 |
+| 验收 smoke | `scripts/smoke/test-*.ts`、`scripts/smoke/test-*.mjs` | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`（分组 + 前置条件），`lib` 组无需 server |
+
 - 生产镜像构建（`Dockerfile`）在 `pnpm build` 之前显式执行 `tsc --noEmit` 与 `vue-tsc`：`next.config.ts` 关闭了 `next build` 内嵌类型检查以省时，类型门禁由 CI 与镜像构建两道承担。
 - schema 变更必须用 `npx prisma migrate dev --name <desc>` 生成迁移（CI 有漂移检查）；新增环境变量需同步 `.env.example`。
 - API 错误响应统一 `{ error, code }`：服务端用 `src/lib/http/errors.ts` 的 `apiError()` / `apiUnauthorized()` 等构造，错误码目录在 `packages/shared/src/errors.ts`（文案在 `apiError.*`，中英各一份）；前端 `localizeApiError()` 按 code / HTTP 状态本地化，英文界面不再回显服务端中文 `error`。

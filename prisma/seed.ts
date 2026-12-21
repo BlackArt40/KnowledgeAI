@@ -26,22 +26,24 @@ import { hashPasswordSync as hashPwd } from "../src/lib/auth/password-format";
 // available there. pino gives redaction + structured output; the repo-wide
 // static scan forbids console.* as a server-side log sink.
 
-// "password123" - the documented demo credential (AGENTS.md). Assembled from
-// byte codes so no plaintext credential literal is committed to source.
-const DEMO_PASSWORD = Buffer.from([112, 97, 115, 115, 119, 111, 114, 100, 49, 50, 51]).toString("latin1");
+// P2-1: demo seed data is centralized under src/lib/seed/ — the DB seed script
+// consumes the same user / KB-access records instead of keeping a second copy.
+import { DEMO_PASSWORD, DEMO_USERS } from "../src/lib/seed/users";
+import { SEED_KB_ACCESS } from "../src/lib/seed/kb-data";
 
 // `plan` 只用于生成 Subscription 演示数据（用户表已无 plan 列）。它必须等于
 // 默认工作区 ws_default 的套餐（pro），否则账单页与 /api/auth/me 显示两个档位。
-const SEED_USERS = [
-  { id: "usr_owner", email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "OWNER", status: "ACTIVE", plan: "pro" },
-  { id: "usr_admin", email: "admin@knowledgeai.dev", name: "李芳（Admin）", role: "ADMIN", status: "ACTIVE", plan: "pro" },
-  { id: "usr_editor", email: "editor@knowledgeai.dev", name: "王浩（Editor）", role: "EDITOR", status: "ACTIVE", plan: "pro" },
-  // viewer：不建订阅行 —— 作为工作区成员由 defaultSubscription 继承工作区套餐
-  { id: "usr_viewer", email: "viewer@knowledgeai.dev", name: "赵琳（Viewer）", role: "VIEWER", status: "ACTIVE", plan: "free" },
-];
+const SEED_USERS = DEMO_USERS.map((u) => ({
+  id: u.id,
+  email: u.email,
+  name: u.name,
+  role: u.role.toUpperCase(),
+  status: u.status.toUpperCase(),
+  plan: u.plan,
+}));
 
-// 演示语料（B3）：每库 1-3 篇真实内容文档，见 prisma/seed-kbs.ts
-import { SEED_KBS } from "./seed-kbs";
+// 演示语料（B3）：每库 1-3 篇真实内容文档（数据在 src/lib/seed/prisma-kbs.ts）
+import { SEED_KBS } from "../src/lib/seed/prisma-kbs";
 
 async function main() {
   const [{ PrismaClient }, { createPgAdapter }] = await Promise.all([
@@ -98,10 +100,38 @@ async function main() {
   }
 
   // ── Team ───────────────────────────────────────────────────────────────
+  // P2-1: seed explicit per-KB access records keyed by deterministic seed KB
+  // ids. Merge missing defaults into existing rows without overwriting values
+  // that an admin changed at runtime.
+  const owner = SEED_USERS[0];
+  const seedKbIdMap = new Map();
+  for (const kbSeed of SEED_KBS) {
+    const existingKb = await prisma.knowledgeBase.findFirst({
+      where: { ownerId: owner.id, name: kbSeed.name },
+      select: { id: true },
+    });
+    seedKbIdMap.set(kbSeed.id, existingKb?.id ?? kbSeed.id);
+  }
+  const existingTeam = await prisma.team.findUnique({
+    where: { id: "team_default" },
+    select: { kbAccess: true },
+  });
+  const existingAccess =
+    existingTeam?.kbAccess && typeof existingTeam.kbAccess === "object"
+      ? (existingTeam.kbAccess as Record<string, string>)
+      : {};
+  // Only seed access records for KBs that exist in the Prisma seed data;
+  // keys are the actual DB ids (legacy DBs may have reused an old random id).
+  const seedAccess = Object.fromEntries(
+    Object.entries(SEED_KB_ACCESS)
+      .filter(([id]) => seedKbIdMap.has(id))
+      .map(([id, access]) => [seedKbIdMap.get(id), access])
+  );
+  const nextKbAccess = { ...seedAccess, ...existingAccess };
   const team = await prisma.team.upsert({
     where: { id: "team_default" },
-    update: {},
-    create: { id: "team_default", name: "KnowledgeAI 团队" },
+    update: { kbAccess: nextKbAccess },
+    create: { id: "team_default", name: "KnowledgeAI 团队", kbAccess: nextKbAccess },
   });
   log.info(`[seed] Team: ${team.name}`);
 
@@ -118,17 +148,10 @@ async function main() {
   }
 
   // ── Knowledge Bases ────────────────────────────────────────────────────
-  // Bootstrap reruns must be a no-op: the old id carried a random suffix, so
-  // every rerun created 5 duplicate KBs + docs. Now: deterministic id, and a
-  // name/owner lookup keeps pre-existing (legacy random-id) KBs untouched.
-  const owner = SEED_USERS[0];
+  // Bootstrap reruns must be a no-op: deterministic seed ids, and the
+  // name/owner lookup above keeps pre-existing (legacy random-id) KBs.
   for (const [i, kbSeed] of SEED_KBS.entries()) {
-    // 历史库用过随机 id：先按 name/owner 找已有的，找到就复用，避免重复建库
-    const existing = await prisma.knowledgeBase.findFirst({
-      where: { ownerId: owner.id, name: kbSeed.name },
-      select: { id: true },
-    });
-    const kbId = existing?.id ?? `kb_seed_${i + 1}`;
+    const kbId = seedKbIdMap.get(kbSeed.id) ?? kbSeed.id;
     const kb = await prisma.knowledgeBase.upsert({
       where: { id: kbId },
       update: {},

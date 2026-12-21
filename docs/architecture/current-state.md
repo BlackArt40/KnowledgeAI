@@ -126,7 +126,18 @@ pnpm start                  # :3000，页面与 API 同源
 - `deliverables/service-split/**`：拆分线阶段验收归档，仅作记录。
 - `docs/ops/migration-baseline.md`：旧数据审计（`pnpm db:audit-legacy`）与演示订阅收敛口径；Flyway 收编流程已退役，不再是 schema 来源。
 
-## 8. 新人勿踩
+## 8. 可观测性栈与替换触发条件
+
+当前使用自研轻量观测栈 `src/lib/obs/`（`log.ts` pino 结构化日志、`log-edge.ts` 代理轻量 JSON 日志、`trace.ts` 进程内 span/请求追踪、`metrics.ts` 指标环、`errors.ts` 错误上报、`redact.ts` 脱敏，约 1000 行）。它与“优先成熟框架”约定存在张力，登记为**待替换**；出现以下任一触发条件时评估整体替换为 OpenTelemetry + 成熟后端（如 Grafana/Tempo/Loki、Sentry 或托管 APM），在此之前不引入新的观测框架：
+
+- `span` 数量或日志量超出进程内环形缓冲/单进程追踪能力（需要跨进程、跨实例的分布式追踪或长期指标存储）；
+- 需要接入外部 APM/告警平台、链路采样、日志检索或合规审计留存（当前 `LOG_LOKI_URL` 仅为单点推送，`/api/admin/monitoring` 只有进程内快照）；
+- 部署形态从 ADR-0011 的单副本单镜像变为多副本/多服务（`src/lib/obs/` 的内存 ring 与 trace context 无法聚合，替换为 OTel SDK + collector）；
+- 需要按租户/用户维度做长期 SLI 计费或 SLA 报表。
+
+替换时保持 `src/lib/obs/` 作为适配边界：业务侧只依赖 `log` / `trace` / `metrics` / `reportError` 接口，新后端通过适配层接入，并在 ADR 记录决策。
+
+## 9. 新人勿踩
 
 1. 不要 `git add .`（会带进 `.codebuddy/`）。
 2. 不要删 `public/sw.js`、`kb_chunks`、Next API、Prisma。

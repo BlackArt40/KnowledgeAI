@@ -5,6 +5,10 @@ import { getWorkspace } from "@/lib/workspace/store";
 import { decideKbAccess, type KbAccessFacts } from "@/lib/auth/policy";
 import { uid } from "@/lib/ids";
 import { createEmptyTeamStore } from "@/lib/db/store-factories";
+import { SEED_MEMBERS, SEED_AUDIT } from "@/lib/seed/team";
+import { SEED_KB_ACCESS } from "@/lib/seed/kb-data";
+import { isDbEnabled } from "@/lib/db/prisma";
+import { upgradeLegacyStores } from "@/lib/legacy/upgrade-legacy-stores";
 
 type Store = {
   team: Team;
@@ -19,57 +23,47 @@ type Store = {
 const g = globalThis as unknown as { __KAI_TEAM_STORE__?: Store };
 
 function store(): Store {
-  if (!g.__KAI_TEAM_STORE__) {
-    g.__KAI_TEAM_STORE__ = createEmptyTeamStore();
-  } else {
-    // HMR migration: stores created before P4-2 lack the per-KB role map.
-    if (!g.__KAI_TEAM_STORE__.kbMemberRoles) g.__KAI_TEAM_STORE__.kbMemberRoles = new Map();
-  }
+  if (!g.__KAI_TEAM_STORE__) g.__KAI_TEAM_STORE__ = createEmptyTeamStore();
+  upgradeLegacyStores();
   return g.__KAI_TEAM_STORE__;
 }
 
-// default access by KB name (applied when no explicit per-id access set)
-const DEFAULT_ACCESS_BY_NAME: Record<string, KbAccess> = {
-  "财务报告": "private",
-  "运维手册": "edit",
-  "HR 政策": "private",
-};
-
+/** P2-1: seed data lives in src/lib/seed/; applied only in demo mode. */
 function seed() {
   const s = store();
-  if (s.seeded) return;
+  if (s.seeded || isDbEnabled()) return;
   s.seeded = true;
   const now = Date.now();
-  const day = 1000 * 60 * 60 * 24;
+  const min = 60 * 1000;
 
-  // First 4 members mirror the auth seed users (by email) so the team page
-  // can correctly mark the logged-in user as "(你)". Extra members are demo data.
-  const members: Array<Omit<Member, "id">> = [
-    { name: "张明", email: "owner@knowledgeai.dev", role: "owner", status: "active", lastActiveAt: now - 1000 * 60 * 5, joinedAt: now - 90 * day },
-    { name: "李芳", email: "admin@knowledgeai.dev", role: "admin", status: "active", lastActiveAt: now - 1000 * 60 * 60 * 2, joinedAt: now - 80 * day },
-    { name: "王浩", email: "editor@knowledgeai.dev", role: "editor", status: "active", lastActiveAt: now - 1000 * 60 * 30, joinedAt: now - 60 * day },
-    { name: "赵琳", email: "viewer@knowledgeai.dev", role: "viewer", status: "active", lastActiveAt: now - 2 * day, joinedAt: now - 30 * day },
-    { name: "陈思雨", email: "chensiyu@knowledgeai.dev", role: "editor", status: "active", lastActiveAt: now - 1000 * 60 * 30, joinedAt: now - 60 * day },
-    { name: "王浩然", email: "wanghaoran@knowledgeai.dev", role: "editor", status: "active", lastActiveAt: now - day, joinedAt: now - 45 * day },
-    { name: "刘洋", email: "liuyang@knowledgeai.dev", role: "viewer", status: "active", lastActiveAt: now - 3 * day, joinedAt: now - 20 * day },
-    { name: "张伟", email: "zhangwei@knowledgeai.dev", role: "viewer", status: "invited", lastActiveAt: now - 1000 * 60 * 60 * 6, joinedAt: now - 1000 * 60 * 60 * 6 },
-  ];
-  for (const m of members) {
-    const member: Member = { ...m, id: uid("m") };
+  // Explicit per-KB access records keyed by deterministic seed KB ids (no
+  // implicit Chinese KB-name matching at runtime).
+  for (const [kbId, access] of Object.entries(SEED_KB_ACCESS) as [string, KbAccess][]) {
+    s.kbAccess.set(kbId, access);
+  }
+  for (const m of SEED_MEMBERS) {
+    const member: Member = {
+      id: uid("m"),
+      name: m.name,
+      email: m.email,
+      role: m.role,
+      status: m.status,
+      lastActiveAt: now - m.lastActiveMinAgo * min,
+      joinedAt: now - m.joinedDaysAgo * 24 * 60 * min,
+    };
     s.members.set(member.id, member);
   }
-
-  const audit: Array<Omit<AuditEntry, "id">> = [
-    { actor: "王同学", action: "邀请成员", target: "张伟", detail: "以 Viewer 角色邀请加入团队", createdAt: now - 1000 * 60 * 60 * 6 },
-    { actor: "李明轩", action: "创建知识库", target: "运维手册", detail: "新建知识库并上传 5 篇文档", createdAt: now - day },
-    { actor: "陈思雨", action: "上传文档", target: "产品文档", detail: "上传 产品需求文档_v3.pdf", createdAt: now - 2 * day },
-    { actor: "王同学", action: "修改角色", target: "王浩然", detail: "角色由 Viewer 调整为 Editor", createdAt: now - 5 * day },
-    { actor: "李明轩", action: "运行调研", target: "Agent 调研", detail: "主题：竞品定价策略分析", createdAt: now - 6 * day },
-    { actor: "陈思雨", action: "删除文档", target: "API 文档", detail: "删除旧版 openapi-v1.yaml", createdAt: now - 7 * day },
-    { actor: "王同学", action: "团队设置", target: "团队信息", detail: "套餐升级为专业版", createdAt: now - 10 * day },
-    { actor: "王同学", action: "创建团队", target: "KnowledgeAI 团队", detail: "创建团队并完成初始化", createdAt: now - 90 * day },
-  ];
-  for (const a of audit) s.audit.push({ ...a, id: uid("m") });
+  for (const a of SEED_AUDIT) {
+    const entry: AuditEntry = {
+      id: uid("m"),
+      actor: a.actor,
+      action: a.action,
+      target: a.target,
+      detail: a.detail,
+      createdAt: now - a.ageMin * min,
+    };
+    s.audit.push(entry);
+  }
 }
 
 export function getTeam(): Team {
@@ -262,7 +256,10 @@ export function listAudit(): AuditEntry[] {
 export function getKbAccess(kbId: string, kbName: string): KbAccess {
   seed();
   const s = store();
-  return s.kbAccess.get(kbId) ?? DEFAULT_ACCESS_BY_NAME[kbName] ?? "view";
+  // P2-1: explicit kbAccess records only (seed data carries the demo defaults
+  // keyed by deterministic KB id); no implicit runtime matching by KB name.
+  void kbName;
+  return s.kbAccess.get(kbId) ?? "view";
 }
 
 // ── P4-2: per-KB member roles ─────────────────────────────────────────────

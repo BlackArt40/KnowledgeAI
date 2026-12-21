@@ -3,9 +3,11 @@
 // 只放数据，不放副作用：indexDocument / startProcessing 依赖 store 的运行时
 // 状态（repo、队列、向量索引），由 store.ts 在写入 Map 之后触发。
 
-import type { DocStatus } from "./types";
+import type { DocStatus } from "@/lib/kb/types";
 
 export interface SeedKb {
+  /** Deterministic seed id (shared with prisma/seed.ts + explicit team kbAccess). */
+  id: string;
   name: string;
   desc: string;
   initial: string;
@@ -21,12 +23,12 @@ export interface SeedDoc {
 }
 
 export const SEED_KBS: SeedKb[] = [
-  { name: "产品文档", desc: "产品需求、设计稿与迭代记录", initial: "产" },
-  { name: "API 文档", desc: "OpenAPI 规范与接口说明", initial: "A" },
-  { name: "财务报告", desc: "季度财报与预算明细", initial: "财" },
-  { name: "运维手册", desc: "部署、监控与故障排查", initial: "运" },
-  { name: "更新日志", desc: "版本发布与变更记录", initial: "更" },
-  { name: "HR 政策", desc: "员工手册与制度文件", initial: "H" },
+  { id: "kb_seed1", name: "产品文档", desc: "产品需求、设计稿与迭代记录", initial: "产" },
+  { id: "kb_seed2", name: "API 文档", desc: "OpenAPI 规范与接口说明", initial: "A" },
+  { id: "kb_seed3", name: "财务报告", desc: "季度财报与预算明细", initial: "财" },
+  { id: "kb_seed4", name: "运维手册", desc: "部署、监控与故障排查", initial: "运" },
+  { id: "kb_seed5", name: "更新日志", desc: "版本发布与变更记录", initial: "更" },
+  { id: "kb_seed6", name: "HR 政策", desc: "员工手册与制度文件", initial: "H" },
 ];
 
 export const SEED_DOCS: SeedDoc[] = [
@@ -78,3 +80,14 @@ export const SEED_DOCS: SeedDoc[] = [
   { kbName: "财务报告", name: "2026Q1财报.pdf", size: 1230000, status: "vectorizing", ageMin: 4320 },
   { kbName: "更新日志", name: "CHANGELOG.md", size: 47000, status: "parsing", ageMin: 10080 },
 ];
+
+/**
+ * P2-1: explicit per-KB shared access for the seed data, keyed by the
+ * deterministic seed KB ids (no Chinese KB-name matching at runtime).
+ * kb_seed3 = 财务报告 (private), kb_seed4 = 运维手册 (edit), kb_seed6 = HR 政策 (private).
+ */
+export const SEED_KB_ACCESS = {
+  kb_seed3: "private",
+  kb_seed4: "edit",
+  kb_seed6: "private",
+} as const;

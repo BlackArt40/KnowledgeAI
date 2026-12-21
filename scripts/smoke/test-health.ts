@@ -7,8 +7,9 @@
 //     Next dev locks the project dir) with DATABASE_URL/REDIS_URL pointing at
 //     dead ports -> /api/health/ready 503 (degraded), /api/health/db 503,
 //     while /api/health stays 200 (liveness decoupled from dependencies)
-//   - alerting: the 503 probe triggers an in-app securityAlert to admins
-//     (visible via /api/notifications after login)
+//   - P2-1 demo-seed boundary: the broken-dependency instance runs in DB mode
+//     (DATABASE_URL set), so demo users are NOT seeded; login must not succeed
+//     (the 503 alert fan-out itself is covered by readiness.test.ts)
 //   - health endpoints are in proxy SKIP_PATHS (rapid probing -> no 429)
 // Run: npx tsx scripts/smoke/test-health.ts   (requires `pnpm dev` on :3000;
 //       first run builds the production bundle for the broken-env instance)
@@ -136,23 +137,14 @@ async function main() {
     const brokenLiveData = await brokenLive.json();
     check("存活探针仍 200（与依赖解耦）", brokenLive.status === 200 && brokenLiveData.status === "ok", `status=${brokenLive.status}`);
 
-    // ── 6. 告警端到端：503 探测触发 admin 站内通知 ──
-    console.log("\n── 6. 告警通知（就绪失败 → securityAlert 给 owner/admin） ──");
+    // ── 6. P2-1：DB 模式不加载 demo seed（内存 store 为空） ──
+    console.log("\n── 6. DB 模式不回退演示账号 ──");
     const login = await fetch(`${BROKEN}/api/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: "owner@knowledgeai.dev", password: DEMO_PASSWORD }),
     }).then((r) => r.json());
-    check("坏依赖实例可登录（内存存储）", !!login.token);
-    if (login.token) {
-      const notifs = await fetch(`${BROKEN}/api/notifications?limit=10`, {
-        headers: { Cookie: `kai-token=${login.token}` },
-      }).then((r) => r.json());
-      const alert = (notifs.notifications ?? []).find(
-        (n) => n.type === "securityAlert" && (n.title ?? "").includes("依赖不可用")
-      );
-      check("owner 收到「服务依赖不可用」通知", !!alert, JSON.stringify(notifs.notifications ?? []).slice(0, 200));
-    }
+    check("坏依赖实例不加载 demo 用户（无 token）", !login.token, JSON.stringify(login).slice(0, 120));
   } finally {
     // 清理坏依赖实例
     try { killTree(brokenServer); } catch {}

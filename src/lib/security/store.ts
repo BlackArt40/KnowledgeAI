@@ -7,6 +7,8 @@ import { getConfig } from "@/lib/config/store";
 import { uid } from "@/lib/ids";
 import { log } from "@/lib/obs/log";
 import { createEmptySecurityStore } from "@/lib/db/store-factories";
+import { seedSecurityState, createInitialSecurityState, blankTwoFactor } from "@/lib/seed/security";
+import { upgradeLegacyStores } from "@/lib/legacy/upgrade-legacy-stores";
 
 type UserState = SecurityState & { seeded: boolean; authVersion?: number };
 
@@ -17,29 +19,13 @@ interface Store {
 const g = globalThis as unknown as { __KAI_SECURITY_STORE__?: Store };
 
 function store(): Store {
-  if (!g.__KAI_SECURITY_STORE__ || !g.__KAI_SECURITY_STORE__.byUser) {
-    // HMR migration: reset singletons created by an older store revision.
-    g.__KAI_SECURITY_STORE__ = createEmptySecurityStore();
-  }
-  return g.__KAI_SECURITY_STORE__;
-}
-
-function blankTwoFactor(): TwoFactor {
-  return {
-    enabled: false, method: null, secret: null, backupCodes: [], backupCodesRemaining: 0,
-    enrolledAt: null, pendingSecret: null, pendingBackupCodes: [], lastUsedStep: null,
-  };
+  if (!g.__KAI_SECURITY_STORE__) g.__KAI_SECURITY_STORE__ = createEmptySecurityStore();
+  upgradeLegacyStores();
+  return g.__KAI_SECURITY_STORE__!;
 }
 
 function blank(): UserState {
-  return {
-    twoFactor: blankTwoFactor(),
-    sessions: [],
-    loginHistory: [],
-    privacy: { analytics: true, crashReports: true, trainingOptIn: false, dataRetentionDays: 90 },
-    seeded: false,
-    authVersion: 2,
-  };
+  return createInitialSecurityState();
 }
 
 /** Write-through helper: the DB is the only thing that survives a restart. */
@@ -115,23 +101,12 @@ function stateFor(userId: string): UserState {
   if (!st) {
     st = blank();
     s.byUser.set(userId, st);
-  } else if (st.authVersion !== 2) {
-    // Migrate away from older revisions that seeded fake login data: drop the
-    // demo sessions/loginHistory so only real records remain.
-    st.sessions = [];
-    st.loginHistory = [];
-    st.authVersion = 2;
   }
   return st;
 }
 
 function seed(userId: string) {
-  const st = stateFor(userId);
-  if (st.seeded) return;
-  st.seeded = true;
-
-  st.twoFactor = blankTwoFactor();
-  // sessions & loginHistory start empty - populated by real logins below.
+  seedSecurityState(stateFor(userId));
 }
 
 function snapshot(st: UserState): SecurityState {

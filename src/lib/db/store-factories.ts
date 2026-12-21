@@ -19,6 +19,7 @@ import type { AuditEntry, KbAccess, KbMemberRole, Member, Team } from "@/lib/tea
 import type { UploadSession } from "@/lib/upload/store";
 import type { DeliveryRecord, WebhookSubscription } from "@/lib/webhooks/types";
 import type { Workspace } from "@/lib/workspace/store";
+import { createDefaultWorkspace } from "@/lib/seed/workspace";
 
 export interface AdminStore { config: SystemConfig }
 export interface AgentStore { tasks: Map<string, AgentTask> }
@@ -143,19 +144,6 @@ export function createEmptyWebhookStore(): WebhookStore {
 }
 
 export function createEmptyWorkspaceStore(): WorkspaceStore {
-  const ws: Workspace = {
-    id: "ws_default",
-    name: "KnowledgeAI 团队",
-    plan: "pro",
-    ownerId: "usr_owner",
-    members: [
-      "owner@knowledgeai.dev",
-      "admin@knowledgeai.dev",
-      "editor@knowledgeai.dev",
-      "viewer@knowledgeai.dev",
-    ],
-    createdAt: Date.now() - 90 * 86_400_000,
-    brandColor: "indigo",
-  };
+  const ws: Workspace = createDefaultWorkspace();
   return new Map([[ws.id, ws]]);
 }

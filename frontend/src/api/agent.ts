@@ -1,9 +1,17 @@
 // Agent 调研 API（V4）。运行流 POST /api/agent/run 的 SSE（事件名
-// init/step/done/error/end 冻结）在视图内用 @kai/shared/sse 消费。类型单源
-// 复用 Next 侧 src/lib/agent/types（纯 TS，@shared 直引）。
+// init/step/done/error/end 冻结）在视图内用 @kai/shared/sse 消费。
+// P2-4：响应 DTO 由 @kai/shared/contracts/responses 的 zod schema 推断并校验；
+// 同时继续 re-export 共享领域类型供组件使用。
 import type { TaskShareInput, TaskCommentInput } from "@kai/shared/contracts/agent";
+import {
+  AgentTasksResponseSchema,
+  AgentTaskResponseEnvelopeSchema,
+  AgentShareResponseSchema,
+  AgentCommentsResponseSchema,
+} from "@kai/shared/contracts/responses";
+import type { AgentComment } from "@kai/shared/contracts/responses";
+import type { AgentTask, ShareConfig } from "@kai/shared/agent/types";
 import { request } from "./client";
-import type { AgentTask } from "@kai/shared/agent/types";
 
 export type {
   AgentTask,
@@ -20,16 +28,19 @@ export type {
   ShareConfig,
   ExportFormat,
 } from "@kai/shared/agent/types";
+export type { AgentComment };
 
 export async function fetchAgentTasks(): Promise<AgentTask[]> {
-  const d = await request<{ tasks?: AgentTask[] }>("/api/agent/tasks");
-  return d?.tasks ?? [];
+  const d = AgentTasksResponseSchema.parse(await request("/api/agent/tasks"));
+  return d.tasks ?? [];
 }
 
 /** 任务详情；404/无权时抛 ApiError，由调用方决定兜底。 */
 export async function fetchAgentTask(id: string): Promise<AgentTask | null> {
-  const d = await request<{ task?: AgentTask }>(`/api/agent/tasks/${encodeURIComponent(id)}`);
-  return d?.task ?? null;
+  const d = AgentTaskResponseEnvelopeSchema.parse(
+    await request(`/api/agent/tasks/${encodeURIComponent(id)}`)
+  );
+  return d.task ?? null;
 }
 
 export function deleteAgentTask(id: string): Promise<unknown> {
@@ -37,46 +48,49 @@ export function deleteAgentTask(id: string): Promise<unknown> {
 }
 
 /** PUT 手工编辑报告正文（P2-3 报告增强）。 */
-export function saveAgentReport(id: string, report: string): Promise<{ task?: AgentTask }> {
-  return request(`/api/agent/tasks/${encodeURIComponent(id)}/report`, { method: "PUT", body: { report } });
+export async function saveAgentReport(id: string, report: string): Promise<{ task?: AgentTask }> {
+  const d = AgentTaskResponseEnvelopeSchema.parse(
+    await request(`/api/agent/tasks/${encodeURIComponent(id)}/report`, { method: "PUT", body: { report } })
+  );
+  return { task: d.task };
 }
 
 /** POST 恢复历史版本。 */
-export function restoreAgentVersion(taskId: string, versionId: string): Promise<unknown> {
-  return request(`/api/agent/tasks/${encodeURIComponent(taskId)}/versions/${encodeURIComponent(versionId)}`, {
-    method: "POST",
-  });
+export async function restoreAgentVersion(taskId: string, versionId: string): Promise<{ task?: AgentTask }> {
+  const d = AgentTaskResponseEnvelopeSchema.parse(
+    await request(`/api/agent/tasks/${encodeURIComponent(taskId)}/versions/${encodeURIComponent(versionId)}`, {
+      method: "POST",
+    })
+  );
+  return { task: d.task };
 }
 
 /** GET 当前分享配置（与 PUT 同路径）。 */
-export function fetchAgentShare(
+export async function fetchAgentShare(
   taskId: string
-): Promise<{ shareConfig?: import("@kai/shared/agent/types").ShareConfig | null }> {
-  return request(`/api/agent/tasks/${encodeURIComponent(taskId)}/share`);
+): Promise<{ shareConfig?: ShareConfig | null }> {
+  const d = AgentShareResponseSchema.parse(
+    await request(`/api/agent/tasks/${encodeURIComponent(taskId)}/share`)
+  );
+  return { shareConfig: d.shareConfig };
 }
 
 /** PUT 分享配置（enabled/expiresAt/password/maxViews）。 */
-export function putAgentShare(
+export async function putAgentShare(
   taskId: string,
   body: TaskShareInput
-): Promise<{ shareConfig?: import("@kai/shared/agent/types").ShareConfig | null }> {
-  return request(`/api/agent/tasks/${encodeURIComponent(taskId)}/share`, { method: "PUT", body });
-}
-
-export interface AgentComment {
-  id: string;
-  userId?: string;
-  userName: string;
-  text: string;
-  citeN?: number;
-  parentId?: string;
-  createdAt: number;
-}
-
-export function fetchAgentComments(taskId: string): Promise<AgentComment[]> {
-  return request<{ comments?: AgentComment[] }>(`/api/agent/tasks/${encodeURIComponent(taskId)}/comments`).then(
-    (d) => d?.comments ?? []
+): Promise<{ shareConfig?: ShareConfig | null }> {
+  const d = AgentShareResponseSchema.parse(
+    await request(`/api/agent/tasks/${encodeURIComponent(taskId)}/share`, { method: "PUT", body })
   );
+  return { shareConfig: d.shareConfig };
+}
+
+export async function fetchAgentComments(taskId: string): Promise<AgentComment[]> {
+  const d = AgentCommentsResponseSchema.parse(
+    await request(`/api/agent/tasks/${encodeURIComponent(taskId)}/comments`)
+  );
+  return d.comments ?? [];
 }
 
 export function postAgentComment(
