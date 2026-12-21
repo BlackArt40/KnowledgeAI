@@ -58,12 +58,11 @@ export async function persistConversation(conv: {
       archived: conv.archived ?? false,
       tags: conv.tags ?? [],
     };
-    await (db as unknown as { conversation: { upsert: (o: unknown) => Promise<unknown> } })
-      .conversation.upsert({
-        where: { id: conv.id },
-        update: data,
-        create: { id: conv.id, ...data, createdAt: new Date(conv.createdAt) },
-      });
+    await db.conversation.upsert({
+      where: { id: conv.id },
+      update: data,
+      create: { id: conv.id, ...data, createdAt: new Date(conv.createdAt) },
+    });
     // L-5: messages are persisted individually by persistMessage() (called from
     // addMessage) so concurrent Q&A never loses history. The old "write only
     // the last message here" path raced: two concurrent addMessage calls each
@@ -86,7 +85,7 @@ export async function persistMessage(
   if (!isDbEnabled()) return;
   const db = await getDb();
   if (!db) return;
-  const messages = (db as unknown as { message: { upsert: (o: unknown) => Promise<unknown> } }).message;
+  const messages = db.message;
   // A brand-new conversation persists fire-and-forget; the first message can
   // reach the DB first and trip Message_conversationId_fkey (P2003).
   await withFkRetry(
@@ -124,7 +123,7 @@ export async function persistMessageFeedback(
   if (!isDbEnabled()) return;
   const db = await getDb();
   if (!db) return;
-  const messages = (db as unknown as { message: { upsert: (o: unknown) => Promise<unknown> } }).message;
+  const messages = db.message;
   await withFkRetry(
     () =>
       messages.upsert({
@@ -158,8 +157,7 @@ export async function deleteConversationFromDb(convId: string): Promise<boolean>
   const db = await getDb();
   if (!db) return true;
   try {
-    await (db as unknown as { conversation: { delete: (o: unknown) => Promise<unknown> } })
-      .conversation.delete({ where: { id: convId } });
+    await db.conversation.delete({ where: { id: convId } });
     return true;
   } catch (err) {
     if ((err as { code?: string } | null)?.code === "P2025") return true;
@@ -181,8 +179,7 @@ export async function deleteConversationsByUserFromDb(userId: string, cutoff?: n
     const where = cutoff === undefined
       ? { userId }
       : { userId, updatedAt: { lt: new Date(cutoff) } };
-    await (db as unknown as { conversation: { deleteMany: (o: unknown) => Promise<unknown> } })
-      .conversation.deleteMany({ where });
+    await db.conversation.deleteMany({ where });
     return true;
   } catch (err) {
     log.error({ err }, "[db] deleteConversationsByUserFromDb error");
@@ -199,8 +196,7 @@ export async function deleteMessageFromDb(messageId: string): Promise<boolean> {
   const db = await getDb();
   if (!db) return true;
   try {
-    await (db as unknown as { message: { delete: (o: unknown) => Promise<unknown> } })
-      .message.delete({ where: { id: messageId } });
+    await db.message.delete({ where: { id: messageId } });
     return true;
   } catch (err) {
     if ((err as { code?: string } | null)?.code === "P2025") return true;

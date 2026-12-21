@@ -13,27 +13,20 @@ export async function deleteUserFromDb(userId: string): Promise<boolean> {
   const db = await getDb();
   if (!db) return true;
   try {
-    const tables = [
-      "notification",
-      "notificationPrefs",
-      "modelConfig",
-      "webhookSubscription",
-      "botIntegration",
-      "subscription",
-      "invoice",
-      "order",
-      "conversation",
-      "agentTask",
-    ];
-    const d = db as unknown as Record<string, {
-      deleteMany?: (o: unknown) => Promise<unknown>;
-    }>;
-    await Promise.all(
-      tables.map((name) => {
-        const p = d[name]?.deleteMany?.({ where: { userId } });
-        return p ?? Promise.resolve();
-      })
-    );
+    // Every table below stores a plain `userId` column without a FK to User,
+    // so they must be cleared explicitly (FK-backed tables cascade).
+    await Promise.all([
+      db.notification.deleteMany({ where: { userId } }),
+      db.notificationPrefs.deleteMany({ where: { userId } }),
+      db.modelConfig.deleteMany({ where: { userId } }),
+      db.webhookSubscription.deleteMany({ where: { userId } }),
+      db.botIntegration.deleteMany({ where: { userId } }),
+      db.subscription.deleteMany({ where: { userId } }),
+      db.invoice.deleteMany({ where: { userId } }),
+      db.order.deleteMany({ where: { userId } }),
+      db.conversation.deleteMany({ where: { userId } }),
+      db.agentTask.deleteMany({ where: { userId } }),
+    ]);
     await db.user.delete({ where: { id: userId } });
     return true;
   } catch (err) {

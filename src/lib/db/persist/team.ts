@@ -41,16 +41,11 @@ export async function persistTeam(team: {
       name: team.name,
       logoInitial: team.logoInitial,
       plan: team.plan,
-      kbAccess: team.kbAccess as unknown,
-      kbMemberRoles: (team.kbMemberRoles ?? {}) as unknown,
+      kbAccess: team.kbAccess,
+      kbMemberRoles: team.kbMemberRoles ?? {},
       updatedAt: new Date(),
     };
-    const t = db as unknown as {
-      team: {
-        upsert: (o: unknown) => Promise<unknown>;
-      };
-    };
-    await t.team.upsert({
+    await db.team.upsert({
       where: { id: team.id },
       update: data,
       create: { id: team.id, ...data, createdAt: new Date(team.createdAt) },
@@ -73,8 +68,7 @@ export async function persistAuditEntry(
   const db = await getDb();
   if (!db) return;
   try {
-    const a = db as unknown as { auditLog: { create: (o: unknown) => Promise<unknown> } };
-    await a.auditLog
+    await db.auditLog
       .create({
         data: {
           id: entry.id,
@@ -112,8 +106,7 @@ export async function persistAuditEvent(ev: {
   const db = await getDb();
   if (!db) return;
   try {
-    const a = db as unknown as { securityAudit: { create: (o: unknown) => Promise<unknown> } };
-    await a.securityAudit.create({
+    await db.securityAudit.create({
       data: {
         id: ev.id,
         actorId: ev.actorId,
@@ -148,22 +141,16 @@ export async function persistTeamMember(
   try {
     const user = await db.user.findUnique({ where: { email: member.email } });
     if (!user) return; // demo-only member, no user account -> skip
-    const tm = db as unknown as {
-      teamMember: {
-        upsert: (o: unknown) => Promise<unknown>;
-        delete: (o: unknown) => Promise<unknown>;
-      };
-    };
     const role = member.role.toUpperCase();
-    await tm.teamMember
+    await db.teamMember
       .upsert({
         where: { teamId_userId: { teamId, userId: user.id } },
-        update: { role: role as never },
+        update: { role },
         create: {
           id: member.id,
           teamId,
           userId: user.id,
-          role: role as never,
+          role,
           joinedAt: new Date(member.joinedAt),
         },
       })
@@ -186,10 +173,7 @@ export async function persistInviteReservation(reservation: {
   const db = await getDb();
   if (!db) return;
   try {
-    const table = db as unknown as {
-      teamInviteReservation: { upsert: (o: unknown) => Promise<unknown> };
-    };
-    await table.teamInviteReservation
+    await db.teamInviteReservation
       .upsert({
         where: {
           workspaceId_email: {
@@ -198,14 +182,14 @@ export async function persistInviteReservation(reservation: {
           },
         },
         update: {
-          role: reservation.role.toUpperCase() as never,
+          role: reservation.role.toUpperCase(),
           expiresAt: new Date(reservation.expiresAt),
         },
         create: {
           id: randomUUID(),
           workspaceId: reservation.workspaceId,
           email: reservation.email,
-          role: reservation.role.toUpperCase() as never,
+          role: reservation.role.toUpperCase(),
           expiresAt: new Date(reservation.expiresAt),
         },
       })
@@ -226,10 +210,7 @@ export async function deleteInviteReservation(
   const db = await getDb();
   if (!db) return;
   try {
-    const table = db as unknown as {
-      teamInviteReservation: { deleteMany: (o: unknown) => Promise<unknown> };
-    };
-    await table.teamInviteReservation
+    await db.teamInviteReservation
       .deleteMany({ where: { workspaceId, email } })
       .catch((err) => bestEffort(err));
   } catch (err) {
@@ -244,8 +225,7 @@ export async function deleteTeamMemberFromDb(memberId: string): Promise<boolean>
   const db = await getDb();
   if (!db) return true;
   try {
-    const tm = db as unknown as { teamMember: { delete: (o: unknown) => Promise<unknown> } };
-    await tm.teamMember.delete({ where: { id: memberId } });
+    await db.teamMember.delete({ where: { id: memberId } });
     return true;
   } catch (err) {
     if ((err as { code?: string } | null)?.code === "P2025") return true;

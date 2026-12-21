@@ -14,15 +14,18 @@ export interface DbRetryStats {
   lastErrorAt: number | null;
 }
 
-const g = globalThis as unknown as { __KAI_DB_RETRY_STATS__?: DbRetryStats };
+import { getGlobalSlot, setGlobalSlot } from "./global-slot";
+
 const MAX_RETRIES = 2;
 const BASE_DELAY_MS = 50;
 
 function stats(): DbRetryStats {
-  if (!g.__KAI_DB_RETRY_STATS__) {
-    g.__KAI_DB_RETRY_STATS__ = { attempts: 0, retries: 0, failures: 0, lastErrorAt: null };
+  let s = getGlobalSlot<DbRetryStats>("__KAI_DB_RETRY_STATS__");
+  if (!s) {
+    s = { attempts: 0, retries: 0, failures: 0, lastErrorAt: null };
+    setGlobalSlot("__KAI_DB_RETRY_STATS__", s);
   }
-  return g.__KAI_DB_RETRY_STATS__;
+  return s;
 }
 
 export function dbRetrySnapshot(): DbRetryStats {
@@ -31,7 +34,7 @@ export function dbRetrySnapshot(): DbRetryStats {
 
 /** Reset for tests (globalThis survives test files in the same worker). */
 export function __resetDbRetryStatsForTest(): void {
-  g.__KAI_DB_RETRY_STATS__ = { attempts: 0, retries: 0, failures: 0, lastErrorAt: null };
+  setGlobalSlot("__KAI_DB_RETRY_STATS__", { attempts: 0, retries: 0, failures: 0, lastErrorAt: null });
 }
 
 /** Prisma error codes worth retrying: connection/pool/timeout/serialization. */

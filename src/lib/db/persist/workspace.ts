@@ -67,15 +67,12 @@ export async function deleteWorkspaceFromDb(workspaceId: string): Promise<boolea
   const db = await getDb();
   if (!db) return true;
   try {
-    const raw = db as unknown as {
-      $executeRawUnsafe?: (sql: string, ...params: unknown[]) => Promise<unknown>;
-    };
     // KbChunk 没有指向 Workspace 的 FK，删租户前先按 KB 清掉向量行
-    await raw.$executeRawUnsafe?.(
+    await db.$executeRawUnsafe?.(
       'DELETE FROM kb_chunks WHERE kb_id IN (SELECT id FROM "KnowledgeBase" WHERE "workspaceId" = $1)',
       workspaceId
     );
-    await raw.$executeRawUnsafe?.('DELETE FROM "Workspace" WHERE id = $1', workspaceId);
+    await db.$executeRawUnsafe?.('DELETE FROM "Workspace" WHERE id = $1', workspaceId);
     return true;
   } catch (err) {
     log.error({ err }, "[db] deleteWorkspaceFromDb error");

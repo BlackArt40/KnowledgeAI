@@ -24,6 +24,7 @@ vi.mock("@/lib/db/prisma", () => ({
 }));
 
 import { getDb } from "./prisma";
+import { getGlobalSlot } from "./global-slot";
 
 const PLAINTEXT = "kai_sk_persist_hydrate_contract_test_secret";
 const KEY_HASH = "sha256$" + createHash("sha256").update(PLAINTEXT, "utf-8").digest("hex");
@@ -108,7 +109,7 @@ describe("API key persist → hydrate round-trip (P0-5)", () => {
 
     await hydrateFromDb();
 
-    const store = (globalThis as unknown as { __KAI_APIKEY_STORE__?: { keys: Array<{ id: string; secret: string }> } }).__KAI_APIKEY_STORE__!;
+    const store = getGlobalSlot<{ keys: Array<{ id: string; secret: string }> }>("__KAI_APIKEY_STORE__")!;
     expect(store.keys).toHaveLength(1);
     // In-memory secret is the stored hash (consistent with createKey()).
     expect(store.keys[0].secret).toBe(KEY_HASH);

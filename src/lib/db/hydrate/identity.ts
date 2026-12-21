@@ -16,6 +16,23 @@ import { decryptFromString } from "@/lib/crypto";
 
 import type { SecurityState } from "@/lib/security/types";
 import type { PrismaUser, PrismaUserSecurity, PrismaKb, PrismaDoc, PrismaAgentTask } from "../types";
+import { getGlobalSlot } from "../global-slot";
+
+interface UserStoreSlot {
+  users: Map<string, unknown>;
+  emailIndex: Map<string, string>;
+  seeded: boolean;
+}
+
+interface KbStoreSlot {
+  kbs: Map<string, unknown>;
+  docs: Map<string, unknown>;
+  seeded: boolean;
+}
+
+interface AgentStoreSlot {
+  tasks: Map<string, unknown>;
+}
 
 
 
@@ -91,9 +108,8 @@ function decryptOrNull(value: unknown): string | null {
 
 
 export function hydrateUser(u: PrismaUser): void {
-  const g = globalThis as unknown as { __KAI_USER_STORE__?: { users: Map<string, unknown>; emailIndex: Map<string, string>; seeded: boolean } };
-  if (!g.__KAI_USER_STORE__) return;
-  const store = g.__KAI_USER_STORE__;
+  const store = getGlobalSlot<UserStoreSlot>("__KAI_USER_STORE__");
+  if (!store) return;
   const user = {
     id: u.id,
     email: u.email,
@@ -103,29 +119,18 @@ export function hydrateUser(u: PrismaUser): void {
     // 2026-11-30: users.plan 列已删除（套餐只在 Workspace 上），不再水合该字段。
     status: u.status.toLowerCase(),
     createdAt: u.createdAt.getTime(),
-    lastLoginAt: (u as unknown as { lastLoginAt?: Date | null }).lastLoginAt?.getTime() ?? null,
+    lastLoginAt: u.lastLoginAt?.getTime() ?? null,
     // P5-4: UI language preference.
-    locale: (u as unknown as { locale?: string | null }).locale ?? "zh-CN",
+    locale: u.locale ?? "zh-CN",
     // P3-2: OAuth provider links (provider -> providerAccountId).
-    oauthLinks: (u as unknown as { oauthLinks?: Record<string, string> | null }).oauthLinks ?? undefined,
+    oauthLinks: u.oauthLinks ?? undefined,
     // P8: password reset state (hash + expiry). Absent on legacy rows.
-    passwordResetTokenHash:
-      (u as unknown as { passwordResetTokenHash?: string | null }).passwordResetTokenHash ?? undefined,
-    passwordResetExpires: (() => {
-      const e = (u as unknown as { passwordResetExpires?: Date | null }).passwordResetExpires;
-      return e ? e.getTime() : undefined;
-    })(),
+    passwordResetTokenHash: u.passwordResetTokenHash ?? undefined,
+    passwordResetExpires: u.passwordResetExpires ? u.passwordResetExpires.getTime() : undefined,
     // P8: email verification state. Absent on legacy rows.
-    emailVerifiedAt: (() => {
-      const e = (u as unknown as { emailVerifiedAt?: Date | null }).emailVerifiedAt;
-      return e ? e.getTime() : undefined;
-    })(),
-    verificationTokenHash:
-      (u as unknown as { verificationTokenHash?: string | null }).verificationTokenHash ?? undefined,
-    verificationExpires: (() => {
-      const e = (u as unknown as { verificationExpires?: Date | null }).verificationExpires;
-      return e ? e.getTime() : undefined;
-    })(),
+    emailVerifiedAt: u.emailVerifiedAt ? u.emailVerifiedAt.getTime() : undefined,
+    verificationTokenHash: u.verificationTokenHash ?? undefined,
+    verificationExpires: u.verificationExpires ? u.verificationExpires.getTime() : undefined,
   };
   store.users.set(u.id, user);
   store.emailIndex.set(u.email.toLowerCase(), u.id);
@@ -133,10 +138,10 @@ export function hydrateUser(u: PrismaUser): void {
 
 
 export function hydrateKb(kb: PrismaKb): void {
-  const g = globalThis as unknown as { __KAI_KB_STORE__?: { kbs: Map<string, unknown>; docs: Map<string, unknown>; seeded: boolean } };
-  if (!g.__KAI_KB_STORE__) return;
+  const store = getGlobalSlot<KbStoreSlot>("__KAI_KB_STORE__");
+  if (!store) return;
   const settings = (kb.settings as Record<string, number>) ?? {};
-  g.__KAI_KB_STORE__.kbs.set(kb.id, {
+  store.kbs.set(kb.id, {
     id: kb.id,
     name: kb.name,
     desc: kb.description ?? "",
@@ -150,7 +155,7 @@ export function hydrateKb(kb: PrismaKb): void {
     // merged every other tenant's KB into the default workspace on restart.
     // Rows written before the column existed default to "ws_default" in SQL,
     // so the fallback only covers a genuinely absent value.
-    workspaceId: (kb as unknown as { workspaceId?: string | null }).workspaceId || "ws_default",
+    workspaceId: kb.workspaceId || "ws_default",
     createdAt: kb.createdAt.getTime(),
     updatedAt: kb.updatedAt.getTime(),
     settings: {
@@ -164,9 +169,9 @@ export function hydrateKb(kb: PrismaKb): void {
 
 
 export function hydrateDoc(d: PrismaDoc): void {
-  const g = globalThis as unknown as { __KAI_KB_STORE__?: { kbs: Map<string, unknown>; docs: Map<string, unknown>; seeded: boolean } };
-  if (!g.__KAI_KB_STORE__) return;
-  g.__KAI_KB_STORE__.docs.set(d.id, {
+  const store = getGlobalSlot<KbStoreSlot>("__KAI_KB_STORE__");
+  if (!store) return;
+  store.docs.set(d.id, {
     id: d.id,
     kbId: d.kbId,
     name: d.name,
@@ -183,54 +188,45 @@ export function hydrateDoc(d: PrismaDoc): void {
         ? d.access
         : undefined,
     // P3: optimistic-concurrency counter + last editor (older rows default to 1).
-    version: (d as unknown as { version?: number }).version ?? 1,
-    editedBy: (d as unknown as { editedBy?: string | null }).editedBy ?? undefined,
-    updatedAt: (d as unknown as { updatedAt?: Date }).updatedAt?.getTime(),
+    version: d.version ?? 1,
+    editedBy: d.editedBy ?? undefined,
+    updatedAt: d.updatedAt?.getTime(),
     // 2026-11-28: 向量缺失标记。只认显式 true - 旧行的 SQL 默认值就是 false，
     // 内存侧用 undefined 表示「不缺」，免得给每个文档对象都挂一个 false。
-    vectorMissing:
-      (d as unknown as { vectorMissing?: boolean | null }).vectorMissing === true ? true : undefined,
+    vectorMissing: d.vectorMissing === true ? true : undefined,
     uploadedAt: d.uploadedAt.getTime(),
   });
 }
 
 
 export function hydrateTask(t: PrismaAgentTask): void {
-  const g = globalThis as unknown as { __KAI_AGENT_STORE__?: { tasks: Map<string, unknown> } };
-  if (!g.__KAI_AGENT_STORE__) return;
-  const row = t as unknown as {
-    workspaceId?: string | null;
-    kbName?: string | null;
-    agents?: unknown[] | null;
-    maxSteps?: number | null;
-    template?: string | null;
-    updatedAt?: Date | null;
-  };
-  g.__KAI_AGENT_STORE__.tasks.set(t.id, {
+  const store = getGlobalSlot<AgentStoreSlot>("__KAI_AGENT_STORE__");
+  if (!store) return;
+  store.tasks.set(t.id, {
     id: t.id,
     topic: t.topic,
     kbId: t.kbId ?? undefined,
-    kbName: row.kbName ?? undefined,
+    kbName: t.kbName ?? undefined,
     // P4-3: persisted column since the agent_task_extended migration - the
     // default keeps rows written before the migration in the right tenant.
-    workspaceId: row.workspaceId ?? "ws_default",
+    workspaceId: t.workspaceId ?? "ws_default",
     outputFormat: t.outputFormat,
     // P2-1: workflow config persisted so the separate worker process can run
     // tasks created by the web process (cross-process consistency).
-    agents: (row.agents as string[] | null) ?? ["planner", "searcher", "analyzer", "writer"],
-    maxSteps: row.maxSteps ?? 5,
-    template: row.template ?? undefined,
+    agents: t.agents ?? ["planner", "searcher", "analyzer", "writer"],
+    maxSteps: t.maxSteps ?? 5,
+    template: t.template ?? undefined,
     status: t.status,
     report: t.report ?? undefined,
-    outline: t.outline as string[] ?? [],
-    citations: t.citations as unknown[] ?? [],
-    steps: t.steps as unknown[] ?? [],
+    outline: t.outline ?? [],
+    citations: t.citations ?? [],
+    steps: t.steps ?? [],
     durationMs: t.durationMs ?? undefined,
-    shareConfig: (t.shareConfig as Record<string, unknown> | null) ?? undefined,
-    versions: (t.versions as unknown[] | null) ?? undefined,
-    comments: (t.comments as unknown[] | null) ?? undefined,
+    shareConfig: t.shareConfig ?? undefined,
+    versions: t.versions ?? undefined,
+    comments: t.comments ?? undefined,
     createdAt: t.createdAt.getTime(),
-    updatedAt: (row.updatedAt ?? t.createdAt).getTime(),
+    updatedAt: (t.updatedAt ?? t.createdAt).getTime(),
     userId: t.userId,
   });
 }
