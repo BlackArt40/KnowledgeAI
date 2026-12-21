@@ -3,9 +3,37 @@
 // 背景、主标题、双 CTA（注册 / 锚点到实时演示）、信任点、内嵌实时演示台
 // 与 compact 服务状态条。同页锚点用原生 <a>（见 MktNavbar 说明）。
 import { Check, ArrowRight } from "@element-plus/icons-vue";
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";
-import KnowledgeConsole from "@/components/marketing/KnowledgeConsole.vue";
 import LiveStatus from "@/components/marketing/LiveStatus.vue";
+
+// P2-7：演示台体积较大（场景 + scoped 样式），改为异步组件并在进入视口附近时
+// 才按需挂载，避免拖累营销首页首屏主包。未挂载前用等高占位避免 CLS。
+const KnowledgeConsole = defineAsyncComponent(() => import("@/components/marketing/KnowledgeConsole.vue"));
+const demoRef = ref<HTMLElement | null>(null);
+const showConsole = ref(false);
+let observer: IntersectionObserver | null = null;
+
+onMounted(() => {
+  if (typeof IntersectionObserver === "undefined" || !demoRef.value) {
+    showConsole.value = true;
+    return;
+  }
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      showConsole.value = true;
+      observer?.disconnect();
+      observer = null;
+    },
+    { rootMargin: "200px" }
+  );
+  observer.observe(demoRef.value);
+});
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  observer = null;
+});
 
 const { t } = useTranslation();
 </script>
@@ -86,10 +114,16 @@ const { t } = useTranslation();
 
         <div
           id="demo"
+          ref="demoRef"
           class="demo"
         >
           <div class="demo-glow" />
-          <KnowledgeConsole />
+          <KnowledgeConsole v-if="showConsole" />
+          <div
+            v-else
+            class="demo-placeholder"
+            aria-hidden="true"
+          />
         </div>
       </div>
 
@@ -294,6 +328,12 @@ const { t } = useTranslation();
   max-width: 72rem;
   margin: 0 auto;
   scroll-margin-top: 96px;
+}
+.demo-placeholder {
+  min-height: 430px;
+  border: 1px solid hsl(var(--border) / 0.9);
+  border-radius: var(--radius-xl);
+  background: hsl(var(--card) / 0.55);
 }
 .demo-glow {
   position: absolute;

@@ -1,69 +1,40 @@
 // 聊天 API（V4，契约与 /api/chat* 冻结一致）。SSE 流式（POST /api/chat 与
 // 共享会话事件流）在视图内用 @kai/shared/sse 的 consumeSseStream 消费——事件名
 // sources/token/done 冻结，勿在此层重命名。
+// P2-4：响应 DTO 由 @kai/shared/contracts/responses 的 zod schema 推断并校验。
 import type { UpdateConversationInput, MessageFeedbackInput } from "@kai/shared/contracts/chat";
+import {
+  ConversationsResponseSchema,
+  SharedConversationsResponseSchema,
+  ConversationDetailResponseSchema,
+} from "@kai/shared/contracts/responses";
+import type { Citation, ConvLite, SharedConv, ConvMessage } from "@kai/shared/contracts/responses";
 import { request } from "./client";
 
-export interface Citation {
-  n: number;
-  docId: string;
-  docName: string;
-  chunkIndex: number;
-  snippet: string;
-  score: number;
-  /** 联网搜索来源携带（web 类型引用可点击） */
-  url?: string;
-  sourceType?: string;
-}
-
-export interface ConvLite {
-  id: string;
-  title: string;
-  updatedAt: number;
-  shared?: boolean;
-  archived?: boolean;
-  tags?: string[];
-  [key: string]: unknown;
-}
-
-export interface SharedConv {
-  id: string;
-  title: string;
-  updatedAt: number;
-  ownerName: string;
-}
-
-export interface ConvMessage {
-  id: string;
-  role: "user" | "assistant";
-  content: string;
-  citations?: Citation[];
-  feedback?: "up" | "down";
-  feedbackNote?: string;
-  followUps?: string[];
-  [key: string]: unknown;
-}
+export type { Citation, ConvLite, SharedConv, ConvMessage };
 
 /** GET /api/chat/conversations?kbId=&archived=1（归档视图需显式传 archived）。 */
 export async function fetchConversations(kbId: string, archived?: boolean): Promise<ConvLite[]> {
-  const d = await request<{ conversations?: ConvLite[] }>(
-    `/api/chat/conversations?kbId=${encodeURIComponent(kbId)}${archived ? "&archived=1" : ""}`
+  const d = ConversationsResponseSchema.parse(
+    await request(`/api/chat/conversations?kbId=${encodeURIComponent(kbId)}${archived ? "&archived=1" : ""}`)
   );
-  return d?.conversations ?? [];
+  return d.conversations ?? [];
 }
 
 /** GET /api/chat/conversations/shared —— 团队共享会话（跨知识库）。 */
 export async function fetchSharedConversations(): Promise<SharedConv[]> {
-  const d = await request<{ conversations?: SharedConv[] }>("/api/chat/conversations/shared");
-  return d?.conversations ?? [];
+  const d = SharedConversationsResponseSchema.parse(
+    await request("/api/chat/conversations/shared")
+  );
+  return d.conversations ?? [];
 }
 
 /** GET /api/chat/conversations/[id] —— 历史消息（服务端 id 直接作为 serverId）。 */
 export async function fetchConversation(id: string): Promise<ConvMessage[]> {
-  const d = await request<{ conversation?: { messages?: ConvMessage[] } }>(
-    `/api/chat/conversations/${encodeURIComponent(id)}`
+  const d = ConversationDetailResponseSchema.parse(
+    await request(`/api/chat/conversations/${encodeURIComponent(id)}`)
   );
-  return d?.conversation?.messages ?? [];
+  return d.conversation?.messages ?? [];
 }
 
 export function deleteConversation(id: string): Promise<unknown> {
