@@ -102,8 +102,7 @@ export async function deleteAgentTasksByUserFromDb(userId: string): Promise<bool
   const db = await getDb();
   if (!db) return true;
   try {
-    await (db as unknown as { agentTask: { deleteMany: (o: unknown) => Promise<unknown> } })
-      .agentTask.deleteMany({ where: { userId } });
+    await db.agentTask.deleteMany({ where: { userId } });
     return true;
   } catch (err) {
     log.error({ err }, "[db] deleteAgentTasksByUserFromDb error");

@@ -10,14 +10,8 @@
 // ---------------------------------------------------------------------------
 
 import { getDb } from "../prisma";
+import { getGlobalSlot } from "../global-slot";
 import { hydrateKb, hydrateDoc, hydrateTask } from "./identity";
-
-
-
-
-
-
-
 
 import { log } from "@/lib/obs/log";
 import { recordStaleRead } from "@/lib/obs/metrics";
@@ -77,11 +71,9 @@ export async function loadOrderFromDb(orderId: string): Promise<boolean> {
   try {
     const row = await db.order.findUnique({ where: { id: orderId } });
     if (!row) return false;
-    const g = globalThis as unknown as {
-      __KAI_BILLING_STORE__?: { orders: Map<string, unknown> };
-    };
-    if (!g.__KAI_BILLING_STORE__) return false;
-    g.__KAI_BILLING_STORE__.orders.set(row.id, {
+    const store = getGlobalSlot<{ orders: Map<string, unknown> }>("__KAI_BILLING_STORE__");
+    if (!store) return false;
+    store.orders.set(row.id, {
       id: row.id,
       userId: row.userId,
       plan: row.plan,
@@ -102,13 +94,11 @@ export async function loadWebhookFromDb(subscriptionId: string): Promise<boolean
   const db = await getDb();
   if (!db) return false;
   try {
-    const row = await (db as unknown as {
-      webhookSubscription: { findUnique: (o: unknown) => Promise<Record<string, unknown> | null> };
-    }).webhookSubscription.findUnique({ where: { id: subscriptionId } });
+    const row = await db.webhookSubscription.findUnique({ where: { id: subscriptionId } });
     if (!row) return false;
-    const g = globalThis as unknown as { __KAI_WEBHOOK_STORE__?: { subs: Map<string, unknown> } };
-    if (!g.__KAI_WEBHOOK_STORE__) return false;
-    g.__KAI_WEBHOOK_STORE__.subs.set(subscriptionId, {
+    const store = getGlobalSlot<{ subs: Map<string, unknown> }>("__KAI_WEBHOOK_STORE__");
+    if (!store) return false;
+    store.subs.set(subscriptionId, {
       id: row.id,
       userId: row.userId,
       workspaceId: row.workspaceId,
@@ -117,8 +107,8 @@ export async function loadWebhookFromDb(subscriptionId: string): Promise<boolean
       secret: row.secret,
       events: row.events,
       active: row.active,
-      createdAt: (row.createdAt as Date).getTime(),
-      lastDeliveryAt: row.lastDeliveryAt ? (row.lastDeliveryAt as Date).getTime() : null,
+      createdAt: row.createdAt.getTime(),
+      lastDeliveryAt: row.lastDeliveryAt ? row.lastDeliveryAt.getTime() : null,
       failures: row.failures,
       lastError: row.lastError,
     });

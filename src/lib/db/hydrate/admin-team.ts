@@ -10,14 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { getDb } from "../prisma";
-
-
-
-
-
-
-
-
+import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/obs/log";
 
 
@@ -31,38 +24,32 @@ import { log } from "@/lib/obs/log";
 export async function hydrateTeam(): Promise<{ team: number; members: number; audit: number }> {
   const db = await getDb();
   if (!db) return { team: 0, members: 0, audit: 0 };
-  const g = globalThis as unknown as {
-    __KAI_TEAM_STORE__?: {
-      team: { id: string; name: string; logoInitial: string; plan: string; createdAt: number };
-      members: Map<string, unknown>;
-      audit: unknown[];
-      kbAccess: Map<string, string>;
-      kbMemberRoles: Map<string, Record<string, string>>;
-      seeded: boolean;
-    };
-  };
-  if (!g.__KAI_TEAM_STORE__) return { team: 0, members: 0, audit: 0 };
-  const store = g.__KAI_TEAM_STORE__;
+  const store = getGlobalSlot<{
+    team: { id: string; name: string; logoInitial: string; plan: string; createdAt: number };
+    members: Map<string, unknown>;
+    audit: unknown[];
+    kbAccess: Map<string, string>;
+    kbMemberRoles: Map<string, Record<string, string>>;
+    seeded: boolean;
+  }>("__KAI_TEAM_STORE__");
+  if (!store) return { team: 0, members: 0, audit: 0 };
   try {
-    const t = db as unknown as {
-      team: { findUnique: (o: unknown) => Promise<Record<string, unknown> | null> };
-    };
-    const teamRow = await t.team.findUnique({ where: { id: "team_default" } });
+    const teamRow = await db.team.findUnique({ where: { id: "team_default" } });
     if (teamRow) {
       store.team = {
-        id: teamRow.id as string,
-        name: teamRow.name as string,
-        logoInitial: (teamRow.logoInitial as string) ?? "K",
-        plan: (teamRow.plan as string) ?? "专业版",
-        createdAt: (teamRow.createdAt as Date).getTime(),
+        id: teamRow.id,
+        name: teamRow.name,
+        logoInitial: teamRow.logoInitial ?? "K",
+        plan: teamRow.plan ?? "专业版",
+        createdAt: teamRow.createdAt.getTime(),
       };
-      const ka = teamRow.kbAccess as Record<string, string> | null;
+      const ka = teamRow.kbAccess;
       if (ka && typeof ka === "object") {
         for (const [k, v] of Object.entries(ka)) store.kbAccess.set(k, v);
       }
       // M-7: restore per-KB member role overrides (kbId -> email -> role) -
       // they used to be memory-only and vanished on restart (P4-2 drift).
-      const kmr = teamRow.kbMemberRoles as Record<string, Record<string, string>> | null;
+      const kmr = teamRow.kbMemberRoles;
       if (kmr && typeof kmr === "object") {
         for (const [kbId, roles] of Object.entries(kmr)) {
           if (roles && typeof roles === "object") store.kbMemberRoles.set(kbId, roles);
@@ -70,42 +57,36 @@ export async function hydrateTeam(): Promise<{ team: number; members: number; au
       }
     }
 
-    const tm = db as unknown as {
-      teamMember: { findMany: (o?: unknown) => Promise<Record<string, unknown>[]> };
-    };
-    const members = await tm.teamMember.findMany({
+    const members = await db.teamMember.findMany({
       where: { teamId: "team_default" },
       orderBy: { joinedAt: "desc" },
     });
     store.members.clear();
     for (const m of members) {
-      const user = await db.user.findUnique({ where: { id: m.userId as string } });
+      const user = await db.user.findUnique({ where: { id: m.userId } });
       if (!user) continue;
-      store.members.set(m.id as string, {
+      store.members.set(m.id, {
         id: m.id,
         name: user.name,
         email: user.email,
         role: String(m.role ?? "EDITOR").toLowerCase(),
         status: user.status === "BANNED" ? "suspended" : "active",
         lastActiveAt: user.lastLoginAt ? user.lastLoginAt.getTime() : user.createdAt.getTime(),
-        joinedAt: (m.joinedAt as Date).getTime(),
+        joinedAt: m.joinedAt.getTime(),
       });
     }
 
-    const al = db as unknown as {
-      auditLog: { findMany: (o?: unknown) => Promise<Record<string, unknown>[]> };
-    };
-    const audit = await al.auditLog.findMany({
+    const audit = await db.auditLog.findMany({
       where: { teamId: "team_default" },
       orderBy: { createdAt: "desc" },
     });
     store.audit = audit.map((a) => ({
       id: a.id,
-      actor: (a.actor as string) ?? "",
-      action: a.action as string,
-      target: (a.target as string) ?? "",
-      detail: a.detail as string,
-      createdAt: (a.createdAt as Date).getTime(),
+      actor: a.actor ?? "",
+      action: a.action,
+      target: a.target ?? "",
+      detail: a.detail,
+      createdAt: a.createdAt.getTime(),
     }));
 
     return { team: teamRow ? 1 : 0, members: members.length, audit: audit.length };
@@ -125,20 +106,18 @@ export async function hydrateTeam(): Promise<{ team: number; members: number; au
  * with an empty member list.
  */
 
-
 export async function hydrateWorkspace(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  const g = globalThis as unknown as { __KAI_WORKSPACE_STORE__?: Map<string, unknown> };
-  if (!g.__KAI_WORKSPACE_STORE__) return 0;
-  const store = g.__KAI_WORKSPACE_STORE__;
+  const store = getGlobalSlot<Map<string, unknown>>("__KAI_WORKSPACE_STORE__");
+  if (!store) return 0;
   try {
     const rows = await db.workspace.findMany({});
     for (const w of rows) {
       const existing = store.get(w.id) as
         | { members?: string[]; createdAt?: number }
         | undefined;
-      const dbMembers = (w as unknown as { members?: string[] }).members ?? [];
+      const dbMembers = w.members ?? [];
       store.set(w.id, {
         id: w.id,
         name: w.name,
@@ -168,4 +147,3 @@ export async function hydrateWorkspace(): Promise<number> {
  * previous process land in the store; memory-only delivery records stay lost
  * (they are a short ring buffer by design).
  */
-

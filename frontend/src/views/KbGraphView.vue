@@ -9,7 +9,7 @@ import { Connection } from "@element-plus/icons-vue";
 import { fetchGraph, type GraphEdge, type GraphNode } from "@/api/kb";
 import { ApiError } from "@/api/client";
 import { computeGraphLayout, type LayoutNode } from "@kai/shared/kg/layout";
-import { ENTITY_COLORS, TINTS } from "@/lib/palette";
+import { ENTITY_COLORS, TINTS } from "@/lib/ui/palette";
 
 const { t } = useTranslation();
 const route = useRoute();

@@ -2,7 +2,7 @@
 // VITE_API_BASE 覆盖。401 一律跳 /login（仅 401；网络失败保留界面，与
 // AppShell 离线策略对齐）——豁免清单：认证接口（登录页自管错误）、
 // 公开分享接口（分享令牌/密码本身就是凭据，401=密码错误而非未登录）。
-import { localizeApiError } from "@/lib/error-text";
+import { localizeApiError } from "@/lib/infra/error-text";
 
 export const API_BASE = import.meta.env.VITE_API_BASE ?? "";
 

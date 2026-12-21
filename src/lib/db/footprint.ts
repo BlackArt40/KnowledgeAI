@@ -6,10 +6,12 @@
 // 现在多大。本模块只读快照，不初始化 store（未初始化记 0），也不做业务判断。
 // ---------------------------------------------------------------------------
 
+import { getGlobalSlot } from "./global-slot";
+
 type Scope = Record<string, unknown>;
 
 function raw(key: string): unknown {
-  return (globalThis as unknown as Record<string, unknown>)[key];
+  return getGlobalSlot<unknown>(key);
 }
 
 function field(key: string, name: string): unknown {

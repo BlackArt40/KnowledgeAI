@@ -10,12 +10,9 @@
 // ---------------------------------------------------------------------------
 
 import { getDb } from "../prisma";
+import { getGlobalSlot, setGlobalSlot } from "../global-slot";
 import { decryptFromString } from "@/lib/crypto";
-
 import type { UsagePoint } from "@kai/shared/billing/types";
-
-
-
 import { log } from "@/lib/obs/log";
 
 
@@ -30,23 +27,19 @@ export async function hydrateConversations(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
   try {
-    const convs = await (db as unknown as {
-      conversation: { findMany: (o?: unknown) => Promise<unknown[]> };
-    }).conversation.findMany({
+    const convs = await db.conversation.findMany({
       orderBy: { updatedAt: "desc" },
       take: 500,
     });
-    const g = globalThis as unknown as { __KAI_CHAT_STORE__?: { conversations: Map<string, unknown> } };
-    if (!g.__KAI_CHAT_STORE__) return 0;
-    for (const c of convs as unknown as { id: string; kbId: string; userId: string; title: string; createdAt: Date; updatedAt: Date; shared: boolean; workspaceId: string; archived: boolean; tags: string[] }[]) {
+    const store = getGlobalSlot<{ conversations: Map<string, unknown> }>("__KAI_CHAT_STORE__");
+    if (!store) return 0;
+    for (const c of convs) {
       // Load messages for this conversation
-      const msgs = await (db as unknown as {
-        message: { findMany: (o: unknown) => Promise<unknown[]> };
-      }).message.findMany({
+      const msgs = await db.message.findMany({
         where: { conversationId: c.id },
         orderBy: { createdAt: "asc" },
       });
-      g.__KAI_CHAT_STORE__.conversations.set(c.id, {
+      store.conversations.set(c.id, {
         id: c.id,
         kbId: c.kbId,
         title: c.title,
@@ -59,7 +52,7 @@ export async function hydrateConversations(): Promise<number> {
         workspaceId: c.workspaceId ?? "ws_default",
         archived: c.archived ?? undefined,
         tags: c.tags ?? undefined,
-        messages: (msgs as unknown as { id: string; role: string; content: string; citations: unknown; createdAt: Date; feedback: string | null; feedbackNote: string | null; feedbackAt: Date | null }[]).map(m => ({
+        messages: msgs.map((m) => ({
           id: m.id,
           role: m.role,
           content: m.content,
@@ -84,14 +77,11 @@ export async function hydrateModelConfigs(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
   try {
-    const configs = await (db as unknown as {
-      modelConfig: { findMany: (o?: unknown) => Promise<unknown[]> };
-    }).modelConfig.findMany({});
-    const g = globalThis as unknown as { __KAI_MODEL_STORE__?: Map<string, Map<string, unknown>> };
-    if (!g.__KAI_MODEL_STORE__) return 0;
-    const store = g.__KAI_MODEL_STORE__;
+    const configs = await db.modelConfig.findMany({});
+    const store = getGlobalSlot<Map<string, Map<string, unknown>>>("__KAI_MODEL_STORE__");
+    if (!store) return 0;
     let count = 0;
-    for (const c of configs as unknown as { id: string; userId: string; name: string; provider: string; providerName: string; apiKey: string; baseUrl: string; chatModel: string; embeddingModel: string; enabled: boolean; isDefault: boolean; lastTestedAt: Date | null; lastTestOk: boolean | null; createdAt: Date }[]) {
+    for (const c of configs) {
       let inner = store.get(c.userId);
       if (!inner) {
         inner = new Map();
@@ -131,14 +121,8 @@ export async function hydrateAudit(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
   try {
-    const rows = await (db as unknown as {
-      securityAudit: { findMany: (o?: unknown) => Promise<unknown[]> };
-    }).securityAudit.findMany({ orderBy: { createdAt: "desc" } });
-    const events = (rows as unknown as {
-      id: string; actorId: string | null; actor: string; action: string;
-      target: string; detail: string; ip: string | null;
-      prevHash: string; hash: string; createdAt: Date;
-    }[]).map((r) => ({
+    const rows = await db.securityAudit.findMany({ orderBy: { createdAt: "desc" } });
+    const events = rows.map((r) => ({
       id: r.id,
       actorId: r.actorId,
       actor: r.actor,
@@ -153,13 +137,16 @@ export async function hydrateAudit(): Promise<number> {
     // Seed the audit store directly (globalThis pattern, same as the other
     // hydrators) - this keeps db/ free of store-module imports. Chain
     // integrity is verified per-query by GET /api/admin/audit.
-    const g = globalThis as unknown as { __KAI_AUDIT_STORE__?: unknown[] };
-    g.__KAI_AUDIT_STORE__ = events as unknown[];
+    setAuditStore(events);
     return events.length;
   } catch (err) {
     log.error({ err }, "[db] hydrateAudit error");
     throw err;
   }
+}
+
+function setAuditStore(events: unknown[]): void {
+  setGlobalSlot("__KAI_AUDIT_STORE__", events);
 }
 
 /** Hydrate notifications from DB. */
@@ -168,25 +155,19 @@ export async function hydrateNotifications(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
   try {
-    const d = db as unknown as {
-      notification: { findMany: (o?: unknown) => Promise<unknown[]> };
-      notificationPrefs: { findMany: (o?: unknown) => Promise<unknown[]> };
-    };
-    const notifs = await d.notification.findMany({
+    const notifs = await db.notification.findMany({
       orderBy: { createdAt: "desc" },
       take: 1000,
     });
-    const prefs = await d.notificationPrefs.findMany({});
-    const g = globalThis as unknown as {
-      __KAI_NOTIF_STORE__?: {
-        notificationsByUser: Map<string, unknown[]>;
-        prefsByUser?: Map<string, unknown>;
-      };
-    };
-    if (!g.__KAI_NOTIF_STORE__) return 0;
+    const prefs = await db.notificationPrefs.findMany({});
+    const store = getGlobalSlot<{
+      notificationsByUser: Map<string, unknown[]>;
+      prefsByUser?: Map<string, unknown>;
+    }>("__KAI_NOTIF_STORE__");
+    if (!store) return 0;
     let count = 0;
-    for (const n of notifs as unknown as { id: string; userId: string; type: string; title: string; body: string; read: boolean; link: string | null; createdAt: Date }[]) {
-      const list = g.__KAI_NOTIF_STORE__.notificationsByUser.get(n.userId) ?? [];
+    for (const n of notifs) {
+      const list = store.notificationsByUser.get(n.userId) ?? [];
       list.push({
         id: n.id,
         type: n.type,
@@ -196,15 +177,12 @@ export async function hydrateNotifications(): Promise<number> {
         createdAt: n.createdAt.getTime(),
         link: n.link ?? undefined,
       });
-      g.__KAI_NOTIF_STORE__.notificationsByUser.set(n.userId, list);
+      store.notificationsByUser.set(n.userId, list);
       count++;
     }
-    if (!g.__KAI_NOTIF_STORE__.prefsByUser) g.__KAI_NOTIF_STORE__.prefsByUser = new Map();
-    for (const p of prefs as unknown as {
-      userId: string; emailDigest: boolean; kbReady: boolean; agentDone: boolean;
-      securityAlert: boolean; teamActivity?: boolean;
-    }[]) {
-      g.__KAI_NOTIF_STORE__.prefsByUser.set(p.userId, {
+    if (!store.prefsByUser) store.prefsByUser = new Map();
+    for (const p of prefs) {
+      store.prefsByUser.set(p.userId, {
         emailDigest: p.emailDigest,
         kbReady: p.kbReady,
         agentDone: p.agentDone,
@@ -215,7 +193,7 @@ export async function hydrateNotifications(): Promise<number> {
     }
     // Keep the same 50-item cap as notify() so memory doesn't grow beyond the
     // in-process contract (DB retains the full history).
-    for (const list of g.__KAI_NOTIF_STORE__.notificationsByUser.values()) {
+    for (const list of store.notificationsByUser.values()) {
       (list as { createdAt: number }[]).sort((a, b) => b.createdAt - a.createdAt).splice(50);
     }
     // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store，见 hydrate.ts）。
@@ -238,17 +216,9 @@ export async function hydrateUsage(): Promise<number> {
   try {
     // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
     const { hydrateUserUsage, hydrateWorkspaceUsage } = await import("@/lib/billing/store");
-    const d = db as unknown as {
-      usageDaily: { findMany: (o?: unknown) => Promise<unknown[]> };
-      userUsageDaily: { findMany: (o?: unknown) => Promise<unknown[]> };
-    };
-    const rows = await d.usageDaily.findMany({ where: { day: { gte: monthStart } } });
+    const rows = await db.usageDaily.findMany({ where: { day: { gte: monthStart } } });
     const totals = new Map<string, { qa: number; agent: number }>();
-    for (const r of rows as unknown as {
-      workspaceId: string;
-      qaCount: bigint | number;
-      agentCount: bigint | number;
-    }[]) {
+    for (const r of rows) {
       const t = totals.get(r.workspaceId) ?? { qa: 0, agent: 0 };
       t.qa += Number(r.qaCount);
       t.agent += Number(r.agentCount);
@@ -262,19 +232,13 @@ export async function hydrateUsage(): Promise<number> {
     // start and the 14-day window so early-month rows aren't dropped.
     const trendStart = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() - 13));
     const userQueryStart = new Date(Math.min(monthStart.getTime(), trendStart.getTime()));
-    const userRows = await d.userUsageDaily.findMany({ where: { day: { gte: userQueryStart } } });
+    const userRows = await db.userUsageDaily.findMany({ where: { day: { gte: userQueryStart } } });
     type DayCounts = { qa: number; api: number; agent: number };
     const userAgg = new Map<string, {
       qa: number; api: number; agent: number;
       days: Map<string, DayCounts>;
     }>();
-    for (const r of userRows as unknown as {
-      userId: string;
-      day: Date;
-      qaCount: bigint | number;
-      apiCount: bigint | number;
-      agentCount: bigint | number;
-    }[]) {
+    for (const r of userRows) {
       const key = r.day.toISOString().slice(0, 10);
       const agg = userAgg.get(r.userId) ?? { qa: 0, api: 0, agent: 0, days: new Map() };
       const day = agg.days.get(key) ?? { qa: 0, api: 0, agent: 0 };
@@ -311,4 +275,3 @@ export async function hydrateUsage(): Promise<number> {
 }
 
 // ── Team hydration (team info + members + audit + kbAccess) ──────────────
-

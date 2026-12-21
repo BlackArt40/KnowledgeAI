@@ -5,7 +5,7 @@
 // 加载（单源：生产网关兜底到 Next public/，开发 vite proxy）。
 import { onBeforeUnmount, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";
-import { mountSwaggerUi } from "@/lib/swagger";
+import { mountSwaggerUi } from "@/lib/ui/swagger";
 
 const { t } = useTranslation();
 const swaggerEl = ref<HTMLElement | null>(null);

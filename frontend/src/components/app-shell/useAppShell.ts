@@ -15,14 +15,14 @@ import {
   onFreePlan,
   refreshWorkspaces,
   workspaceList as workspaces,
-} from "@/lib/workspace-store";
+} from "@/lib/domain/workspace-store";
 import {
   fetchNotifications, markAllRead, markOneRead,
   type Notification,
 } from "@/api/notifications";
 import { formatRelative } from "@kai/shared/format";
-import { usePresence } from "@/lib/presence";
-import { subscribeEvents, type EventStreamHandle } from "@/lib/event-stream";
+import { usePresence } from "@/lib/domain/presence";
+import { subscribeEvents, type EventStreamHandle } from "@/lib/infra/event-stream";
 
 export function useAppShell() {
   // AppShell（V2）：

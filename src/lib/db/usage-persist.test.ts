@@ -11,8 +11,21 @@ vi.mock("@/lib/db/prisma", () => ({
 import { getDb } from "./prisma";
 import { bumpUserUsage, bumpWorkspaceUsage } from "./persist";
 
-const upsert = vi.fn(async (_options: unknown) => ({}));
-const userUpsert = vi.fn(async (_options: unknown) => ({}));
+interface UsageUpsertOptions {
+  update: {
+    qaCount?: { increment: bigint };
+    apiCount?: { increment: bigint };
+    agentCount?: { increment: bigint };
+  };
+  create: {
+    qaCount?: bigint;
+    apiCount?: bigint;
+    agentCount?: bigint;
+  };
+}
+
+const upsert = vi.fn(async (_options: UsageUpsertOptions) => ({}));
+const userUpsert = vi.fn(async (_options: UsageUpsertOptions) => ({}));
 
 beforeEach(() => {
   upsert.mockClear();
@@ -28,10 +41,7 @@ describe("bumpWorkspaceUsage", () => {
     await bumpWorkspaceUsage("ws_1", "qa");
 
     expect(upsert).toHaveBeenCalledTimes(1);
-    const options = upsert.mock.calls[0][0] as unknown as {
-      update: { qaCount?: { increment: bigint } };
-      create: { qaCount: bigint; agentCount: bigint };
-    };
+    const options = upsert.mock.calls[0][0];
     expect(options.update.qaCount?.increment).toBe(BigInt(1));
     expect(options.create.qaCount).toBe(BigInt(1));
     expect(options.create.agentCount).toBe(BigInt(0));
@@ -40,10 +50,7 @@ describe("bumpWorkspaceUsage", () => {
   it("increments the Agent counter with a BigInt", async () => {
     await bumpWorkspaceUsage("ws_1", "agent");
 
-    const options = upsert.mock.calls[0][0] as unknown as {
-      update: { agentCount?: { increment: bigint } };
-      create: { qaCount: bigint; agentCount: bigint };
-    };
+    const options = upsert.mock.calls[0][0];
     expect(options.update.agentCount?.increment).toBe(BigInt(1));
     expect(options.create.agentCount).toBe(BigInt(1));
     expect(options.create.qaCount).toBe(BigInt(0));
@@ -52,10 +59,7 @@ describe("bumpWorkspaceUsage", () => {
   it("bumps user QA + API counters together", async () => {
     await bumpUserUsage("usr_1", "qa");
 
-    const options = userUpsert.mock.calls[0][0] as unknown as {
-      update: { qaCount?: { increment: bigint }; apiCount?: { increment: bigint } };
-      create: { qaCount: bigint; apiCount: bigint; agentCount: bigint };
-    };
+    const options = userUpsert.mock.calls[0][0];
     expect(options.update.qaCount?.increment).toBe(BigInt(1));
     expect(options.update.apiCount?.increment).toBe(BigInt(1));
     expect(options.create.qaCount).toBe(BigInt(1));
@@ -66,10 +70,7 @@ describe("bumpWorkspaceUsage", () => {
   it("bumps the user Agent counter separately", async () => {
     await bumpUserUsage("usr_1", "agent");
 
-    const options = userUpsert.mock.calls[0][0] as unknown as {
-      update: { agentCount?: { increment: bigint } };
-      create: { qaCount: bigint; apiCount: bigint; agentCount: bigint };
-    };
+    const options = userUpsert.mock.calls[0][0];
     expect(options.update.agentCount?.increment).toBe(BigInt(1));
     expect(options.create.agentCount).toBe(BigInt(1));
     expect(options.create.qaCount).toBe(BigInt(0));

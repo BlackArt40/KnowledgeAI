@@ -10,15 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { getDb } from "../prisma";
-
-
-
-
-
-
-
-import type { ApiKeyRow } from "@/lib/apikeys/store";
-
+import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/obs/log";
 
 
@@ -32,24 +24,16 @@ import { log } from "@/lib/obs/log";
 export async function hydrateWebhookSubscriptions(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  const g = globalThis as unknown as {
-    __KAI_WEBHOOK_STORE__?: { subs: Map<string, unknown>; deliveries: unknown[] };
-  };
-  if (!g.__KAI_WEBHOOK_STORE__) return 0;
+  const store = getGlobalSlot<{ subs: Map<string, unknown>; deliveries: unknown[] }>("__KAI_WEBHOOK_STORE__");
+  if (!store) return 0;
   try {
-    const rows = await (db as unknown as {
-      webhookSubscription: { findMany: (o?: unknown) => Promise<unknown[]> };
-    }).webhookSubscription.findMany({});
-    const store = g.__KAI_WEBHOOK_STORE__.subs;
-    for (const r of rows as unknown as {
-      id: string; userId: string; workspaceId: string; name: string; url: string;
-      secret: string; events: string[]; active: boolean; createdAt: Date;
-      lastDeliveryAt: Date | null; failures: number; lastError: string | null;
-    }[]) {
-      const existing = store.get(r.id) as
+    const rows = await db.webhookSubscription.findMany({});
+    const subs = store.subs;
+    for (const r of rows) {
+      const existing = subs.get(r.id) as
         | { lastDeliveryAt?: number | null; failures?: number; lastError?: string | null }
         | undefined;
-      store.set(r.id, {
+      subs.set(r.id, {
         id: r.id,
         userId: r.userId,
         workspaceId: r.workspaceId,
@@ -73,27 +57,22 @@ export async function hydrateWebhookSubscriptions(): Promise<number> {
 
 // ── Admin SystemConfig hydration ─────────────────────────────────────────
 
-
-
 export async function hydrateSystemConfig(): Promise<boolean> {
   const db = await getDb();
   if (!db) return false;
-  const g = globalThis as unknown as { __KAI_ADMIN_STORE__?: { config: Record<string, unknown> } };
-  if (!g.__KAI_ADMIN_STORE__) return false;
+  const store = getGlobalSlot<{ config: Record<string, unknown> }>("__KAI_ADMIN_STORE__");
+  if (!store) return false;
   try {
-    const sc = db as unknown as {
-      systemConfig: { findUnique: (o: unknown) => Promise<Record<string, unknown> | null> };
-    };
-    const row = await sc.systemConfig.findUnique({ where: { id: 1 } });
+    const row = await db.systemConfig.findUnique({ where: { id: 1 } });
     if (!row) return false;
-    g.__KAI_ADMIN_STORE__.config = {
+    store.config = {
       defaultModel: row.defaultModel,
       embeddingModel: row.embeddingModel,
       rateLimitPerMin: row.rateLimitPerMin,
       maxUploadMb: row.maxUploadMb,
       maintenanceMode: row.maintenanceMode,
       allowSignup: row.allowSignup,
-      required2FARoles: (row.required2FARoles as string[]) ?? [],
+      required2FARoles: row.required2FARoles ?? [],
     };
     return true;
   } catch (err) {
@@ -111,24 +90,17 @@ export async function hydrateSystemConfig(): Promise<boolean> {
  * so hydrated bindings can verify callbacks but cannot re-reveal the token.
  */
 
-
 export async function hydrateBotIntegrations(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  const g = globalThis as unknown as { __KAI_BOT_STORE__?: { bots: Map<string, unknown>; plaintextTokens: Map<string, string> } };
-  if (!g.__KAI_BOT_STORE__) return 0;
+  const store = getGlobalSlot<{ bots: Map<string, unknown>; plaintextTokens: Map<string, string> }>("__KAI_BOT_STORE__");
+  if (!store) return 0;
   try {
-    const rows = await (db as unknown as {
-      botIntegration: { findMany: (o?: unknown) => Promise<unknown[]> };
-    }).botIntegration.findMany({});
-    const store = g.__KAI_BOT_STORE__.bots;
-    for (const r of rows as unknown as {
-      id: string; userId: string; workspaceId: string; name: string; platform: string;
-      kbId: string; kbName: string; tokenHash: string; active: boolean; calls: number;
-      createdAt: Date;
-    }[]) {
-      const existing = store.get(r.id) as { calls?: number } | undefined;
-      store.set(r.id, {
+    const rows = await db.botIntegration.findMany({});
+    const bots = store.bots;
+    for (const r of rows) {
+      const existing = bots.get(r.id) as { calls?: number } | undefined;
+      bots.set(r.id, {
         id: r.id,
         userId: r.userId,
         workspaceId: r.workspaceId,
@@ -158,33 +130,25 @@ export async function hydrateBotIntegrations(): Promise<number> {
  * and the label index.
  */
 
+interface GraphStoreSlot {
+  entities: Map<string, unknown>;
+  relations: Map<string, unknown>;
+  labelIndex: Map<string, string>;
+  docGraphs: Map<string, unknown>;
+}
 
 export async function hydrateKnowledgeGraph(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  const g = globalThis as unknown as {
-    __KAI_GRAPH_STORE__?: {
-      entities: Map<string, unknown>;
-      relations: Map<string, unknown>;
-      labelIndex: Map<string, string>;
-      docGraphs: Map<string, unknown>;
-    };
-  };
-  if (!g.__KAI_GRAPH_STORE__) return 0;
+  const store = getGlobalSlot<GraphStoreSlot>("__KAI_GRAPH_STORE__");
+  if (!store) return 0;
   try {
-    const ke = db as unknown as {
-      knowledgeEntity: { findMany: (o?: unknown) => Promise<unknown[]> };
-      knowledgeRelation: { findMany: (o?: unknown) => Promise<unknown[]> };
-    };
-    const entityRows = await ke.knowledgeEntity.findMany({});
-    const relationRows = await ke.knowledgeRelation.findMany({});
-    for (const r of entityRows as unknown as {
-      id: string; kbId: string; label: string; type: string; mentions: number;
-      docIds: string[]; createdAt: Date;
-    }[]) {
-      const existing = g.__KAI_GRAPH_STORE__.entities.get(r.id) as
+    const entityRows = await db.knowledgeEntity.findMany({});
+    const relationRows = await db.knowledgeRelation.findMany({});
+    for (const r of entityRows) {
+      const existing = store.entities.get(r.id) as
         | { mentions?: number; docIds?: string[] } | undefined;
-      g.__KAI_GRAPH_STORE__.entities.set(r.id, {
+      store.entities.set(r.id, {
         id: r.id,
         kbId: r.kbId,
         label: r.label,
@@ -193,15 +157,12 @@ export async function hydrateKnowledgeGraph(): Promise<number> {
         docIds: existing?.docIds ?? r.docIds,
         createdAt: r.createdAt.getTime(),
       });
-      g.__KAI_GRAPH_STORE__.labelIndex.set(`${r.kbId}:${r.label}`, r.id);
+      store.labelIndex.set(`${r.kbId}:${r.label}`, r.id);
     }
-    for (const r of relationRows as unknown as {
-      id: string; kbId: string; source: string; target: string; type: string;
-      weight: number; docIds: string[]; createdAt: Date;
-    }[]) {
-      const existing = g.__KAI_GRAPH_STORE__.relations.get(r.id) as
+    for (const r of relationRows) {
+      const existing = store.relations.get(r.id) as
         | { weight?: number; docIds?: string[] } | undefined;
-      g.__KAI_GRAPH_STORE__.relations.set(r.id, {
+      store.relations.set(r.id, {
         id: r.id,
         kbId: r.kbId,
         source: r.source,
@@ -221,20 +182,17 @@ export async function hydrateKnowledgeGraph(): Promise<number> {
 
 /** Hydrate API keys from DB (secrets stay encrypted at rest - decrypt here). */
 
-
 export async function hydrateApiKeys(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  const g = globalThis as unknown as { __KAI_APIKEY_STORE__?: { keys: Array<Record<string, unknown>> } };
-  if (!g.__KAI_APIKEY_STORE__) return 0;
+  const store = getGlobalSlot<{ keys: Array<Record<string, unknown>> }>("__KAI_APIKEY_STORE__");
+  if (!store) return 0;
   try {
-    const rows = await (db as unknown as {
-      apiKey: { findMany: (o?: unknown) => Promise<unknown[]> };
-    }).apiKey.findMany({ orderBy: { createdAt: "desc" } });
+    const rows = await db.apiKey.findMany({ orderBy: { createdAt: "desc" } });
     // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
     const { mergeApiKeyRow } = await import("@/lib/apikeys/store");
-    for (const r of rows as unknown as ApiKeyRow[]) mergeApiKeyRow(r);
-    return g.__KAI_APIKEY_STORE__.keys.length;
+    for (const r of rows) mergeApiKeyRow(r);
+    return store.keys.length;
   } catch (err) {
     log.error({ err }, "[db] hydrateApiKeys error");
     throw err;
@@ -243,4 +201,3 @@ export async function hydrateApiKeys(): Promise<number> {
 
 /** Hydrate subscriptions / invoices / orders so billing pages show history
  *  after restart. (Workspace usage is hydrated by hydrateUsage below.) */
-

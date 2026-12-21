@@ -14,12 +14,12 @@ import {
 import KbContentEditor from "@/views/KbContentEditor.vue";
 import KbDocumentTable from "@/views/KbDocumentTable.vue";
 import KbUploadPanel from "@/views/KbUploadPanel.vue";
-import { ApiError } from "@/api/client";
+import { ApiError, errorMessage } from "@/api/client";
 import KbSettingsDialog from "@/views/KbSettingsDialog.vue";
 import KbShareDialog from "@/views/KbShareDialog.vue";
-import { subscribeEvents } from "@/lib/event-stream";
-import { applyKbEvent, type LiveKbViewer } from "@/lib/kb-events";
-import { kbAvatarBackground } from "@/lib/kb-color";
+import { subscribeEvents } from "@/lib/infra/event-stream";
+import { applyKbEvent, type LiveKbViewer } from "@/lib/domain/kb-events";
+import { kbAvatarBackground } from "@/lib/ui/kb-color";
 
 const { t } = useTranslation();
 const route = useRoute();
@@ -38,6 +38,8 @@ const stats = ref<KbStats | null>(null);
 const canEdit = ref(true);
 const loading = ref(true);
 const notFound = ref(false);
+/** 3s 兜底轮询失败时的提示（成功后自动清除，避免后台失败完全静默） */
+const pollError = ref<string | null>(null);
 let pollTimer: ReturnType<typeof setInterval> | null = null;
 
 async function refresh() {
@@ -48,6 +50,7 @@ async function refresh() {
     stats.value = d.stats;
     canEdit.value = d.permissions.canEdit;
     notFound.value = false;
+    pollError.value = null;
     schedulePoll();
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 403)) notFound.value = true;
@@ -75,8 +78,9 @@ function schedulePoll() {
         const d = await fetchKbDetail(kbId);
         docs.value = d.docs;
         stats.value = d.stats;
-      } catch {
-        /* ignore */
+        pollError.value = null;
+      } catch (e) {
+        pollError.value = errorMessage(e, t("common.requestFailed"));
       }
     }, 3000);
   }
@@ -328,6 +332,7 @@ function onKbEvent(event: Record<string, unknown>) {
         :stats="stats"
         :reindex-msg="reindexMsg"
         :kb-live="kbLive"
+        :poll-error="pollError"
         @open="openDoc"
         @share="(d) => openShare({ kind: 'doc', doc: d })"
         @reindex="reindexOne"

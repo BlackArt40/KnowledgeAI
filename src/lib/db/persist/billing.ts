@@ -44,12 +44,11 @@ export async function persistSubscription(sub: {
       cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
       paymentMethod: sub.paymentMethod ?? null,
     };
-    await (db as unknown as { subscription: { upsert: (o: unknown) => Promise<unknown> } })
-      .subscription.upsert({
-        where: { userId: sub.userId },
-        update: data,
-        create: { userId: sub.userId, ...data },
-      });
+    await db.subscription.upsert({
+      where: { userId: sub.userId },
+      update: data,
+      create: { userId: sub.userId, ...data },
+    });
   } catch (err) {
     log.error({ err }, "[db] persistSubscription error");
   }
@@ -71,8 +70,8 @@ export async function persistInvoice(invoice: {
   const db = await getDb();
   if (!db) return;
   try {
-    await (db as unknown as { invoice: { create: (o: unknown) => Promise<unknown> } })
-      .invoice.create({
+    await db.invoice
+      .create({
         data: {
           id: invoice.id,
           userId: invoice.userId,
@@ -82,7 +81,8 @@ export async function persistInvoice(invoice: {
           method: invoice.method,
           date: new Date(invoice.date),
         },
-      }).catch((err) => bestEffort(err));
+      })
+      .catch((err) => bestEffort(err));
   } catch (err) {
     log.error({ err }, "[db] persistInvoice error");
   }
@@ -104,20 +104,19 @@ export async function persistOrder(order: {
   const db = await getDb();
   if (!db) return;
   try {
-    await (db as unknown as { order: { upsert: (o: unknown) => Promise<unknown> } })
-      .order.upsert({
-        where: { id: order.id },
-        update: { status: order.status },
-        create: {
-          id: order.id,
-          userId: order.userId,
-          plan: order.plan,
-          amount: order.amount,
-          method: order.method,
-          status: order.status,
-          createdAt: new Date(order.createdAt),
-        },
-      });
+    await db.order.upsert({
+      where: { id: order.id },
+      update: { status: order.status },
+      create: {
+        id: order.id,
+        userId: order.userId,
+        plan: order.plan,
+        amount: order.amount,
+        method: order.method,
+        status: order.status,
+        createdAt: new Date(order.createdAt),
+      },
+    });
   } catch (err) {
     log.error({ err }, "[db] persistOrder error");
   }
@@ -136,10 +135,7 @@ export async function bumpWorkspaceUsage(
   if (!db) return;
   try {
     const day = todayUtcDate();
-    const d = db as unknown as {
-      usageDaily: { upsert: (o: unknown) => Promise<unknown> };
-    };
-    await d.usageDaily.upsert({
+    await db.usageDaily.upsert({
       where: { workspaceId_day: { workspaceId, day } },
       // Prisma BigInt fields require bigint literals (a plain number throws).
       update: kind === "qa"
@@ -169,10 +165,7 @@ export async function bumpUserUsage(
   if (!db) return;
   try {
     const day = todayUtcDate();
-    const d = db as unknown as {
-      userUsageDaily: { upsert: (o: unknown) => Promise<unknown> };
-    };
-    await d.userUsageDaily.upsert({
+    await db.userUsageDaily.upsert({
       where: { userId_day: { userId, day } },
       update: kind === "qa"
         ? { qaCount: { increment: BigInt(1) }, apiCount: { increment: BigInt(1) } }
@@ -198,15 +191,10 @@ export async function deleteBillingDataFromDb(userId: string): Promise<boolean> 
   const db = await getDb();
   if (!db) return true;
   try {
-    const d = db as unknown as {
-      subscription: { deleteMany: (o: unknown) => Promise<unknown> };
-      invoice: { deleteMany: (o: unknown) => Promise<unknown> };
-      order: { deleteMany: (o: unknown) => Promise<unknown> };
-    };
     await Promise.all([
-      d.subscription.deleteMany({ where: { userId } }),
-      d.invoice.deleteMany({ where: { userId } }),
-      d.order.deleteMany({ where: { userId } }),
+      db.subscription.deleteMany({ where: { userId } }),
+      db.invoice.deleteMany({ where: { userId } }),
+      db.order.deleteMany({ where: { userId } }),
     ]);
     return true;
   } catch (err) {

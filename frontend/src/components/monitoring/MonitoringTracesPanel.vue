@@ -12,6 +12,7 @@ defineProps<{
   errors: MonitoringData["errors"];
   expandedTrace: string | null;
   traceSpans: TraceSpan[] | null;
+  traceError?: string | null;
   fmtMs: (ms: number | null | undefined) => string;
   kindCls: (kind: string) => string;
 }>();
@@ -79,6 +80,13 @@ const emit = defineEmits<{ openTrace: [traceId: string] }>();
             v-if="traceSpans === null"
             class="sk span-sk"
           />
+          <p
+            v-else-if="traceError"
+            class="err-text"
+            role="alert"
+          >
+            {{ traceError }}
+          </p>
           <p
             v-else-if="traceSpans.length === 0"
             class="empty-hint"

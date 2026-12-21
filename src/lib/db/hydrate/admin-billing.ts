@@ -10,13 +10,7 @@
 // ---------------------------------------------------------------------------
 
 import { getDb } from "../prisma";
-
-
-
-
-
-
-
+import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/obs/log";
 
 
@@ -30,26 +24,15 @@ import { log } from "@/lib/obs/log";
 export async function hydrateBilling(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  const g = globalThis as unknown as {
-    __KAI_BILLING_STORE__?: {
-      subscriptionsByUser: Map<string, unknown>;
-      invoicesByUser: Map<string, unknown[]>;
-      orders: Map<string, unknown>;
-    };
-  };
-  if (!g.__KAI_BILLING_STORE__) return 0;
+  const store = getGlobalSlot<{
+    subscriptionsByUser: Map<string, unknown>;
+    invoicesByUser: Map<string, unknown[]>;
+    orders: Map<string, unknown>;
+  }>("__KAI_BILLING_STORE__");
+  if (!store) return 0;
   try {
-    const sdb = db as unknown as {
-      subscription: { findMany: (o?: unknown) => Promise<unknown[]> };
-      invoice: { findMany: (o?: unknown) => Promise<unknown[]> };
-      order: { findMany: (o?: unknown) => Promise<unknown[]> };
-    };
-    const store = g.__KAI_BILLING_STORE__;
-    const subs = await sdb.subscription.findMany({});
-    for (const s of subs as unknown as {
-      userId: string; plan: string; status: string;
-      periodStart: Date; periodEnd: Date; paymentMethod: string | null;
-    }[]) {
+    const subs = await db.subscription.findMany({});
+    for (const s of subs) {
       store.subscriptionsByUser.set(s.userId, {
         plan: s.plan,
         status: s.status,
@@ -59,10 +42,8 @@ export async function hydrateBilling(): Promise<number> {
         paymentMethod: s.paymentMethod ?? undefined,
       });
     }
-    const invoices = await sdb.invoice.findMany({ orderBy: { date: "desc" } });
-    for (const inv of invoices as unknown as {
-      id: string; userId: string; amount: number; plan: string; status: string; method: string; date: Date;
-    }[]) {
+    const invoices = await db.invoice.findMany({ orderBy: { date: "desc" } });
+    for (const inv of invoices) {
       const list = store.invoicesByUser.get(inv.userId) ?? [];
       list.push({
         id: inv.id,
@@ -74,10 +55,8 @@ export async function hydrateBilling(): Promise<number> {
       });
       store.invoicesByUser.set(inv.userId, list);
     }
-    const orders = await sdb.order.findMany({ orderBy: { createdAt: "desc" } });
-    for (const o of orders as unknown as {
-      id: string; userId: string; plan: string; amount: number; method: string; status: string; createdAt: Date;
-    }[]) {
+    const orders = await db.order.findMany({ orderBy: { createdAt: "desc" } });
+    for (const o of orders) {
       store.orders.set(o.id, {
         id: o.id,
         userId: o.userId,
@@ -104,20 +83,11 @@ export async function hydrateBilling(): Promise<number> {
 // created after boot. Queue handlers call these before handling; BullMQ
 // retries (attempts: 3) cover the persist race window.
 
-
-
 export async function hydrateInviteReservations(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
   try {
-    const table = db as unknown as {
-      teamInviteReservation: {
-        findMany: (o: unknown) => Promise<
-          Array<{ workspaceId: string; email: string; role: string; expiresAt: Date }>
-        >;
-      };
-    };
-    const rows = await table.teamInviteReservation.findMany({
+    const rows = await db.teamInviteReservation.findMany({
       where: { expiresAt: { gt: new Date() } },
     });
     // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。

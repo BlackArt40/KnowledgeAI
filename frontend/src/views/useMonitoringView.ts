@@ -15,6 +15,8 @@ export function useMonitoringView() {
   const traceSpans = ref<TraceSpan[] | null>(null);
   /** 刷新失败提示（下次成功即清除；在页头展示，不再静默） */
   const refreshError = ref<string | null>(null);
+  /** 单条追踪 span 拉取失败提示（切换追踪时清除） */
+  const traceError = ref<string | null>(null);
 
   async function refresh() {
     try {
@@ -51,6 +53,7 @@ export function useMonitoringView() {
   });
 
   async function openTrace(traceId: string) {
+    traceError.value = null;
     if (expandedTrace.value === traceId) {
       expandedTrace.value = null;
       traceSpans.value = null;
@@ -60,8 +63,10 @@ export function useMonitoringView() {
     traceSpans.value = null;
     try {
       traceSpans.value = await fetchTrace(traceId);
-    } catch {
+      traceError.value = null;
+    } catch (e) {
       traceSpans.value = [];
+      traceError.value = errorMessage(e, t("common.requestFailed"));
     }
   }
 
@@ -131,6 +136,7 @@ export function useMonitoringView() {
     traceSpans,
     lastRefreshedAt,
     refreshError,
+    traceError,
     refresh,
     openTrace,
     fmtMs,

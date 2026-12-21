@@ -12,6 +12,7 @@
 //   2. in-flight 去重：并发请求（多标签页、轮询+手动刷新）共用同一个查询。
 // ---------------------------------------------------------------------------
 import { loadDocFromDb } from "@/lib/db/hydrate/load";
+import { deleteGlobalSlot, getGlobalSlot, setGlobalSlot } from "@/lib/db/global-slot";
 
 interface RefreshEntry {
   /** 上次发起回源的时间戳（ms）。 */
@@ -27,16 +28,18 @@ const MAX_DELAY_MS = 10_000;
 /** 超过这个量级就顺手清掉早已终止的文档，避免长跑进程无界增长。 */
 const MAX_ENTRIES = 500;
 
-const g = globalThis as unknown as { __KAI_DOC_REFRESH__?: Map<string, RefreshEntry> };
-
 function entries(): Map<string, RefreshEntry> {
-  if (!g.__KAI_DOC_REFRESH__) g.__KAI_DOC_REFRESH__ = new Map();
-  return g.__KAI_DOC_REFRESH__;
+  let map = getGlobalSlot<Map<string, RefreshEntry>>("__KAI_DOC_REFRESH__");
+  if (!map) {
+    map = new Map();
+    setGlobalSlot("__KAI_DOC_REFRESH__", map);
+  }
+  return map;
 }
 
 /** 测试/清理钩子：清空退避表。 */
 export function resetDocRefreshThrottle(): void {
-  delete g.__KAI_DOC_REFRESH__;
+  deleteGlobalSlot("__KAI_DOC_REFRESH__");
 }
 
 /** 对内存中的非终态文档做退避回源；已被跳过或复用的文档不计入查询。 */

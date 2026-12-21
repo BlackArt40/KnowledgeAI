@@ -1,6 +1,6 @@
 // V6：chat markdown 渲染行为单测（由 scripts/smoke/test-chat-markdown.tsx
 // 迁移——原脚本 SSR 渲染的 React ChatMarkdown 组件已随 Next 页面层退役）。
-// 断言 @/lib/markdown 的 renderChatMarkdown：代码块、[n] 引用 chip 注入
+// 断言 @/lib/ui/markdown 的 renderChatMarkdown：代码块、[n] 引用 chip 注入
 // （<pre>/<code> 内不转换）、GFM 表格、html:false 的 XSS 转义。
 import { describe, expect, it } from "vitest";
 import { renderChatMarkdown, renderMarkdown } from "./markdown";

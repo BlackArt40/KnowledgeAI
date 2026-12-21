@@ -12,16 +12,19 @@ import {
 // 水合状态挂在 globalThis 上：src/proxy.ts 与 Route Handler 是两个 bundle，
 // 模块级变量各持一份，冷启动会把全量水合跑两遍（2026-12-04 实测 245ms + 85ms，
 // 且 resumePendingDocs 也跟着跑两遍）。与内存 store 一样按进程而不是按 bundle 计。
+import { getGlobalSlot, setGlobalSlot } from "./global-slot";
+
 interface HydrationState {
   hydrated: boolean;
   hydrating: Promise<void> | null;
 }
-const hydrationGlobal = globalThis as unknown as { __KAI_HYDRATE_STATE__?: HydrationState };
 function hydrationState(): HydrationState {
-  if (!hydrationGlobal.__KAI_HYDRATE_STATE__) {
-    hydrationGlobal.__KAI_HYDRATE_STATE__ = { hydrated: false, hydrating: null };
+  let state = getGlobalSlot<HydrationState>("__KAI_HYDRATE_STATE__");
+  if (!state) {
+    state = { hydrated: false, hydrating: null };
+    setGlobalSlot("__KAI_HYDRATE_STATE__", state);
   }
-  return hydrationGlobal.__KAI_HYDRATE_STATE__;
+  return state;
 }
 
 import {

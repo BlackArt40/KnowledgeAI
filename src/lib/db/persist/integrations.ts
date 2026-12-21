@@ -36,13 +36,6 @@ export async function persistSystemConfig(config: {
   const db = await getDb();
   if (!db) return;
   try {
-    const sc = db as unknown as {
-      systemConfig: {
-        findUnique: (o: unknown) => Promise<unknown>;
-        update: (o: unknown) => Promise<unknown>;
-        create: (o: unknown) => Promise<unknown>;
-      };
-    };
     const data = {
       id: 1,
       defaultModel: config.defaultModel,
@@ -53,11 +46,11 @@ export async function persistSystemConfig(config: {
       allowSignup: config.allowSignup,
       required2FARoles: config.required2FARoles,
     };
-    const existing = await sc.systemConfig.findUnique({ where: { id: 1 } });
+    const existing = await db.systemConfig.findUnique({ where: { id: 1 } });
     if (existing) {
-      await sc.systemConfig.update({ where: { id: 1 }, data });
+      await db.systemConfig.update({ where: { id: 1 }, data });
     } else {
-      await sc.systemConfig.create({ data });
+      await db.systemConfig.create({ data });
     }
   } catch (err) {
     log.error({ err }, "[db] persistSystemConfig error");
@@ -86,11 +79,6 @@ export async function persistWebhookSubscription(sub: {
   const db = await getDb();
   if (!db) return;
   try {
-    const wh = db as unknown as {
-      webhookSubscription: {
-        upsert: (o: unknown) => Promise<unknown>;
-      };
-    };
     const data = {
       userId: sub.userId,
       workspaceId: sub.workspaceId,
@@ -103,7 +91,7 @@ export async function persistWebhookSubscription(sub: {
       failures: sub.failures,
       lastError: sub.lastError,
     };
-    await wh.webhookSubscription.upsert({
+    await db.webhookSubscription.upsert({
       where: { id: sub.id },
       update: data,
       create: { id: sub.id, createdAt: new Date(sub.createdAt), ...data },
@@ -119,8 +107,7 @@ export async function deleteWebhookSubscriptionFromDb(id: string): Promise<boole
   const db = await getDb();
   if (!db) return true;
   try {
-    const wh = db as unknown as { webhookSubscription: { delete: (o: unknown) => Promise<unknown> } };
-    await wh.webhookSubscription.delete({ where: { id } });
+    await db.webhookSubscription.delete({ where: { id } });
     return true;
   } catch (err) {
     if ((err as { code?: string } | null)?.code === "P2025") return true;
@@ -150,11 +137,6 @@ export async function persistBotIntegration(bot: {
   const db = await getDb();
   if (!db) return;
   try {
-    const bi = db as unknown as {
-      botIntegration: {
-        upsert: (o: unknown) => Promise<unknown>;
-      };
-    };
     const data = {
       userId: bot.userId,
       workspaceId: bot.workspaceId,
@@ -166,7 +148,7 @@ export async function persistBotIntegration(bot: {
       active: bot.active,
       calls: bot.calls,
     };
-    await bi.botIntegration.upsert({
+    await db.botIntegration.upsert({
       where: { id: bot.id },
       update: data,
       create: { id: bot.id, createdAt: new Date(bot.createdAt), ...data },
@@ -182,8 +164,7 @@ export async function deleteBotIntegrationFromDb(id: string): Promise<boolean> {
   const db = await getDb();
   if (!db) return true;
   try {
-    const bi = db as unknown as { botIntegration: { delete: (o: unknown) => Promise<unknown> } };
-    await bi.botIntegration.delete({ where: { id } });
+    await db.botIntegration.delete({ where: { id } });
     return true;
   } catch (err) {
     if ((err as { code?: string } | null)?.code === "P2025") return true;
@@ -204,11 +185,6 @@ export async function persistEntity(entity: {
   const db = await getDb();
   if (!db) return;
   try {
-    const ke = db as unknown as {
-      knowledgeEntity: {
-        upsert: (o: unknown) => Promise<unknown>;
-      };
-    };
     const data = {
       kbId: entity.kbId,
       label: entity.label,
@@ -216,7 +192,7 @@ export async function persistEntity(entity: {
       mentions: entity.mentions,
       docIds: entity.docIds,
     };
-    await ke.knowledgeEntity.upsert({
+    await db.knowledgeEntity.upsert({
       where: { id: entity.id },
       update: data,
       create: { id: entity.id, createdAt: new Date(entity.createdAt), ...data },
@@ -236,11 +212,6 @@ export async function persistRelation(relation: {
   const db = await getDb();
   if (!db) return;
   try {
-    const kr = db as unknown as {
-      knowledgeRelation: {
-        upsert: (o: unknown) => Promise<unknown>;
-      };
-    };
     const data = {
       kbId: relation.kbId,
       source: relation.source,
@@ -249,7 +220,7 @@ export async function persistRelation(relation: {
       weight: relation.weight,
       docIds: relation.docIds,
     };
-    await kr.knowledgeRelation.upsert({
+    await db.knowledgeRelation.upsert({
       where: { id: relation.id },
       update: data,
       create: { id: relation.id, createdAt: new Date(relation.createdAt), ...data },
@@ -266,8 +237,7 @@ export async function deleteEntityFromDb(id: string): Promise<void> {
   const db = await getDb();
   if (!db) return;
   try {
-    const ke = db as unknown as { knowledgeEntity: { delete: (o: unknown) => Promise<unknown> } };
-    await ke.knowledgeEntity.delete({ where: { id } }).catch((err) => bestEffort(err));
+    await db.knowledgeEntity.delete({ where: { id } }).catch((err) => bestEffort(err));
   } catch (err) {
     log.error({ err }, "[db] deleteEntityFromDb error");
   }
@@ -280,8 +250,7 @@ export async function deleteRelationFromDb(id: string): Promise<void> {
   const db = await getDb();
   if (!db) return;
   try {
-    const kr = db as unknown as { knowledgeRelation: { delete: (o: unknown) => Promise<unknown> } };
-    await kr.knowledgeRelation.delete({ where: { id } }).catch((err) => bestEffort(err));
+    await db.knowledgeRelation.delete({ where: { id } }).catch((err) => bestEffort(err));
   } catch (err) {
     log.error({ err }, "[db] deleteRelationFromDb error");
   }
@@ -293,8 +262,7 @@ export async function deleteNotificationFromDb(id: string): Promise<boolean> {
   const db = await getDb();
   if (!db) return true;
   try {
-    await (db as unknown as { notification: { deleteMany: (o: unknown) => Promise<unknown> } })
-      .notification.deleteMany({ where: { id } });
+    await db.notification.deleteMany({ where: { id } });
     return true;
   } catch (err) {
     log.error({ err }, "[db] deleteNotificationFromDb error");
@@ -309,8 +277,7 @@ export async function deleteModelConfigFromDb(id: string): Promise<boolean> {
   const db = await getDb();
   if (!db) return true;
   try {
-    await (db as unknown as { modelConfig: { delete: (o: unknown) => Promise<unknown> } })
-      .modelConfig.delete({ where: { id } });
+    await db.modelConfig.delete({ where: { id } });
     return true;
   } catch (err) {
     if ((err as { code?: string } | null)?.code === "P2025") return true;
@@ -339,8 +306,7 @@ export async function persistNotification(notif: {
   try {
     // upsert: marking read / retries reuse the same id (create() would throw
     // on a duplicate and the notification would never be persisted).
-    await (db as unknown as { notification: { upsert: (o: unknown) => Promise<unknown> } })
-      .notification.upsert({
+    await db.notification.upsert({
         where: { id: notif.id },
         update: {
           read: notif.read,
@@ -380,8 +346,7 @@ export async function persistNotificationPrefs(
   const db = await getDb();
   if (!db) return;
   try {
-    await (db as unknown as { notificationPrefs: { upsert: (o: unknown) => Promise<unknown> } })
-      .notificationPrefs.upsert({
+    await db.notificationPrefs.upsert({
         where: { userId },
         update: prefs,
         create: { userId, ...prefs },
@@ -431,8 +396,7 @@ export async function persistModelConfig(config: {
       lastTestedAt: config.lastTestedAt ? new Date(config.lastTestedAt) : null,
       lastTestOk: config.lastTestOk,
     };
-    await (db as unknown as { modelConfig: { upsert: (o: unknown) => Promise<unknown> } })
-      .modelConfig.upsert({
+    await db.modelConfig.upsert({
         where: { id: config.id },
         update: data,
         create: { id: config.id, userId: config.userId, ...data, createdAt: new Date(config.createdAt) },

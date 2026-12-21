@@ -10,7 +10,7 @@ import { COMPARISON } from "@kai/shared/billing/plans";
 import { METHOD_LABEL, STATUS_LABEL, type Invoice, type Plan } from "@kai/shared/billing/types";
 import { cancelResume, fetchBilling, type BillingData } from "@/api/billing";
 import { errorMessage } from "@/api/client";
-import { refreshWorkspaces } from "@/lib/workspace-store";
+import { refreshWorkspaces } from "@/lib/domain/workspace-store";
 
 const { t } = useTranslation();
 const router = useRouter();

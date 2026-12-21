@@ -5,11 +5,11 @@ import { createApp } from "vue";
 
 import App from "./App.vue";
 import { router } from "./router";
-import { initLocale } from "./lib/i18n";
+import { initLocale } from "./lib/infra/i18n";
 import { getI18nInstance } from "@kai/shared/i18n/translate";
 import { clientLog } from "@kai/shared/obs/log-browser";
 import { registerSw } from "./pwa/sw-register";
-import { installGlobalErrorReporter, reportClientError } from "./lib/error-reporter";
+import { installGlobalErrorReporter, reportClientError } from "./lib/infra/error-reporter";
 
 // 样式顺序：EP 基础 → EP 暗色变量 → 本项目 tokens → EP 变量适配（最后加载者胜，
 // element-adapter.css 依赖该顺序覆盖 html.dark 下的 EP 变量）。

@@ -160,22 +160,19 @@ export async function persistDocs(
     vectorMissing: doc.vectorMissing ?? false,
     updatedAt: new Date(),
   });
-  // 本地 PrismaClient 类型是精简 shim，$transaction 未声明 —— 取到就用事务
-  // （整批回滚，不留中间态），取不到退化为并发 upsert
-  const raw = db as unknown as {
-    $transaction?: (ops: Promise<unknown>[]) => Promise<unknown>;
-  };
+  // $transaction 在 PrismaClient shim 里声明为可选（真实 Client 有、测试假 db 可省）：
+  // 取到就用事务（整批回滚，不留中间态），取不到退化为并发 upsert。
   const ops = docs.map((doc) => {
     const data = row(doc);
     return db.kbDocument.upsert({
       where: { id: doc.id },
       update: data,
       create: { id: doc.id, kbId: doc.kbId, ...data, uploadedAt: new Date(doc.uploadedAt) },
-    }) as unknown as Promise<unknown>;
+    });
   });
 
   try {
-    if (raw.$transaction) await raw.$transaction(ops);
+    if (db.$transaction) await db.$transaction(ops);
     else await Promise.all(ops);
   } catch (err) {
     // 与本模块其他写穿函数一致：失败只记日志，不打断请求路径

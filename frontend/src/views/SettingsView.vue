@@ -11,9 +11,9 @@ import { useTranslation } from "i18next-vue";
 import { fetchCurrentUser } from "@/api/auth";
 import { ApiError, errorMessage, request } from "@/api/client";
 import { getI18nInstance } from "@kai/shared/i18n/translate";
-import { applyLocale, type Locale } from "@/lib/i18n";
-import { currentPlan } from "@/lib/workspace-store";
-import { planLabelKey } from "@/lib/plan";
+import { applyLocale, type Locale } from "@/lib/infra/i18n";
+import { currentPlan } from "@/lib/domain/workspace-store";
+import { planLabelKey } from "@/lib/domain/plan";
 import {
   deleteAccount, fetchSecurity,
   type SecurityState,
@@ -121,7 +121,7 @@ async function saveProfile() {
 
 async function setLocale(v: string) {
   const next: Locale = v === "en" ? "en" : "zh-CN";
-  // 单源实现：localStorage + cookie + <html lang> 三写（@/lib/i18n）。
+  // 单源实现：localStorage + cookie + <html lang> 三写（@/lib/infra/i18n）。
   applyLocale(next);
   try {
     await request("/api/auth/me", { method: "PATCH", body: { locale: next } });

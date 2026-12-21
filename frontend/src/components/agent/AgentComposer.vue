@@ -7,7 +7,7 @@ import {
 } from "@element-plus/icons-vue";
 import { TEMPLATES, type TemplateId } from "@kai/shared/agent/templates";
 import type { OutputFormat } from "@kai/shared/agent/types";
-import { ROLE_ORDER, roleLabel, type TFunc } from "@/lib/agent-dag";
+import { ROLE_ORDER, roleLabel, type TFunc } from "@/lib/domain/agent-dag";
 
 interface KbLite {
   id: string;

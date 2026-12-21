@@ -12,6 +12,8 @@ defineProps<{
   stats: KbStats | null;
   reindexMsg: string | null;
   kbLive: boolean;
+  /** 后台轮询失败提示（成功后清空；可选，兼容既有调用方/测试） */
+  pollError?: string | null;
 }>();
 const emit = defineEmits<{
   open: [KbDoc];
@@ -47,6 +49,11 @@ const STATUS_LABEL: Record<string, string> = {
         class="hint"
         aria-live="polite"
       >● {{ t("page.knowledge-base-[id].liveUpdates") }}</span>
+      <span
+        v-if="pollError"
+        class="err"
+        role="alert"
+      >{{ pollError }}</span>
     </div>
     <div class="card-body">
       <div
