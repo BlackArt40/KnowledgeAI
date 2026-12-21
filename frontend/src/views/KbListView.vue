@@ -8,8 +8,8 @@ import { useTranslation } from "i18next-vue";
 import { Plus } from "@element-plus/icons-vue";
 import { createKb, deleteKb, fetchKbs, type KbListItem } from "@/api/kb";
 import { ApiError, errorMessage } from "@/api/client";
-import { kbAvatarBackground } from "@/lib/kb-color";
-import { KB_COLORS } from "@/lib/palette";
+import { kbAvatarBackground } from "@/lib/ui/kb-color";
+import { KB_COLORS } from "@/lib/ui/palette";
 import { formatRelative } from "@kai/shared/format";
 
 const { t } = useTranslation();

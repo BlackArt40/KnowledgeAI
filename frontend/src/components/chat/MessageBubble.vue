@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // 消息气泡（V4）：
-// 用户右对齐纯文本；助手 markdown（@/lib/markdown，[n]→引用 chip，容器
+// 用户右对齐纯文本；助手 markdown（@/lib/ui/markdown，[n]→引用 chip，容器
 // click 委托读 data-cite）+ 流式光标 + 操作行（复制/重新生成/朗读 TTS/
 // 点赞/点踩+备注）。V8 补齐朗读：@kai/shared/voice/tts 单源复用，不支持的
 // 浏览器（headless）按钮按设计隐藏。
@@ -15,8 +15,8 @@ import {
   CloseBold,
   Reading,
 } from "@element-plus/icons-vue";
-import { renderChatMarkdown } from "@/lib/markdown";
-import { useSpeechSynthesis } from "@/lib/use-speech";
+import { renderChatMarkdown } from "@/lib/ui/markdown";
+import { useSpeechSynthesis } from "@/lib/ui/use-speech";
 import type { Citation } from "@/api/chat";
 
 const props = defineProps<{

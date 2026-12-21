@@ -6,7 +6,7 @@ import { ArrowDown, Check, Star } from "@element-plus/icons-vue";
 import AppLogo from "@/components/AppLogo.vue";
 import { createWorkspace, switchTo } from "@/api/workspaces";
 
-import { planLabelKey } from "@/lib/plan";
+import { planLabelKey } from "@/lib/domain/plan";
 
 type Role = "owner" | "admin" | "editor" | "viewer";
 interface NavItem { labelKey: string; href: string; icon: object; roles?: Role[] }

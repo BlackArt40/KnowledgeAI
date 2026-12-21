@@ -3,7 +3,7 @@
 import { useTranslation } from "i18next-vue";
 import { Collection, MagicStick } from "@element-plus/icons-vue";
 import MessageBubble from "@/components/chat/MessageBubble.vue";
-import type { ChatMsg, ChatRecommendation } from "@/lib/chat-types";
+import type { ChatMsg, ChatRecommendation } from "@/lib/domain/chat-types";
 
 const props = defineProps<{
   messages: ChatMsg[];

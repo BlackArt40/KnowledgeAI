@@ -3,7 +3,7 @@
 // 所以这里只需要保存最新快照；AppShell 挂载时 start()、卸载时 stop()，
 // 多个消费者共享同一条连接（避免重复计入在线人数）。
 import { ref } from "vue";
-import { subscribeEvents } from "./event-stream";
+import { subscribeEvents } from "@/lib/infra/event-stream";
 
 export interface PresenceUser {
   userId: string;

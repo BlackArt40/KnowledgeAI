@@ -6,8 +6,8 @@ import { useTranslation } from "i18next-vue";
 const CollabMarkdownEditor = defineAsyncComponent(() => import("@/components/kb/CollabMarkdownEditor.vue"));
 import { ApiError } from "@/api/client";
 import { fetchKbDetail, saveDocContent, type KbDoc } from "@/api/kb";
-import { renderMarkdown } from "@/lib/markdown";
-import { createCollabSession, type CollabSession, type CollabStatus } from "@/lib/collab-session";
+import { renderMarkdown } from "@/lib/ui/markdown";
+import { createCollabSession, type CollabSession, type CollabStatus } from "@/lib/domain/collab-session";
 
 const { t } = useTranslation();
 const props = defineProps<{ kbId: string; canEdit: boolean }>();

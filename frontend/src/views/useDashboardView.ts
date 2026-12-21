@@ -6,8 +6,8 @@ import { useTranslation } from "i18next-vue";
 import { ChatDotRound, Collection, Document, Odometer } from "@element-plus/icons-vue";
 import { api } from "@/api/client";
 import { formatRelative } from "@kai/shared/format";
-import { currentPlan } from "@/lib/workspace-store";
-import { planLabelKey } from "@/lib/plan";
+import { currentPlan } from "@/lib/domain/workspace-store";
+import { planLabelKey } from "@/lib/domain/plan";
 
 interface CurrentUser { name: string; role: string }
 interface KbItem { id: string; name: string; stats?: { total: number; ready: number; processing: number; chunks: number } }

@@ -5,7 +5,7 @@ import { useRoute } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { consumeSseStream } from "@kai/shared/sse";
 import { streamRequest } from "@/api/client";
-import { localizeApiError } from "@/lib/error-text";
+import { localizeApiError } from "@/lib/infra/error-text";
 import { TEMPLATES, type TemplateId } from "@kai/shared/agent/templates";
 import type { AgentStep, AgentTask, DagEdge, DagNode, ExportFormat, OutputFormat, ReportVersion, ShareConfig } from "@kai/shared/agent/types";
 import { fetchKbs } from "@/api/kb";
@@ -18,8 +18,8 @@ import {
   putAgentShare,
   fetchAgentShare,
 } from "@/api/agent";
-import { renderChatMarkdown } from "@/lib/markdown";
-import { ROLE_ORDER, inferDagEdges, inferDagNodes, type TFunc } from "@/lib/agent-dag";
+import { renderChatMarkdown } from "@/lib/ui/markdown";
+import { ROLE_ORDER, inferDagEdges, inferDagNodes, type TFunc } from "@/lib/domain/agent-dag";
 
 export function useAgentView() {
   // Agent 调研（V4）：SSE 运行流

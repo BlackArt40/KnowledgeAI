@@ -11,7 +11,7 @@ import MonitoringTracesPanel from "@/components/monitoring/MonitoringTracesPanel
 import { useMonitoringView } from "./useMonitoringView";
 
 const {
-  t, data, loading, expandedTrace, traceSpans, refreshError, refresh, openTrace,
+  t, data, loading, expandedTrace, traceSpans, refreshError, traceError, refresh, openTrace,
   fmtMs, fmtUptime, fmtUsd, qpsSeries, qpsLabels, llmTotalCost, statCards,
   kindCls,
 } = useMonitoringView();
@@ -320,6 +320,7 @@ const {
         :errors="data.errors"
         :expanded-trace="expandedTrace"
         :trace-spans="traceSpans"
+        :trace-error="traceError"
         :fmt-ms="fmtMs"
         :kind-cls="kindCls"
         @open-trace="openTrace"

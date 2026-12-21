@@ -7,7 +7,7 @@ import {
   User, TrendCharts, Coin, Collection, ChatLineRound, MagicStick, Box, Document,
 } from "@element-plus/icons-vue";
 import { formatMoney, formatRelative } from "@kai/shared/format";
-import { planLabelKey } from "@/lib/plan";
+import { planLabelKey } from "@/lib/domain/plan";
 import type { AdminOverview, AdminUser, KbMonitor, SystemConfig } from "@/api/admin";
 import {
   fetchOverview, fetchAdminUsers, fetchAdminKbs, fetchAdminConfig, patchAdminConfig,

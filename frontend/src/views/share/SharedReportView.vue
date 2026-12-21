@@ -7,7 +7,7 @@ import { computed, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { Lock, ArrowLeft, CopyDocument, Check, Download, Clock } from "@element-plus/icons-vue";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderMarkdown } from "@/lib/ui/markdown";
 import { fetchSharedReport, type SharedReport } from "@/api/share";
 import { ApiError } from "@/api/client";
 import { formatRelative } from "@kai/shared/format";

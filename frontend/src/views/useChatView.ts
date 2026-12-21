@@ -7,11 +7,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } 
 import { useRoute } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { consumeSseStream } from "@kai/shared/sse";
-import { extractLiveCitations } from "@/lib/chat-citations";
+import { extractLiveCitations } from "@/lib/domain/chat-citations";
 import { streamRequest, errorMessage } from "@/api/client";
-import { localizeApiError } from "@/lib/error-text";
-import { subscribeEvents } from "@/lib/event-stream";
-import { useSpeechRecognition } from "@/lib/use-speech";
+import { localizeApiError } from "@/lib/infra/error-text";
+import { subscribeEvents } from "@/lib/infra/event-stream";
+import { useSpeechRecognition } from "@/lib/ui/use-speech";
 import { fetchKbs, fetchKbDetail, fetchKbRecommendations, type KbListItem } from "@/api/kb";
 import {
   fetchConversations,
@@ -24,8 +24,8 @@ import {
   type ConvLite,
   type SharedConv,
 } from "@/api/chat";
-import { kbSuggestions, type ChatTFunc } from "@/lib/chat-suggestions";
-import type { ChatMsg, ChatRecommendation } from "@/lib/chat-types";
+import { kbSuggestions, type ChatTFunc } from "@/lib/domain/chat-suggestions";
+import type { ChatMsg, ChatRecommendation } from "@/lib/domain/chat-types";
 
 export interface ChatKb extends KbListItem {
   settings?: { topK: number };

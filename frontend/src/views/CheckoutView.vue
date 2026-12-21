@@ -9,7 +9,7 @@ import { ArrowLeft, ChatDotRound, Wallet, CreditCard, Check, MagicStick, Postcar
 import { getPlan, PLANS } from "@kai/shared/billing/plans";
 import type { PayMethod, PlanId } from "@kai/shared/billing/types";
 import { checkoutOrder, payOrder } from "@/api/billing";
-import { refreshWorkspaces } from "@/lib/workspace-store";
+import { refreshWorkspaces } from "@/lib/domain/workspace-store";
 
 const { t } = useTranslation();
 const route = useRoute();
