@@ -8,6 +8,8 @@
 import type { Role } from "@/lib/roles";
 import { persistUser, deleteUserFromDb } from "@/lib/db/persist";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
+import { DEMO_USERS } from "@/lib/seed/users";
+import { isDbEnabled } from "@/lib/db/prisma";
 import { hashPasswordSync } from "@/lib/auth/password-format";
 import { uid } from "@/lib/ids";
 import { ROLE_LABEL, ROLE_DESC } from "@/lib/roles";
@@ -41,10 +43,10 @@ export interface User {
   verificationExpires?: number;
 }
 
-// Demo password for all seed accounts - "password123", documented in
-// AGENTS.md as the shared local-QA credential. Assembled from byte codes so
-// no plaintext credential literal is committed to source.
-export const DEMO_PASSWORD = Buffer.from([112, 97, 115, 115, 119, 111, 114, 100, 49, 50, 51]).toString("latin1");
+// Demo password lives with the seed data in src/lib/seed/users.ts; re-exported
+// here for existing callers/tests.
+import { DEMO_PASSWORD } from "@/lib/seed/users";
+export { DEMO_PASSWORD };
 
 /* 密码校验只认 PBKDF2（`pbkdf2$...`，auth/session.ts）。
  * 旧的无盐 SHA-256 分支已于 2026-11-30 退役：`pnpm db:audit-legacy` 实测
@@ -62,26 +64,22 @@ function store(): Store {
   return g.__KAI_USER_STORE__;
 }
 
-const SEED_USERS: Omit<User, "id" | "passwordHash" | "createdAt" | "lastLoginAt">[] = [
-  { email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "owner", status: "active" },
-  { email: "admin@knowledgeai.dev", name: "李芳（Admin）", role: "admin", status: "active" },
-  { email: "editor@knowledgeai.dev", name: "王浩（Editor）", role: "editor", status: "active" },
-  { email: "viewer@knowledgeai.dev", name: "赵琳（Viewer）", role: "viewer", status: "active" },
-];
-
+/** P2-1: seed data lives in src/lib/seed/users.ts; applied only in demo mode. */
 export function seed() {
   const s = store();
-  if (s.seeded) return;
+  if (s.seeded || isDbEnabled()) return;
   s.seeded = true;
   const now = Date.now();
   // 演示账号同样写新格式（PBKDF2）：旧的无盐 SHA-256 写入路径已删除。
   const pwdHash = hashPasswordSync(DEMO_PASSWORD);
-  for (const u of SEED_USERS) {
+  for (const u of DEMO_USERS) {
     const user: User = {
-      ...u,
-      id: `usr_${u.email.split("@")[0]}`,
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      role: u.role,
       passwordHash: pwdHash,
-      status: "active",
+      status: u.status,
       createdAt: now - 30 * 86400000,
       lastLoginAt: null,
     };

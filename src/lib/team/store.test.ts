@@ -84,10 +84,14 @@ describe("team + members", () => {
 });
 
 describe("KB access", () => {
-  it("default access by KB name (财务报告 -> private)", () => {
-    expect(getKbAccess("kb-fin", "财务报告")).toBe("private");
-    expect(getKbAccess("kb-ops", "运维手册")).toBe("edit");
-    expect(getKbAccess("kb-other", "产品文档")).toBe("view");
+  it("explicit seed kbAccess by deterministic KB id (kb_seed3 -> private)", () => {
+    expect(getKbAccess("kb_seed3", "财务报告")).toBe("private");
+    expect(getKbAccess("kb_seed4", "运维手册")).toBe("edit");
+    expect(getKbAccess("kb_seed6", "HR 政策")).toBe("private");
+    expect(getKbAccess("kb_new", "产品文档")).toBe("view");
+    // P2-1: no implicit runtime matching by KB name — an unknown id is "view"
+    // even when its display name matches a seeded KB.
+    expect(getKbAccess("kb_unknown", "财务报告")).toBe("view");
   });
 
   it("setKbAccess overrides defaults", () => {
@@ -97,14 +101,14 @@ describe("KB access", () => {
 
   it("canViewKb: owner always, viewers denied on private KBs", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
-    expect(canViewKb("kb-fin", "财务报告", OWNER_ID, OWNER_ID, inWs())).toBe(true);
-    expect(canViewKb("kb-fin", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(false);
-    expect(canViewKb("kb-ops", "运维手册", viewer.id, OWNER_ID, inWs())).toBe(true);
+    expect(canViewKb("kb_seed3", "财务报告", OWNER_ID, OWNER_ID, inWs())).toBe(true);
+    expect(canViewKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(false);
+    expect(canViewKb("kb_seed4", "运维手册", viewer.id, OWNER_ID, inWs())).toBe(true);
   });
 
   it("canAccessKb takes the tenant boundary from the objects", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
-    const kb = { id: "kb-fin", name: "财务报告", ownerId: OWNER_ID, workspaceId: "ws_default" };
+    const kb = { id: "kb_seed3", name: "财务报告", ownerId: OWNER_ID, workspaceId: "ws_default" };
     expect(canAccessKb({ id: viewer.id, workspaceId: "ws_default" }, kb)).toBe(false);
     expect(canAccessKb({ id: viewer.id, workspaceId: "ws_other" }, kb)).toBe(false);
     expect(canAccessKb({ id: OWNER_ID, workspaceId: "ws_default" }, kb)).toBe(true);
@@ -112,22 +116,22 @@ describe("KB access", () => {
 
   it("canEditKb: owner + edit access; viewer cannot edit", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
-    expect(canEditKb("kb-ops", "运维手册", OWNER_ID, OWNER_ID, inWs())).toBe(true);
-    expect(canEditKb("kb-ops", "运维手册", viewer.id, OWNER_ID, inWs())).toBe(true);
-    expect(canEditKb("kb-other", "产品文档", viewer.id, OWNER_ID, inWs())).toBe(false);
+    expect(canEditKb("kb_seed4", "运维手册", OWNER_ID, OWNER_ID, inWs())).toBe(true);
+    expect(canEditKb("kb_seed4", "运维手册", viewer.id, OWNER_ID, inWs())).toBe(true);
+    expect(canEditKb("kb_new", "产品文档", viewer.id, OWNER_ID, inWs())).toBe(false);
   });
 
   it("per-KB member roles override KB access (P4-2)", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
     // grant viewer edit on a private KB -> can view AND edit
-    setKbMemberRole("kb-fin", viewer.email, "editor");
-    expect(getKbMemberRole("kb-fin", viewer.email)).toBe("editor");
-    expect(canViewKb("kb-fin", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(true);
-    expect(canEditKb("kb-fin", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(true);
-    expect(listKbMemberRoles("kb-fin")).toHaveProperty(viewer.email);
+    setKbMemberRole("kb_seed3", viewer.email, "editor");
+    expect(getKbMemberRole("kb_seed3", viewer.email)).toBe("editor");
+    expect(canViewKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(true);
+    expect(canEditKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(true);
+    expect(listKbMemberRoles("kb_seed3")).toHaveProperty(viewer.email);
     // revoke -> private again
-    setKbMemberRole("kb-fin", viewer.email, null);
-    expect(canViewKb("kb-fin", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(false);
+    setKbMemberRole("kb_seed3", viewer.email, null);
+    expect(canViewKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(false);
   });
 });
 
@@ -137,14 +141,14 @@ describe("KB access", () => {
 // single-document GET did) silently disabled isolation.
 describe("tenant boundary (D3/F11)", () => {
   it("denies cross-workspace view even to the KB owner", () => {
-    expect(canViewKb("kb-ops", "运维手册", OWNER_ID, OWNER_ID, {
+    expect(canViewKb("kb_seed4", "运维手册", OWNER_ID, OWNER_ID, {
       callerWorkspaceId: WS_OTHER,
       kbWorkspaceId: WS,
     })).toBe(false);
   });
 
   it("denies cross-workspace edit even to the KB owner", () => {
-    expect(canEditKb("kb-ops", "运维手册", OWNER_ID, OWNER_ID, {
+    expect(canEditKb("kb_seed4", "运维手册", OWNER_ID, OWNER_ID, {
       callerWorkspaceId: WS_OTHER,
       kbWorkspaceId: WS,
     })).toBe(false);
@@ -152,8 +156,8 @@ describe("tenant boundary (D3/F11)", () => {
 
   it("denies cross-workspace view even with an explicit per-KB editor role", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
-    setKbMemberRole("kb-fin", viewer.email, "editor");
-    expect(canViewKb("kb-fin", "财务报告", viewer.id, OWNER_ID, {
+    setKbMemberRole("kb_seed3", viewer.email, "editor");
+    expect(canViewKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, {
       callerWorkspaceId: WS_OTHER,
       kbWorkspaceId: WS,
     })).toBe(false);
@@ -161,7 +165,7 @@ describe("tenant boundary (D3/F11)", () => {
 
   it("allows the same workspace through", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
-    expect(canViewKb("kb-ops", "运维手册", viewer.id, OWNER_ID, {
+    expect(canViewKb("kb_seed4", "运维手册", viewer.id, OWNER_ID, {
       callerWorkspaceId: "ws_default",
       kbWorkspaceId: "ws_default",
     })).toBe(true);

@@ -6,6 +6,9 @@ import { persistInvoice, persistOrder, persistSubscription, deleteBillingDataFro
 import { uid } from "@/lib/ids";
 import { log } from "@/lib/obs/log";
 import { createEmptyBillingStore } from "@/lib/db/store-factories";
+import { applyDemoBillingSeed } from "@/lib/seed/billing";
+import { isDbEnabled } from "@/lib/db/prisma";
+import { upgradeLegacyStores } from "@/lib/legacy/upgrade-legacy-stores";
 
 
 // ── Per-user billing store ───────────────────────────────────────────────
@@ -25,11 +28,9 @@ const g = globalThis as unknown as { __KAI_BILLING_STORE__?: Store };
 function store(): Store {
   if (!g.__KAI_BILLING_STORE__) {
     g.__KAI_BILLING_STORE__ = createEmptyBillingStore();
-  } else if (!g.__KAI_BILLING_STORE__.subscriptionsByUser) {
-    // HMR migration: old singleton shape → re-init per-user maps.
-    g.__KAI_BILLING_STORE__ = createEmptyBillingStore();
   }
-  return g.__KAI_BILLING_STORE__;
+  upgradeLegacyStores();
+  return g.__KAI_BILLING_STORE__!;
 }
 
 function monthStart() {
@@ -82,49 +83,9 @@ function defaultSubscription(userId: string): Subscription {
 
 function seed() {
   const s = store();
-  if (s.seeded) return;
+  if (s.seeded || isDbEnabled()) return;
   s.seeded = true;
-  const now = Date.now();
-  const day = 1000 * 60 * 60 * 24;
-
-  // 演示订阅统一跟随默认工作区套餐（ws_default = pro）：订阅记录若与工作区
-  // 套餐不一致，账单页（订阅档位）会和 /api/auth/me、侧栏徽标（工作区套餐）
-  // 显示两个不同的档位（曾出现 owner 账单 enterprise、界面 pro）。
-  const demoPlan = getDefaultWorkspace().plan;
-  const demoPrice = getPlan(demoPlan).price ?? 0;
-  const seedUsers = [
-    { id: "usr_owner", plan: demoPlan, price: demoPrice },
-    { id: "usr_admin", plan: demoPlan, price: demoPrice },
-    { id: "usr_editor", plan: demoPlan, price: demoPrice },
-    // viewer：不单独开订阅/发票 —— 作为工作区成员由 defaultSubscription 继承
-    // 工作区套餐，不会出现「界面 pro / 账单 free」。
-  ];
-
-  for (const su of seedUsers) {
-    s.subscriptionsByUser.set(su.id, {
-      plan: su.plan,
-      status: "active",
-      periodStart: monthStart(),
-      periodEnd: monthEnd(),
-      seats: su.plan === "enterprise" ? 50 : 10,
-      paymentMethod: { type: "alipay", label: "支付宝" },
-      cancelAtPeriodEnd: false,
-    });
-
-    // 5 past monthly invoices
-    const invoices: Invoice[] = [];
-    for (let i = 1; i <= 5; i++) {
-      invoices.push({
-        id: `INV-${su.id.slice(4)}-${2026000 + i}`,
-        date: now - i * 30 * day,
-        amount: su.price,
-        plan: su.plan,
-        status: "paid",
-        method: "alipay",
-      });
-    }
-    s.invoicesByUser.set(su.id, invoices);
-  }
+  applyDemoBillingSeed(s, getDefaultWorkspace().plan);
 }
 
 // ── Subscription ─────────────────────────────────────────────────────────

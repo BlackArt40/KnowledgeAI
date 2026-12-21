@@ -1,14 +1,15 @@
 // ---------------------------------------------------------------------------
-// In-memory KB store state + legacy-row backfill (P1-1 split).
+// In-memory KB store state (P1-1 split).
 //
 // Structured to be swapped for PostgreSQL/Prisma + pgvector; persisted on
-// globalThis so dev HMR keeps a single instance. Reading the store is the one
-// place we backfill fields added after the first rows were created
-// (ownerId P4-1, OCC version P4-1, workspaceId P4-3).
+// globalThis so dev HMR keeps a single instance. P2-2: legacy field backfills
+// (ownerId/version P4-1, workspaceId P4-3) live in
+// `@/lib/legacy/upgrade-legacy-stores` and run from the centralized
+// upgradeLegacyStores() entry point.
 // ---------------------------------------------------------------------------
 import type { KnowledgeBase, KbDocument } from "./types";
-import { DEFAULT_WORKSPACE_ID } from "@/lib/workspace/store";
 import { createEmptyKbStore } from "@/lib/db/store-factories";
+import { upgradeLegacyStores } from "@/lib/legacy/upgrade-legacy-stores";
 
 export type KbStoreState = {
   kbs: Map<string, KnowledgeBase>;
@@ -18,20 +19,10 @@ export type KbStoreState = {
 
 const g = globalThis as unknown as { __KAI_KB_STORE__?: KbStoreState };
 
-/** Idempotent migration for rows created before ownerId/version/workspaceId. */
-function upgradeLegacyKbStore(store: KbStoreState): void {
-  for (const kb of store.kbs.values()) {
-    if (!kb.ownerId) (kb as KnowledgeBase).ownerId = "usr_owner";
-    if (typeof (kb as KnowledgeBase).version !== "number") (kb as KnowledgeBase).version = 1;
-    if (!(kb as KnowledgeBase).workspaceId) (kb as KnowledgeBase).workspaceId = DEFAULT_WORKSPACE_ID;
-  }
-}
-
 export function getKbStore(): KbStoreState {
-  if (!g.__KAI_KB_STORE__) {
-    g.__KAI_KB_STORE__ = createEmptyKbStore();
-  } else {
-    upgradeLegacyKbStore(g.__KAI_KB_STORE__);
-  }
+  if (!g.__KAI_KB_STORE__) g.__KAI_KB_STORE__ = createEmptyKbStore();
+  // P2-2: all legacy row backfills (ownerId/version/workspaceId + store shape
+  // upgrades) live in the single upgradeLegacyStores() entry point.
+  upgradeLegacyStores();
   return g.__KAI_KB_STORE__;
 }
