@@ -1,18 +1,8 @@
 <script setup lang="ts">
-import { ref } from "vue";
-import { useTranslation } from "i18next-vue";
 import { WarningFilled, CopyDocument, Check } from "@element-plus/icons-vue";
-import { oauthSignIn } from "@kai/shared/auth/oauth-signin";
-import { formatRelative } from "@kai/shared/format";
-import { ApiError, request } from "@/api/client";
-import {
-  revokeAllSessions,
-  revokeSession,
-  twofa,
-  type SecurityState,
-} from "@/api/security";
+import type { SecurityState } from "@/api/security";
+import { useSecurityTab } from "./useSecurityTab";
 
-const { t } = useTranslation();
 defineProps<{
   data: SecurityState;
   oauthLinks: Record<string, string>;
@@ -21,121 +11,18 @@ const emit = defineEmits<{
   refresh: [];
   "update:oauthLinks": [Record<string, string>];
 }>();
-const twoFactorRequired = false;
 
-const enrollOpen = ref(false);
-const enrollData = ref<{ secret: string; qrCodeDataUrl: string; backupCodes: string[] } | null>(null);
-const enrollCode = ref("");
-const enrollBusy = ref(false);
-const enrollError = ref<string | null>(null);
-const copied = ref(false);
-const disableOpen = ref(false);
-const disableCode = ref("");
-const disableBusy = ref(false);
-const disableError = ref<string | null>(null);
-
-async function startEnroll() {
-  enrollError.value = null;
-  enrollData.value = null;
-  enrollCode.value = "";
-  enrollOpen.value = true;
-  try {
-    const d = await twofa("enroll");
-    if (!d?.secret) {
-      enrollError.value = t("page.settings.s43");
-      return;
-    }
-    enrollData.value = { secret: d.secret, qrCodeDataUrl: d.qrCodeDataUrl ?? "", backupCodes: d.backupCodes ?? [] };
-  } catch {
-    enrollError.value = t("page.settings.s42");
-  }
-}
-
-async function confirmEnroll() {
-  enrollError.value = null;
-  if (!/^\d{6}$/.test(enrollCode.value.trim())) {
-    enrollError.value = t("page.settings.s44");
-    return;
-  }
-  enrollBusy.value = true;
-  try {
-    const d = await twofa("verify", enrollCode.value.trim());
-    if (!d) {
-      enrollError.value = t("page.settings.s45");
-      return;
-    }
-    enrollOpen.value = false;
-    emit("refresh");
-  } catch (e) {
-    enrollError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s42");
-  } finally {
-    enrollBusy.value = false;
-  }
-}
-
-async function confirmDisable() {
-  disableError.value = null;
-  if (!disableCode.value.trim()) {
-    disableError.value = t("page.settings.s46");
-    return;
-  }
-  disableBusy.value = true;
-  try {
-    const d = await twofa("disable", disableCode.value.trim());
-    if (!d) {
-      disableError.value = t("page.settings.s45");
-      return;
-    }
-    disableOpen.value = false;
-    disableCode.value = "";
-    emit("refresh");
-  } catch (e) {
-    disableError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s42");
-  } finally {
-    disableBusy.value = false;
-  }
-}
-
-async function copyBackupCodes() {
-  if (!enrollData.value) return;
-  await navigator.clipboard?.writeText(enrollData.value.backupCodes.join("\n"));
-  copied.value = true;
-  setTimeout(() => (copied.value = false), 2000);
-}
-
-const OAUTH_PROVIDERS = ["google", "github"] as const;
-const OAUTH_LABEL: Record<string, string> = { google: "Google", github: "GitHub" };
-const unbindProvider = ref<string | null>(null);
-const unbindBusy = ref(false);
-const unbindError = ref<string | null>(null);
-
-function apiDelOauthLink(provider: string): Promise<{ oauthLinks?: Record<string, string> }> {
-  return request<{ oauthLinks?: Record<string, string> }>(`/api/auth/oauth/link?provider=${provider}`, { method: "DELETE" });
-}
-
-async function confirmUnbind() {
-  if (!unbindProvider.value) return;
-  unbindBusy.value = true;
-  unbindError.value = null;
-  try {
-    const d = await apiDelOauthLink(unbindProvider.value);
-    emit("update:oauthLinks", d.oauthLinks ?? {});
-    unbindProvider.value = null;
-  } catch (e) {
-    unbindError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s80");
-  } finally {
-    unbindBusy.value = false;
-  }
-}
-
-async function doRevokeSession(id: string) {
-  try { await revokeSession(id); } catch { /* ignore */ }
-  emit("refresh");
-}
-async function doRevokeAll() {
-  try { await revokeAllSessions(); } catch { /* ignore */ }
-  emit("refresh");
-}
+const {
+  t, formatRelative, oauthSignIn, twoFactorRequired,
+  enrollOpen, enrollData, enrollCode, enrollBusy, enrollError, copied,
+  disableOpen, disableCode, disableBusy, disableError,
+  startEnroll, confirmEnroll, confirmDisable, copyBackupCodes,
+  OAUTH_PROVIDERS, OAUTH_LABEL, unbindProvider, unbindBusy, unbindError,
+  confirmUnbind, doRevokeSession, doRevokeAll,
+} = useSecurityTab({
+  refresh: () => emit("refresh"),
+  updateOauthLinks: (links) => emit("update:oauthLinks", links),
+});
 </script>
 
 <template>

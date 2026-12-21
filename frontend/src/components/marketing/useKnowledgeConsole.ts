@@ -10,7 +10,7 @@ import {
 
 export type ConsoleScene = "dashboard" | "kb" | "chat" | "agent";
 
-type ChatPhase = "idle" | "typing" | "sent" | "retrieving" | "streaming" | "done";
+export type ChatPhase = "idle" | "typing" | "sent" | "retrieving" | "streaming" | "done";
 
 export function useKnowledgeConsole(rootEl: Ref<HTMLElement | null>) {
   const { t } = useTranslation();
