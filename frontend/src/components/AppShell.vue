@@ -31,7 +31,7 @@ const {
       <header class="topbar">
         <button
           class="menu-btn lg:hidden"
-          :aria-label="t('page.app-shell.s22')"
+          :aria-label="t('page.app-shell.openMenu')"
           @click="mobileOpen = true"
         >
           <el-icon :size="16">
@@ -51,7 +51,7 @@ const {
             <el-icon :size="14">
               <Search />
             </el-icon>
-            <span class="search-label">{{ t("page.app-shell.s2") }}</span>
+            <span class="search-label">{{ t("page.app-shell.search") }}</span>
             <!-- 可见文本必须包含在可访问名里；快捷键对名字没有信息量，排除掉。 -->
             <kbd
               class="kbd"
@@ -61,7 +61,7 @@ const {
           <button
             class="icon-btn sm:hidden"
             data-testid="search-entry"
-            :aria-label="t('page.app-shell.s23')"
+            :aria-label="t('page.app-shell.globalSearch')"
             @click="searchOpen = true"
           >
             <el-icon :size="14">
@@ -79,7 +79,7 @@ const {
               <button
                 type="button"
                 class="presence-chip"
-                :aria-label="t('page.app-shell.s35', { count: onlineCount })"
+                :aria-label="t('page.app-shell.online', { count: onlineCount })"
                 :title="onlineNames"
               >
                 <span class="presence-dot" />
@@ -87,7 +87,7 @@ const {
               </button>
             </template>
             <p class="presence-title">
-              {{ t("page.app-shell.s36") }}
+              {{ t("page.app-shell.onlineMembers") }}
             </p>
             <ul class="presence-list">
               <li
@@ -126,7 +126,7 @@ const {
                 >
                   <BellFilled />
                 </el-icon>
-                <span class="sr-only">{{ t("page.app-shell.s3") }}</span>
+                <span class="sr-only">{{ t("page.app-shell.notifications") }}</span>
                 <span
                   v-if="unread > 0"
                   class="unread-badge"
@@ -136,7 +136,7 @@ const {
             </template>
             <div class="notif-panel">
               <div class="notif-head">
-                <span>{{ t("page.app-shell.s3") }}</span>
+                <span>{{ t("page.app-shell.notifications") }}</span>
                 <button
                   v-if="unread > 0"
                   class="notif-markall"
@@ -144,7 +144,7 @@ const {
                 >
                   <el-icon :size="12">
                     <Finished />
-                  </el-icon> {{ t("page.app-shell.s33") }}
+                  </el-icon> {{ t("page.app-shell.markAllAsRead") }}
                 </button>
               </div>
               <div class="notif-list kai-scroll">
@@ -152,7 +152,7 @@ const {
                   v-if="notifs.length === 0"
                   class="notif-empty"
                 >
-                  {{ t("page.app-shell.s4") }}
+                  {{ t("page.app-shell.noNotifications") }}
                 </div>
                 <button
                   v-for="n in notifs"
@@ -189,7 +189,7 @@ const {
           >
             <button
               class="icon-btn"
-              :aria-label="t('page.app-shell.s24')"
+              :aria-label="t('page.app-shell.switchLanguage')"
             >
               <el-icon :size="14">
                 <Compass />
@@ -239,13 +239,13 @@ const {
                   <span class="usermenu-role">{{ ROLE_BADGE[user.role] ?? user.role }}</span>
                 </div>
                 <el-dropdown-item command="/settings?tab=security">
-                  <el-icon><CircleCheck /></el-icon> {{ t("page.app-shell.s29") }}
+                  <el-icon><CircleCheck /></el-icon> {{ t("page.app-shell.account") }}
                 </el-dropdown-item>
                 <el-dropdown-item
                   command="logout"
                   class="danger"
                 >
-                  <el-icon><SwitchButton /></el-icon> {{ t("page.app-shell.s34") }}
+                  <el-icon><SwitchButton /></el-icon> {{ t("page.app-shell.signOut") }}
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>

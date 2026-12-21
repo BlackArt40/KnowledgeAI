@@ -27,12 +27,12 @@ async function save() {
     open.value = false;
     emit("saved");
   } catch (e) {
-    settingsMsg.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s40");
+    settingsMsg.value = e instanceof ApiError && e.message ? e.message : t("page.settings.saveFailed");
   }
 }
 
 async function remove() {
-  if (!window.confirm(t("page.kb.s8", { name: props.kb?.name ?? "" }))) return;
+  if (!window.confirm(t("page.kb.deleteAllDocumentsAndVectorIndexes", { name: props.kb?.name ?? "" }))) return;
   settingsMsg.value = null;
   try {
     await deleteKb(props.kbId);
@@ -50,16 +50,16 @@ defineExpose({ show });
 <template>
   <el-dialog
     v-model="open"
-    :title="t('page.app-shell.s16')"
+    :title="t('page.app-shell.settings')"
     width="420px"
   >
     <div class="form">
       <label class="field">
-        <span class="label">{{ t("page.kb-settings-dialog.s0") }}</span>
+        <span class="label">{{ t("page.kb-settings-dialog.kbSettings") }}</span>
         <el-input v-model="editName" />
       </label>
       <label class="field">
-        <span class="label">{{ t("page.kb-settings-dialog.s18") }}</span>
+        <span class="label">{{ t("page.kb-settings-dialog.description") }}</span>
         <el-input
           v-model="editDesc"
           type="textarea"
@@ -79,7 +79,7 @@ defineExpose({ show });
         plain
         @click="remove"
       >
-        {{ t("page.document-list.s10") }}
+        {{ t("page.document-list.deleteDocument") }}
       </el-button>
       <el-button @click="open = false">
         {{ t("common.cancel") }}

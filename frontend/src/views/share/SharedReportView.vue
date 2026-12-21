@@ -38,7 +38,7 @@ async function fetchPublic(pwd?: string) {
       errorCode.value = e.code ?? null;
       if (e.code === "needPassword" && pwd) pwdError.value = true;
     } else {
-      error.value = t("page.report-share.s9");
+      error.value = t("page.report-share.failedToLoad");
       errorCode.value = null;
     }
   } finally {
@@ -95,15 +95,15 @@ function printReport() {
         <Lock />
       </el-icon>
     </div>
-    <h1>{{ t("page.report-share.s0") }}</h1>
+    <h1>{{ t("page.report-share.thisReportIsEncrypted") }}</h1>
     <p class="desc">
-      {{ t("page.report-share.s1") }}
+      {{ t("page.report-share.enterTheAccessPasswordToView") }}
     </p>
     <p
       v-if="pwdError"
       class="pwd-error"
     >
-      {{ t("page.report-share.s2") }}
+      {{ t("page.report-share.incorrectPasswordPleaseRetry") }}
     </p>
     <form
       class="pwd-form"
@@ -113,14 +113,14 @@ function printReport() {
         id="report-password"
         v-model="password"
         type="password"
-        :placeholder="t('page.report-share.s10')"
+        :placeholder="t('page.report-share.accessPassword')"
         autofocus
       />
       <el-button
         type="primary"
         native-type="submit"
       >
-        {{ t("page.report-share.s3") }}
+        {{ t("page.report-share.unlock") }}
       </el-button>
     </form>
     <el-button
@@ -129,7 +129,7 @@ function printReport() {
       tag="a"
       href="/"
     >
-      <el-icon><ArrowLeft /></el-icon>{{ t("page.report-share.s4") }}
+      <el-icon><ArrowLeft /></el-icon>{{ t("page.report-share.backToHome") }}
     </el-button>
   </div>
 
@@ -144,17 +144,17 @@ function printReport() {
     <h1>{{ error }}</h1>
     <p class="desc">
       {{
-        errorCode === "expired" ? t("page.report-share.s11")
-        : errorCode === "exhausted" ? t("page.report-share.s12")
-          : errorCode === "disabled" ? t("page.report-share.s13")
-            : t("page.report-share.s14")
+        errorCode === "expired" ? t("page.report-share.thisShareLinkHasExpiredContact")
+        : errorCode === "exhausted" ? t("page.report-share.viewLimitReached")
+          : errorCode === "disabled" ? t("page.report-share.thisShareLinkHasBeenDisabled")
+            : t("page.report-share.thisReportMayHaveBeenDeleted")
       }}
     </p>
     <el-button
       tag="a"
       href="/"
     >
-      <el-icon><ArrowLeft /></el-icon>{{ t("page.report-share.s4") }}
+      <el-icon><ArrowLeft /></el-icon>{{ t("page.report-share.backToHome") }}
     </el-button>
   </div>
 
@@ -170,14 +170,14 @@ function printReport() {
         tag="a"
         href="/"
       >
-        <el-icon><ArrowLeft /></el-icon>{{ t("page.report-share.s5") }}
+        <el-icon><ArrowLeft /></el-icon>{{ t("page.report-share.back") }}
       </el-button>
       <div class="badges">
         <span
           v-if="data.protected"
           class="chip"
-        ><el-icon :size="11"><Lock /></el-icon>{{ t("page.report-share.s6") }}</span>
-        <span class="chip">{{ t("page.report-share.s7") }}</span>
+        ><el-icon :size="11"><Lock /></el-icon>{{ t("page.report-share.protected") }}</span>
+        <span class="chip">{{ t("page.report-share.knowledgeaiSharedReport") }}</span>
       </div>
     </div>
 
@@ -187,14 +187,14 @@ function printReport() {
       </h1>
       <div class="topic-meta">
         <span class="meta-item"><el-icon :size="11"><Clock /></el-icon> {{ formatRelative(data.createdAt) }}</span>
-        <span v-if="data.durationMs">{{ t("page.report-share.s15", { sec: (data.durationMs / 1000).toFixed(1) }) }}</span>
-        <span v-if="data.views !== undefined && data.views > 0">{{ t("page.report-share.s16", { count: data.views }) }}</span>
+        <span v-if="data.durationMs">{{ t("page.report-share.tookS", { sec: (data.durationMs / 1000).toFixed(1) }) }}</span>
+        <span v-if="data.views !== undefined && data.views > 0">{{ t("page.report-share.views", { count: data.views }) }}</span>
       </div>
     </div>
 
     <div class="card">
       <div class="card-head">
-        <h2>{{ t("page.report-share.s8") }}</h2>
+        <h2>{{ t("page.report-share.researchReport") }}</h2>
         <div class="card-actions">
           <el-button
             size="small"
@@ -233,7 +233,7 @@ function printReport() {
       v-if="data.citations.length > 0"
       class="card slim"
     >
-      <h3>{{ t("page.report-share.s17", { count: data.citations.length }) }}</h3>
+      <h3>{{ t("page.report-share.citedSources", { count: data.citations.length }) }}</h3>
       <div class="cites">
         <div
           v-for="c in data.citations"
@@ -256,7 +256,7 @@ function printReport() {
       v-if="data.comments && data.comments.length > 0"
       class="card slim"
     >
-      <h3>{{ t("page.report-share.s18", { count: data.comments.length }) }}</h3>
+      <h3>{{ t("page.report-share.comments", { count: data.comments.length }) }}</h3>
       <div class="cites">
         <div
           v-for="c in data.comments"
@@ -270,7 +270,7 @@ function printReport() {
             <span
               v-if="c.citeN !== undefined"
               class="chip mini"
-            >{{ t("page.report-share.s19", { n: c.citeN }) }}</span>
+            >{{ t("page.report-share.cites", { n: c.citeN }) }}</span>
             <span class="cite-time">{{ formatRelative(c.createdAt) }}</span>
           </div>
           <p class="cite-snippet">

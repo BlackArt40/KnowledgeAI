@@ -8,12 +8,12 @@ import AppLogo from "@/components/AppLogo.vue";
 const { t } = useTranslation();
 
 const sections = computed(() => [
-  { icon: DataLine, title: t("page.privacy.s4"), body: [t("page.privacy.s5"), t("page.privacy.s6")] },
-  { icon: View, title: t("page.privacy.s7"), body: [t("page.privacy.s8"), t("page.privacy.s9")] },
-  { icon: Lock, title: t("page.privacy.s10"), body: [t("page.privacy.s11"), t("page.privacy.s12")] },
-  { icon: Document, title: t("page.privacy.s13"), body: [t("page.privacy.s14"), t("page.privacy.s15")] },
-  { icon: Coffee, title: t("page.privacy.s16"), body: [t("page.privacy.s17"), t("page.privacy.s18")] },
-  { icon: Delete, title: t("page.privacy.s19"), body: [t("page.privacy.s20")] },
+  { icon: DataLine, title: t("page.privacy.n1DataWeCollect"), body: [t("page.privacy.weCollectOnlyTheMinimumData"), t("page.privacy.weDoNotCollectSensitivePersonal")] },
+  { icon: View, title: t("page.privacy.n2HowWeUseData"), body: [t("page.privacy.yourDataIsUsedOnlyTo"), t("page.privacy.unlessYouExplicitlyEnableDataFor")] },
+  { icon: Lock, title: t("page.privacy.n3SecurityAndIsolation"), body: [t("page.privacy.allDataInTransitUsesTls"), t("page.privacy.weRunRegularSecurityAuditsAnd")] },
+  { icon: Document, title: t("page.privacy.n4YourRightsGdprPipl"), body: [t("page.privacy.underGdprArticles1522And"), t("page.privacy.youCanExportAllDataOr")] },
+  { icon: Coffee, title: t("page.privacy.n5CookiePolicy"), body: [t("page.privacy.weUseEssentialCookiesToKeep"), t("page.privacy.youCanClearCookiesInYour")] },
+  { icon: Delete, title: t("page.privacy.n6RetentionPeriod"), body: [t("page.privacy.accountDataIsKeptUntilDeletion")] },
 ]);
 </script>
 
@@ -25,22 +25,22 @@ const sections = computed(() => [
         <a
           href="/"
           class="back"
-        >{{ t("page.privacy.s0") }}</a>
+        >{{ t("page.privacy.backToHome") }}</a>
       </div>
     </header>
 
     <article class="article">
       <div class="title-block">
-        <h1>{{ t("page.privacy.s1") }}</h1>
-        <p>{{ t("page.privacy.s21") }}</p>
+        <h1>{{ t("page.privacy.privacyPolicy") }}</h1>
+        <p>{{ t("page.privacy.lastUpdatedJuly82026This") }}</p>
       </div>
 
       <div class="highlight primary">
         <p class="highlight-title">
-          {{ t("page.privacy.s2") }}
+          {{ t("page.privacy.summary") }}
         </p>
         <p class="highlight-body">
-          {{ t("page.privacy.s22") }}
+          {{ t("page.privacy.weRespectAndProtectYourPersonal") }}
         </p>
       </div>
 
@@ -71,10 +71,10 @@ const sections = computed(() => [
 
       <div class="footer-box">
         <p class="footer-title">
-          {{ t("page.privacy.s3") }}
+          {{ t("page.privacy.contactUs") }}
         </p>
         <p class="footer-body">
-          {{ t("page.privacy.s23") }}
+          {{ t("page.privacy.ifYouHaveAnyQuestionsAbout") }}
           <a
             href="mailto:privacy@knowledgeai.dev"
             class="primary-link"

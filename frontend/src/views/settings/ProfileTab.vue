@@ -29,19 +29,19 @@ const emit = defineEmits<{
   <div class="space">
     <div class="card">
       <div class="card-head">
-        <h2>{{ t("page.settings.s99") }}</h2>
+        <h2>{{ t("page.settings.profileDetails") }}</h2>
       </div>
       <div class="card-body">
         <div class="grid2">
           <label class="field">
-            <span class="label">{{ t("page.settings.s19") }}</span>
+            <span class="label">{{ t("page.settings.name") }}</span>
             <el-input
               v-model="profileName"
-              :placeholder="t('page.settings.s54')"
+              :placeholder="t('page.settings.yourName')"
             />
           </label>
           <label class="field">
-            <span class="label">{{ t("page.settings.s20") }}</span>
+            <span class="label">{{ t("page.settings.email") }}</span>
             <el-input
               :model-value="me?.email ?? ''"
               disabled
@@ -51,7 +51,7 @@ const emit = defineEmits<{
         <div class="pills">
           <span class="badge outline">{{ me ? ROLE_BADGE[me.role] ?? me.role : "—" }}</span>
           <span class="badge">{{ planLabel }}</span>
-          <span class="hint">{{ t("page.settings.s21") }}</span>
+          <span class="hint">{{ t("page.settings.roleAndPlanAreManagedBy") }}</span>
         </div>
         <div class="lang-row">
           <div>
@@ -68,7 +68,7 @@ const emit = defineEmits<{
           >
             <el-option
               value="zh-CN"
-              :label="t('page.settings.s7')"
+              :label="t('page.settings.languageChinese')"
             />
             <el-option
               value="en"
@@ -78,31 +78,31 @@ const emit = defineEmits<{
         </div>
         <div class="divider" />
         <label class="field">
-          <span class="label">{{ t("page.settings.s22") }}</span>
+          <span class="label">{{ t("page.settings.currentPassword") }}</span>
           <el-input
             v-model="curPwd"
             type="password"
             show-password
-            :placeholder="t('page.settings.s55')"
+            :placeholder="t('page.settings.requiredToChangePassword')"
           />
         </label>
         <div class="grid2">
           <label class="field">
-            <span class="label">{{ t("page.settings.s23") }}</span>
+            <span class="label">{{ t("page.settings.newPassword") }}</span>
             <el-input
               v-model="newPwd"
               type="password"
               show-password
-              :placeholder="t('page.settings.s56')"
+              :placeholder="t('page.settings.leaveEmptyToKeepCurrent')"
             />
           </label>
           <label class="field">
-            <span class="label">{{ t("page.settings.s24") }}</span>
+            <span class="label">{{ t("page.settings.confirmNewPassword") }}</span>
             <el-input
               v-model="confirmPwd"
               type="password"
               show-password
-              :placeholder="t('page.settings.s57')"
+              :placeholder="t('page.settings.reEnterTheNewPassword')"
             />
           </label>
         </div>
@@ -119,7 +119,7 @@ const emit = defineEmits<{
             :loading="savingProfile"
             @click="emit('save')"
           >
-            {{ t("page.settings.s89") }}
+            {{ t("page.settings.saveChanges") }}
           </el-button>
         </div>
       </div>

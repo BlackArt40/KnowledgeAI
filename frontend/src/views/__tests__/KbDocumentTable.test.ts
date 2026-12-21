@@ -48,21 +48,21 @@ function mountTable(docs: KbDoc[]) {
 describe("KbDocumentTable", () => {
   it("shows the vectors-missing badge when the document has no vector index", () => {
     const w = mountTable([doc({ vectorMissing: true })]);
-    expect(w.text()).toContain("page.document-list.s34");
+    expect(w.text()).toContain("page.document-list.vectorsMissing");
   });
 
   it("keeps the badge out of documents with a healthy vector index", () => {
     const w = mountTable([doc()]);
-    expect(w.text()).not.toContain("page.document-list.s34");
+    expect(w.text()).not.toContain("page.document-list.vectorsMissing");
   });
 
   it("only trusts an explicit true, not a loose truthy value", () => {
     const explicitFalse = mountTable([doc({ vectorMissing: false })]);
-    expect(explicitFalse.text()).not.toContain("page.document-list.s34");
+    expect(explicitFalse.text()).not.toContain("page.document-list.vectorsMissing");
 
     // 服务端字段本该是 boolean，但 KbDoc 对未知键是开放的；非 boolean 的真值
     // （例如字符串 "false"）不能把徽标带出来。
     const loose = mountTable([{ ...doc(), vectorMissing: "false" } as unknown as KbDoc]);
-    expect(loose.text()).not.toContain("page.document-list.s34");
+    expect(loose.text()).not.toContain("page.document-list.vectorsMissing");
   });
 });

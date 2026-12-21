@@ -227,7 +227,7 @@ export function useTeamView() {
         inviteEmail.value = "";
       }
     } catch (e) {
-      inviteError.value = errorMessage(e, t("page.settings.s42"));
+      inviteError.value = errorMessage(e, t("page.settings.networkErrorPleaseRetry"));
     } finally {
       inviteBusy.value = false;
     }
@@ -239,7 +239,7 @@ export function useTeamView() {
       await patchMemberRole(id, role);
       await refresh();
     } catch (e) {
-      actionError.value = errorMessage(e, t("page.settings.s40"));
+      actionError.value = errorMessage(e, t("page.settings.saveFailed"));
       await refresh();
     }
   }
@@ -251,7 +251,7 @@ export function useTeamView() {
       await removeMember(id);
       await refresh();
     } catch (e) {
-      actionError.value = errorMessage(e, t("page.settings.s40"));
+      actionError.value = errorMessage(e, t("page.settings.saveFailed"));
     }
   }
 
@@ -262,7 +262,7 @@ export function useTeamView() {
       await patchKbAccess(row.kbId, access);
       await refresh();
     } catch (e) {
-      actionError.value = errorMessage(e, t("page.settings.s40"));
+      actionError.value = errorMessage(e, t("page.settings.saveFailed"));
       await refresh();
     }
   }
@@ -280,7 +280,7 @@ export function useTeamView() {
       await setKbMemberRole(row.kbId, email, value === "" ? null : value);
       await refresh();
     } catch (e) {
-      roleError.value = errorMessage(e, t("page.settings.s40"));
+      roleError.value = errorMessage(e, t("page.settings.saveFailed"));
       await refresh();
     }
   }

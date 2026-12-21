@@ -41,7 +41,7 @@ const areaPath = () => {
     class="usage-chart chart-empty"
   >
     <span class="empty-dot" />
-    <span class="empty-text">{{ t("page.usage-chart.s7") }}</span>
+    <span class="empty-text">{{ t("page.usage-chart.noUsageDataYet") }}</span>
   </div>
   <svg
     v-else

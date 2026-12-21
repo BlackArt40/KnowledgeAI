@@ -41,7 +41,7 @@ const { t } = useTranslation();
         <el-icon :size="11">
           <MagicStick />
         </el-icon>
-        {{ t("page.chat.s82") }}
+        {{ t("page.chat.followUps") }}
       </span>
       <button
         v-for="(s, fi) in props.lastFollowUps"
@@ -66,7 +66,7 @@ const { t } = useTranslation();
       >
         <MagicStick />
       </el-icon>
-      {{ t("page.chat.s72") }}
+      {{ t("page.chat.relatedKnowledgeBases") }}
     </p>
     <button
       v-for="r in props.recommendations"
@@ -83,9 +83,9 @@ const { t } = useTranslation();
       </el-icon>
       <span class="rec-main">
         <span class="rec-name">{{ r.name }}</span>
-        <span class="rec-desc">{{ r.desc || t("page.chat.s25") }}</span>
+        <span class="rec-desc">{{ r.desc || t("page.chat.clickToSwitchToThisKnowledge") }}</span>
       </span>
-      <span class="rec-terms">{{ t("page.chat.s73", { terms: r.matched.join(t("page.chat.s77")) }) }}</span>
+      <span class="rec-terms">{{ t("page.chat.matched", { terms: r.matched.join(t("page.chat.citationSeparator")) }) }}</span>
     </button>
   </div>
 </template>

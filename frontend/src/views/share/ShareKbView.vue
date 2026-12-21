@@ -88,14 +88,14 @@ const errorUi: Record<HardError, { icon: typeof Clock }> = {
   notFound: { icon: LinkIcon },
 };
 const errorTitles: Record<HardError, string> = {
-  expired: "page.share-kb.s20",
-  exhausted: "page.share-kb.s22",
-  notFound: "page.share-kb.s24",
+  expired: "page.share-kb.linkExpired",
+  exhausted: "page.share-kb.viewLimitReached",
+  notFound: "page.share-kb.invalidLink",
 };
 const errorDescs: Record<HardError, string> = {
-  expired: "page.share-kb.s21",
-  exhausted: "page.share-kb.s23",
-  notFound: "page.share-kb.s25",
+  expired: "page.share-kb.thisShareLinkHasExpiredAsk",
+  exhausted: "page.share-kb.thisShareLinkHasReachedIts",
+  notFound: "page.share-kb.thisShareLinkDoesNotExist",
 };
 </script>
 
@@ -126,7 +126,7 @@ const errorDescs: Record<HardError, string> = {
       tag="a"
       href="/"
     >
-      <el-icon><ArrowLeft /></el-icon>{{ t("page.share-kb.s12") }}
+      <el-icon><ArrowLeft /></el-icon>{{ t("page.share-kb.backToHome") }}
     </el-button>
   </div>
 
@@ -140,9 +140,9 @@ const errorDescs: Record<HardError, string> = {
         <Lock />
       </el-icon>
     </div>
-    <h1>{{ t("page.share-kb.s1") }}</h1>
+    <h1>{{ t("page.share-kb.passwordRequired") }}</h1>
     <p class="desc">
-      {{ t("page.share-kb.s0") }}
+      {{ t("page.share-kb.thisSharedKnowledgeBaseIsPassword") }}
     </p>
     <form
       class="pwd-form"
@@ -152,20 +152,20 @@ const errorDescs: Record<HardError, string> = {
         id="share-password"
         v-model="pwd"
         type="password"
-        :placeholder="t('page.share-kb.s13')"
+        :placeholder="t('page.share-kb.accessPassword')"
         autofocus
       />
       <p
         v-if="pwdError"
         class="pwd-error"
       >
-        {{ t("page.share-kb.s10") }}
+        {{ t("page.share-kb.incorrectPasswordPleaseRetry") }}
       </p>
       <el-button
         type="primary"
         native-type="submit"
       >
-        {{ t("page.share-kb.s11") }}
+        {{ t("page.share-kb.viewContent") }}
       </el-button>
     </form>
   </div>
@@ -180,8 +180,8 @@ const errorDescs: Record<HardError, string> = {
         <el-icon :size="14">
           <Collection />
         </el-icon>
-        <span>{{ t("page.share-kb.s9") }}</span>
-        <span class="views">{{ t("page.share-kb.s3", { count: data.views }) }}</span>
+        <span>{{ t("page.share-kb.sharedKnowledgeBase") }}</span>
+        <span class="views">{{ t("page.share-kb.viewCount", { count: data.views }) }}</span>
       </div>
 
       <header class="kb-head">
@@ -195,12 +195,12 @@ const errorDescs: Record<HardError, string> = {
             {{ data.kb.desc }}
           </p>
           <p class="kb-meta">
-            {{ t("page.share-kb.s2", { count: data.docs.length }) }}
+            {{ t("page.share-kb.documents", { count: data.docs.length }) }}
             <template v-if="data.maxViews !== null">
-              · {{ t("page.share-kb.s4", { views: data.views, max: data.maxViews }) }}
+              · {{ t("page.share-kb.viewsProgress", { views: data.views, max: data.maxViews }) }}
             </template>
             <template v-if="data.expiresAt">
-              · {{ t("page.share-kb.s18", { date: new Date(data.expiresAt).toLocaleDateString() }) }}
+              · {{ t("page.share-kb.validUntil", { date: new Date(data.expiresAt).toLocaleDateString() }) }}
             </template>
           </p>
         </div>
@@ -211,7 +211,7 @@ const errorDescs: Record<HardError, string> = {
           v-if="data.docs.length === 0"
           class="empty"
         >
-          {{ t("page.share-kb.s5") }}
+          {{ t("page.share-kb.noDocumentsInThisKnowledgeBase") }}
         </div>
         <div
           v-for="d in data.docs"
@@ -227,12 +227,12 @@ const errorDescs: Record<HardError, string> = {
             <span class="doc-main">
               <span class="doc-name">{{ d.name }}</span>
               <span class="doc-meta">
-                {{ d.type === "web" ? t("page.share-kb.s14") : formatSize(d.size) }}
+                {{ d.type === "web" ? t("page.share-kb.webLink") : formatSize(d.size) }}
                 · {{ formatRelative(d.uploadedAt) }}
                 <template v-if="d.snippet"> · {{ d.snippet }}</template>
               </span>
             </span>
-            <span class="doc-action">{{ activeId === d.id ? t("page.share-kb.s8") : t("page.share-kb.s7") }}</span>
+            <span class="doc-action">{{ activeId === d.id ? t("page.share-kb.hide") : t("page.share-kb.view") }}</span>
           </button>
           <div
             v-if="activeId === d.id"
@@ -242,7 +242,7 @@ const errorDescs: Record<HardError, string> = {
               v-if="previewLoading"
               class="hint"
             >
-              {{ t("page.share-kb.s6") }}
+              {{ t("page.share-kb.loadingPreview") }}
             </p>
             <p
               v-else-if="previewError"
@@ -253,16 +253,16 @@ const errorDescs: Record<HardError, string> = {
             <pre
               v-else
               class="doc-content"
-            >{{ preview?.content || t("page.share-kb.s15") }}</pre>
+            >{{ preview?.content || t("page.share-kb.noTextPreviewAvailableForThis") }}</pre>
           </div>
         </div>
       </div>
 
       <p class="foot">
-        {{ t("page.share-kb.s100") }} · <a
+        {{ t("page.share-kb.incorrectPasswordPleaseRetry0") }} · <a
           href="/"
           class="underline"
-        >{{ t("page.share-kb.s16") }}</a>
+        >{{ t("page.share-kb.learnAboutKnowledgeai") }}</a>
       </p>
     </div>
   </div>

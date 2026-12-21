@@ -33,10 +33,10 @@ onMounted(async () => {
     if (data && data.secret) {
       enrollData.value = { secret: data.secret, qrCodeDataUrl: data.qrCodeDataUrl, backupCodes: data.backupCodes };
     } else {
-      error.value = t("page.2fa-enroll.s3");
+      error.value = t("page.2fa-enroll.couldNotStart2faEnrollment");
     }
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.2fa-enroll.s4");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.2fa-enroll.networkErrorPleaseRetry");
   } finally {
     loading.value = false;
   }
@@ -45,7 +45,7 @@ onMounted(async () => {
 async function handleVerify() {
   error.value = null;
   if (!/^\d{6}$/.test(code.value.trim()) || !preAuthToken) {
-    error.value = t("page.2fa-enroll.s5");
+    error.value = t("page.2fa-enroll.enterThe6DigitCode");
     return;
   }
   loading.value = true;
@@ -57,7 +57,7 @@ async function handleVerify() {
       window.location.href = "/dashboard";
     }
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.2fa-enroll.s4");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.2fa-enroll.networkErrorPleaseRetry");
   } finally {
     loading.value = false;
   }
@@ -80,13 +80,13 @@ function backToSetup() {
 <template>
   <div>
     <div class="head">
-      <h1>{{ t("page.2fa-enroll.s0") }}</h1>
+      <h1>{{ t("page.2fa-enroll.setUpTwoFactorAuthentication") }}</h1>
       <p>
-        {{ t("page.2fa-enroll.s12") }}
+        {{ t("page.2fa-enroll.yourAdministratorHasEnforcedTwoFactor") }}
         <span
           v-if="email"
           class="email-line"
-        >{{ t("page.2fa-enroll.s13", { email }) }}</span>
+        >{{ t("page.2fa-enroll.currentAccount", { email }) }}</span>
       </p>
     </div>
 
@@ -106,22 +106,22 @@ function backToSetup() {
         v-if="loading && !enrollData"
         class="loading"
       >
-        {{ t("page.2fa-enroll.s14") }}
+        {{ t("page.2fa-enroll.generatingSecretKey") }}
       </div>
       <template v-else-if="enrollData">
         <div class="qr-box">
           <p class="qr-hint">
-            {{ t("page.2fa-enroll.s15") }}
+            {{ t("page.2fa-enroll.scanTheQrCodeWithYour") }}
           </p>
           <img
             :src="enrollData.qrCodeDataUrl"
-            :alt="t('page.2fa-enroll.s7')"
+            :alt="t('page.2fa-enroll.n2faQrCode')"
             width="200"
             height="200"
             class="qr-img"
           >
           <p class="qr-hint">
-            {{ t("page.2fa-enroll.s16") }}
+            {{ t("page.2fa-enroll.cantScanEnterTheKeyManually") }}
           </p>
           <code class="secret">{{ enrollData.secret }}</code>
         </div>
@@ -129,7 +129,7 @@ function backToSetup() {
         <div class="codes-box">
           <div class="codes-head">
             <p class="codes-title">
-              {{ t("page.2fa-enroll.s1") }}
+              {{ t("page.2fa-enroll.backupCodesSaveTheseEachCan") }}
             </p>
             <el-button
               size="small"
@@ -142,7 +142,7 @@ function backToSetup() {
               <el-icon v-else>
                 <CopyDocument />
               </el-icon>
-              {{ copied ? t("page.2fa-enroll.s8") : t("page.2fa-enroll.s9") }}
+              {{ copied ? t("page.2fa-enroll.copied") : t("page.2fa-enroll.copy") }}
             </el-button>
           </div>
           <div class="codes-grid">
@@ -160,7 +160,7 @@ function backToSetup() {
           class="w-full"
           @click="phase = 'verify'"
         >
-          <el-icon><CircleCheck /></el-icon> {{ t("page.2fa-enroll.s17") }}
+          <el-icon><CircleCheck /></el-icon> {{ t("page.2fa-enroll.scannedNext") }}
         </el-button>
       </template>
     </div>
@@ -172,7 +172,7 @@ function backToSetup() {
       @submit.prevent="handleVerify"
     >
       <label class="field">
-        <span class="label">{{ t("page.2fa-enroll.s2") }}</span>
+        <span class="label">{{ t("page.2fa-enroll.enterThe6DigitCodeFrom") }}</span>
         <el-input
           id="code"
           v-model="code"
@@ -193,14 +193,14 @@ function backToSetup() {
         <el-icon v-if="!loading">
           <CircleCheck />
         </el-icon>
-        {{ loading ? t("page.2fa-enroll.s10") : t("page.2fa-enroll.s11") }}
+        {{ loading ? t("page.2fa-enroll.verifying") : t("page.2fa-enroll.finishSetupAndSignIn") }}
       </el-button>
       <button
         type="button"
         class="linklike"
         @click="backToSetup"
       >
-        {{ t("page.2fa-enroll.s18") }}
+        {{ t("page.2fa-enroll.back") }}
       </button>
     </form>
   </div>

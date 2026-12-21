@@ -99,7 +99,7 @@ async function run(kind: "accept" | "reject") {
         v-else-if="isLoginError"
         to="/login"
       >
-        {{ t("page.login.s1") }}
+        {{ t("page.login.verificationCode") }}
       </RouterLink>
       <RouterLink
         v-else

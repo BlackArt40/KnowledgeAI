@@ -17,18 +17,18 @@ export function useKnowledgeConsole(rootEl: Ref<HTMLElement | null>) {
 
   // 与登录后 AppShell 相同的导航项（文案直接复用 app-shell 的键，一字不差）
   const SCENES: { id: ConsoleScene; icon: object; labelKey: string }[] = [
-    { id: "dashboard", icon: TrendCharts, labelKey: "page.app-shell.s6" },
-    { id: "kb", icon: Collection, labelKey: "page.app-shell.s7" },
-    { id: "chat", icon: ChatDotRound, labelKey: "page.app-shell.s8" },
-    { id: "agent", icon: MagicStick, labelKey: "page.app-shell.s9" },
+    { id: "dashboard", icon: TrendCharts, labelKey: "page.app-shell.dashboard" },
+    { id: "kb", icon: Collection, labelKey: "page.app-shell.knowledgeBase" },
+    { id: "chat", icon: ChatDotRound, labelKey: "page.app-shell.qAndA" },
+    { id: "agent", icon: MagicStick, labelKey: "page.app-shell.agentResearch" },
   ];
 
   // 仅作展示的导航项（营造与真实工作台一致的信息架构）
   const INERT_ITEMS: { icon: object; labelKey: string }[] = [
-    { icon: User, labelKey: "page.app-shell.s11" },
-    { icon: Odometer, labelKey: "page.app-shell.s13" },
-    { icon: Key, labelKey: "page.app-shell.s15" },
-    { icon: Setting, labelKey: "page.app-shell.s16" },
+    { icon: User, labelKey: "page.app-shell.team" },
+    { icon: Odometer, labelKey: "page.app-shell.usage" },
+    { icon: Key, labelKey: "page.app-shell.apiKeys" },
+    { icon: Setting, labelKey: "page.app-shell.settings" },
   ];
 
   // ── 进视口检测（只触发一次）─────────────────────────────────────────────
@@ -108,16 +108,16 @@ export function useKnowledgeConsole(rootEl: Ref<HTMLElement | null>) {
   const dashProgress = ref(0);
   const tasksShown = ref(0);
   const dashStats = computed(() => [
-    { label: t("page.dashboard.s8"), target: 128, chip: t("page.dashboard.s10") },
-    { label: t("page.dashboard.s12"), target: -1, chip: "Pro" }, // -1 = ∞
-    { label: t("page.dashboard.s14"), target: 41, chip: t("page.dashboard.s16") },
-    { label: t("page.dashboard.s18"), target: 32, chip: t("page.dashboard.s20") },
+    { label: t("page.dashboard.qAndAThisMonth"), target: 128, chip: t("page.dashboard.usageNormal") },
+    { label: t("page.dashboard.remainingQuota"), target: -1, chip: "Pro" }, // -1 = ∞
+    { label: t("page.dashboard.knowledgeBase"), target: 41, chip: t("page.dashboard.created") },
+    { label: t("page.dashboard.totalDocuments"), target: 32, chip: t("page.dashboard.indexed") },
   ]);
 
   /* ── 知识库场景 ───────────────────────────────────────────────────────── */
   const kbReady = ref<boolean[]>([false, false, false]);
   const allReady = computed(() => kbReady.value.every(Boolean));
-  const kbNames = computed(() => [t("page.hero.s42"), t("page.hero.s43"), t("page.hero.s44")]);
+  const kbNames = computed(() => [t("page.hero.productHandbook"), t("page.hero.operationsSop"), t("page.hero.apiDocs")]);
 
   /* ── 问答场景 ─────────────────────────────────────────────────────────── */
   const chatInput = ref("");
@@ -125,17 +125,17 @@ export function useKnowledgeConsole(rootEl: Ref<HTMLElement | null>) {
   const typedAnswer = ref("");
   const chatDone = computed(() => chatPhase.value === "done");
   const chatSources = computed(() => [
-    { title: t("page.hero.s5"), page: t("page.hero.s6") },
-    { title: t("page.hero.s7"), page: t("page.hero.s8") },
+    { title: t("page.hero.n2026AiTalentReport"), page: t("page.hero.page12") },
+    { title: t("page.hero.industryHiringTrendsWhitepaper"), page: t("page.hero.page3") },
   ]);
-  const chatQuestion = computed(() => t("page.hero.s17"));
+  const chatQuestion = computed(() => t("page.hero.whatsTheJobOutlookForAi"));
 
   /* ── Agent 场景 ───────────────────────────────────────────────────────── */
   const agentStates = ref<number[]>([0, 0, 0, 0]); // 0 待开始 / 1 进行中 / 2 完成
   const reportReady = ref(false);
   const agentRunning = computed(() => agentStates.value.some((s) => s === 1));
-  const agentSteps = computed(() => [t("page.agent.s40"), t("page.agent.s41"), t("page.agent.s42"), t("page.agent.s43")]);
-  const agentTopic = computed(() => t("page.agent.s35"));
+  const agentSteps = computed(() => [t("page.agent.planning"), t("page.agent.search"), t("page.agent.analysis"), t("page.agent.writing")]);
+  const agentTopic = computed(() => t("page.agent.n2026AiEngineerJobMarket"));
 
   /* ── 播放时间轴（场景/重播/视口/动效偏好变化时重建）────────────────────── */
   let cancelTimeline: (() => void) | null = null;
@@ -173,7 +173,7 @@ export function useKnowledgeConsole(rootEl: Ref<HTMLElement | null>) {
       });
     } else if (current === "chat") {
       const question = chatQuestion.value;
-      const answer = t("page.hero.s18");
+      const answer = t("page.hero.accordingToTheKnowledgeBaseDemand");
       chatInput.value = "";
       typedAnswer.value = "";
       chatPhase.value = "idle";

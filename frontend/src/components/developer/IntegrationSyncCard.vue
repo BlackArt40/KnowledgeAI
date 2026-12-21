@@ -33,18 +33,18 @@ const { t } = useTranslation();
       >
         <RefreshRight />
       </el-icon>
-      {{ t("page.developer.s81") }}
+      {{ t("page.developer.documentSyncNotionConfluence") }}
     </h3>
     <p class="card-desc">
-      {{ t("page.developer.s82") }}
+      {{ t("page.developer.importDocumentsFromExternalPlatformsInto") }}
     </p>
     <div class="body">
       <div class="grid2">
         <div>
-          <label class="lbl">{{ t("page.developer.s47") }}</label>
+          <label class="lbl">{{ t("page.developer.knowledgeBase") }}</label>
           <el-select
             v-model="syncKb"
-            :placeholder="t('page.developer.s48')"
+            :placeholder="t('page.developer.selectAKnowledgeBase')"
           >
             <el-option
               v-for="kb in kbs"
@@ -58,7 +58,7 @@ const { t } = useTranslation();
           <label class="lbl">Notion</label>
           <el-input
             v-model="notionDb"
-            :placeholder="t('page.developer.s84')"
+            :placeholder="t('page.developer.databaseIdExample8f3a')"
           />
         </div>
       </div>
@@ -67,7 +67,7 @@ const { t } = useTranslation();
           <label class="lbl">Confluence</label>
           <el-input
             v-model="confSpace"
-            :placeholder="t('page.developer.s85')"
+            :placeholder="t('page.developer.spaceKeyExampleDev')"
           />
         </div>
         <div class="sync-btns">
@@ -88,7 +88,7 @@ const { t } = useTranslation();
             >
               <Download />
             </el-icon>
-            {{ t("page.developer.s83") }} Notion
+            {{ t("page.developer.sync") }} Notion
           </el-button>
           <el-button
             size="small"
@@ -107,7 +107,7 @@ const { t } = useTranslation();
             >
               <Download />
             </el-icon>
-            {{ t("page.developer.s83") }} Confluence
+            {{ t("page.developer.sync") }} Confluence
           </el-button>
         </div>
       </div>
@@ -123,12 +123,12 @@ const { t } = useTranslation();
           v-else
           class="hint"
         >
-          {{ syncResult.source === "notion" ? "Notion" : "Confluence" }} {{ t("page.developer.s89") }}：
-          {{ t("page.developer.s90") }} {{ syncResult.imported }} / {{ t("page.developer.s91") }} {{ syncResult.skipped }} / {{ t("page.developer.s92") }} {{ syncResult.failed }}
+          {{ syncResult.source === "notion" ? "Notion" : "Confluence" }} {{ t("page.developer.syncFinished") }}：
+          {{ t("page.developer.imported") }} {{ syncResult.imported }} / {{ t("page.developer.skipped") }} {{ syncResult.skipped }} / {{ t("page.developer.failed") }} {{ syncResult.failed }}
         </span>
       </p>
       <p class="hint">
-        {{ t("page.developer.s93") }}
+        {{ t("page.developer.notionRequiresNotionTokenOrA") }}
       </p>
     </div>
   </div>

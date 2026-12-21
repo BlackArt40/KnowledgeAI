@@ -41,7 +41,7 @@ function updateConfig(next: SystemConfig) {
       v-else-if="loadFailed"
       class="fail"
     >
-      <p>{{ t("page.app-shell.s4") }}</p>
+      <p>{{ t("page.app-shell.noNotifications") }}</p>
       <el-button
         :icon="RefreshRight"
         @click="loading = true; refresh()"
@@ -52,8 +52,8 @@ function updateConfig(next: SystemConfig) {
 
     <template v-else>
       <div class="head">
-        <span class="admin-badge">{{ t("page.admin.s84") }}</span>
-        <h1>{{ t("page.app-shell.s17") }}</h1>
+        <span class="admin-badge">{{ t("page.admin.admin") }}</span>
+        <h1>{{ t("page.app-shell.admin") }}</h1>
       </div>
 
       <p
@@ -107,14 +107,14 @@ function updateConfig(next: SystemConfig) {
           >
             <Coin />
           </el-icon>
-          {{ t("page.admin.s0") }}
+          {{ t("page.admin.revenueTrend") }}
         </h2>
         <div class="rev-chart">
           <p
             v-if="noRevenue"
             class="rev-empty"
           >
-            {{ t("page.admin.s77") }}
+            {{ t("page.admin.noRevenueDataYet") }}
           </p>
           <div
             v-for="r in overview!.revenueTrend"
@@ -164,18 +164,18 @@ function updateConfig(next: SystemConfig) {
           >
             <Odometer />
           </el-icon>
-          {{ t("page.admin.s3") }}
+          {{ t("page.admin.kbMonitor") }}
         </h2>
         <table class="tbl">
           <thead>
             <tr>
-              <th>{{ t("page.admin.s83") }}</th>
-              <th>{{ t("page.admin.s23") }}</th>
-              <th>{{ t("page.admin.s24") }}</th>
-              <th>{{ t("page.admin.s25") }}</th>
-              <th>{{ t("page.admin.s26") }}</th>
-              <th>{{ t("page.admin.s8") }}</th>
-              <th>{{ t("page.admin.s27") }}</th>
+              <th>{{ t("page.admin.name") }}</th>
+              <th>{{ t("page.admin.owner") }}</th>
+              <th>{{ t("page.admin.documents") }}</th>
+              <th>{{ t("page.admin.size") }}</th>
+              <th>{{ t("page.admin.queries") }}</th>
+              <th>{{ t("page.admin.status") }}</th>
+              <th>{{ t("page.admin.updated") }}</th>
             </tr>
           </thead>
           <tbody>
@@ -223,12 +223,12 @@ function updateConfig(next: SystemConfig) {
               >
                 <CreditCard />
               </el-icon>
-              {{ t("page.admin.s4") }}
+              {{ t("page.admin.rateLimitDashboard") }}
             </h2>
             <span
               class="badge"
               :class="ratelimit?.mode === 'redis' ? 'ok' : 'muted'"
-            >{{ ratelimit?.mode === "redis" ? t("page.admin.s58") : t("page.admin.s59") }}</span>
+            >{{ ratelimit?.mode === "redis" ? t("page.admin.redisDistributed") : t("page.admin.inMemorySingleInstance") }}</span>
           </div>
           <div class="cfg">
             <div
@@ -237,18 +237,18 @@ function updateConfig(next: SystemConfig) {
             >
               <div class="rl-limit">
                 <div class="rl-label">
-                  {{ t("page.admin.s80") }}
+                  {{ t("page.admin.user") }}
                 </div>
                 <div class="rl-val">
-                  {{ ratelimit.limits.base }}<span class="rl-unit">{{ t("page.admin.s29") }}</span>
+                  {{ ratelimit.limits.base }}<span class="rl-unit">{{ t("page.admin.min") }}</span>
                 </div>
               </div>
               <div class="rl-limit">
                 <div class="rl-label">
-                  {{ t("page.admin.s60") }}
+                  {{ t("page.admin.anonymousIp") }}
                 </div>
                 <div class="rl-val">
-                  {{ ratelimit.limits.anon }}<span class="rl-unit">{{ t("page.admin.s29") }}</span>
+                  {{ ratelimit.limits.anon }}<span class="rl-unit">{{ t("page.admin.min") }}</span>
                 </div>
               </div>
               <div class="rl-limit">
@@ -256,31 +256,31 @@ function updateConfig(next: SystemConfig) {
                   API Key
                 </div>
                 <div class="rl-val">
-                  {{ ratelimit.limits.key }}<span class="rl-unit">{{ t("page.admin.s29") }}</span>
+                  {{ ratelimit.limits.key }}<span class="rl-unit">{{ t("page.admin.min") }}</span>
                 </div>
               </div>
               <div class="rl-limit">
                 <div class="rl-label">
-                  {{ t("page.admin.s82") }}
+                  {{ t("page.admin.knowledgeBases") }}
                 </div>
                 <div class="rl-val">
-                  {{ ratelimit.limits.kb }}<span class="rl-unit">{{ t("page.admin.s29") }}</span>
+                  {{ ratelimit.limits.kb }}<span class="rl-unit">{{ t("page.admin.min") }}</span>
                 </div>
               </div>
             </div>
             <table class="tbl">
               <thead>
                 <tr>
-                  <th>{{ t("page.admin.s30") }}</th>
+                  <th>{{ t("page.admin.dimension") }}</th>
                   <th>Key</th>
                   <th class="right">
-                    {{ t("page.admin.s31") }}
+                    {{ t("page.admin.currentLimit") }}
                   </th>
                   <th class="right">
-                    {{ t("page.admin.s32") }}
+                    {{ t("page.admin.remaining") }}
                   </th>
                   <th class="right">
-                    {{ t("page.admin.s33") }}
+                    {{ t("page.admin.reset") }}
                   </th>
                 </tr>
               </thead>
@@ -290,7 +290,7 @@ function updateConfig(next: SystemConfig) {
                     colspan="5"
                     class="empty-cell"
                   >
-                    {{ t("page.admin.s73") }}
+                    {{ t("page.admin.noRateLimitRecordsYetThey") }}
                   </td>
                 </tr>
                 <tr
@@ -330,7 +330,7 @@ function updateConfig(next: SystemConfig) {
               :icon="RefreshRight"
               @click="refresh"
             >
-              {{ t("page.admin.s74") }}
+              {{ t("page.admin.refresh") }}
             </el-button>
           </div>
         </div>
@@ -344,7 +344,7 @@ function updateConfig(next: SystemConfig) {
             >
               <WarningFilled />
             </el-icon>
-            {{ t("page.admin.s5") }}
+            {{ t("page.admin.providerStatus") }}
           </h2>
           <div class="providers">
             <div
@@ -358,7 +358,7 @@ function updateConfig(next: SystemConfig) {
                   <span
                     class="badge"
                     :class="p.enabled ? 'ok' : 'muted'"
-                  >{{ p.enabled ? t("page.admin.s61") : t("page.admin.s62") }}</span>
+                  >{{ p.enabled ? t("page.admin.enabled") : t("page.admin.demoMode") }}</span>
                 </div>
                 <p
                   class="p-detail"

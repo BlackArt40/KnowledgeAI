@@ -36,12 +36,12 @@ let abortCtrl: AbortController | null = null;
 let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const tabItems = computed(() => [
-  { key: "all" as TabKey, label: t("page.global-search.s2") },
-  { key: "kbs" as TabKey, label: t("page.global-search.s3") },
-  { key: "docs" as TabKey, label: t("page.global-search.s4") },
-  { key: "conversations" as TabKey, label: t("page.global-search.s5") },
+  { key: "all" as TabKey, label: t("page.global-search.all") },
+  { key: "kbs" as TabKey, label: t("page.global-search.knowledgeBase") },
+  { key: "docs" as TabKey, label: t("page.global-search.documents") },
+  { key: "conversations" as TabKey, label: t("page.global-search.conversations") },
   { key: "tasks" as TabKey, label: "Agent" },
-  { key: "settings" as TabKey, label: t("page.global-search.s6") },
+  { key: "settings" as TabKey, label: t("page.global-search.settings") },
 ]);
 
 const TYPE_TO_TAB: Record<FlatItem["type"], TabKey> = {
@@ -50,8 +50,8 @@ const TYPE_TO_TAB: Record<FlatItem["type"], TabKey> = {
 
 function taskStatusLabel(status: string): string {
   return {
-    queued: t("page.global-search.s7"), running: t("page.global-search.s8"),
-    done: t("page.global-search.s9"), failed: t("page.global-search.s10"),
+    queued: t("page.global-search.queued"), running: t("page.global-search.running"),
+    done: t("page.global-search.done"), failed: t("page.global-search.failed"),
   }[status] ?? status;
 }
 
@@ -102,17 +102,17 @@ const flat = computed<FlatItem[]>(() => {
   const all: FlatItem[] = [
     ...results.value.kbs.map((kb) => ({
       id: kb.id, type: "kb" as const, title: kb.name,
-      subtitle: kb.desc || (kb.shared ? t("page.global-search.s11", { name: kb.ownerName }) : t("page.global-search.s12")),
+      subtitle: kb.desc || (kb.shared ? t("page.global-search.sharedBy", { name: kb.ownerName }) : t("page.global-search.knowledgeBase")),
       href: `/knowledge-base/${kb.id}`,
     })),
     ...results.value.docs.map((d) => ({
       id: d.id, type: "doc" as const, title: d.name,
-      subtitle: `${d.kbName} · ${d.status === "ready" ? t("page.global-search.s13") : d.status === "failed" ? t("page.global-search.s14") : t("page.global-search.s15")}`,
+      subtitle: `${d.kbName} · ${d.status === "ready" ? t("page.global-search.ready") : d.status === "failed" ? t("page.global-search.parseFailed") : t("page.global-search.processing")}`,
       href: `/knowledge-base/${d.kbId}`,
     })),
     ...results.value.conversations.map((c) => ({
       id: c.id, type: "conv" as const, title: c.title,
-      subtitle: c.shared ? t("page.global-search.s11") : t("page.global-search.s5"),
+      subtitle: c.shared ? t("page.global-search.sharedBy") : t("page.global-search.conversations"),
       href: `/chat?kb=${c.kbId}&conv=${c.id}`,
     })),
     ...results.value.tasks.map((tk) => ({
@@ -122,7 +122,7 @@ const flat = computed<FlatItem[]>(() => {
     })),
     ...results.value.settings.map((s) => ({
       id: s.id, type: "setting" as const, title: s.label,
-      subtitle: t("page.global-search.s6"), href: s.href,
+      subtitle: t("page.global-search.settings"), href: s.href,
     })),
   ];
   return tab.value === "all" ? all : all.filter((i) => TYPE_TO_TAB[i.type] === tab.value);
@@ -197,7 +197,7 @@ function onRecentClick(term: string) {
         <input
           v-model="query"
           class="gs-input"
-          :placeholder="t('page.app-shell.s2')"
+          :placeholder="t('page.app-shell.search')"
           autofocus
           @keydown="onKeydown"
         >
@@ -227,7 +227,7 @@ function onRecentClick(term: string) {
             class="gs-section"
           >
             <p class="gs-section-title">
-              {{ t("page.global-search.s1") }}
+              {{ t("page.global-search.searching") }}
             </p>
             <button
               v-for="r in recent"
@@ -241,15 +241,15 @@ function onRecentClick(term: string) {
           </div>
           <div class="gs-section">
             <p class="gs-section-title">
-              {{ t("page.global-search.s6") }}
+              {{ t("page.global-search.settings") }}
             </p>
             <button
               type="button"
               class="gs-row"
-              @click="go({ id: 's1', type: 'setting', title: t('page.app-shell.s16'), subtitle: '', href: '/settings?tab=security' })"
+              @click="go({ id: 's1', type: 'setting', title: t('page.app-shell.settings'), subtitle: '', href: '/settings?tab=security' })"
             >
-              <span class="gs-row-title">{{ t("page.app-shell.s29") }}</span>
-              <span class="gs-row-sub">{{ t("page.global-search.s6") }}</span>
+              <span class="gs-row-title">{{ t("page.app-shell.account") }}</span>
+              <span class="gs-row-sub">{{ t("page.global-search.settings") }}</span>
             </button>
           </div>
         </template>
@@ -266,13 +266,13 @@ function onRecentClick(term: string) {
               v-if="loading && flat.length === 0"
               class="gs-empty"
             >
-              {{ t("page.app-shell.s20") }}…
+              {{ t("page.app-shell.defaultTitle") }}…
             </div>
             <div
               v-else-if="flat.length === 0"
               class="gs-empty"
             >
-              {{ t("page.global-search.s12") }}
+              {{ t("page.global-search.knowledgeBase") }}
             </div>
             <button
               v-for="(item, i) in flat"

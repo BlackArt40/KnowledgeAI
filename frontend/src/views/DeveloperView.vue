@@ -32,21 +32,21 @@ const {
         name="quickstart"
       >
         <template #label>
-          <span class="tab-label"><el-icon :size="13"><Document /></el-icon> {{ t("page.developer.s0") }}</span>
+          <span class="tab-label"><el-icon :size="13"><Document /></el-icon> {{ t("page.developer.quickStart") }}</span>
         </template>
 
         <!-- 快速开始 -->
         <div class="card">
           <h2 class="card-title">
-            {{ t("page.developer.s4") }}
+            {{ t("page.developer.sdkQuickStart") }}
           </h2>
           <p class="card-desc">
-            {{ t("page.developer.s5") }}
+            {{ t("page.developer.officialSdksJavascriptPythonGoCall") }}
             <a
               href="/docs"
               target="_blank"
               class="docs-link"
-            >{{ t("page.developer.s6") }}</a>
+            >{{ t("page.developer.openApiDocs") }}</a>
           </p>
           <div class="body">
             <div class="snippet">
@@ -58,7 +58,7 @@ const {
 
 const kai = new KnowledgeAI({ apiKey: "kai_sk_...", baseUrl: "http://localhost:3000" });
 const { kbs } = await kai.listKnowledgeBases();
-await kai.ask(kbs[0].id, "${t("page.developer.s71")}", {
+await kai.ask(kbs[0].id, "${t("page.developer.whatFormatsAreSupported")}", {
   onToken: (text) => process.stdout.write(text),
 });`
               }}</pre>
@@ -72,7 +72,7 @@ await kai.ask(kbs[0].id, "${t("page.developer.s71")}", {
 
 kai = KnowledgeAI(api_key="kai_sk_...", base_url="http://localhost:3000")
 print(kai.list_knowledge_bases())
-done = kai.ask("kb_xxx", "${t("page.developer.s71")}", on_token=lambda t: print(t, end=""))`
+done = kai.ask("kb_xxx", "${t("page.developer.whatFormatsAreSupported")}", on_token=lambda t: print(t, end=""))`
               }}</pre>
             </div>
             <div class="snippet">
@@ -82,7 +82,7 @@ done = kai.ask("kb_xxx", "${t("page.developer.s71")}", on_token=lambda t: print(
               <pre class="code">{{
                 `client := kai.New("kai_sk_...", "http://localhost:3000")
 kbs, _ := client.ListKnowledgeBases(ctx)
-done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
+done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.whatFormatsAreSupported")}", nil)`
               }}</pre>
             </div>
           </div>
@@ -91,7 +91,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
 
       <el-tab-pane name="webhooks">
         <template #label>
-          <span class="tab-label"><el-icon :size="13"><Promotion /></el-icon> {{ t("page.developer.s1") }}</span>
+          <span class="tab-label"><el-icon :size="13"><Promotion /></el-icon> {{ t("page.developer.webhooks") }}</span>
         </template>
 
         <!-- Webhook 管理 -->
@@ -99,10 +99,10 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
           <div class="card-head">
             <div>
               <h2 class="card-title">
-                {{ t("page.developer.s7") }}
+                {{ t("page.developer.webhookSubscriptionsTab") }}
               </h2>
               <p class="card-desc">
-                {{ t("page.developer.s8") }}
+                {{ t("page.developer.eventPushKbReadyAgentCompleted") }}
               </p>
             </div>
             <el-button
@@ -110,7 +110,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
               :icon="Plus"
               @click="createOpen = true"
             >
-              {{ t("page.developer.s9") }}
+              {{ t("page.developer.newSubscription") }}
             </el-button>
           </div>
           <div class="body">
@@ -122,7 +122,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
               v-else-if="webhooks.length === 0"
               class="hint"
             >
-              {{ t("page.developer.s19") }}
+              {{ t("page.developer.noWebhookSubscriptionsYetClickNew") }}
             </p>
             <table
               v-else
@@ -130,12 +130,12 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
             >
               <thead>
                 <tr>
-                  <th>{{ t("page.developer.s11") }}</th>
-                  <th>{{ t("page.developer.s12") }}</th>
-                  <th>{{ t("page.developer.s15") }}</th>
-                  <th>{{ t("page.developer.s20") }}</th>
+                  <th>{{ t("page.developer.name") }}</th>
+                  <th>{{ t("page.developer.endpointUrl") }}</th>
+                  <th>{{ t("page.developer.events") }}</th>
+                  <th>{{ t("page.developer.status") }}</th>
                   <th class="right">
-                    {{ t("page.developer.s21") }}
+                    {{ t("page.developer.actions") }}
                   </th>
                 </tr>
               </thead>
@@ -168,15 +168,15 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
                     <span
                       v-if="sub.failures > 0"
                       class="badge bad"
-                    >{{ t("page.developer.s22") }} {{ sub.failures }}{{ sub.lastError ? ` · ${sub.lastError}` : "" }}</span>
+                    >{{ t("page.developer.deliveryFailed") }} {{ sub.failures }}{{ sub.lastError ? ` · ${sub.lastError}` : "" }}</span>
                     <span
                       v-else-if="sub.active"
                       class="badge ok"
-                    >{{ t("page.developer.s23") }}</span>
+                    >{{ t("page.developer.healthy") }}</span>
                     <span
                       v-else
                       class="badge muted"
-                    >{{ t("page.developer.s24") }}</span>
+                    >{{ t("page.developer.disabled") }}</span>
                   </td>
                   <td class="right ops">
                     <el-switch
@@ -186,7 +186,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
                     <el-button
                       size="small"
                       :icon="Promotion"
-                      :title="t('page.developer.s28')"
+                      :title="t('page.developer.sendTestEvent')"
                       @click="runTest(sub.id)"
                     />
                     <el-button
@@ -204,15 +204,15 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
               v-if="deliveries.length > 0"
             >
               <p class="sub-title">
-                {{ t("page.developer.s29") }}
+                {{ t("page.developer.recentDeliveries") }}
               </p>
               <table class="tbl">
                 <thead>
                   <tr>
-                    <th>{{ t("page.developer.s30") }}</th>
-                    <th>{{ t("page.developer.s31") }}</th>
-                    <th>{{ t("page.developer.s32") }}</th>
-                    <th>{{ t("page.developer.s33") }}</th>
+                    <th>{{ t("page.developer.event") }}</th>
+                    <th>{{ t("page.developer.result") }}</th>
+                    <th>{{ t("page.developer.time") }}</th>
+                    <th>{{ t("page.developer.latency") }}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -227,7 +227,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
                       <span
                         v-if="d.status === 'dead'"
                         class="badge bad"
-                      >{{ t("page.developer.s22") }}</span>
+                      >{{ t("page.developer.deliveryFailed") }}</span>
                       <span
                         v-else-if="d.status === 'error'"
                         class="badge bad"
@@ -253,14 +253,14 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
 
       <el-tab-pane name="usage">
         <template #label>
-          <span class="tab-label"><el-icon :size="13"><TrendCharts /></el-icon> {{ t("page.developer.s2") }}</span>
+          <span class="tab-label"><el-icon :size="13"><TrendCharts /></el-icon> {{ t("page.developer.usage") }}</span>
         </template>
 
         <!-- 用量统计 -->
         <div class="usage-cards">
           <div class="card">
             <p class="hint">
-              {{ t("page.developer.s34") }}
+              {{ t("page.developer.totalCalls") }}
             </p>
             <p class="usage-val">
               {{ totalCalls }}
@@ -268,7 +268,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
           </div>
           <div class="card">
             <p class="hint">
-              {{ t("page.developer.s35") }}
+              {{ t("page.developer.webhookSubscriptionsTitle") }}
             </p>
             <p class="usage-val">
               {{ webhooks.length }}
@@ -276,7 +276,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
           </div>
           <div class="card">
             <p class="hint">
-              {{ t("page.developer.s36") }}
+              {{ t("page.developer.avgLatency") }}
             </p>
             <p class="usage-val">
               {{ avgLatency }}ms
@@ -284,7 +284,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
           </div>
           <div class="card">
             <p class="hint">
-              {{ t("page.developer.s37") }}
+              {{ t("page.developer.lastCall") }}
             </p>
             <p class="usage-val">
               {{ logs.length > 0 ? new Date(logs[0].ts).toLocaleDateString() : "-" }}
@@ -293,10 +293,10 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
         </div>
         <div class="card">
           <h2 class="card-title">
-            {{ t("page.developer.s38") }}
+            {{ t("page.developer.callsInLast24h") }}
           </h2>
           <p class="card-desc">
-            {{ t("page.developer.s39") }}
+            {{ t("page.developer.apiKeyCallsBucketedByHour") }}
           </p>
           <UsageChart
             :data="hourBuckets.data"
@@ -305,14 +305,14 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
         </div>
         <div class="card">
           <h2 class="card-title">
-            {{ t("page.developer.s40") }}
+            {{ t("page.developer.endpointBreakdown") }}
           </h2>
           <table class="tbl">
             <thead>
               <tr>
-                <th>{{ t("page.developer.s41") }}</th>
+                <th>{{ t("page.developer.endpoint") }}</th>
                 <th class="right">
-                  {{ t("page.developer.s42") }}
+                  {{ t("page.developer.calls") }}
                 </th>
               </tr>
             </thead>
@@ -335,7 +335,7 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
 
       <el-tab-pane name="integrations">
         <template #label>
-          <span class="tab-label"><el-icon :size="13"><Setting /></el-icon> {{ t("page.developer.s3") }}</span>
+          <span class="tab-label"><el-icon :size="13"><Setting /></el-icon> {{ t("page.developer.integrations") }}</span>
         </template>
         <IntegrationsPanel />
       </el-tab-pane>
@@ -344,29 +344,29 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
     <!-- 新建 Webhook 对话框 -->
     <el-dialog
       v-model="createOpen"
-      :title="t('page.developer.s9')"
+      :title="t('page.developer.newSubscription')"
       width="440px"
     >
       <p class="dialog-desc">
-        {{ t("page.developer.s10") }}
+        {{ t("page.developer.registerAnHttpsEndpointThatReceives") }}
       </p>
       <div class="dialog-form">
-        <label class="lbl">{{ t("page.developer.s11") }}</label>
+        <label class="lbl">{{ t("page.developer.name") }}</label>
         <el-input
           v-model="whName"
-          :placeholder="t('page.developer.s72')"
+          :placeholder="t('page.developer.productionCallback')"
         />
-        <label class="lbl">{{ t("page.developer.s12") }}</label>
+        <label class="lbl">{{ t("page.developer.endpointUrl") }}</label>
         <el-input
           v-model="whUrl"
           placeholder="https://example.com/webhooks/kai"
         />
-        <label class="lbl">{{ t("page.developer.s13") }}</label>
+        <label class="lbl">{{ t("page.developer.signingSecretOptional") }}</label>
         <el-input
           v-model="whSecret"
-          :placeholder="t('page.developer.s14')"
+          :placeholder="t('page.developer.emptyUnsigned')"
         />
-        <label class="lbl">{{ t("page.developer.s15") }}</label>
+        <label class="lbl">{{ t("page.developer.events") }}</label>
         <div class="ev-checks">
           <label
             v-for="ev in EVENTS"
@@ -393,14 +393,14 @@ done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.s71")}", nil)`
       </div>
       <template #footer>
         <el-button @click="createOpen = false">
-          {{ t("page.developer.s16") }}
+          {{ t("page.developer.cancel") }}
         </el-button>
         <el-button
           type="primary"
           :loading="creating"
           @click="submitCreate"
         >
-          {{ creating ? t("page.developer.s17") : t("page.developer.s18") }}
+          {{ creating ? t("page.developer.creating") : t("page.developer.create") }}
         </el-button>
       </template>
     </el-dialog>

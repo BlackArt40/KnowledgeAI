@@ -30,7 +30,7 @@ onMounted(async () => {
     await verifyEmail(verifyToken);
     verified.value = true;
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.verify-email.s8");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.verify-email.contactSupport");
   } finally {
     checking.value = false;
   }
@@ -62,7 +62,7 @@ async function resend() {
     startCountdown();
     if (data.demoVerifyUrl) resendDemoUrl.value = data.demoVerifyUrl;
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.verify-email.s8");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.verify-email.contactSupport");
   } finally {
     resending.value = false;
   }
@@ -84,9 +84,9 @@ function goDashboard() {
         <CircleCheckFilled />
       </el-icon>
     </div>
-    <h1>{{ t("page.verify-email.s10") }}</h1>
+    <h1>{{ t("page.verify-email.emailVerified") }}</h1>
     <p class="desc">
-      {{ t("page.verify-email.s11") }}
+      {{ t("page.verify-email.yourEmailHasBeenVerified") }}
     </p>
     <el-button
       type="primary"
@@ -94,7 +94,7 @@ function goDashboard() {
       class="w-full mt-8"
       @click="goDashboard"
     >
-      {{ t("page.verify-email.s5") }}
+      {{ t("page.verify-email.iveVerifiedEnterWorkspace") }}
     </el-button>
   </div>
 
@@ -111,13 +111,13 @@ function goDashboard() {
         <Refresh />
       </el-icon>
     </div>
-    <h1>{{ t("page.verify-email.s0") }}</h1>
+    <h1>{{ t("page.verify-email.verifyYourEmail") }}</h1>
     <p class="desc">
-      {{ t("page.verify-email.s2") }}
+      {{ t("page.verify-email.weHaveSent") }}
       <strong>{{ email || "you@company.com" }}</strong>
-      {{ t("page.verify-email.s3") }}
+      {{ t("page.verify-email.aVerificationEmail") }}
       <br>
-      {{ t("page.verify-email.s4") }}
+      {{ t("page.verify-email.clickTheLinkInTheEmail") }}
     </p>
 
     <div
@@ -125,7 +125,7 @@ function goDashboard() {
       class="demo-box"
     >
       <p class="demo-title">
-        {{ t("page.verify-email.s9") }}
+        {{ t("page.verify-email.demoModeNoEmailServiceConfigured") }}
       </p>
       <a
         :href="demoUrl || resendDemoUrl || ''"
@@ -161,7 +161,7 @@ function goDashboard() {
         class="w-full"
         @click="goDashboard"
       >
-        {{ t("page.verify-email.s5") }}
+        {{ t("page.verify-email.iveVerifiedEnterWorkspace") }}
       </el-button>
       <el-button
         size="large"
@@ -173,16 +173,16 @@ function goDashboard() {
         <el-icon v-if="!resending">
           <Refresh />
         </el-icon>
-        {{ countdown > 0 ? t("page.verify-email.s1", { s: countdown }) : t("page.verify-email.s6") }}
+        {{ countdown > 0 ? t("page.verify-email.resendS", { s: countdown }) : t("page.verify-email.resendEmail") }}
       </el-button>
       <p
         v-if="resent"
         class="resent"
       >
-        {{ t("page.verify-email.s12") }}
+        {{ t("page.verify-email.verificationEmailResent") }}
       </p>
       <p class="note">
-        {{ t("page.verify-email.s7") }} <span class="primary-link">{{ t("page.verify-email.s8") }}</span>
+        {{ t("page.verify-email.didntGetTheEmailCheckYour") }} <span class="primary-link">{{ t("page.verify-email.contactSupport") }}</span>
       </p>
     </div>
   </div>

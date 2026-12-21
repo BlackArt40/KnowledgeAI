@@ -47,11 +47,11 @@ async function onFilesChosen(e: Event) {
       <UploadFilled />
     </el-icon>
     <p class="upload-title">
-      {{ t("page.upload-zone.s15") }}
-      <span class="upload-link">{{ t("page.upload-zone.s16") }}</span>
+      {{ t("page.upload-zone.dragAndDropFilesHereOr") }}
+      <span class="upload-link">{{ t("page.upload-zone.clickToUpload") }}</span>
     </p>
     <p class="upload-sub">
-      {{ t("page.upload-zone.s17") }}
+      {{ t("page.upload-zone.supportsPdfWordMarkdownTxtCsv") }}
     </p>
     <input
       ref="fileInput"
@@ -64,7 +64,7 @@ async function onFilesChosen(e: Event) {
     <span
       v-if="uploading"
       class="hint"
-    >{{ t("page.settings.s87") }}…</span>
+    >{{ t("page.settings.generatingSecretKey") }}…</span>
   </div>
   <div
     v-if="uploadErrors.length > 0"

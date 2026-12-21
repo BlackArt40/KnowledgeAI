@@ -25,13 +25,13 @@ const { t } = useTranslation();
       >
         <Clock />
       </el-icon>
-      {{ t("page.agent.s73") }}
+      {{ t("page.agent.taskHistory") }}
     </h3>
     <p
       v-if="props.history.length === 0"
       class="empty-hint"
     >
-      {{ t("page.agent.s9") }}
+      {{ t("page.agent.noPastTasks") }}
     </p>
     <div
       v-else
@@ -64,7 +64,7 @@ const { t } = useTranslation();
       >
         <Search />
       </el-icon>
-      {{ t("page.agent.s74") }}
+      {{ t("page.agent.citations") }}
       <span
         v-if="props.citations.length > 0"
         class="chip"
@@ -74,7 +74,7 @@ const { t } = useTranslation();
       v-if="props.citations.length === 0"
       class="empty-hint"
     >
-      {{ t("page.agent.s10") }}
+      {{ t("page.agent.researchCitationsWillAppearHere") }}
     </p>
     <div
       v-else
@@ -99,7 +99,7 @@ const { t } = useTranslation();
         <p class="cite-snippet">
           {{ c.snippet }}
         </p>
-        <span class="cite-meta">{{ c.source }} · {{ t("page.agent.s75", { pct: (c.score * 100).toFixed(0) }) }}</span>
+        <span class="cite-meta">{{ c.source }} · {{ t("page.agent.relevance", { pct: (c.score * 100).toFixed(0) }) }}</span>
       </div>
     </div>
   </div>

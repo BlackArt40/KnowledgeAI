@@ -28,13 +28,13 @@ onBeforeUnmount(() => {
       <div class="docs-head-inner">
         <div class="brand">
           <span class="brand-name">KnowledgeAI</span>
-          <span class="brand-badge">{{ t("page.docs.s0") }}</span>
+          <span class="brand-badge">{{ t("page.docs.apiDocs") }}</span>
         </div>
         <router-link
           to="/developer"
           class="dev-link"
         >
-          {{ t("page.docs.s3") }}
+          {{ t("page.docs.backToDeveloperPortal") }}
         </router-link>
       </div>
     </header>
@@ -43,16 +43,16 @@ onBeforeUnmount(() => {
            我们只能保证「外围」可读（文档大纲、区域可访问名、JSON 下载兜底） -->
       <div class="docs-intro">
         <h1 class="docs-title">
-          {{ t("page.docs.s4") }}
+          {{ t("page.docs.apiReference") }}
         </h1>
         <p class="docs-desc">
-          {{ t("page.docs.s5") }}
+          {{ t("page.docs.generatedFromTheOpenapiSpecWith") }}
         </p>
         <a
           class="docs-json"
           href="/api/openapi.json"
           download
-        >{{ t("page.docs.s7") }}</a>
+        >{{ t("page.docs.downloadOpenapiJson") }}</a>
       </div>
       <!-- Swagger UI 渲染容器（bundle 挂载到裸 div） -->
       <div
@@ -60,7 +60,7 @@ onBeforeUnmount(() => {
         ref="swaggerEl"
         class="swagger"
         role="region"
-        :aria-label="t('page.docs.s6')"
+        :aria-label="t('page.docs.interactiveOpenapiDocumentationThird')"
       />
     </main>
   </div>

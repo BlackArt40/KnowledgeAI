@@ -17,10 +17,10 @@ const open = ref(false);
 // 同样保守处理）。跨页路由（/docs）走 router-link。
 function navLinks(): { label: string; href: string }[] {
   return [
-    { label: t("page.navbar.s2"), href: "/#features" },
-    { label: t("page.navbar.s3"), href: "/#workflow" },
-    { label: t("page.navbar.s4"), href: "/#pricing" },
-    { label: t("page.navbar.s5"), href: "/docs" },
+    { label: t("page.navbar.features"), href: "/#features" },
+    { label: t("page.navbar.workflow"), href: "/#workflow" },
+    { label: t("page.navbar.pricing"), href: "/#pricing" },
+    { label: t("page.navbar.docs"), href: "/docs" },
   ];
 }
 </script>
@@ -60,7 +60,7 @@ function navLinks(): { label: string; href: string }[] {
             to="/dashboard"
             class="cta"
           >
-            {{ t("page.navbar.s7") }}
+            {{ t("page.navbar.goToWorkspace") }}
           </router-link>
         </template>
         <template v-else>
@@ -68,13 +68,13 @@ function navLinks(): { label: string; href: string }[] {
             to="/login"
             class="ghost"
           >
-            {{ t("page.navbar.s0") }}
+            {{ t("page.navbar.logIn") }}
           </router-link>
           <router-link
             to="/register"
             class="cta"
           >
-            {{ t("page.navbar.s1") }}
+            {{ t("page.navbar.startFree") }}
           </router-link>
         </template>
       </div>
@@ -84,7 +84,7 @@ function navLinks(): { label: string; href: string }[] {
         <button
           type="button"
           class="burger"
-          :aria-label="t('page.navbar.s6')"
+          :aria-label="t('page.navbar.menu')"
           @click="open = !open"
         >
           <el-icon :size="15">
@@ -129,7 +129,7 @@ function navLinks(): { label: string; href: string }[] {
             class="cta full"
             @click="open = false"
           >
-            {{ t("page.navbar.s7") }}
+            {{ t("page.navbar.goToWorkspace") }}
           </router-link>
         </template>
         <template v-else>
@@ -138,14 +138,14 @@ function navLinks(): { label: string; href: string }[] {
             class="ghost full"
             @click="open = false"
           >
-            {{ t("page.navbar.s0") }}
+            {{ t("page.navbar.logIn") }}
           </router-link>
           <router-link
             to="/register"
             class="cta full"
             @click="open = false"
           >
-            {{ t("page.navbar.s1") }}
+            {{ t("page.navbar.startFree") }}
           </router-link>
         </template>
       </div>

@@ -21,13 +21,13 @@ const year = computed(() => new Date().getFullYear());
         <AppLogo light />
         <div class="brand-copy">
           <h2>
-            {{ t("page.auth-layout.s1") }}<br>
-            {{ t("page.auth-layout.s2") }}
+            {{ t("page.auth-layout.turnEveryTeamDocument") }}<br>
+            {{ t("page.auth-layout.intoAQueryableIntelligentAsset") }}
           </h2>
-          <p>{{ t("page.auth-layout.s3") }}</p>
+          <p>{{ t("page.auth-layout.ragQAndAMultiAgent") }}</p>
           <div class="capability-list">
             <div
-              v-for="(item, index) in ['page.auth-layout.cap.s1', 'page.auth-layout.cap.s2', 'page.auth-layout.cap.s3']"
+              v-for="(item, index) in ['page.auth-layout.cap.knowledgeBaseManagement', 'page.auth-layout.cap.qAndARag', 'page.auth-layout.cap.agentResearch']"
               :key="index"
               class="capability-item"
             >
@@ -39,7 +39,7 @@ const year = computed(() => new Date().getFullYear());
           </div>
         </div>
         <p class="copyright">
-          © {{ year }} KnowledgeAI · {{ t("page.auth-layout.s7") }}
+          © {{ year }} KnowledgeAI · {{ t("page.auth-layout.gdprCompliant") }}
         </p>
       </div>
     </aside>
@@ -51,7 +51,7 @@ const year = computed(() => new Date().getFullYear());
         <a
           href="/"
           class="mobile-home"
-        >{{ t("page.auth-layout.s0") }}</a>
+        >{{ t("page.auth-layout.backToHome") }}</a>
         <div class="spacer" />
         <ThemeToggle />
       </div>

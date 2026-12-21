@@ -41,50 +41,50 @@ export function useAppShell() {
   // 角色导航（与 RBAC 矩阵对齐，路径/角色/文案 key 与 Next 版逐字一致）
   const navGroups: { titleKey: string; items: NavItem[] }[] = [
     {
-      titleKey: "page.app-shell.s5",
+      titleKey: "page.app-shell.workspaceSection",
       items: [
-        { labelKey: "page.app-shell.s6", href: "/dashboard", icon: Odometer },
-        { labelKey: "page.app-shell.s7", href: "/knowledge-base", icon: Collection },
-        { labelKey: "page.app-shell.s8", href: "/chat", icon: ChatDotRound },
-        { labelKey: "page.app-shell.s9", href: "/agent", icon: MagicStick, roles: ["owner", "admin", "editor"] },
+        { labelKey: "page.app-shell.dashboard", href: "/dashboard", icon: Odometer },
+        { labelKey: "page.app-shell.knowledgeBase", href: "/knowledge-base", icon: Collection },
+        { labelKey: "page.app-shell.qAndA", href: "/chat", icon: ChatDotRound },
+        { labelKey: "page.app-shell.agentResearch", href: "/agent", icon: MagicStick, roles: ["owner", "admin", "editor"] },
       ],
     },
     {
-      titleKey: "page.app-shell.s10",
+      titleKey: "page.app-shell.collaborationAndBilling",
       items: [
-        { labelKey: "page.app-shell.s11", href: "/team", icon: User },
-        { labelKey: "page.app-shell.s12", href: "/billing", icon: WalletFilled, roles: ["owner", "admin"] },
-        { labelKey: "page.app-shell.s13", href: "/usage", icon: TrendCharts, roles: ["owner", "admin", "editor"] },
+        { labelKey: "page.app-shell.team", href: "/team", icon: User },
+        { labelKey: "page.app-shell.billing", href: "/billing", icon: WalletFilled, roles: ["owner", "admin"] },
+        { labelKey: "page.app-shell.usage", href: "/usage", icon: TrendCharts, roles: ["owner", "admin", "editor"] },
       ],
     },
     {
-      titleKey: "page.app-shell.s14",
+      titleKey: "page.app-shell.system",
       items: [
-        { labelKey: "page.app-shell.s15", href: "/api-keys", icon: Key, roles: ["owner", "admin", "editor"] },
-        { labelKey: "page.app-shell.s28", href: "/developer", icon: Notebook, roles: ["owner", "admin", "editor"] },
-        { labelKey: "page.app-shell.s16", href: "/settings", icon: Setting },
-        { labelKey: "page.app-shell.s17", href: "/admin", icon: CircleCheck, roles: ["owner", "admin"] },
+        { labelKey: "page.app-shell.apiKeys", href: "/api-keys", icon: Key, roles: ["owner", "admin", "editor"] },
+        { labelKey: "page.app-shell.developer", href: "/developer", icon: Notebook, roles: ["owner", "admin", "editor"] },
+        { labelKey: "page.app-shell.settings", href: "/settings", icon: Setting },
+        { labelKey: "page.app-shell.admin", href: "/admin", icon: CircleCheck, roles: ["owner", "admin"] },
         // P6-1 可观测看板（owner/admin）
-        { labelKey: "page.app-shell.s27", href: "/admin/monitoring", icon: TrendCharts, roles: ["owner", "admin"] },
+        { labelKey: "page.app-shell.monitoring", href: "/admin/monitoring", icon: TrendCharts, roles: ["owner", "admin"] },
       ],
     },
   ];
 
   // 顶栏标题表：按路由映射页面标题（未列出的路径回退通用标题）
   const titleMap: Record<string, string> = {
-    "/dashboard": "page.app-shell.s6",
-    "/knowledge-base": "page.app-shell.s7",
-    "/chat": "page.app-shell.s8",
-    "/agent": "page.app-shell.s9",
-    "/team": "page.app-shell.s11",
-    "/billing": "page.app-shell.s12",
-    "/usage": "page.app-shell.s13",
-    "/api-keys": "page.app-shell.s15",
-    "/developer": "page.app-shell.s28",
-    "/settings": "page.app-shell.s16",
-    "/admin": "page.app-shell.s17",
-    "/admin/monitoring": "page.app-shell.s27",
-    "/checkout": "page.checkout.s30",
+    "/dashboard": "page.app-shell.dashboard",
+    "/knowledge-base": "page.app-shell.knowledgeBase",
+    "/chat": "page.app-shell.qAndA",
+    "/agent": "page.app-shell.agentResearch",
+    "/team": "page.app-shell.team",
+    "/billing": "page.app-shell.billing",
+    "/usage": "page.app-shell.usage",
+    "/api-keys": "page.app-shell.apiKeys",
+    "/developer": "page.app-shell.developer",
+    "/settings": "page.app-shell.settings",
+    "/admin": "page.app-shell.admin",
+    "/admin/monitoring": "page.app-shell.monitoring",
+    "/checkout": "page.checkout.checkout",
   };
 
   const ROLE_BADGE: Record<string, string> = {
@@ -125,9 +125,9 @@ export function useAppShell() {
     if (key) return t(key);
     // 动态路由（知识库详情 / 图谱）走前缀匹配，避免一律回退到「工作台」
     if (path.startsWith("/knowledge-base/")) {
-      return path.endsWith("/graph") ? t("page.knowledge-graph.s1") : t("page.app-shell.s7");
+      return path.endsWith("/graph") ? t("page.knowledge-graph.knowledgeGraph") : t("page.app-shell.knowledgeBase");
     }
-    return t("page.app-shell.s20");
+    return t("page.app-shell.defaultTitle");
   });
   const locale = computed(() => i18n.language === "en" ? "en" : "zh-CN");
 

@@ -295,7 +295,7 @@ export function useChatView(
 
   function openTags(id: string) {
     const c = conversations.value.find((x) => x.id === id);
-    tagTarget.value = { id, title: c?.title ?? t("page.chat.s16"), tags: c?.tags ?? [] };
+    tagTarget.value = { id, title: c?.title ?? t("page.chat.conversation"), tags: c?.tags ?? [] };
   }
 
   async function saveTags(tags: string[]) {
@@ -367,7 +367,7 @@ export function useChatView(
         const denied = (await res.json().catch(() => null)) as { error?: string; code?: string } | null;
         throw new Error(
           localizeApiError({ status: res.status, code: denied?.code, message: denied?.error }) ??
-            t("page.chat.s12")
+            t("page.chat.requestFailed")
         );
       }
 
@@ -407,7 +407,7 @@ export function useChatView(
               : x
           );
         } else if (d.type === "error") {
-          acc = acc || localizeApiError({ code: d.code, message: d.message }) || t("page.chat.s13");
+          acc = acc || localizeApiError({ code: d.code, message: d.message }) || t("page.chat.generationFailedPleaseRetry");
           messages.value = messages.value.map((x) => (x.id === aiMsgId ? { ...x, content: acc, streaming: false } : x));
         }
       });
@@ -423,7 +423,7 @@ export function useChatView(
       const aborted = err instanceof DOMException && err.name === "AbortError";
       if (!aborted) {
         messages.value = messages.value.map((x) =>
-          x.id === aiMsgId ? { ...x, content: acc || t("page.chat.s13"), streaming: false } : x
+          x.id === aiMsgId ? { ...x, content: acc || t("page.chat.generationFailedPleaseRetry"), streaming: false } : x
         );
       }
     } finally {
@@ -536,36 +536,36 @@ export function useChatView(
     if (!activeConv.value) return;
     const t2 = t as ChatTFunc;
     const lines: string[] = [];
-    lines.push(t2("page.chat.s59"));
+    lines.push(t2("page.chat.conversationExport"));
     lines.push("");
-    lines.push(t2("page.chat.s60", { time: new Date().toLocaleString(i18next.language === "en" ? "en-US" : "zh-CN") }));
-    lines.push(t2("page.chat.s61", { id: activeConv.value }));
+    lines.push(t2("page.chat.exported", { time: new Date().toLocaleString(i18next.language === "en" ? "en-US" : "zh-CN") }));
+    lines.push(t2("page.chat.conversationId", { id: activeConv.value }));
     lines.push("");
     lines.push("---");
     lines.push("");
     for (const m of messages.value) {
       if (m.role === "user") {
-        lines.push(t2("page.chat.s62"));
+        lines.push(t2("page.chat.user"));
         lines.push("");
         lines.push(m.content);
         lines.push("");
       } else {
-        lines.push(t2("page.chat.s63"));
+        lines.push(t2("page.chat.assistant"));
         lines.push("");
         const cleanText = m.content.replace(/\[(\d+)\]/g, (_, n) => `[[${n}]](#ref-${n})`);
         lines.push(cleanText);
         lines.push("");
         if (m.citations && m.citations.length > 0) {
-          lines.push(t2("page.chat.s14"));
+          lines.push(t2("page.chat.sourcesHeading"));
           lines.push("");
           for (const c of m.citations) {
-            lines.push(t2("page.chat.s66", { n: c.n, doc: c.docName, idx: c.chunkIndex + 1, pct: (c.score * 100).toFixed(0) }));
+            lines.push(t2("page.chat.voiceInput", { n: c.n, doc: c.docName, idx: c.chunkIndex + 1, pct: (c.score * 100).toFixed(0) }));
             lines.push(`  > ${c.snippet.replace(/\n/g, " ")}`);
           }
           lines.push("");
         }
         if (m.followUps && m.followUps.length > 0) {
-          lines.push(t2("page.chat.s15"));
+          lines.push(t2("page.chat.followUpsHeading"));
           lines.push("");
           for (const f of m.followUps) lines.push(`- ${f}`);
           lines.push("");

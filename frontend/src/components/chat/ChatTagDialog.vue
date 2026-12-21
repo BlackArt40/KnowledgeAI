@@ -48,12 +48,12 @@ function onKeydown(e: KeyboardEvent) {
 <template>
   <el-dialog
     :model-value="props.open"
-    :title="t('page.chat.s6')"
+    :title="t('page.chat.editTags')"
     width="400px"
     @update:model-value="emit('update:open', $event)"
   >
     <p class="dialog-desc">
-      {{ t("page.chat.s75", { title: props.title }) }}
+      {{ t("page.chat.addTagsToToOrganizeAnd", { title: props.title }) }}
     </p>
     <div class="tag-editor">
       <span
@@ -65,7 +65,7 @@ function onKeydown(e: KeyboardEvent) {
         <button
           type="button"
           class="tag-x"
-          :aria-label="t('page.chat.s58', { tag })"
+          :aria-label="t('page.chat.removeTag', { tag })"
           @click="tagDraft = tagDraft.filter((x) => x !== tag)"
         >
           ×
@@ -74,7 +74,7 @@ function onKeydown(e: KeyboardEvent) {
       <input
         v-model="tagInput"
         class="tag-input"
-        :placeholder="t('page.chat.s48')"
+        :placeholder="t('page.chat.typeATagAndPressEnter')"
         @keydown="onKeydown"
       >
     </div>
@@ -86,7 +86,7 @@ function onKeydown(e: KeyboardEvent) {
         type="primary"
         @click="emit('save', tagDraft); emit('update:open', false)"
       >
-        {{ t("page.chat.s79") }}
+        {{ t("page.chat.saveTags") }}
       </el-button>
     </template>
   </el-dialog>

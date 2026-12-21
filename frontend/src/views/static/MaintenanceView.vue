@@ -19,15 +19,15 @@ const { t } = useTranslation();
           <Setting />
         </el-icon>
       </div>
-      <h1>{{ t("page.maintenance.s0") }}</h1>
+      <h1>{{ t("page.maintenance.systemMaintenance") }}</h1>
       <p class="desc">
-        {{ t("page.maintenance.s4") }}
+        {{ t("page.maintenance.wereUpgradingKnowledgeaiToServeYou") }}
       </p>
       <p class="when">
         <el-icon :size="14">
           <Clock />
         </el-icon>
-        <span>{{ t("page.maintenance.s1") }}</span>
+        <span>{{ t("page.maintenance.estimatedRecovery30Minutes") }}</span>
       </p>
     </div>
     <div class="actions">
@@ -35,13 +35,13 @@ const { t } = useTranslation();
         tag="a"
         href="mailto:support@knowledgeai.dev"
       >
-        <el-icon><Message /></el-icon> {{ t("page.maintenance.s2") }}
+        <el-icon><Message /></el-icon> {{ t("page.maintenance.contactSupport") }}
       </el-button>
       <el-button
         tag="a"
         href="/"
       >
-        {{ t("page.maintenance.s3") }}
+        {{ t("page.maintenance.refreshPage") }}
       </el-button>
     </div>
   </div>

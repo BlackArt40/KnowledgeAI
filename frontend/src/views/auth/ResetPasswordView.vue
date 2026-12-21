@@ -20,7 +20,7 @@ const done = ref(false);
 async function handleSubmit() {
   error.value = null;
   if (password.value !== confirm.value) {
-    error.value = t("page.reset-password.s7");
+    error.value = t("page.reset-password.theTwoPasswordsDontMatch");
     return;
   }
   loading.value = true;
@@ -28,7 +28,7 @@ async function handleSubmit() {
     await resetPassword(token.value, password.value);
     done.value = true;
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.reset-password.s0");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.reset-password.setANewPassword");
   } finally {
     loading.value = false;
   }
@@ -39,8 +39,8 @@ async function handleSubmit() {
   <!-- 成功 -->
   <div v-if="done">
     <div class="head">
-      <h1>{{ t("page.reset-password.s4") }}</h1>
-      <p>{{ t("page.reset-password.s5") }}</p>
+      <h1>{{ t("page.reset-password.passwordReset") }}</h1>
+      <p>{{ t("page.reset-password.yourPasswordHasBeenUpdatedEvery") }}</p>
     </div>
     <el-button
       type="primary"
@@ -48,15 +48,15 @@ async function handleSubmit() {
       class="w-full"
       @click="$router.push('/login')"
     >
-      {{ t("page.reset-password.s6") }}
+      {{ t("page.reset-password.goToSignIn") }}
     </el-button>
   </div>
 
   <!-- 死链态：token 缺失（链接损坏/已消费） -->
   <div v-else-if="!token">
     <div class="head">
-      <h1>{{ t("page.reset-password.s9") }}</h1>
-      <p>{{ t("page.reset-password.s10") }}</p>
+      <h1>{{ t("page.reset-password.invalidLink") }}</h1>
+      <p>{{ t("page.reset-password.theResetLinkIsMissingOr") }}</p>
     </div>
     <el-button
       type="primary"
@@ -64,21 +64,21 @@ async function handleSubmit() {
       class="w-full"
       @click="$router.push('/forgot-password')"
     >
-      {{ t("page.reset-password.s11") }}
+      {{ t("page.reset-password.requestANewLink") }}
     </el-button>
   </div>
 
   <!-- 表单 -->
   <div v-else>
     <div class="head">
-      <h1>{{ t("page.reset-password.s0") }}</h1>
+      <h1>{{ t("page.reset-password.setANewPassword") }}</h1>
     </div>
     <form
       class="form"
       @submit.prevent="handleSubmit"
     >
       <label class="field">
-        <span class="label">{{ t("page.reset-password.s1") }}</span>
+        <span class="label">{{ t("page.reset-password.newPassword") }}</span>
         <el-input
           id="password"
           v-model="password"
@@ -91,7 +91,7 @@ async function handleSubmit() {
         />
       </label>
       <label class="field">
-        <span class="label">{{ t("page.reset-password.s2") }}</span>
+        <span class="label">{{ t("page.reset-password.confirmNewPassword") }}</span>
         <el-input
           id="confirm"
           v-model="confirm"
@@ -119,7 +119,7 @@ async function handleSubmit() {
         <el-icon v-if="!loading">
           <Key />
         </el-icon>
-        {{ loading ? t("page.reset-password.s8") : t("page.reset-password.s3") }}
+        {{ loading ? t("page.reset-password.submitting") : t("page.reset-password.confirmReset") }}
       </el-button>
     </form>
   </div>

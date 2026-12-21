@@ -28,7 +28,7 @@ function hostOf(url: string): string {
       >
         <Search />
       </el-icon>
-      <span class="title">{{ t("page.chat.s5") }}</span>
+      <span class="title">{{ t("page.chat.citationSources") }}</span>
       <span class="count">{{ citations.length }}</span>
     </div>
     <div class="list kai-scroll">
@@ -36,7 +36,7 @@ function hostOf(url: string): string {
         v-if="citations.length === 0"
         class="empty"
       >
-        {{ t("page.chat.s80") }}
+        {{ t("page.chat.citationsFromAiAnswersWillAppear") }}
       </p>
       <button
         v-for="c in citations"
@@ -80,8 +80,8 @@ function hostOf(url: string): string {
           {{ c.snippet }}
         </p>
         <div class="meta">
-          <span class="src">{{ c.url ? `🌐 ${hostOf(c.url)}` : t("page.chat.s67", { idx: c.chunkIndex + 1 }) }}</span>
-          <span class="score">{{ t("page.chat.s81", { pct: (c.score * 100).toFixed(0) }) }}</span>
+          <span class="src">{{ c.url ? `🌐 ${hostOf(c.url)}` : t("page.chat.stopReading", { idx: c.chunkIndex + 1 }) }}</span>
+          <span class="score">{{ t("page.chat.relevance", { pct: (c.score * 100).toFixed(0) }) }}</span>
         </div>
       </button>
     </div>

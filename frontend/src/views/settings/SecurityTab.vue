@@ -29,35 +29,35 @@ const {
   <div class="space">
     <div class="card">
       <div class="card-head between">
-        <h2>{{ t("page.settings.s4") }}</h2>
+        <h2>{{ t("page.settings.twoFactorAuthentication2fa") }}</h2>
         <span
           class="badge"
           :class="data.twoFactor.enabled ? 'success' : 'warn'"
         >
-          {{ data.twoFactor.enabled ? t("page.settings.s48") : t("page.settings.s49") }}
+          {{ data.twoFactor.enabled ? t("page.settings.enabled") : t("page.settings.notEnabled") }}
         </span>
       </div>
       <div class="card-body">
         <p class="hint">
-          {{ t("page.settings.s81") }}
+          {{ t("page.settings.withTwoFactorAuthenticationEnabled") }}
         </p>
         <template v-if="data.twoFactor.enabled">
           <p
             v-if="data.twoFactor.enrolledAt"
             class="hint"
           >
-            {{ t("page.settings.s82", { time: formatRelative(data.twoFactor.enrolledAt) }) }}
+            {{ t("page.settings.bound", { time: formatRelative(data.twoFactor.enrolledAt) }) }}
           </p>
           <div class="info-box">
             <p class="hint">
-              {{ t("page.settings.s83", { count: data.twoFactor.backupCodesRemaining }) }}
+              {{ t("page.settings.backupCodesRemaining", { count: data.twoFactor.backupCodesRemaining }) }}
             </p>
             <p class="hint">
-              {{ t("page.settings.s84") }}
+              {{ t("page.settings.backupCodesAreUsedWhenYou") }}
             </p>
           </div>
           <el-button @click="() => { disableError = null; disableCode = ''; disableOpen = true; }">
-            {{ t("page.settings.s13") }}
+            {{ t("page.settings.disable2fa") }}
           </el-button>
         </template>
         <template v-else>
@@ -65,13 +65,13 @@ const {
             v-if="twoFactorRequired"
             class="alert-box"
           >
-            {{ t("page.settings.s7") }}
+            {{ t("page.settings.languageChinese") }}
           </div>
           <el-button
             type="primary"
             @click="startEnroll"
           >
-            {{ t("page.settings.s85") }}
+            {{ t("page.settings.enableTwoFactorAuthentication") }}
           </el-button>
         </template>
       </div>
@@ -80,11 +80,11 @@ const {
     <!-- OAuth 绑定 -->
     <div class="card">
       <div class="card-head">
-        <h2>{{ t("page.settings.s73") }}</h2>
+        <h2>{{ t("page.settings.socialAccounts") }}</h2>
       </div>
       <div class="card-body">
         <p class="hint">
-          {{ t("page.settings.s74") }}
+          {{ t("page.settings.linkGoogleGithubForOneClick") }}
         </p>
         <div
           v-for="p in OAUTH_PROVIDERS"
@@ -97,21 +97,21 @@ const {
             <span
               v-if="oauthLinks[p]"
               class="badge success"
-            >{{ t("page.settings.s75") }}</span>
+            >{{ t("page.settings.linked") }}</span>
           </span>
           <el-button
             v-if="oauthLinks[p]"
             size="small"
             @click="unbindProvider = p"
           >
-            {{ t("page.settings.s76") }}
+            {{ t("page.settings.unlink") }}
           </el-button>
           <el-button
             v-else
             size="small"
             @click="oauthSignIn({ provider: p, callbackUrl: '/api/auth/oauth/bridge?cb=%2Fsettings%3Ftab%3Dsecurity' })"
           >
-            {{ t("page.settings.s77") }}
+            {{ t("page.settings.link") }}
           </el-button>
         </div>
       </div>
@@ -120,13 +120,13 @@ const {
     <!-- 会话 -->
     <div class="card">
       <div class="card-head between">
-        <h2>{{ t("page.settings.s5") }}</h2>
+        <h2>{{ t("page.settings.loginDevices") }}</h2>
         <el-button
           size="small"
           text
           @click="doRevokeAll"
         >
-          {{ t("page.settings.s16") }}
+          {{ t("page.settings.signOutOtherDevices") }}
         </el-button>
       </div>
       <div class="card-body">
@@ -141,7 +141,7 @@ const {
               <span
                 v-if="s.current"
                 class="badge success"
-              >{{ t("page.settings.s17") }}</span>
+              >{{ t("page.settings.currentDevice") }}</span>
             </span>
             <span class="row-sub">{{ s.browser }} · {{ s.ip }} · {{ s.location }} · {{ formatRelative(s.lastActive) }}</span>
           </span>
@@ -161,7 +161,7 @@ const {
     <!-- 登录历史 -->
     <div class="card">
       <div class="card-head">
-        <h2>{{ t("page.settings.s6") }}</h2>
+        <h2>{{ t("page.settings.loginHistory") }}</h2>
       </div>
       <!-- 可滚动列表需要键盘可达（axe: scrollable-region-focusable） -->
       <div
@@ -185,7 +185,7 @@ const {
   <!-- 2FA enroll 对话框 -->
   <el-dialog
     v-model="enrollOpen"
-    :title="t('page.settings.s8')"
+    :title="t('page.settings.dataAndPrivacySettings')"
     width="420px"
     @closed="enrollError = null"
   >
@@ -198,22 +198,22 @@ const {
     <template v-if="enrollData">
       <div class="enroll">
         <p class="hint">
-          {{ t("page.settings.s9") }}
+          {{ t("page.settings.confirmAccountDeletion") }}
         </p>
         <img
           :src="enrollData.qrCodeDataUrl"
-          :alt="t('page.settings.s50')"
+          :alt="t('page.settings.n2faQrCode')"
           width="180"
           height="180"
           class="qr"
         >
         <p class="hint">
-          {{ t("page.settings.s10") }}
+          {{ t("page.settings.enter") }}
         </p>
         <code class="secret">{{ enrollData.secret }}</code>
         <div class="codes-box">
           <div class="codes-head">
-            <span class="codes-title">{{ t("page.settings.s11") }}</span>
+            <span class="codes-title">{{ t("page.settings.toConfirm") }}</span>
             <el-button
               size="small"
               text
@@ -225,7 +225,7 @@ const {
               <el-icon v-else>
                 <CopyDocument />
               </el-icon>
-              {{ copied ? t("page.settings.s51") : t("page.settings.s52") }}
+              {{ copied ? t("page.settings.copied") : t("page.settings.copy") }}
             </el-button>
           </div>
           <div class="codes-grid">
@@ -237,7 +237,7 @@ const {
           </div>
         </div>
         <label class="field">
-          <span class="label">{{ t("page.settings.s12") }}</span>
+          <span class="label">{{ t("page.settings.enterThe6DigitCodeFrom") }}</span>
           <el-input
             v-model="enrollCode"
             inputmode="numeric"
@@ -253,7 +253,7 @@ const {
           :loading="enrollBusy"
           @click="confirmEnroll"
         >
-          {{ t("page.settings.s86") }}
+          {{ t("page.settings.finishSetup") }}
         </el-button>
       </div>
     </template>
@@ -262,14 +262,14 @@ const {
       class="hint"
       style="padding: 32px 0; text-align: center"
     >
-      {{ t("page.settings.s87") }}
+      {{ t("page.settings.generatingSecretKey") }}
     </div>
   </el-dialog>
 
   <!-- 2FA disable 对话框 -->
   <el-dialog
     v-model="disableOpen"
-    :title="t('page.settings.s13')"
+    :title="t('page.settings.disable2fa')"
     width="360px"
     @closed="disableError = null"
   >
@@ -280,13 +280,13 @@ const {
       {{ disableError }}
     </p>
     <p class="hint">
-      {{ t("page.settings.s14") }}
+      {{ t("page.settings.toPreventMistakesEnterACurrent") }}
     </p>
     <el-input
       v-model="disableCode"
       inputmode="numeric"
       autocomplete="one-time-code"
-      :placeholder="t('page.settings.s53')"
+      :placeholder="t('page.settings.codeRecoveryCode')"
     />
     <template #footer>
       <el-button @click="disableOpen = false">
@@ -297,7 +297,7 @@ const {
         :loading="disableBusy"
         @click="confirmDisable"
       >
-        {{ t("page.settings.s88") }}
+        {{ t("page.settings.confirmDisable") }}
       </el-button>
     </template>
   </el-dialog>
@@ -305,7 +305,7 @@ const {
   <!-- OAuth 解绑确认 -->
   <el-dialog
     :model-value="unbindProvider !== null"
-    :title="t('page.settings.s78')"
+    :title="t('page.settings.unlinkSocialAccount')"
     width="360px"
     @update:model-value="(v: boolean) => { if (!v) { unbindProvider = null; unbindError = null; } }"
   >
@@ -316,7 +316,7 @@ const {
       {{ unbindError }}
     </p>
     <p class="hint">
-      {{ unbindProvider ? t("page.settings.s79", { provider: OAUTH_LABEL[unbindProvider] ?? unbindProvider }) : "" }}
+      {{ unbindProvider ? t("page.settings.unlinkAfterUnlinkingYouMustSign", { provider: OAUTH_LABEL[unbindProvider] ?? unbindProvider }) : "" }}
     </p>
     <template #footer>
       <el-button @click="() => { unbindProvider = null; unbindError = null; }">
@@ -327,7 +327,7 @@ const {
         :loading="unbindBusy"
         @click="confirmUnbind"
       >
-        {{ t("page.settings.s76") }}
+        {{ t("page.settings.unlink") }}
       </el-button>
     </template>
   </el-dialog>

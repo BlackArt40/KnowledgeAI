@@ -60,14 +60,14 @@ async function submitCreate() {
     form.value = { name: "", desc: "", color: COLORS[0], initial: "" };
     await router.push(`/knowledge-base/${kb.id}`);
   } catch (e) {
-    createError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s42");
+    createError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.networkErrorPleaseRetry");
   } finally {
     creating.value = false;
   }
 }
 
 async function remove(kb: KbListItem) {
-  if (!window.confirm(t("page.kb.s8", { name: kb.name }) )) return;
+  if (!window.confirm(t("page.kb.deleteAllDocumentsAndVectorIndexes", { name: kb.name }) )) return;
   actionError.value = null;
   try {
     await deleteKb(kb.id);
@@ -113,7 +113,7 @@ async function remove(kb: KbListItem) {
       v-else-if="kbs.length === 0"
       class="empty"
     >
-      <p>{{ t("page.new-kb-dialog.s8") }}</p>
+      <p>{{ t("page.new-kb-dialog.createAKnowledgeBaseThenUpload") }}</p>
       <el-button
         type="primary"
         plain
@@ -147,19 +147,19 @@ async function remove(kb: KbListItem) {
             <span
               v-if="kb.shared"
               class="badge shared"
-            >{{ t("page.kb.s1", { owner: kb.ownerName }) }}</span>
+            >{{ t("page.kb.sharedBy", { owner: kb.ownerName }) }}</span>
           </div>
           <p class="kb-desc">
             {{ kb.desc || t("page.kb.noDesc") }}
           </p>
           <div class="kb-stats">
-            <span class="stat">{{ kb.stats.total }} {{ t("page.kb.s2", { count: kb.stats.total }) }}</span>
+            <span class="stat">{{ kb.stats.total }} {{ t("page.kb.docs", { count: kb.stats.total }) }}</span>
             <span class="stat">{{ kb.stats.chunks }} chunks</span>
             <span
               v-if="kb.stats.processing > 0"
               class="stat processing"
             >
-              {{ kb.stats.processing }} {{ t("page.kb.s4") }}
+              {{ kb.stats.processing }} {{ t("page.kb.processing") }}
             </span>
           </div>
           <div class="kb-foot">
@@ -172,7 +172,7 @@ async function remove(kb: KbListItem) {
             :to="`/knowledge-base/${kb.id}/graph`"
             class="graph-link"
           >
-            {{ t("page.knowledge-graph.s1") }}
+            {{ t("page.knowledge-graph.knowledgeGraph") }}
           </router-link>
           <el-button
             v-if="!kb.shared"
@@ -189,30 +189,30 @@ async function remove(kb: KbListItem) {
 
     <el-dialog
       v-model="createOpen"
-      :title="t('page.new-kb-dialog.s0')"
+      :title="t('page.new-kb-dialog.newKnowledgeBase')"
       width="440px"
       @closed="createError = null"
     >
       <div class="form">
         <label class="field">
-          <span class="label">{{ t("page.new-kb-dialog.s1") }}</span>
+          <span class="label">{{ t("page.new-kb-dialog.name") }}</span>
           <el-input
             v-model="form.name"
-            :placeholder="t('page.new-kb-dialog.s5')"
+            :placeholder="t('page.new-kb-dialog.exampleProductDocs')"
             required
           />
         </label>
         <label class="field">
-          <span class="label">{{ t("page.new-kb-dialog.s2") }}</span>
+          <span class="label">{{ t("page.new-kb-dialog.descriptionOptional") }}</span>
           <el-input
             v-model="form.desc"
             type="textarea"
             :rows="2"
-            :placeholder="t('page.new-kb-dialog.s6')"
+            :placeholder="t('page.new-kb-dialog.oneLineDescribingThisKbsPurpose')"
           />
         </label>
         <div class="field">
-          <span class="label">{{ t("page.new-kb-dialog.s3") }}</span>
+          <span class="label">{{ t("page.new-kb-dialog.themeColor") }}</span>
           <div class="colors">
             <button
               v-for="c in COLORS"

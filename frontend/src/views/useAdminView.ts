@@ -87,7 +87,7 @@ export function useAdminView() {
   }
 
   async function removeUser(u: AdminUser) {
-    if (!window.confirm(t("page.admin.s79", { name: u.name }))) return;
+    if (!window.confirm(t("page.admin.deleteAndAllOfTheirData", { name: u.name }))) return;
     actionError.value = null;
     try {
       await deleteAdminUser(u.id);
@@ -147,39 +147,39 @@ export function useAdminView() {
     )
   );
 
-  const statusLabel = () => ({ active: t("page.admin.s42"), banned: t("page.admin.s43") } as const);
-  const kbStatusLabel = () => ({ ready: t("page.admin.s44"), processing: t("page.admin.s45"), error: t("page.admin.s46") } as const);
+  const statusLabel = () => ({ active: t("page.admin.normal"), banned: t("page.admin.banned") } as const);
+  const kbStatusLabel = () => ({ ready: t("page.admin.ready"), processing: t("page.admin.processing"), error: t("page.admin.error") } as const);
 
   function rlKind(kind: string): { label: string; cls: string } {
     const map: Record<string, { label: string; cls: string }> = {
       ip: { label: "IP", cls: "muted" },
-      user: { label: t("page.admin.s80"), cls: "primary" },
+      user: { label: t("page.admin.user"), cls: "primary" },
       apikey: { label: "API Key", cls: "outline" },
-      kb: { label: t("page.admin.s82"), cls: "warn" },
-      integration: { label: t("page.admin.s48"), cls: "muted" },
+      kb: { label: t("page.admin.knowledgeBases"), cls: "warn" },
+      integration: { label: t("page.admin.integration"), cls: "muted" },
       agent: { label: "Agent", cls: "warn" },
-      other: { label: t("page.admin.s47"), cls: "outline" },
+      other: { label: t("page.admin.other"), cls: "outline" },
     };
     return map[kind] ?? map.other;
   }
 
   function rlResetIn(resetAt: number): string {
     const secs = Math.max(0, Math.ceil((resetAt - Date.now()) / 1000));
-    return secs <= 0 ? t("page.admin.s67") : `${secs}s`;
+    return secs <= 0 ? t("page.admin.resetDone") : `${secs}s`;
   }
 
   const statCards = computed(() => {
     const s = overview.value?.stats;
     if (!s) return [];
     return [
-      { icon: User, label: t("page.admin.s49"), value: s.totalUsers.toLocaleString(), tint: "qa" },
-      { icon: TrendCharts, label: t("page.admin.s50"), value: s.activeUsers30d.toLocaleString(), tint: "api" },
-      { icon: Coin, label: t("page.admin.s68"), value: formatMoney(s.monthlyRevenue), tint: "storage" },
-      { icon: Collection, label: t("page.admin.s52"), value: s.totalKbs.toLocaleString(), tint: "sky" },
-      { icon: ChatLineRound, label: t("page.admin.s53"), value: s.qaThisMonth.toLocaleString(), tint: "agent" },
-      { icon: MagicStick, label: t("page.admin.s54"), value: s.agentTasksThisMonth.toLocaleString(), tint: "pink" },
-      { icon: Box, label: t("page.admin.s69"), value: `${s.storageUsedGb} GB`, tint: "orange" },
-      { icon: Document, label: t("page.admin.s56"), value: s.totalDocs.toLocaleString(), tint: "teal" },
+      { icon: User, label: t("page.admin.totalUsers"), value: s.totalUsers.toLocaleString(), tint: "qa" },
+      { icon: TrendCharts, label: t("page.admin.active30d"), value: s.activeUsers30d.toLocaleString(), tint: "api" },
+      { icon: Coin, label: t("page.admin.monthlyRevenue"), value: formatMoney(s.monthlyRevenue), tint: "storage" },
+      { icon: Collection, label: t("page.admin.totalKbs"), value: s.totalKbs.toLocaleString(), tint: "sky" },
+      { icon: ChatLineRound, label: t("page.admin.qAndAThisMonth"), value: s.qaThisMonth.toLocaleString(), tint: "agent" },
+      { icon: MagicStick, label: t("page.admin.agentTasksThisMonth"), value: s.agentTasksThisMonth.toLocaleString(), tint: "pink" },
+      { icon: Box, label: t("page.admin.storageUsed"), value: `${s.storageUsedGb} GB`, tint: "orange" },
+      { icon: Document, label: t("page.admin.totalDocuments"), value: s.totalDocs.toLocaleString(), tint: "teal" },
     ];
   });
 

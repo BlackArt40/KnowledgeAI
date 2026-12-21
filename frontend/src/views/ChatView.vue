@@ -67,7 +67,7 @@ const {
       v-model="convDrawer"
       direction="ltr"
       size="280px"
-      :title="t('page.chat.s0')"
+      :title="t('page.chat.conversations')"
     >
       <ConversationSidebar
         :conversations="conversations"
@@ -133,7 +133,7 @@ const {
         :stt-supported="sttSupported"
         :stt-listening="sttListening"
         :stt-interim="sttInterim"
-        :placeholder="selectedKbObj ? t('page.chat.s55', { extra: webSearch ? t('page.chat.s25') : '' }) : t('page.chat.s56')"
+        :placeholder="selectedKbObj ? t('page.chat.askTheKnowledgeBase', { extra: webSearch ? t('page.chat.clickToSwitchToThisKnowledge') : '' }) : t('page.chat.selectAKnowledgeBaseFirst')"
         :send-disabled="!input.trim() || !selectedKb"
         @update:web-search="webSearch = $event"
         @send="send()"
@@ -158,7 +158,7 @@ const {
       v-model="sourcesDrawer"
       direction="rtl"
       size="300px"
-      :title="t('page.chat.s5')"
+      :title="t('page.chat.citationSources')"
     >
       <SourcesPanel
         :citations="activeCitations"
@@ -179,12 +179,12 @@ const {
     <!-- 删除会话确认 -->
     <el-dialog
       :model-value="confirmDeleteId !== null"
-      :title="t('page.chat.s7')"
+      :title="t('page.chat.deleteConversation')"
       width="380px"
       @close="confirmDeleteId = null"
     >
       <p class="dialog-desc">
-        {{ t("page.chat.s76") }}
+        {{ t("page.chat.areYouSureYouWantTo") }}
       </p>
       <template #footer>
         <el-button @click="confirmDeleteId = null">

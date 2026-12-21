@@ -27,7 +27,7 @@ const {
       <div>
         <h2>{{ t("page.team.tabMembers") }}</h2>
         <p class="sub">
-          {{ t("page.invite-dialog.s1") }}
+          {{ t("page.invite-dialog.inviteNewMembersByEmailAnd") }}
         </p>
       </div>
       <el-button
@@ -35,7 +35,7 @@ const {
         type="primary"
         @click="openInvite"
       >
-        {{ t("page.invite-dialog.s0") }}
+        {{ t("page.invite-dialog.inviteMember") }}
       </el-button>
     </div>
 
@@ -155,7 +155,7 @@ const {
                   class="badge"
                 >{{ t("page.team.mineMarker") }}</span>
               </span>
-              <span class="m-email">{{ row.ownerName }} · {{ row.docs }} {{ t("page.document-list.s1") }}</span>
+              <span class="m-email">{{ row.ownerName }} · {{ row.docs }} {{ t("page.document-list.docs") }}</span>
             </span>
             <el-select
               v-if="canEditKbAccess(row)"
@@ -187,7 +187,7 @@ const {
             <span
               v-else
               class="m-email"
-            >{{ t("page.team.s28", { count: row.memberRoleCount }) }}</span>
+            >{{ t("page.team.memberSWithEditAccess", { count: row.memberRoleCount }) }}</span>
           </div>
         </div>
       </div>

@@ -35,7 +35,7 @@ function onKbChange(value: string | number | boolean) {
     <button
       type="button"
       class="icon-btn lg-only-hidden"
-      :aria-label="t('page.chat.s0')"
+      :aria-label="t('page.chat.conversations')"
       @click="emit('open-drawer')"
     >
       <el-icon :size="14">
@@ -45,13 +45,13 @@ function onKbChange(value: string | number | boolean) {
     <span
       v-if="props.kbs.length === 0"
       class="kb-hint"
-    >{{ t("page.chat.s1") }}</span>
+    >{{ t("page.chat.noKnowledgeBase") }}</span>
     <el-select
       v-else
       :model-value="props.selectedKb"
       class="kb-select"
       size="small"
-      :aria-label="t('page.agent.s37')"
+      :aria-label="t('page.agent.selectKnowledgeBase')"
       @update:model-value="onKbChange"
     >
       <el-option
@@ -67,44 +67,44 @@ function onKbChange(value: string | number | boolean) {
           >
             <Collection />
           </el-icon>
-          {{ kb.name }} · {{ t("page.chat.s70", { count: kb.stats.ready }) }}{{ kb.shared ? t("page.chat.s57", { name: kb.ownerName ?? "" }) : "" }}
+          {{ kb.name }} · {{ t("page.chat.docsReady", { count: kb.stats.ready }) }}{{ kb.shared ? t("page.chat.sharedBy", { name: kb.ownerName ?? "" }) : "" }}
         </span>
       </el-option>
     </el-select>
     <span
       v-if="props.selectedKbObj"
       class="ready-badge"
-    >{{ t("page.chat.s71", { count: props.selectedKbObj.stats.ready }) }}</span>
+    >{{ t("page.chat.docsSearchable", { count: props.selectedKbObj.stats.ready }) }}</span>
     <button
       type="button"
       class="src-btn"
-      :aria-label="t('page.chat.s5')"
+      :aria-label="t('page.chat.citationSources')"
       @click="emit('open-sources')"
     >
       <el-icon :size="12">
         <Search />
       </el-icon>
-      <span class="src-btn-text">{{ t("page.chat.s2") }}</span>
+      <span class="src-btn-text">{{ t("page.chat.sources") }}</span>
     </button>
     <el-button
       v-if="props.activeConv && props.messagesCount > 0"
       size="small"
       :icon="Download"
-      :aria-label="t('page.chat.s18')"
+      :aria-label="t('page.chat.exportConversation')"
       @click="emit('export')"
     >
-      <span class="btn-text">{{ t("page.chat.s3") }}</span>
+      <span class="btn-text">{{ t("page.chat.export") }}</span>
     </el-button>
     <el-button
       v-if="props.activeIsMine"
       size="small"
       :icon="Share"
       :class="{ 'share-on': props.activeIsShared }"
-      :aria-label="props.activeIsShared ? t('page.chat.s19') : t('page.chat.s20')"
-      :title="props.activeIsShared ? t('page.chat.s21') : t('page.chat.s22')"
+      :aria-label="props.activeIsShared ? t('page.chat.unshareConversation') : t('page.chat.shareWithTeam')"
+      :title="props.activeIsShared ? t('page.chat.sharedWithTheTeamMembersSee') : t('page.chat.shareWithTheTeamMembersSee')"
       @click="emit('toggle-share')"
     >
-      <span class="btn-text">{{ props.activeIsShared ? t("page.chat.s23") : t("page.chat.s24") }}</span>
+      <span class="btn-text">{{ props.activeIsShared ? t("page.chat.shared") : t("page.chat.share") }}</span>
     </el-button>
   </header>
 </template>

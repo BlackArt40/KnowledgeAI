@@ -17,18 +17,18 @@ const emit = defineEmits<{
 <template>
   <el-dialog
     :model-value="modelValue"
-    :title="t('page.settings.s9')"
+    :title="t('page.settings.confirmAccountDeletion')"
     width="420px"
     @update:model-value="emit('update:modelValue', $event)"
   >
     <p class="hint">
-      {{ t("page.settings.s94") }}<strong>{{ t("page.settings.s35") }}</strong>。
+      {{ t("page.settings.thisWillPermanentlyDeleteYourAccount") }}<strong>{{ t("page.settings.cannotBeUndone") }}</strong>。
     </p>
     <div class="alert-box">
-      {{ t("page.settings.s95") }}
+      {{ t("page.settings.afterDeletionYouWillNoLonger") }}
     </div>
     <label class="field">
-      <span class="label">{{ t("page.settings.s10") }}<strong>DELETE</strong>{{ t("page.settings.s11") }}</span>
+      <span class="label">{{ t("page.settings.enter") }}<strong>DELETE</strong>{{ t("page.settings.toConfirm") }}</span>
       <el-input
         :model-value="confirm"
         placeholder="DELETE"
@@ -37,7 +37,7 @@ const emit = defineEmits<{
     </label>
     <template #footer>
       <el-button @click="emit('update:modelValue', false)">
-        {{ t("page.settings.s38") }}
+        {{ t("page.settings.cancel") }}
       </el-button>
       <el-button
         type="danger"
@@ -45,7 +45,7 @@ const emit = defineEmits<{
         :loading="deleting"
         @click="emit('confirm')"
       >
-        {{ t("page.settings.s96") }}
+        {{ t("page.settings.confirmPermanentDeletion") }}
       </el-button>
     </template>
   </el-dialog>

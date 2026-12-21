@@ -39,10 +39,10 @@ const {
         >
           <MagicStick />
         </el-icon>
-        {{ t("page.agent.s62") }}
+        {{ t("page.agent.agentResearch") }}
       </h2>
       <p class="sub">
-        {{ t("page.agent.s63") }}
+        {{ t("page.agent.multipleAgentsCollaboratePlanRetrieve") }}
       </p>
     </div>
 
@@ -93,7 +93,7 @@ const {
               >
                 <Document />
               </el-icon>
-              {{ t("page.agent.s69") }}
+              {{ t("page.agent.researchResult") }}
             </h3>
             <div class="report-actions">
               <template v-if="editing">
@@ -144,7 +144,7 @@ const {
                   :icon="Share"
                   @click="openShare"
                 >
-                  {{ t("page.agent.s70") }}
+                  {{ t("page.agent.shareSettings") }}
                 </el-button>
                 <el-dropdown @command="doExport">
                   <el-button
@@ -152,7 +152,7 @@ const {
                     size="small"
                     :icon="Download"
                   >
-                    {{ t("page.agent.s0") }}
+                    {{ t("page.agent.export") }}
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
@@ -177,15 +177,15 @@ const {
             @tab-change="onTabChange"
           >
             <el-tab-pane
-              :label="t('page.agent.s1')"
+              :label="t('page.agent.report')"
               name="report"
             />
             <el-tab-pane
-              :label="`${t('page.agent.s71')} (${versions.length})`"
+              :label="`${t('page.agent.versions')} (${versions.length})`"
               name="versions"
             />
             <el-tab-pane
-              :label="`${t('page.agent.s72')} (${task.comments?.length ?? 0})`"
+              :label="`${t('page.agent.comments')} (${task.comments?.length ?? 0})`"
               name="comments"
             />
           </el-tabs>
@@ -231,10 +231,10 @@ const {
             </el-icon>
           </span>
           <p class="idle-title">
-            {{ t("page.agent.s7") }}
+            {{ t("page.agent.enterATopicToStartAn") }}
           </p>
           <p class="idle-sub">
-            {{ t("page.agent.s8") }}
+            {{ t("page.agent.multipleAgentsCollaborateToPlanSearch") }}
           </p>
         </div>
       </div>

@@ -48,10 +48,10 @@ export function docTopic(doc: { name: string; type: string; url?: string }): str
 }
 
 const SUGGESTION_TEMPLATES: ((t: ChatTFunc, x: string) => string)[] = [
-  (t, x) => t("page.chat.s50", { topic: x }),
-  (t, x) => t("page.chat.s51", { topic: x }),
-  (t, x) => t("page.chat.s52", { topic: x }),
-  (t, x) => t("page.chat.s53", { topic: x }),
+  (t, x) => t("page.chat.whatIsTheMainContentOf", { topic: x }),
+  (t, x) => t("page.chat.whatAreTheKeyPointsOf", { topic: x }),
+  (t, x) => t("page.chat.pleaseSummarize", { topic: x }),
+  (t, x) => t("page.chat.whatUseCasesIsSuitableFor", { topic: x }),
 ];
 
 export function kbSuggestions(
@@ -72,6 +72,6 @@ export function kbSuggestions(
     out.push(SUGGESTION_TEMPLATES[i % SUGGESTION_TEMPLATES.length](t, topic));
     i++;
   }
-  if (out.length === 0) out.push(t("page.chat.s54", { name: kbName }));
+  if (out.length === 0) out.push(t("page.chat.whatDoesTheKnowledgeBaseContain", { name: kbName }));
   return out;
 }

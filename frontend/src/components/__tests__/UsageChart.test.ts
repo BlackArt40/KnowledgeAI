@@ -15,7 +15,7 @@ describe("UsageChart", () => {
     const wrapper = mount(UsageChart);
     expect(wrapper.find(".chart-empty").exists()).toBe(true);
     expect(wrapper.find("svg").exists()).toBe(false);
-    expect(wrapper.text()).toContain("page.usage-chart.s7");
+    expect(wrapper.text()).toContain("page.usage-chart.noUsageDataYet");
   });
 
   it("treats an all-zero window as empty instead of drawing a flat line", () => {

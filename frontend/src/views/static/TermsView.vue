@@ -8,11 +8,11 @@ import AppLogo from "@/components/AppLogo.vue";
 const { t } = useTranslation();
 
 const sections = computed(() => [
-  { icon: Reading, title: t("page.terms.s4"), body: [t("page.terms.s5"), t("page.terms.s6")] },
-  { icon: Wallet, title: t("page.terms.s7"), body: [t("page.terms.s8"), t("page.terms.s9")] },
-  { icon: WarningFilled, title: t("page.terms.s10"), body: [t("page.terms.s11"), t("page.terms.s12"), t("page.terms.s13")] },
-  { icon: Document, title: t("page.terms.s14"), body: [t("page.terms.s15"), t("page.terms.s16")] },
-  { icon: Lock, title: t("page.terms.s17"), body: [t("page.terms.s18"), t("page.terms.s19")] },
+  { icon: Reading, title: t("page.terms.n1ServiceDescription"), body: [t("page.terms.knowledgeaiTheServiceIsAnAi"), t("page.terms.theServiceIsForLawfulUse")] },
+  { icon: Wallet, title: t("page.terms.n2UsageRules"), body: [t("page.terms.youAgreeNotToUploadOr"), t("page.terms.youRetainFullRightsToThe")] },
+  { icon: WarningFilled, title: t("page.terms.n3AiGeneratedContentDisclaimer"), body: [t("page.terms.qAndAAndAgentResearch"), t("page.terms.aiGeneratedContentMayBeInaccurate"), t("page.terms.weAreNotLiableForAny")] },
+  { icon: Document, title: t("page.terms.n4IntellectualProperty"), body: [t("page.terms.theServicesSoftwareUiDesignBranding"), t("page.terms.documentsYouUploadAndContentGenerated")] },
+  { icon: Lock, title: t("page.terms.n5ServiceChangesAndTermination"), body: [t("page.terms.weReserveTheRightToModify"), t("page.terms.youMayDeleteYourAccountAt")] },
 ]);
 </script>
 
@@ -24,22 +24,22 @@ const sections = computed(() => [
         <a
           href="/"
           class="back"
-        >{{ t("page.terms.s0") }}</a>
+        >{{ t("page.terms.backToHome") }}</a>
       </div>
     </header>
 
     <article class="article">
       <div class="title-block">
-        <h1>{{ t("page.terms.s1") }}</h1>
-        <p>{{ t("page.terms.s20") }}</p>
+        <h1>{{ t("page.terms.termsOfService") }}</h1>
+        <p>{{ t("page.terms.lastUpdatedJuly82026By") }}</p>
       </div>
 
       <div class="highlight warn">
         <p class="highlight-title">
-          {{ t("page.terms.s2") }}
+          {{ t("page.terms.importantNotice") }}
         </p>
         <p class="highlight-body">
-          {{ t("page.terms.s21") }}
+          {{ t("page.terms.thisServiceIncludesAiGeneratedContent") }}
         </p>
       </div>
 
@@ -70,10 +70,10 @@ const sections = computed(() => [
 
       <div class="footer-box">
         <p class="footer-title">
-          {{ t("page.terms.s3") }}
+          {{ t("page.terms.updatesAndDisputes") }}
         </p>
         <p class="footer-body">
-          {{ t("page.terms.s22") }}
+          {{ t("page.terms.theseTermsMayBeUpdatedFrom") }}
           <a
             href="mailto:support@knowledgeai.dev"
             class="primary-link"

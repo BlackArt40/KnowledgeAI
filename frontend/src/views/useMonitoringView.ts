@@ -100,13 +100,13 @@ export function useMonitoringView() {
     const d = data.value;
     if (!d) return [];
     return [
-      { label: t("page.monitoring.s4"), value: String(lastMinute.value?.count ?? 0), sub: t("page.monitoring.s36") },
-      { label: t("page.monitoring.s5"), value: String(d.requests.total), sub: t("page.monitoring.s42") },
-      { label: t("page.monitoring.s6"), value: formatPercent(d.requests.errorRate), sub: `${d.requests.errors} errors` },
+      { label: t("page.monitoring.qpsLastMinute"), value: String(lastMinute.value?.count ?? 0), sub: t("page.monitoring.min") },
+      { label: t("page.monitoring.totalRequests"), value: String(d.requests.total), sub: t("page.monitoring.instrumentedRoutes") },
+      { label: t("page.monitoring.errorRate"), value: formatPercent(d.requests.errorRate), sub: `${d.requests.errors} errors` },
       {
-        label: t("page.monitoring.s7"),
+        label: t("page.monitoring.latencyP50"),
         value: fmtMs(d.requests.latency.p50),
-        sub: `${t("page.monitoring.s8")} ${fmtMs(d.requests.latency.p95)} · ${t("page.monitoring.s9")} ${fmtMs(d.requests.latency.p99)}`,
+        sub: `${t("page.monitoring.latencyP95")} ${fmtMs(d.requests.latency.p95)} · ${t("page.monitoring.latencyP99")} ${fmtMs(d.requests.latency.p99)}`,
       },
     ];
   });

@@ -104,14 +104,14 @@ onBeforeUnmount(() => {
 });
 
 async function removeDoc(doc: KbDoc) {
-  if (!window.confirm(t("page.kb.s8", { name: doc.name }) )) return;
+  if (!window.confirm(t("page.kb.deleteAllDocumentsAndVectorIndexes", { name: doc.name }) )) return;
   reindexMsg.value = null;
   try {
     await deleteDoc(kbId, doc.id);
     await refresh();
   } catch (e) {
     // 删除失败复用文档区消息条提示（P1-4：不再静默）
-    reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.s21");
+    reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.reindexFailed");
   }
 }
 
@@ -123,10 +123,10 @@ async function reindexOne(doc: KbDoc) {
   reindexMsg.value = null;
   try {
     await reindexDoc(kbId, doc.id);
-    reindexMsg.value = t("page.document-list.s20");
+    reindexMsg.value = t("page.document-list.queuedForReindexing");
     await refresh();
   } catch (e) {
-    reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.s21");
+    reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.reindexFailed");
   }
 }
 
@@ -135,11 +135,11 @@ async function reindexAll() {
   reindexMsg.value = null;
   try {
     const r = await reindexKb(kbId);
-    reindexMsg.value = t("page.document-list.s20");
+    reindexMsg.value = t("page.document-list.queuedForReindexing");
     if (r.queued === 0) reindexMsg.value = null;
     await refresh();
   } catch (e) {
-    reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.s21");
+    reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.reindexFailed");
   } finally {
     reindexing.value = false;
   }
@@ -220,12 +220,12 @@ function onKbEvent(event: Record<string, unknown>) {
       v-else-if="notFound"
       class="empty"
     >
-      <p>{{ t("page.knowledge-base-[id].s1") }}</p>
+      <p>{{ t("page.knowledge-base-[id].knowledgeBaseNotFound") }}</p>
       <router-link
         to="/knowledge-base"
         class="btn outline small"
       >
-        {{ t("page.knowledge-base-[id].s31") }}
+        {{ t("page.knowledge-base-[id].backToKnowledgeBases") }}
       </router-link>
     </div>
 
@@ -247,7 +247,7 @@ function onKbEvent(event: Record<string, unknown>) {
             >
               <span
                 class="viewer-stack"
-                :aria-label="t('page.knowledge-base-[id].s39', { count: viewers.length })"
+                :aria-label="t('page.knowledge-base-[id].viewing', { count: viewers.length })"
               >
                 <span
                   v-for="v in viewerAvatars"
@@ -265,7 +265,7 @@ function onKbEvent(event: Record<string, unknown>) {
               text
               @click="openSettings"
             >
-              {{ t("page.kb-settings-dialog.s13") }}
+              {{ t("page.kb-settings-dialog.settings") }}
             </el-button>
           </div>
           <p
@@ -283,7 +283,7 @@ function onKbEvent(event: Record<string, unknown>) {
             :icon="Share"
             @click="openShare({ kind: 'kb' })"
           >
-            {{ t("page.kb-share.s1") }}
+            {{ t("page.kb-share.share") }}
           </el-button>
           <el-button
             size="small"
@@ -293,27 +293,27 @@ function onKbEvent(event: Record<string, unknown>) {
             :disabled="!docs.length"
             @click="reindexAll"
           >
-            {{ t("page.document-list.s19") }}
+            {{ t("page.document-list.rebuildIndex") }}
           </el-button>
           <router-link
             :to="`/knowledge-base/${kbId}/graph`"
             class="btn outline small"
           >
-            {{ t("page.knowledge-graph.s1") }}
+            {{ t("page.knowledge-graph.knowledgeGraph") }}
           </router-link>
         </div>
       </div>
 
       <div class="stat-row">
-        <span class="stat-chip">{{ stats?.total ?? 0 }} {{ t("page.document-list.s1") }}</span>
-        <span class="stat-chip ok">{{ stats?.ready ?? 0 }} {{ t("page.document-list.s11") }}</span>
+        <span class="stat-chip">{{ stats?.total ?? 0 }} {{ t("page.document-list.docs") }}</span>
+        <span class="stat-chip ok">{{ stats?.ready ?? 0 }} {{ t("page.document-list.ready") }}</span>
         <span
           v-if="(stats?.processing ?? 0) > 0"
           class="stat-chip warn"
         >
-          {{ stats?.processing }} {{ t("page.knowledge-base-[id].s37", { count: stats?.processing ?? 0 }) }}
+          {{ stats?.processing }} {{ t("page.knowledge-base-[id].processing", { count: stats?.processing ?? 0 }) }}
         </span>
-        <span class="stat-chip">{{ t("page.document-list.s15", { count: stats?.chunks ?? 0 }) }}</span>
+        <span class="stat-chip">{{ t("page.document-list.chunks", { count: stats?.chunks ?? 0 }) }}</span>
       </div>
 
       <KbUploadPanel

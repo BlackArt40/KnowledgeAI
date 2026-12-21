@@ -25,54 +25,54 @@ const { t } = useTranslation();
         >
           <Document />
         </el-icon>
-        {{ t("page.admin.s6") }}
+        {{ t("page.admin.auditLog") }}
       </h2>
       <div class="audit-badges">
         <span
           class="badge"
           :class="audit?.chainValid ? 'ok' : 'bad'"
-        >{{ audit?.chainValid ? t("page.admin.s63") : t("page.admin.s64") }}</span>
-        <span class="badge muted">{{ t("page.admin.s75", { count: audit?.total ?? 0 }) }}</span>
+        >{{ audit?.chainValid ? t("page.admin.hashChainIntact") : t("page.admin.chainCheckFailed") }}</span>
+        <span class="badge muted">{{ t("page.admin.total", { count: audit?.total ?? 0 }) }}</span>
       </div>
     </div>
     <div class="cfg">
       <div class="audit-filters">
         <el-input
           v-model="auditAction"
-          :aria-label="t('page.admin.s65')"
+          :aria-label="t('page.admin.filterByActionExampleKbDelete')"
           size="small"
           class="audit-input"
-          :placeholder="t('page.admin.s65')"
+          :placeholder="t('page.admin.filterByActionExampleKbDelete')"
         />
         <el-input
           v-model="auditActor"
-          :aria-label="t('page.admin.s66')"
+          :aria-label="t('page.admin.filterByActor')"
           size="small"
           class="audit-input narrow"
-          :placeholder="t('page.admin.s66')"
+          :placeholder="t('page.admin.filterByActor')"
         />
         <el-button
           size="small"
           @click="emit('search')"
         >
-          {{ t("page.admin.s36") }}
+          {{ t("page.admin.search") }}
         </el-button>
         <el-button
           size="small"
           text
           @click="emit('clear')"
         >
-          {{ t("page.admin.s33") }}
+          {{ t("page.admin.reset") }}
         </el-button>
       </div>
       <table class="tbl">
         <thead>
           <tr>
-            <th>{{ t("page.admin.s37") }}</th>
-            <th>{{ t("page.admin.s38") }}</th>
-            <th>{{ t("page.admin.s39") }}</th>
-            <th>{{ t("page.admin.s40") }}</th>
-            <th>{{ t("page.admin.s41") }}</th>
+            <th>{{ t("page.admin.time") }}</th>
+            <th>{{ t("page.admin.actor") }}</th>
+            <th>{{ t("page.admin.action") }}</th>
+            <th>{{ t("page.admin.target") }}</th>
+            <th>{{ t("page.admin.detail") }}</th>
           </tr>
         </thead>
         <tbody>
@@ -81,7 +81,7 @@ const { t } = useTranslation();
               colspan="5"
               class="empty-cell"
             >
-              {{ t("page.admin.s76") }}
+              {{ t("page.admin.noAuditRecords") }}
             </td>
           </tr>
           <tr

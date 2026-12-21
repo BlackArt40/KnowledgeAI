@@ -48,11 +48,11 @@ export function useDeveloperView() {
   async function submitCreate() {
     error.value = "";
     if (!whUrl.value.trim()) {
-      error.value = t("page.developer.s26");
+      error.value = t("page.developer.endpointUrlIsRequired");
       return;
     }
     if (whEvents.value.length === 0) {
-      error.value = t("page.developer.s27");
+      error.value = t("page.developer.pickAtLeastOneEvent");
       return;
     }
     creating.value = true;
@@ -65,7 +65,7 @@ export function useDeveloperView() {
       whEvents.value = ["kb.ready"];
       void load();
     } catch (e) {
-      error.value = e instanceof Error && e.message && !e.message.startsWith("API ") ? e.message : t("page.developer.s25");
+      error.value = e instanceof Error && e.message && !e.message.startsWith("API ") ? e.message : t("page.developer.requestFailedPleaseRetry");
     } finally {
       creating.value = false;
     }

@@ -27,20 +27,20 @@ const { t } = useTranslation();
               <span class="ping-ring" />
               <span class="ping-dot" />
             </span>
-            {{ t("page.hero.s11") }}
+            {{ t("page.hero.newAgentResearchIsHere") }}
             <el-icon :size="12">
               <ArrowRight />
             </el-icon>
           </a>
 
           <h1 class="title">
-            {{ t("page.hero.s12") }}
+            {{ t("page.hero.turnYourTeamsDocumentsInto") }}
             <br>
-            <span class="title-accent">{{ t("page.hero.s0") }}</span>
+            <span class="title-accent">{{ t("page.hero.yourSecondBrain") }}</span>
           </h1>
 
           <p class="subtitle">
-            {{ t("page.hero.s13") }}
+            {{ t("page.hero.uploadDocumentsAndAiBuildsThe") }}
           </p>
 
           <div class="ctas">
@@ -48,7 +48,7 @@ const { t } = useTranslation();
               to="/register"
               class="btn-primary"
             >
-              {{ t("page.hero.s14") }}
+              {{ t("page.hero.startForFree") }}
               <el-icon :size="15">
                 <ArrowRight />
               </el-icon>
@@ -56,7 +56,7 @@ const { t } = useTranslation();
             <a
               href="/#demo"
               class="btn-outline"
-            >{{ t("page.hero.s1") }}</a>
+            >{{ t("page.hero.viewDemo") }}</a>
           </div>
 
           <div class="trust">
@@ -65,21 +65,21 @@ const { t } = useTranslation();
                 :size="13"
                 class="trust-ico"
               ><Check /></el-icon>
-              {{ t("page.hero.s2") }}
+              {{ t("page.hero.noCreditCardRequired") }}
             </span>
             <span class="trust-item">
               <el-icon
                 :size="13"
                 class="trust-ico"
               ><Check /></el-icon>
-              {{ t("page.hero.s3") }}
+              {{ t("page.hero.n100FreeQAndAPer") }}
             </span>
             <span class="trust-item">
               <el-icon
                 :size="13"
                 class="trust-ico"
               ><Check /></el-icon>
-              {{ t("page.hero.s4") }}
+              {{ t("page.hero.privateDeploymentAvailable") }}
             </span>
           </div>
         </div>

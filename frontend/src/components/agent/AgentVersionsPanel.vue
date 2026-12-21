@@ -72,7 +72,7 @@ const removedCount = computed(() => diffLinesState.value.filter((d) => d.op === 
         text
         @click="showDiff(v)"
       >
-        {{ t("page.agent.s76") }}
+        {{ t("page.agent.compareWithCurrent") }}
       </el-button>
       <el-button
         v-if="canEdit"
@@ -82,19 +82,19 @@ const removedCount = computed(() => diffLinesState.value.filter((d) => d.op === 
         :disabled="restoreBusy"
         @click="onRestore(v)"
       >
-        {{ t("page.agent.s77") }}
+        {{ t("page.agent.restore") }}
       </el-button>
     </div>
     <p
       v-if="versions.length === 0"
       class="empty-hint"
     >
-      {{ t("page.agent.s13") }}
+      {{ t("page.agent.noVersionHistory") }}
     </p>
   </div>
   <div v-if="diffSelected">
     <div class="diff-head">
-      <span class="diff-title">{{ t("page.agent.s78", { label: diffSelected.label }) }}</span>
+      <span class="diff-title">{{ t("page.agent.diffOfVsCurrent", { label: diffSelected.label }) }}</span>
       <el-button
         size="small"
         text
@@ -108,12 +108,12 @@ const removedCount = computed(() => diffLinesState.value.filter((d) => d.op === 
       v-if="diffLinesState.every((d) => d.op === 'equal')"
       class="empty-hint"
     >
-      {{ t("page.agent.s14") }}
+      {{ t("page.agent.theTwoVersionsAreIdentical") }}
     </p>
     <template v-else>
       <div class="diff-stat">
-        <span class="add">+{{ addedCount }} {{ t("page.agent.s79") }}</span>
-        <span class="del">-{{ removedCount }} {{ t("page.agent.s80") }}</span>
+        <span class="add">+{{ addedCount }} {{ t("page.agent.added") }}</span>
+        <span class="del">-{{ removedCount }} {{ t("page.agent.removed") }}</span>
       </div>
       <div class="diff-view">
         <div

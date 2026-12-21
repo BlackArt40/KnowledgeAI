@@ -32,10 +32,10 @@ const { t } = useTranslation();
           >
             <MagicStick />
           </el-icon>
-          {{ t("page.developer.s52") }}
+          {{ t("page.developer.chatBotsSlackFeishuDingtalk") }}
         </h3>
         <p class="card-desc">
-          {{ t("page.developer.s53") }}
+          {{ t("page.developer.pointThePlatformWebhookAtThe") }}
         </p>
       </div>
       <el-button
@@ -43,7 +43,7 @@ const { t } = useTranslation();
         :icon="Plus"
         @click="emit('create')"
       >
-        {{ t("page.developer.s54") }}
+        {{ t("page.developer.newBot") }}
       </el-button>
     </div>
     <div class="body">
@@ -52,11 +52,11 @@ const { t } = useTranslation();
         class="token-box"
       >
         <p class="token-title">
-          {{ t("page.developer.s57") }}
+          {{ t("page.developer.botTokenShownOnce") }}
         </p>
         <code class="token-code">{{ botToken.token }}</code>
         <div class="token-meta">
-          <span>{{ t("page.developer.s58") }}:</span>
+          <span>{{ t("page.developer.callbackUrl") }}:</span>
           <code class="token-url">{{ origin }}/api/integrations/bot/m/{{ botToken.token }}</code>
         </div>
         <el-button
@@ -75,7 +75,7 @@ const { t } = useTranslation();
           >
             <CopyDocument />
           </el-icon>
-          {{ copied === "bottoken" ? t("page.developer.s50") : t("page.developer.s49") }}
+          {{ copied === "bottoken" ? t("page.developer.copied") : t("page.developer.copy") }}
         </el-button>
       </div>
       <div
@@ -86,7 +86,7 @@ const { t } = useTranslation();
         v-else-if="bots.length === 0"
         class="hint"
       >
-        {{ t("page.developer.s60") }}
+        {{ t("page.developer.noBotsYetClickNewBot") }}
       </p>
       <table
         v-else
@@ -94,11 +94,11 @@ const { t } = useTranslation();
       >
         <thead>
           <tr>
-            <th>{{ t("page.developer.s11") }}</th>
-            <th>{{ t("page.developer.s56") }}</th>
-            <th>{{ t("page.developer.s47") }}</th>
+            <th>{{ t("page.developer.name") }}</th>
+            <th>{{ t("page.developer.platform") }}</th>
+            <th>{{ t("page.developer.knowledgeBase") }}</th>
             <th class="right">
-              {{ t("page.developer.s21") }}
+              {{ t("page.developer.actions") }}
             </th>
           </tr>
         </thead>

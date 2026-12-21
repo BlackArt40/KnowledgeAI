@@ -29,9 +29,9 @@ const plan = computed(() => getPlan(planId.value));
 const noPayment = computed(() => plan.value.price === 0 || plan.value.price === null);
 
 const METHODS: { id: PayMethod; labelKey: string; hintKey: string; icon: object; tint: string }[] = [
-  { id: "wechat", labelKey: "page.checkout.s6", hintKey: "page.checkout.s7", icon: ChatDotRound, tint: "wechat" },
-  { id: "alipay", labelKey: "page.checkout.s8", hintKey: "page.checkout.s9", icon: Wallet, tint: "alipay" },
-  { id: "card", labelKey: "page.checkout.s10", hintKey: "page.checkout.s10h", icon: CreditCard, tint: "card" },
+  { id: "wechat", labelKey: "page.checkout.wechatPay", hintKey: "page.checkout.scanToPay", icon: ChatDotRound, tint: "wechat" },
+  { id: "alipay", labelKey: "page.checkout.alipay", hintKey: "page.checkout.card", icon: Wallet, tint: "alipay" },
+  { id: "card", labelKey: "page.checkout.creditCard", hintKey: "page.checkout.creditCardh", icon: CreditCard, tint: "card" },
 ];
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -48,13 +48,13 @@ async function confirm() {
     // 升级已写进后端（workspace.plan）：同步侧栏/工作台的套餐展示，升级引导随即消失
     void refreshWorkspaces();
   } catch {
-    error.value = t("page.checkout.s11");
+    error.value = t("page.checkout.paymentFailedPleaseRetry");
     phase.value = "form";
   }
 }
 
 const processingLabel = () =>
-  method.value === "wechat" ? t("page.checkout.s14") : method.value === "alipay" ? t("page.checkout.s8") : t("page.checkout.s10");
+  method.value === "wechat" ? t("page.checkout.wechat") : method.value === "alipay" ? t("page.checkout.alipay") : t("page.checkout.creditCard");
 </script>
 
 <template>
@@ -66,13 +66,13 @@ const processingLabel = () =>
       <el-icon :size="12">
         <ArrowLeft />
       </el-icon>
-      {{ t("page.checkout.s19") }}
+      {{ t("page.checkout.backToBilling") }}
     </router-link>
 
     <div class="panel">
       <!-- 订单摘要 -->
       <div class="head-row">
-        <h2>{{ t("page.checkout.s0") }}</h2>
+        <h2>{{ t("page.checkout.orderSummary") }}</h2>
         <span class="plan-badge">{{ plan.name }}</span>
       </div>
       <div class="summary">
@@ -86,7 +86,7 @@ const processingLabel = () =>
         </div>
         <div class="s-price">
           <p class="price">
-            {{ plan.price === null ? t("page.checkout.s20") : plan.price === 0 ? t("page.checkout.s21") : `¥${plan.price}` }}
+            {{ plan.price === null ? t("page.checkout.custom") : plan.price === 0 ? t("page.checkout.free") : `¥${plan.price}` }}
           </p>
           <p class="period">
             /{{ plan.period }}
@@ -104,16 +104,16 @@ const processingLabel = () =>
             <Check />
           </el-icon>
         </span>
-        <h3>{{ t("page.checkout.s4") }}</h3>
+        <h3>{{ t("page.checkout.paymentSuccessful") }}</h3>
         <p class="state-desc">
-          {{ t("page.checkout.s27") }} <b>{{ plan.name }}</b>{{ t("page.checkout.s28") }}
+          {{ t("page.checkout.upgradedTo") }} <b>{{ plan.name }}</b>{{ t("page.checkout.yourSubscriptionIsActiveImmediately") }}
         </p>
         <el-button
           type="primary"
           :icon="MagicStick"
           @click="router.push('/billing')"
         >
-          {{ t("page.checkout.s29") }}
+          {{ t("page.checkout.viewInvoices") }}
         </el-button>
       </div>
 
@@ -127,15 +127,15 @@ const processingLabel = () =>
             <MagicStick />
           </el-icon>
         </span>
-        <h3>{{ plan.price === 0 ? t("page.checkout.s15") : t("page.checkout.s16") }}</h3>
+        <h3>{{ plan.price === 0 ? t("page.checkout.freePlanNeedsNoPayment") : t("page.checkout.enterpriseCustomQuote") }}</h3>
         <p class="state-desc">
-          {{ plan.price === 0 ? t("page.checkout.s17") : t("page.checkout.s18") }}
+          {{ plan.price === 0 ? t("page.checkout.switchingToFreeTakesEffectAt") : t("page.checkout.contactTheSalesTeamForA") }}
         </p>
         <el-button
           type="primary"
           @click="router.push('/billing')"
         >
-          {{ t("page.checkout.s5") }}
+          {{ t("page.checkout.backToBilling") }}
         </el-button>
       </div>
 
@@ -151,7 +151,7 @@ const processingLabel = () =>
           >
             <Postcard />
           </el-icon>
-          <span class="qr-tag">{{ t("page.checkout.s3") }}</span>
+          <span class="qr-tag">{{ t("page.checkout.demoQr") }}</span>
         </div>
         <p class="state-title">
           <el-icon
@@ -160,17 +160,17 @@ const processingLabel = () =>
           >
             <Loading />
           </el-icon>
-          {{ t("page.checkout.s25", { method: processingLabel() }) }}
+          {{ t("page.checkout.waitingForConfirmation", { method: processingLabel() }) }}
         </p>
         <p class="state-desc">
-          {{ t("page.checkout.s26", { amount: plan.price ?? 0 }) }}
+          {{ t("page.checkout.dueCompleteThePaymentOnYour", { amount: plan.price ?? 0 }) }}
         </p>
       </div>
 
       <!-- 表单 -->
       <template v-else>
         <p class="pm-title">
-          {{ t("page.checkout.s1") }}
+          {{ t("page.checkout.selectPaymentMethod") }}
         </p>
         <div class="methods">
           <button
@@ -219,17 +219,17 @@ const processingLabel = () =>
           :icon="CircleCheck"
           @click="confirm"
         >
-          {{ t("page.checkout.s22", { price: plan.price ?? 0 }) }}
+          {{ t("page.checkout.confirmPayment", { price: plan.price ?? 0 }) }}
         </el-button>
         <p class="terms">
-          {{ t("page.checkout.s23") }}
+          {{ t("page.checkout.byPayingYouAgreeToThe") }}
           <router-link
             to="/terms"
             class="terms-link"
           >
-            {{ t("page.checkout.s2") }}
+            {{ t("page.checkout.termsOfService") }}
           </router-link>
-          · {{ t("page.checkout.s24") }}
+          · {{ t("page.checkout.secureAndEncrypted") }}
         </p>
       </template>
     </div>

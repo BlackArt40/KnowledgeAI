@@ -19,8 +19,8 @@ const { t } = useTranslation();
         <MagicStick />
       </el-icon>
     </span>
-    <h3>{{ t("page.chat.s8") }}</h3>
-    <p>{{ hasReady ? t("page.chat.s33") : t("page.chat.s34") }}</p>
+    <h3>{{ t("page.chat.qAndAWithYourKnowledge") }}</h3>
+    <p>{{ hasReady ? t("page.chat.askAQuestionAiRetrievesRelevant") : t("page.chat.thisKnowledgeBaseHasNoReady") }}</p>
     <div
       v-if="hasReady"
       class="sug-list"
@@ -40,7 +40,7 @@ const { t } = useTranslation();
       to="/knowledge-base"
       class="go-kb"
     >
-      {{ t("page.chat.s9") }}
+      {{ t("page.chat.goToKnowledgeBaseToUpload") }}
     </router-link>
   </div>
 </template>
