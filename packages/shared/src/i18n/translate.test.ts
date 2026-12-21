@@ -28,16 +28,16 @@ describe("translation contract (i18next adapter)", () => {
   });
 
   it("interpolates {var} placeholders", () => {
-    expect(t("zh-CN", "page.knowledge-graph.s17", { mentions: "3", docs: "2", neighbors: "4" }))
+    expect(t("zh-CN", "page.knowledge-graph.mentionedFromDocumentsDirectRelations", { mentions: "3", docs: "2", neighbors: "4" }))
       .toContain("3");
   });
 
   it("keeps placeholders for missing variables (n8n {{ }} templates survive)", () => {
-    const s70 = t("zh-CN", "page.developer.s70", { origin: "https://example.com" });
+    const s70 = t("zh-CN", "page.developer.postApiChatHeadersBodyReturns", { origin: "https://example.com" });
     expect(s70).toContain("https://example.com");
     expect(s70).toContain("{{ $json.question }}");
     // no vars at all: nothing is swallowed
-    expect(t("zh-CN", "page.developer.s70")).toContain("{origin}");
+    expect(t("zh-CN", "page.developer.postApiChatHeadersBodyReturns")).toContain("{origin}");
   });
 
   it("falls back to the key itself for missing keys", () => {
@@ -46,12 +46,12 @@ describe("translation contract (i18next adapter)", () => {
   });
 
   it("does not double-escape interpolated values (the renderer escapes on render)", () => {
-    expect(t("en", "page.developer.s70", { origin: "https://a.com/x?y=1&z=2" }))
+    expect(t("en", "page.developer.postApiChatHeadersBodyReturns", { origin: "https://a.com/x?y=1&z=2" }))
       .toContain("https://a.com/x?y=1&z=2");
   });
 
   it("{count} degrades to the base key without plural variants", () => {
-    const out = t("zh-CN", "page.model-settings.s22", { count: "8", chat: "1", emb: "1", latency: "120" });
+    const out = t("zh-CN", "page.model-settings.fetchedModelsChatEmbeddingMs", { count: "8", chat: "1", emb: "1", latency: "120" });
     expect(out).toContain("8");
     expect(out).not.toContain("s22");
   });

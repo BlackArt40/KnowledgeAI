@@ -32,32 +32,32 @@ export function useSecurityTab(emit: {
     try {
       const d = await twofa("enroll");
       if (!d?.secret) {
-        enrollError.value = t("page.settings.s43");
+        enrollError.value = t("page.settings.couldNotStartEnrollment");
         return;
       }
       enrollData.value = { secret: d.secret, qrCodeDataUrl: d.qrCodeDataUrl ?? "", backupCodes: d.backupCodes ?? [] };
     } catch {
-      enrollError.value = t("page.settings.s42");
+      enrollError.value = t("page.settings.networkErrorPleaseRetry");
     }
   }
 
   async function confirmEnroll() {
     enrollError.value = null;
     if (!/^\d{6}$/.test(enrollCode.value.trim())) {
-      enrollError.value = t("page.settings.s44");
+      enrollError.value = t("page.settings.enterThe6DigitCode");
       return;
     }
     enrollBusy.value = true;
     try {
       const d = await twofa("verify", enrollCode.value.trim());
       if (!d) {
-        enrollError.value = t("page.settings.s45");
+        enrollError.value = t("page.settings.incorrectCode");
         return;
       }
       enrollOpen.value = false;
       emit.refresh();
     } catch (e) {
-      enrollError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s42");
+      enrollError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.networkErrorPleaseRetry");
     } finally {
       enrollBusy.value = false;
     }
@@ -66,21 +66,21 @@ export function useSecurityTab(emit: {
   async function confirmDisable() {
     disableError.value = null;
     if (!disableCode.value.trim()) {
-      disableError.value = t("page.settings.s46");
+      disableError.value = t("page.settings.enterTheVerificationCode");
       return;
     }
     disableBusy.value = true;
     try {
       const d = await twofa("disable", disableCode.value.trim());
       if (!d) {
-        disableError.value = t("page.settings.s45");
+        disableError.value = t("page.settings.incorrectCode");
         return;
       }
       disableOpen.value = false;
       disableCode.value = "";
       emit.refresh();
     } catch (e) {
-      disableError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s42");
+      disableError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.networkErrorPleaseRetry");
     } finally {
       disableBusy.value = false;
     }
@@ -112,7 +112,7 @@ export function useSecurityTab(emit: {
       emit.updateOauthLinks(d.oauthLinks ?? {});
       unbindProvider.value = null;
     } catch (e) {
-      unbindError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s80");
+      unbindError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.operationFailedPleaseTryAgain");
     } finally {
       unbindBusy.value = false;
     }

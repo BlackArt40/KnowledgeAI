@@ -71,18 +71,18 @@ defineExpose({
         class="ws-toggle"
         :class="{ on: webSearch }"
         :aria-pressed="webSearch"
-        :title="webSearch ? t('page.chat.s26') : t('page.chat.s27')"
+        :title="webSearch ? t('page.chat.webSearchOnClickToDisable') : t('page.chat.enableWebSearch')"
         @click="emit('update:web-search', !webSearch)"
       >
         <el-icon :size="12">
           <Compass />
         </el-icon>
-        {{ t("page.chat.s74") }}
+        {{ t("page.chat.webSearch") }}
       </button>
       <span
         v-if="webSearch"
         class="ws-hint"
-      >{{ t("page.chat.s4") }}</span>
+      >{{ t("page.chat.eachQuestionAlsoSearchesTheWeb") }}</span>
     </div>
     <div
       v-if="attachments.length > 0"
@@ -100,7 +100,7 @@ defineExpose({
         <button
           type="button"
           class="attach-x"
-          :aria-label="t('page.chat.s64')"
+          :aria-label="t('page.chat.removeImage')"
           @click="emit('remove-attachment', i)"
         >
           ×
@@ -119,8 +119,8 @@ defineExpose({
       <button
         type="button"
         class="icon-btn"
-        :aria-label="t('page.chat.s65')"
-        :title="t('page.chat.s65')"
+        :aria-label="t('page.chat.addImage')"
+        :title="t('page.chat.addImage')"
         @click="fileInput?.click()"
       >
         <el-icon :size="14">
@@ -132,8 +132,8 @@ defineExpose({
         type="button"
         class="icon-btn"
         :class="{ listening: sttListening }"
-        :aria-label="sttListening ? t('page.chat.s84') : t('page.chat.s83')"
-        :title="sttListening ? t('page.chat.s84') : t('page.chat.s83')"
+        :aria-label="sttListening ? t('page.chat.stopVoiceInput') : t('page.chat.voiceInput')"
+        :title="sttListening ? t('page.chat.stopVoiceInput') : t('page.chat.voiceInput')"
         @click="emit('toggle-stt')"
       >
         <el-icon :size="14">
@@ -154,7 +154,7 @@ defineExpose({
         v-if="sending"
         type="button"
         class="send-btn stop"
-        :aria-label="t('page.chat.s30')"
+        :aria-label="t('page.chat.stop')"
         @click="emit('stop')"
       >
         <el-icon :size="14">
@@ -166,7 +166,7 @@ defineExpose({
         type="button"
         class="send-btn"
         :disabled="sendDisabled"
-        :aria-label="t('page.chat.s31')"
+        :aria-label="t('page.chat.send')"
         @click="emit('send')"
       >
         <el-icon :size="14">

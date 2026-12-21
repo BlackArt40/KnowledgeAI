@@ -28,39 +28,39 @@ const { t } = useTranslation();
       >
         <Setting />
       </el-icon>
-      {{ t("page.admin.s2") }}
+      {{ t("page.admin.systemConfig") }}
     </h2>
     <div class="cfg">
-      <label class="cfg-label">{{ t("page.admin.s11") }}</label>
+      <label class="cfg-label">{{ t("page.admin.defaultChatModel") }}</label>
       <el-input
         :model-value="config.defaultModel"
-        :aria-label="t('page.admin.s11')"
+        :aria-label="t('page.admin.defaultChatModel')"
         size="small"
         @update:model-value="(v: string) => setField('defaultModel', v)"
       />
-      <label class="cfg-label">{{ t("page.admin.s12") }}</label>
+      <label class="cfg-label">{{ t("page.admin.embeddingModel") }}</label>
       <el-input
         :model-value="config.embeddingModel"
-        :aria-label="t('page.admin.s12')"
+        :aria-label="t('page.admin.embeddingModel')"
         size="small"
         @update:model-value="(v: string) => setField('embeddingModel', v)"
       />
       <div class="cfg-grid">
         <div>
-          <label class="cfg-label">{{ t("page.admin.s13") }}<span class="cfg-hint">{{ t("page.admin.s14") }}</span></label>
+          <label class="cfg-label">{{ t("page.admin.rateLimitReqMin") }}<span class="cfg-hint">{{ t("page.admin.envVar") }}</span></label>
           <el-input
             :model-value="config.rateLimitPerMin"
-            :aria-label="t('page.admin.s13')"
+            :aria-label="t('page.admin.rateLimitReqMin')"
             size="small"
             readonly
             class="readonly"
           />
         </div>
         <div>
-          <label class="cfg-label">{{ t("page.admin.s15") }}</label>
+          <label class="cfg-label">{{ t("page.admin.uploadLimitMb") }}</label>
           <el-input
             :model-value="config.maxUploadMb"
-            :aria-label="t('page.admin.s15')"
+            :aria-label="t('page.admin.uploadLimitMb')"
             type="number"
             size="small"
             @update:model-value="(v: string | number) => setField('maxUploadMb', Number(v))"
@@ -71,40 +71,40 @@ const { t } = useTranslation();
       <div class="switch-row">
         <div>
           <p class="switch-title">
-            {{ t("page.admin.s16") }}
+            {{ t("page.admin.allowSignup") }}
           </p>
           <p class="switch-sub">
-            {{ t("page.admin.s17") }}
+            {{ t("page.admin.newUsersCannotRegisterWhenOff") }}
           </p>
         </div>
         <el-switch
           :model-value="config.allowSignup"
-          :aria-label="t('page.admin.s16')"
+          :aria-label="t('page.admin.allowSignup')"
           @change="(v: string | number | boolean) => patchConfig({ allowSignup: Boolean(v) })"
         />
       </div>
       <div class="switch-row">
         <div>
           <p class="switch-title">
-            {{ t("page.admin.s18") }}
+            {{ t("page.admin.maintenanceMode") }}
           </p>
           <p class="switch-sub">
-            {{ t("page.admin.s19") }}
+            {{ t("page.admin.usersSeeTheMaintenancePageWhen") }}
           </p>
         </div>
         <el-switch
           :model-value="config.maintenanceMode"
-          :aria-label="t('page.admin.s18')"
+          :aria-label="t('page.admin.maintenanceMode')"
           @change="(v: string | number | boolean) => patchConfig({ maintenanceMode: Boolean(v) })"
         />
       </div>
       <div class="divider" />
       <div>
         <p class="switch-title">
-          {{ t("page.admin.s20") }}
+          {{ t("page.admin.n2faEnforcementPolicy") }}
         </p>
         <p class="switch-sub">
-          {{ t("page.admin.s21") }}
+          {{ t("page.admin.usersWithTheSelectedRolesMust") }}
         </p>
         <div class="role-grid">
           <label
@@ -116,7 +116,7 @@ const { t } = useTranslation();
             <el-switch
               :model-value="config.required2FARoles.includes(r.role)"
               size="small"
-              :aria-label="`${r.label} · ${t('page.admin.s20')}`"
+              :aria-label="`${r.label} · ${t('page.admin.n2faEnforcementPolicy')}`"
               @change="(v: string | number | boolean) => toggleRole(r.role, Boolean(v))"
             />
           </label>
@@ -128,7 +128,7 @@ const { t } = useTranslation();
         :loading="savingCfg"
         @click="patchConfig(config)"
       >
-        {{ t("page.admin.s72") }}
+        {{ t("page.admin.saveConfig") }}
       </el-button>
     </div>
   </div>

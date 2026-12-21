@@ -36,10 +36,10 @@ onBeforeUnmount(() => {
 
 const state = computed(() => (loading.value ? "checking" : pulse.value.state));
 const label = computed(() =>
-  state.value === "online" ? t("page.hero.s28")
-  : state.value === "degraded" ? t("page.hero.s29")
-  : state.value === "offline" ? t("page.hero.s30")
-  : t("page.hero.s27")
+  state.value === "online" ? t("page.hero.allSystemsOperational")
+  : state.value === "degraded" ? t("page.hero.someServicesDegraded")
+  : state.value === "offline" ? t("page.hero.statusUnavailable")
+  : t("page.hero.checking")
 );
 
 const CHECKS = [
@@ -54,9 +54,9 @@ function checkOf(name: "db" | "redis" | "llm") {
 
 function checkText(name: "db" | "redis" | "llm"): string {
   const check = checkOf(name);
-  if (check?.status === "degraded") return t("page.hero.s29");
+  if (check?.status === "degraded") return t("page.hero.someServicesDegraded");
   if (typeof check?.latencyMs === "number") return `${check.latencyMs} ms`;
-  return check?.status === "ok" ? t("page.hero.s33") : t("page.hero.s27");
+  return check?.status === "ok" ? t("page.hero.healthy") : t("page.hero.checking");
 }
 </script>
 
@@ -74,7 +74,7 @@ function checkText(name: "db" | "redis" | "llm"): string {
       </span>
       <div class="live-main">
         <div class="live-label">
-          {{ t("page.hero.s26") }}
+          {{ t("page.hero.liveSystemStatus") }}
         </div>
         <div class="live-state">
           <span

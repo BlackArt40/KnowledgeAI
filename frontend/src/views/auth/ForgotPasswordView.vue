@@ -22,7 +22,7 @@ async function handleSubmit() {
     submitted.value = true;
     if (data.demoResetUrl) demoUrl.value = data.demoResetUrl;
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.forgot-password.s0");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.forgot-password.resetYourPassword");
   } finally {
     loading.value = false;
   }
@@ -32,15 +32,15 @@ async function handleSubmit() {
 <template>
   <div v-if="submitted">
     <div class="head">
-      <h1>{{ t("page.forgot-password.s5") }}</h1>
-      <p>{{ t("page.forgot-password.s6") }}</p>
+      <h1>{{ t("page.forgot-password.resetLinkSent") }}</h1>
+      <p>{{ t("page.forgot-password.ifThatEmailIsRegisteredYoull") }}</p>
     </div>
     <div
       v-if="demoUrl"
       class="demo-box"
     >
       <p class="demo-title">
-        {{ t("page.forgot-password.s7") }}
+        {{ t("page.forgot-password.demoModeNoEmailServiceConfigured") }}
       </p>
       <a
         :href="demoUrl"
@@ -56,22 +56,22 @@ async function handleSubmit() {
         to="/login"
         class="plain-link"
       >
-        {{ t("page.forgot-password.s4") }}
+        {{ t("page.forgot-password.backToSignIn") }}
       </router-link>
     </el-button>
   </div>
 
   <div v-else>
     <div class="head">
-      <h1>{{ t("page.forgot-password.s0") }}</h1>
-      <p>{{ t("page.forgot-password.s1") }}</p>
+      <h1>{{ t("page.forgot-password.resetYourPassword") }}</h1>
+      <p>{{ t("page.forgot-password.enterYourRegisteredEmailAndWell") }}</p>
     </div>
     <form
       class="form"
       @submit.prevent="handleSubmit"
     >
       <label class="field">
-        <span class="label">{{ t("page.forgot-password.s2") }}</span>
+        <span class="label">{{ t("page.forgot-password.email") }}</span>
         <el-input
           id="email"
           v-model="email"
@@ -97,7 +97,7 @@ async function handleSubmit() {
         <el-icon v-if="!loading">
           <Message />
         </el-icon>
-        {{ loading ? t("page.forgot-password.s8") : t("page.forgot-password.s3") }}
+        {{ loading ? t("page.forgot-password.submitting") : t("page.forgot-password.sendResetLink") }}
       </el-button>
     </form>
     <p class="foot">
@@ -107,7 +107,7 @@ async function handleSubmit() {
       >
         <el-icon :size="12">
           <ArrowLeft />
-        </el-icon> {{ t("page.forgot-password.s4") }}
+        </el-icon> {{ t("page.forgot-password.backToSignIn") }}
       </router-link>
     </p>
   </div>

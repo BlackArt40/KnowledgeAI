@@ -79,7 +79,7 @@ test("docs：Swagger UI 容器加载（/api/openapi.json）", async ({ page }) =
 test("home：营销首页渲染（未登录态导航 + Hero + 定价）", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".hero .title")).toContainText("KnowledgeAI", { timeout: 20_000 }).catch(async () => {
-    // 标题含 t("page.hero.s12")，宽松断言：Hero 主标题存在即可
+    // 标题含 t("page.hero.turnYourTeamsDocumentsInto")，宽松断言：Hero 主标题存在即可
     await expect(page.locator(".hero .title")).toBeVisible({ timeout: 20_000 });
   });
   await expect(page.locator("#demo")).toBeVisible();

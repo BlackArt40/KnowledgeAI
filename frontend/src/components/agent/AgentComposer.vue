@@ -48,9 +48,9 @@ const ROLE_ICON: Record<string, object> = {
 
 function formatOpts(t2: TFunc): { value: OutputFormat; label: string }[] {
   return [
-    { value: "report", label: t2("page.agent.s29") },
-    { value: "ppt", label: t2("page.agent.s30") },
-    { value: "mindmap", label: t2("page.agent.s31") },
+    { value: "report", label: t2("page.agent.researchReport") },
+    { value: "ppt", label: t2("page.agent.pptOutline") },
+    { value: "mindmap", label: t2("page.agent.mindMap") },
   ];
 }
 
@@ -70,23 +70,23 @@ function onDepthChange(value: number | number[]) {
       :value="props.topic"
       rows="2"
       class="topic-input"
-      :placeholder="t('page.agent.s36')"
-      :aria-label="t('page.agent.s36')"
+      :placeholder="t('page.agent.enterATopicExampleResearchThe')"
+      :aria-label="t('page.agent.enterATopicExampleResearchThe')"
       @input="emit('update:topic', ($event.target as HTMLTextAreaElement).value)"
     />
     <div class="opts">
       <div class="opt kb-opt">
-        <label>{{ t("page.agent.s90") }}</label>
+        <label>{{ t("page.agent.knowledgeBase") }}</label>
         <el-select
           :model-value="props.kbId"
           size="small"
-          :placeholder="t('page.agent.s37')"
-          :aria-label="t('page.agent.s90')"
+          :placeholder="t('page.agent.selectKnowledgeBase')"
+          :aria-label="t('page.agent.knowledgeBase')"
           @update:model-value="onKbChange"
         >
           <el-option
             :value="PUBLIC_SEARCH"
-            :label="t('page.agent.s91')"
+            :label="t('page.agent.publicSearch')"
           />
           <el-option
             v-for="kb in props.kbs"
@@ -97,7 +97,7 @@ function onDepthChange(value: number | number[]) {
         </el-select>
       </div>
       <div class="opt">
-        <label>{{ t("page.agent.s0") }}</label>
+        <label>{{ t("page.agent.export") }}</label>
         <div class="fmt-group">
           <button
             v-for="f in formatOpts(t)"
@@ -112,7 +112,7 @@ function onDepthChange(value: number | number[]) {
         </div>
       </div>
       <div class="opt depth-opt">
-        <label>{{ t("page.agent.s64") }} <span class="depth-val">{{ props.depth }}</span></label>
+        <label>{{ t("page.agent.retrievalDepth") }} <span class="depth-val">{{ props.depth }}</span></label>
         <el-slider
           :model-value="props.depth"
           :min="3"
@@ -132,7 +132,7 @@ function onDepthChange(value: number | number[]) {
         <el-icon>
           <VideoPause />
         </el-icon>
-        {{ t("page.agent.s89") }}
+        {{ t("page.agent.stopResearch") }}
       </el-button>
       <el-button
         v-else
@@ -144,12 +144,12 @@ function onDepthChange(value: number | number[]) {
         <el-icon>
           <VideoPlay />
         </el-icon>
-        {{ t("page.agent.s39") }}
+        {{ t("page.agent.startResearch") }}
       </el-button>
     </div>
     <div class="opts second">
       <div class="opt">
-        <label>{{ t("page.agent.s3") }}</label>
+        <label>{{ t("page.agent.template") }}</label>
         <div class="tpl-list">
           <button
             v-for="tpl in TEMPLATES"
@@ -165,7 +165,7 @@ function onDepthChange(value: number | number[]) {
         </div>
       </div>
       <div class="opt">
-        <label>{{ t("page.agent.s4") }}</label>
+        <label>{{ t("page.agent.agentsEnableDisable") }}</label>
         <div class="agent-list">
           <button
             v-for="role in ROLE_ORDER"

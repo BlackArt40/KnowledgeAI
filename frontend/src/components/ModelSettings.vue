@@ -97,7 +97,7 @@ async function submitAdd() {
     form.value = { name: "", provider: "openai", apiKey: "", baseUrl: "", chatModel: "", embeddingModel: "" };
     await refresh();
   } catch (e) {
-    addError.value = e instanceof Error && e.message ? e.message : t("page.settings.s42");
+    addError.value = e instanceof Error && e.message ? e.message : t("page.settings.networkErrorPleaseRetry");
   } finally {
     addBusy.value = false;
   }
@@ -115,18 +115,18 @@ async function submitAdd() {
     </p>
     <div class="card">
       <div class="card-head between">
-        <h3>{{ t("page.model-settings.s29") }}</h3>
+        <h3>{{ t("page.model-settings.externalAiModels") }}</h3>
         <el-button
           size="small"
           type="primary"
           @click="showAdd = true"
         >
-          + {{ t("page.model-settings.s30") }}
+          + {{ t("page.model-settings.addModel") }}
         </el-button>
       </div>
       <div class="card-body">
         <p class="hint">
-          {{ t("page.model-settings.s31") }}
+          {{ t("page.model-settings.importOpenaiCompatibleModelsFromOpenai") }}
         </p>
 
         <div
@@ -139,7 +139,7 @@ async function submitAdd() {
           v-else-if="models.length === 0"
           class="hint"
         >
-          {{ t("page.model-settings.s32") }}
+          {{ t("page.model-settings.default") }}
         </div>
 
         <div
@@ -154,11 +154,11 @@ async function submitAdd() {
               <span
                 v-if="m.isDefault"
                 class="badge success"
-              >{{ t("page.model-settings.s33") }}</span>
+              >{{ t("page.model-settings.embedding") }}</span>
               <span
                 v-if="!m.enabled"
                 class="badge"
-              >{{ t("page.model-settings.s34") }}</span>
+              >{{ t("page.model-settings.testConnection") }}</span>
             </div>
             <div class="model-actions">
               <el-switch
@@ -171,7 +171,7 @@ async function submitAdd() {
                 :loading="testingId === m.id"
                 @click="test(m.id)"
               >
-                {{ t("page.model-settings.s35") }}
+                {{ t("page.model-settings.setAsDefault") }}
               </el-button>
               <el-button
                 size="small"
@@ -197,7 +197,7 @@ async function submitAdd() {
             class="model-meta"
           >
             <span :class="m.lastTestOk ? 'ok' : 'err'">
-              {{ m.lastTestOk ? t("page.model-settings.s36") : t("page.model-settings.s37") }}
+              {{ m.lastTestOk ? t("page.model-settings.unsetDefault") : t("page.model-settings.addExternalModel") }}
             </span>
           </div>
         </div>
@@ -206,12 +206,12 @@ async function submitAdd() {
 
     <el-dialog
       v-model="showAdd"
-      :title="t('page.model-settings.s30')"
+      :title="t('page.model-settings.addModel')"
       width="480px"
     >
       <div class="form">
         <label class="field">
-          <span class="label">{{ t("page.model-settings.s5") }}</span>
+          <span class="label">{{ t("page.model-settings.displayNameOptional") }}</span>
           <el-input
             v-model="form.name"
             :placeholder="currentProvider?.name"
@@ -219,7 +219,7 @@ async function submitAdd() {
           />
         </label>
         <label class="field">
-          <span class="label">{{ t("page.model-settings.s4") }}</span>
+          <span class="label">{{ t("page.model-settings.provider") }}</span>
           <el-select
             v-model="form.provider"
             @change="onProviderChange"
@@ -233,16 +233,16 @@ async function submitAdd() {
           </el-select>
         </label>
         <label class="field">
-          <span class="label">{{ t("page.model-settings.s40") }}</span>
+          <span class="label">{{ t("page.model-settings.apiKey") }}</span>
           <el-input
             v-model="form.apiKey"
             type="password"
             show-password
-            :placeholder="t('page.model-settings.s41')"
+            :placeholder="t('page.model-settings.skOrProviderKey')"
           />
         </label>
         <label class="field">
-          <span class="label">{{ t("page.model-settings.s42") }}</span>
+          <span class="label">{{ t("page.model-settings.baseUrl") }}</span>
           <el-input
             v-model="form.baseUrl"
             placeholder="https://api.example.com/v1"
@@ -250,14 +250,14 @@ async function submitAdd() {
           />
         </label>
         <label class="field">
-          <span class="label">{{ t("page.model-settings.s43") }}</span>
+          <span class="label">{{ t("page.model-settings.chatModel") }}</span>
           <el-input
             v-model="form.chatModel"
             :placeholder="currentProvider?.chatModels?.[0]"
           />
         </label>
         <label class="field">
-          <span class="label">{{ t("page.model-settings.s44") }}</span>
+          <span class="label">{{ t("page.model-settings.embeddingModel") }}</span>
           <el-input
             v-model="form.embeddingModel"
             :placeholder="currentProvider?.embeddingModels?.[0]"

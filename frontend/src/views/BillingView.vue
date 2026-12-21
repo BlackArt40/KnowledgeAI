@@ -53,7 +53,7 @@ async function toggleCancel(action: "cancel" | "resume") {
 function downloadInvoices() {
   if (!data.value) return;
   const rows = [
-    [t("page.billing.s6"), t("page.billing.s7"), t("page.billing.s8"), t("page.billing.s9"), t("page.billing.s10"), t("page.billing.s11")],
+    [t("page.billing.invoice"), t("page.billing.date"), t("page.billing.amount"), t("page.billing.plan"), t("page.billing.status"), t("page.billing.paymentMethod")],
   ];
   data.value.invoices.forEach((i: Invoice) =>
     rows.push([i.id, new Date(i.date).toLocaleDateString("zh-CN"), String(i.amount), i.plan, i.status, METHOD_LABEL[i.method]])
@@ -124,15 +124,15 @@ const currentPlan = (): Plan | undefined => {
                 <span
                   v-if="data.subscription.cancelAtPeriodEnd"
                   class="badge warn"
-                >{{ t("page.billing.s0") }}</span>
+                >{{ t("page.billing.endsAtPeriodEnd") }}</span>
               </div>
               <p class="plan-meta">
-                {{ currentPlan()?.price === null ? t("page.billing.s12") : `¥${currentPlan()?.price}/${currentPlan()?.period}` }} ·
-                {{ t("page.billing.s20", { count: data.subscription.seats }) }} ·
-                {{ t("page.billing.s11") }} {{ data.subscription.paymentMethod ? METHOD_LABEL[data.subscription.paymentMethod.type] : "—" }}
+                {{ currentPlan()?.price === null ? t("page.billing.customQuote") : `¥${currentPlan()?.price}/${currentPlan()?.period}` }} ·
+                {{ t("page.billing.seats", { count: data.subscription.seats }) }} ·
+                {{ t("page.billing.paymentMethod") }} {{ data.subscription.paymentMethod ? METHOD_LABEL[data.subscription.paymentMethod.type] : "—" }}
               </p>
               <p class="plan-period">
-                {{ t("page.billing.s21") }}{{ new Date(data.subscription.periodStart).toLocaleDateString("zh-CN") }} ~
+                {{ t("page.billing.currentPeriod") }}{{ new Date(data.subscription.periodStart).toLocaleDateString("zh-CN") }} ~
                 {{ new Date(data.subscription.periodEnd).toLocaleDateString("zh-CN") }}
               </p>
             </div>
@@ -145,7 +145,7 @@ const currentPlan = (): Plan | undefined => {
               :icon="RefreshRight"
               @click="toggleCancel('resume')"
             >
-              {{ t("page.billing.s22") }}
+              {{ t("page.billing.resumeSubscription") }}
             </el-button>
             <el-button
               v-else-if="data.subscription.plan !== 'enterprise'"
@@ -153,14 +153,14 @@ const currentPlan = (): Plan | undefined => {
               :icon="MagicStick"
               @click="router.push('/checkout?plan=enterprise')"
             >
-              {{ t("page.billing.s23") }}
+              {{ t("page.billing.upgradeToEnterprise") }}
             </el-button>
             <el-button
               v-if="data.subscription.status !== 'canceled' && data.subscription.plan !== 'free'"
               :loading="canceling"
               @click="toggleCancel('cancel')"
             >
-              {{ t("page.billing.s24") }}
+              {{ t("page.billing.cancelSubscription") }}
             </el-button>
           </div>
         </div>
@@ -169,7 +169,7 @@ const currentPlan = (): Plan | undefined => {
       <!-- 套餐对比 -->
       <div>
         <h3 class="sec-title">
-          {{ t("page.billing.s1") }}
+          {{ t("page.billing.planComparison") }}
         </h3>
         <div class="table-wrap">
           <div class="table-scroll">
@@ -177,7 +177,7 @@ const currentPlan = (): Plan | undefined => {
               <thead>
                 <tr>
                   <th class="left">
-                    {{ t("page.billing.s2") }}
+                    {{ t("page.billing.features") }}
                   </th>
                   <th
                     v-for="p in data.plans"
@@ -191,10 +191,10 @@ const currentPlan = (): Plan | undefined => {
                       <span
                         v-if="p.id === data.subscription.plan"
                         class="badge mini"
-                      >{{ t("page.billing.s3") }}</span>
+                      >{{ t("page.billing.current") }}</span>
                     </div>
                     <div class="th-price">
-                      {{ p.price === null ? t("page.billing.s13") : p.price === 0 ? t("page.billing.s14") : `¥${p.price}/${p.period}` }}
+                      {{ p.price === null ? t("page.billing.custom") : p.price === 0 ? t("page.billing.free") : `¥${p.price}/${p.period}` }}
                     </div>
                   </th>
                 </tr>
@@ -231,13 +231,13 @@ const currentPlan = (): Plan | undefined => {
                     <span
                       v-if="p.id === data.subscription.plan"
                       class="cur"
-                    >{{ t("page.billing.s4") }}</span>
+                    >{{ t("page.billing.currentPlan") }}</span>
                     <el-button
                       v-else-if="p.price === null"
                       size="small"
                       @click="router.push(`/checkout?plan=${p.id}`)"
                     >
-                      {{ t("page.billing.s5") }}
+                      {{ t("page.billing.contactSales") }}
                     </el-button>
                     <el-button
                       v-else
@@ -245,7 +245,7 @@ const currentPlan = (): Plan | undefined => {
                       :type="p.highlight ? 'primary' : 'default'"
                       @click="router.push(`/checkout?plan=${p.id}`)"
                     >
-                      {{ p.price === 0 ? t("page.billing.s15") : t("page.billing.s16") }}
+                      {{ p.price === 0 ? t("page.billing.downgradeToFree") : t("page.billing.switchPlan") }}
                     </el-button>
                   </td>
                 </tr>
@@ -265,14 +265,14 @@ const currentPlan = (): Plan | undefined => {
             >
               <CreditCard />
             </el-icon>
-            {{ t("page.billing.s25") }}
+            {{ t("page.billing.billingHistory") }}
           </h3>
           <el-button
             size="small"
             :icon="Download"
             @click="downloadInvoices"
           >
-            {{ t("page.billing.s26") }}
+            {{ t("page.billing.exportCsv") }}
           </el-button>
         </div>
         <div class="inv-list">
@@ -298,7 +298,7 @@ const currentPlan = (): Plan | undefined => {
               class="badge"
               :class="inv.status === 'paid' ? 'ok' : inv.status === 'pending' ? 'warn' : 'bad'"
             >
-              {{ inv.status === "paid" ? t("page.billing.s17") : inv.status === "pending" ? t("page.billing.s18") : t("page.billing.s19") }}
+              {{ inv.status === "paid" ? t("page.billing.paid") : inv.status === "pending" ? t("page.billing.pending") : t("page.billing.refunded") }}
             </span>
             <span class="inv-amount">¥{{ inv.amount }}</span>
           </div>

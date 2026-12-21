@@ -29,15 +29,15 @@ const emit = defineEmits<{ openTrace: [traceId: string] }>();
         >
           <List />
         </el-icon>
-        {{ t("page.monitoring.s25") }}
+        {{ t("page.monitoring.recentTraces") }}
       </h3>
-      <span class="muted-cell">{{ t("page.monitoring.s26") }}</span>
+      <span class="muted-cell">{{ t("page.monitoring.clickToExpandTheSpanTree") }}</span>
     </div>
     <p
       v-if="traces.length === 0"
       class="empty-hint"
     >
-      {{ t("page.monitoring.s40") }}
+      {{ t("page.monitoring.noTracesRecorded") }}
     </p>
     <div
       v-else
@@ -73,7 +73,7 @@ const emit = defineEmits<{ openTrace: [traceId: string] }>();
           class="spans"
         >
           <p class="trace-id">
-            {{ t("page.monitoring.s39") }}: {{ tr.traceId }}
+            {{ t("page.monitoring.traceId") }}: {{ tr.traceId }}
           </p>
           <div
             v-if="traceSpans === null"
@@ -83,7 +83,7 @@ const emit = defineEmits<{ openTrace: [traceId: string] }>();
             v-else-if="traceSpans.length === 0"
             class="empty-hint"
           >
-            {{ t("page.monitoring.s28") }}
+            {{ t("page.monitoring.noDataYet") }}
           </p>
           <ul
             v-else
@@ -120,13 +120,13 @@ const emit = defineEmits<{ openTrace: [traceId: string] }>();
       >
         <WarningFilled />
       </el-icon>
-      {{ t("page.monitoring.s27") }}
+      {{ t("page.monitoring.recentErrors") }}
     </h3>
     <p
       v-if="errors.length === 0"
       class="empty-hint"
     >
-      {{ t("page.monitoring.s41") }}
+      {{ t("page.monitoring.noErrorsRecorded") }}
     </p>
     <div
       v-else

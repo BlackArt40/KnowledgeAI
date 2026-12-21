@@ -42,15 +42,15 @@ watch(
 
 const expiryText = computed(() => {
   const at = props.share?.expiresAt;
-  return at ? t("page.share-link-dialog.s16", { date: new Date(at).toLocaleDateString() }) : t("page.share-link-dialog.s17");
+  return at ? t("page.share-link-dialog.validUntil", { date: new Date(at).toLocaleDateString() }) : t("page.share-link-dialog.permanent");
 });
 
 const viewsText = computed(() => {
   const share = props.share;
   if (!share) return "";
   return share.maxViews !== null
-    ? t("page.share-link-dialog.s19", { views: share.views, max: share.maxViews })
-    : t("page.share-link-dialog.s22", { views: share.views });
+    ? t("page.share-link-dialog.views", { views: share.views, max: share.maxViews })
+    : t("page.share-link-dialog.viewsSoFar", { views: share.views });
 });
 
 function createLink() {
@@ -103,7 +103,7 @@ async function copyLink() {
     <template v-else-if="props.share">
       <div class="share-box">
         <p class="share-label">
-          {{ t("page.share-link-dialog.s0") }}
+          {{ t("page.share-link-dialog.shareLinkAccessibleWithoutLogin") }}
         </p>
         <div class="share-row">
           <code
@@ -118,7 +118,7 @@ async function copyLink() {
               <Check v-if="copied" />
               <CopyDocument v-else />
             </el-icon>
-            {{ copied ? t("page.share-link-dialog.s6") : t("page.share-link-dialog.s7") }}
+            {{ copied ? t("page.share-link-dialog.copied") : t("page.share-link-dialog.copy") }}
           </el-button>
         </div>
         <div class="share-meta">
@@ -134,40 +134,40 @@ async function copyLink() {
         @click="emit('revoke')"
       >
         <el-icon><Delete /></el-icon>
-        {{ t("page.share-link-dialog.s20") }}
+        {{ t("page.share-link-dialog.revokeShare") }}
       </el-button>
     </template>
 
     <template v-else>
       <p class="share-hint">
-        {{ t("page.share-link-dialog.s23") }}
+        {{ t("page.share-link-dialog.anyoneWithTheLinkGetsRead") }}
       </p>
       <div class="share-form">
         <label class="field">
-          <span class="label">{{ t("page.share-link-dialog.s1") }}</span>
+          <span class="label">{{ t("page.share-link-dialog.expiryDays") }}</span>
           <el-input
             v-model="days"
             type="number"
             min="0"
-            :placeholder="t('page.share-link-dialog.s2')"
+            :placeholder="t('page.share-link-dialog.n0Permanent')"
           />
-          <span class="hint">{{ t("page.share-link-dialog.s2") }}</span>
+          <span class="hint">{{ t("page.share-link-dialog.n0Permanent") }}</span>
         </label>
         <label class="field">
-          <span class="label">{{ t("page.share-link-dialog.s3") }}</span>
+          <span class="label">{{ t("page.share-link-dialog.viewLimit") }}</span>
           <el-input
             v-model="maxViews"
             type="number"
             min="1"
-            :placeholder="t('page.share-link-dialog.s8')"
+            :placeholder="t('page.share-link-dialog.unlimited')"
           />
         </label>
         <label class="field">
-          <span class="label">{{ t("page.share-link-dialog.s4") }}</span>
+          <span class="label">{{ t("page.share-link-dialog.accessPasswordOptional") }}</span>
           <el-input
             v-model="password"
             show-password
-            :placeholder="t('page.share-link-dialog.s9')"
+            :placeholder="t('page.share-link-dialog.emptyNoPassword')"
           />
         </label>
       </div>
@@ -182,7 +182,7 @@ async function copyLink() {
 
     <template #footer>
       <el-button @click="emit('update:open', false)">
-        {{ t("page.share-link-dialog.s5") }}
+        {{ t("page.share-link-dialog.close") }}
       </el-button>
       <el-button
         v-if="!props.loading && !props.share"
@@ -190,7 +190,7 @@ async function copyLink() {
         :loading="props.saving"
         @click="createLink"
       >
-        {{ t("page.share-link-dialog.s21") }}
+        {{ t("page.share-link-dialog.generateShareLink") }}
       </el-button>
     </template>
   </el-dialog>

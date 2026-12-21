@@ -22,7 +22,7 @@ const saving = ref(false);
 const error = ref<string | null>(null);
 
 const title = computed(() =>
-  target.value?.kind === "doc" ? t("page.share-link-dialog.s18") : t("page.kb-share.s0")
+  target.value?.kind === "doc" ? t("page.share-link-dialog.shareDocument") : t("page.kb-share.shareKnowledgeBase")
 );
 const subtitle = computed(() =>
   target.value?.kind === "doc" ? target.value.doc.name : props.kbName

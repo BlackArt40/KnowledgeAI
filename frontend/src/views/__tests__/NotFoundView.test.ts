@@ -7,7 +7,7 @@ import { mount } from "@vue/test-utils";
 
 vi.mock("i18next-vue", () => ({
   useTranslation: () => ({
-    t: (key: string) => ({ "page.not-found.s0": "页面不存在", "page.not-found.s1": "回到首页", "page.not-found.s2": "浏览知识库", "page.not-found.s3": "链接可能已失效" })[key] ?? key,
+    t: (key: string) => ({ "page.not-found.pageNotFound": "页面不存在", "page.not-found.backToHome": "回到首页", "page.not-found.goToKnowledgeBase": "浏览知识库", "page.not-found.thePageYoureLookingForDoesnt": "链接可能已失效" })[key] ?? key,
   }),
 }));
 

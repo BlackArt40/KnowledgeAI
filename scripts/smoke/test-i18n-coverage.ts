@@ -76,7 +76,7 @@ async function main() {
     key.split(".").reduce((o: unknown, p: string) => (o && typeof o === "object" ? (o as Record<string, unknown>)[p] : undefined), obj);
   const missingEn = zhKeys.filter((k) => {
     const enVal = getVal(EN, k);
-    return enVal === undefined || (enVal === getVal(ZH, k) && !["common.chinese", "common.english", "page.settings.s7"].includes(k));
+    return enVal === undefined || (enVal === getVal(ZH, k) && !["common.chinese", "common.english", "page.settings.languageChinese"].includes(k));
   });
   check("i18n: every zh key has an en translation", missingEn.length === 0, `${missingEn.length}: ${missingEn.slice(0, 5).join(", ")}`);
   const orphanInEn = enKeys.filter((k) => getVal(ZH, k) === undefined);

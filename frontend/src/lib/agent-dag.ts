@@ -8,10 +8,10 @@ export type TFunc = (k: string) => string;
 export const ROLE_ORDER = ["planner", "searcher", "analyzer", "writer"] as const;
 
 export function roleLabel(t: TFunc, role: string): string {
-  return role === "planner" ? t("page.agent.s40")
-    : role === "searcher" ? t("page.agent.s41")
-    : role === "analyzer" ? t("page.agent.s42")
-    : t("page.agent.s43");
+  return role === "planner" ? t("page.agent.planning")
+    : role === "searcher" ? t("page.agent.search")
+    : role === "analyzer" ? t("page.agent.analysis")
+    : t("page.agent.writing");
 }
 
 export function inferDagNodes(steps: AgentStep[], agents: string[], t: TFunc): DagNode[] {

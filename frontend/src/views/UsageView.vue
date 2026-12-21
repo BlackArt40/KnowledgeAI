@@ -97,7 +97,7 @@ function pct(m: Meter): number {
       v-else-if="!data"
       class="fail"
     >
-      <p>{{ t("page.app-shell.s4") }}</p>
+      <p>{{ t("page.app-shell.noNotifications") }}</p>
       <el-button
         :icon="RefreshRight"
         @click="load"
@@ -167,11 +167,11 @@ function pct(m: Meter): number {
             >
               <TrendCharts />
             </el-icon>
-            {{ t("page.usage.s0") }}
+            {{ t("page.usage.usageTrend") }}
           </h3>
           <div class="trend-right">
             <span class="legend">
-              <span class="legend-dot" /> {{ t("page.usage.s1") }}
+              <span class="legend-dot" /> {{ t("page.usage.dailyQAndA") }}
             </span>
             <span class="days-badge">{{ t("page.usage.last14Days") }}</span>
           </div>

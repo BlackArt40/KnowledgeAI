@@ -15,22 +15,22 @@ const { t } = useTranslation();
       <p class="code">
         404
       </p>
-      <h1>{{ t("page.not-found.s0") }}</h1>
+      <h1>{{ t("page.not-found.pageNotFound") }}</h1>
       <p class="desc">
-        {{ t("page.not-found.s3") }}
+        {{ t("page.not-found.thePageYoureLookingForDoesnt") }}
       </p>
       <div class="actions">
         <router-link
           to="/"
           class="btn primary"
         >
-          {{ t("page.not-found.s1") }}
+          {{ t("page.not-found.backToHome") }}
         </router-link>
         <router-link
           to="/knowledge-base"
           class="btn outline"
         >
-          {{ t("page.not-found.s2") }}
+          {{ t("page.not-found.goToKnowledgeBase") }}
         </router-link>
       </div>
     </div>

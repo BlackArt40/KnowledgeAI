@@ -44,21 +44,21 @@ onMounted(async () => {
       >
         <div class="section-inner">
           <div class="features-head">
-            <span class="eyebrow">{{ t("page.features.s1") }}</span>
+            <span class="eyebrow">{{ t("page.features.coreFeatures") }}</span>
             <h2 class="h2">
-              {{ t("page.features.s2") }}
+              {{ t("page.features.onePlatformForTheWholeKnowledge") }}
             </h2>
             <p class="lead">
-              {{ t("page.features.s3") }}
+              {{ t("page.features.fromDocumentIntakeToQAnd") }}
             </p>
           </div>
           <div class="feature-grid">
             <article
               v-for="item in [
-                { id: 'chat', icon: MagicStick, title: t('page.features.s4'), desc: t('page.features.s5') },
-                { id: 'agent', icon: ChatDotRound, title: t('page.features.s9'), desc: t('page.features.s10') },
-                { id: 'kb', icon: Promotion, title: t('page.features.s12'), desc: t('page.features.s13') },
-                { id: 'security', icon: CircleCheck, title: t('page.features.s21'), desc: t('page.features.s22') },
+                { id: 'chat', icon: MagicStick, title: t('page.features.qAndARag'), desc: t('page.features.accurateAnswersGroundedInYourPrivate') },
+                { id: 'agent', icon: ChatDotRound, title: t('page.features.agentResearch'), desc: t('page.features.multipleAgentsCollaborateToPlanSearch') },
+                { id: 'kb', icon: Promotion, title: t('page.features.knowledgeBaseManagement'), desc: t('page.features.dragAndDropPdfWordMarkdown') },
+                { id: 'security', icon: CircleCheck, title: t('page.features.securityAndCompliance'), desc: t('page.features.n2faSessionManagementDataExportGdpr') },
               ]"
               :key="item.id"
               class="feature-card"
@@ -87,7 +87,7 @@ onMounted(async () => {
                 </div>
                 <div class="source-preview">
                   <span
-                    v-for="(source, sourceIndex) in [t('page.hero.s5'), t('page.hero.s7')]"
+                    v-for="(source, sourceIndex) in [t('page.hero.n2026AiTalentReport'), t('page.hero.industryHiringTrendsWhitepaper')]"
                     :key="sourceIndex"
                     class="source-chip"
                   >
@@ -119,7 +119,7 @@ onMounted(async () => {
                 aria-hidden="true"
               >
                 <div
-                  v-for="(file, fileIndex) in [t('page.hero.s42'), t('page.hero.s43'), t('page.hero.s44')]"
+                  v-for="(file, fileIndex) in [t('page.hero.productHandbook'), t('page.hero.operationsSop'), t('page.hero.apiDocs')]"
                   :key="fileIndex"
                   class="file-row"
                 >
@@ -140,7 +140,7 @@ onMounted(async () => {
                 aria-hidden="true"
               >
                 <div
-                  v-for="(label, index) in [t('page.hero.s48'), t('page.hero.s49'), t('page.hero.s50')]"
+                  v-for="(label, index) in [t('page.hero.n2fa'), t('page.hero.rbac'), t('page.hero.gdpr')]"
                   :key="index"
                   class="security-item"
                 >
@@ -161,21 +161,21 @@ onMounted(async () => {
       >
         <div class="section-inner">
           <div class="center-head">
-            <span class="eyebrow">{{ t("page.workflow.s8") }}</span>
+            <span class="eyebrow">{{ t("page.workflow.workflow") }}</span>
             <h2 class="h2 center">
-              {{ t("page.workflow.s9") }}
+              {{ t("page.workflow.fourStepsFromMaterialsToProductivity") }}
             </h2>
             <p class="lead center-text">
-              {{ t("page.workflow.s10") }}
+              {{ t("page.workflow.fromRawDocumentsToActionableResearch") }}
             </p>
           </div>
           <div class="flow-grid">
             <div
               v-for="(step, index) in [
-                { id: 'upload', icon: Upload, title: t('page.workflow.s0'), desc: t('page.workflow.s1') },
-                { id: 'index', icon: Collection, title: t('page.workflow.s2'), desc: t('page.workflow.s3') },
-                { id: 'qa', icon: ChatLineRound, title: t('page.workflow.s4'), desc: t('page.workflow.s5') },
-                { id: 'report', icon: DataAnalysis, title: t('page.workflow.s6'), desc: t('page.workflow.s7') },
+                { id: 'upload', icon: Upload, title: t('page.workflow.uploadDocuments'), desc: t('page.workflow.bringPdfsWordFilesMarkdownAnd') },
+                { id: 'index', icon: Collection, title: t('page.workflow.aiBuildsTheKnowledgeBase'), desc: t('page.workflow.automaticParsingChunkingAndIndexingMake') },
+                { id: 'qa', icon: ChatLineRound, title: t('page.workflow.teamQAndA'), desc: t('page.workflow.askInNaturalLanguageAndVerify') },
+                { id: 'report', icon: DataAnalysis, title: t('page.workflow.generateResearchReports'), desc: t('page.workflow.collaborativeAgentsAnalyzeAndWrite') },
               ]"
               :key="step.id"
               class="flow-card"
@@ -204,31 +204,31 @@ onMounted(async () => {
       >
         <div class="section-inner narrow">
           <div class="center-head">
-            <span class="eyebrow">{{ t("page.pricing.s25") }}</span>
+            <span class="eyebrow">{{ t("page.pricing.pricing") }}</span>
             <h2 class="h2 center">
-              {{ t("page.pricing.s26") }}
+              {{ t("page.pricing.simpleTransparentPricing") }}
             </h2>
             <p class="lead center-text">
-              {{ t("page.pricing.s27") }}
+              {{ t("page.pricing.startFreeAndUpgradeAsYour") }}
             </p>
           </div>
           <div class="price-grid">
             <div
               v-for="plan in [
                 {
-                  id: 'free', name: t('page.pricing.s0'), price: `¥${getPlan('free').price}`, period: t('page.pricing.s1'),
-                  desc: t('page.pricing.s2'), cta: t('page.pricing.s3'), featured: false,
-                  features: [t('page.pricing.s4'), t('page.pricing.s5'), t('page.pricing.s6')],
+                  id: 'free', name: t('page.pricing.free'), price: `¥${getPlan('free').price}`, period: t('page.pricing.mo'),
+                  desc: t('page.pricing.forPersonalUseAndSmallProjects'), cta: t('page.pricing.startFree'), featured: false,
+                  features: [t('page.pricing.n100QAndAPerMonth'), t('page.pricing.n1KnowledgeBase'), t('page.pricing.upTo50Documents')],
                 },
                 {
-                  id: 'pro', name: t('page.pricing.s8'), price: `¥${getPlan('pro').price}`, period: t('page.pricing.s1'),
-                  desc: t('page.pricing.s9'), cta: t('page.pricing.s10'), featured: true,
-                  features: [t('page.pricing.s11'), t('page.pricing.s12'), t('page.pricing.s13')],
+                  id: 'pro', name: t('page.pricing.pro'), price: `¥${getPlan('pro').price}`, period: t('page.pricing.mo'),
+                  desc: t('page.pricing.builtForHighPerformingTeams'), cta: t('page.pricing.upgradeToPro'), featured: true,
+                  features: [t('page.pricing.unlimitedQAndA'), t('page.pricing.agentResearch'), t('page.pricing.n10KnowledgeBases')],
                 },
                 {
-                  id: 'enterprise', name: t('page.pricing.s16'), price: t('page.pricing.s17'), period: '',
-                  desc: t('page.pricing.s18'), cta: t('page.pricing.s19'), featured: false,
-                  features: [t('page.pricing.s20'), t('page.pricing.s21'), t('page.pricing.s22')],
+                  id: 'enterprise', name: t('page.pricing.enterprise'), price: t('page.pricing.custom'), period: '',
+                  desc: t('page.pricing.privateDeploymentAndComplianceFor'), cta: t('page.pricing.contactSales'), featured: false,
+                  features: [t('page.pricing.privateDeploymentAvailable'), t('page.pricing.sso'), t('page.pricing.sla')],
                 },
               ]"
               :key="plan.id"
@@ -242,7 +242,7 @@ onMounted(async () => {
                 <span
                   v-if="plan.featured"
                   class="price-tag"
-                >{{ t("page.pricing.s28") }}</span>
+                >{{ t("page.pricing.mostPopular") }}</span>
               </div>
               <p class="price-desc">
                 {{ plan.desc }}
@@ -284,17 +284,17 @@ onMounted(async () => {
             <div class="cta-grid-bg" />
             <div class="cta-aurora" />
             <h2 class="cta-title">
-              {{ t("page.cta.s2") }}<span class="cta-accent">{{ t("page.cta.s0") }}</span>
+              {{ t("page.cta.startBuildingYour") }}<span class="cta-accent">{{ t("page.cta.teamKnowledgeBase") }}</span>
             </h2>
             <p class="cta-desc">
-              {{ t("page.cta.s3") }}
+              {{ t("page.cta.startFreeNoCreditCardRequired") }}
             </p>
             <div class="cta-btns">
               <router-link
                 to="/register"
                 class="btn-primary"
               >
-                {{ t("page.cta.s4") }}
+                {{ t("page.cta.createYourFreeKnowledgeBase") }}
                 <el-icon :size="14">
                   <ArrowRight />
                 </el-icon>
@@ -303,7 +303,7 @@ onMounted(async () => {
                 to="/login"
                 class="btn-plain"
               >
-                {{ t("page.cta.s1") }}
+                {{ t("page.cta.openWorkspace") }}
               </router-link>
             </div>
           </div>
@@ -322,22 +322,22 @@ onMounted(async () => {
           <a
             href="/#features"
             class="flink"
-          >{{ t("page.navbar.s2") }}</a>
+          >{{ t("page.navbar.features") }}</a>
           <a
             href="/#pricing"
             class="flink"
-          >{{ t("page.navbar.s4") }}</a>
+          >{{ t("page.navbar.pricing") }}</a>
           <router-link
             to="/docs"
             class="flink"
           >
-            {{ t("page.navbar.s5") }}
+            {{ t("page.navbar.docs") }}
           </router-link>
           <router-link
             to="/privacy"
             class="flink"
           >
-            {{ t("page.footer.s15") }}
+            {{ t("page.footer.privacyPolicy") }}
           </router-link>
         </nav>
         <p class="copyright">

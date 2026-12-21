@@ -53,14 +53,14 @@ const errorUi: Record<Exclude<ShareErrorCode, "needPassword">, { icon: typeof Cl
   notFound: { icon: LinkIcon },
 };
 const errorTitles: Record<Exclude<ShareErrorCode, "needPassword">, string> = {
-  expired: "page.share-doc.s7",
-  exhausted: "page.share-doc.s9",
-  notFound: "page.share-doc.s11",
+  expired: "page.share-doc.linkExpired",
+  exhausted: "page.share-doc.viewLimitReached",
+  notFound: "page.share-doc.invalidLink",
 };
 const errorDescs: Record<Exclude<ShareErrorCode, "needPassword">, string> = {
-  expired: "page.share-doc.s8",
-  exhausted: "page.share-doc.s10",
-  notFound: "page.share-doc.s12",
+  expired: "page.share-doc.thisShareLinkHasExpiredContact",
+  exhausted: "page.share-doc.thisShareLinkHasReachedIts",
+  notFound: "page.share-doc.thisShareLinkDoesNotExist",
 };
 </script>
 
@@ -91,7 +91,7 @@ const errorDescs: Record<Exclude<ShareErrorCode, "needPassword">, string> = {
       tag="a"
       href="/"
     >
-      <el-icon><ArrowLeft /></el-icon>{{ t("page.share-doc.s0") }}
+      <el-icon><ArrowLeft /></el-icon>{{ t("page.share-doc.backToHome") }}
     </el-button>
   </div>
 
@@ -105,9 +105,9 @@ const errorDescs: Record<Exclude<ShareErrorCode, "needPassword">, string> = {
         <Lock />
       </el-icon>
     </div>
-    <h1>{{ t("page.share-doc.s1") }}</h1>
+    <h1>{{ t("page.share-doc.passwordRequired") }}</h1>
     <p class="desc">
-      {{ t("page.share-doc.s17") }}
+      {{ t("page.share-doc.thisSharedLinkIsPasswordProtected") }}
     </p>
     <form
       class="pwd-form"
@@ -117,20 +117,20 @@ const errorDescs: Record<Exclude<ShareErrorCode, "needPassword">, string> = {
         id="share-password"
         v-model="pwd"
         type="password"
-        :placeholder="t('page.share-doc.s13')"
+        :placeholder="t('page.share-doc.accessPassword')"
         autofocus
       />
       <p
         v-if="pwdError"
         class="pwd-error"
       >
-        {{ t("page.share-doc.s2") }}
+        {{ t("page.share-doc.incorrectPasswordPleaseRetry") }}
       </p>
       <el-button
         type="primary"
         native-type="submit"
       >
-        {{ t("page.share-doc.s3") }}
+        {{ t("page.share-doc.viewDocument") }}
       </el-button>
     </form>
   </div>
@@ -145,29 +145,29 @@ const errorDescs: Record<Exclude<ShareErrorCode, "needPassword">, string> = {
         <el-icon :size="14">
           <DocIcon />
         </el-icon>
-        <span>{{ t("page.share-doc.s4") }}</span>
+        <span>{{ t("page.share-doc.knowledgeaiDocumentShare") }}</span>
         <span class="views">
-          {{ t("page.share-doc.s18", { count: data!.views }) }}{{ data!.maxViews ? ` / ${data!.maxViews}` : "" }}
+          {{ t("page.share-doc.views", { count: data!.views }) }}{{ data!.maxViews ? ` / ${data!.maxViews}` : "" }}
         </span>
       </div>
 
       <div class="doc-card">
         <h1>{{ data!.name }}</h1>
         <p class="doc-meta">
-          {{ data!.type === "web" ? t("page.share-doc.s14") : formatSize(data!.size) }}
-          · {{ t("page.share-doc.s19", { time: formatRelative(data!.uploadedAt) }) }}
+          {{ data!.type === "web" ? t("page.share-doc.webLink") : formatSize(data!.size) }}
+          · {{ t("page.share-doc.uploaded", { time: formatRelative(data!.uploadedAt) }) }}
           <template v-if="data!.expiresAt">
-            · {{ t("page.share-doc.s16", { date: new Date(data!.expiresAt).toLocaleDateString() }) }}
+            · {{ t("page.share-doc.validUntil", { date: new Date(data!.expiresAt).toLocaleDateString() }) }}
           </template>
         </p>
-        <pre class="doc-content">{{ data!.content || t("page.share-doc.s15") }}</pre>
+        <pre class="doc-content">{{ data!.content || t("page.share-doc.noTextPreviewAvailableForThis") }}</pre>
       </div>
 
       <p class="foot">
-        {{ t("page.share-doc.s20") }} · <a
+        {{ t("page.share-doc.sharedByTheKnowledgeaiTeam") }} · <a
           href="/"
           class="underline"
-        >{{ t("page.share-doc.s5") }}</a>
+        >{{ t("page.share-doc.learnAboutKnowledgeai") }}</a>
       </p>
     </div>
   </div>

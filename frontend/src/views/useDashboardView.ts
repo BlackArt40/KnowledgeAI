@@ -58,31 +58,31 @@ export function useDashboardView() {
   // 套餐读后端当前工作区套餐（升级写 workspace.plan，user.plan 不随升级变化）
   const planLabel = computed(() => {
     const key = planLabelKey(currentPlan.value);
-    return key ? t(key) : currentPlan.value || t("page.dashboard.s13");
+    return key ? t(key) : currentPlan.value || t("page.dashboard.free");
   });
 
   const stats = computed(() => [
     {
-      label: t("page.dashboard.s8"), value: qaUsed.value.toLocaleString(), sub: t("page.dashboard.s9"),
-      trend: qaLimit.value ? t("page.dashboard.s10") : t("page.dashboard.s11"),
+      label: t("page.dashboard.qAndAThisMonth"), value: qaUsed.value.toLocaleString(), sub: t("page.dashboard.times"),
+      trend: qaLimit.value ? t("page.dashboard.usageNormal") : t("page.dashboard.unlimited"),
       icon: ChatDotRound,
     },
     {
-      label: t("page.dashboard.s12"),
+      label: t("page.dashboard.remainingQuota"),
       value: qaLimit.value === null ? "∞" : (qaLimit.value - qaUsed.value).toLocaleString(),
-      sub: qaLimit.value === null ? "" : t("page.dashboard.s9"),
+      sub: qaLimit.value === null ? "" : t("page.dashboard.times"),
       // 套餐名已在欢迎语上方 chip 展示（planLabel），此处不再重复
       trend: "",
       icon: Odometer,
     },
     {
-      label: t("page.dashboard.s14"), value: String(kbs.value.length), sub: t("page.dashboard.s15"),
-      trend: kbs.value.length > 0 ? t("page.dashboard.s16") : t("page.dashboard.s17"),
+      label: t("page.dashboard.knowledgeBase"), value: String(kbs.value.length), sub: t("page.dashboard.countUnit"),
+      trend: kbs.value.length > 0 ? t("page.dashboard.created") : t("page.dashboard.none"),
       icon: Collection,
     },
     {
-      label: t("page.dashboard.s18"), value: totalDocs.value.toLocaleString(), sub: t("page.dashboard.s19"),
-      trend: totalDocs.value > 0 ? t("page.dashboard.s20") : t("page.dashboard.s17"),
+      label: t("page.dashboard.totalDocuments"), value: totalDocs.value.toLocaleString(), sub: t("page.dashboard.docs"),
+      trend: totalDocs.value > 0 ? t("page.dashboard.indexed") : t("page.dashboard.none"),
       icon: Document,
     },
   ]);
@@ -93,7 +93,7 @@ export function useDashboardView() {
       return {
         id: c.id, kbId: c.kbId,
         q: lastUser?.content ?? c.title,
-        kb: kbMap.value.get(c.kbId) ?? t("page.dashboard.s21"),
+        kb: kbMap.value.get(c.kbId) ?? t("page.dashboard.unknownKb"),
         time: formatRelative(c.updatedAt),
       };
     })
@@ -107,15 +107,15 @@ export function useDashboardView() {
   }
 
   function taskStepLabel(task: AgentTask): string {
-    if (task.status === "done") return t("page.dashboard.s22");
-    if (task.status === "failed") return t("page.dashboard.s23");
-    if (task.status === "queued") return t("page.dashboard.s24");
+    if (task.status === "done") return t("page.dashboard.done");
+    if (task.status === "failed") return t("page.dashboard.failed");
+    if (task.status === "queued") return t("page.dashboard.queued");
     const running = task.steps.find((s) => s.status === "running");
     const labels: Record<string, string> = {
       planner: t("common.agentStages.plan"), searcher: t("common.agentStages.search"),
       analyzer: t("common.agentStages.analyze"), writer: t("common.agentStages.write"),
     };
-    return running ? labels[running.role] ?? running.role : t("page.dashboard.s25");
+    return running ? labels[running.role] ?? running.role : t("page.dashboard.running");
   }
 
   const canSeeAgent = computed(() => !!user.value && AGENT_ROLES.includes(user.value.role));

@@ -27,21 +27,21 @@ const { t } = useTranslation();
   <!-- 新建机器人对话框 -->
   <el-dialog
     :model-value="open"
-    :title="t('page.developer.s54')"
+    :title="t('page.developer.newBot')"
     width="420px"
     @update:model-value="emit('update:open', $event)"
   >
     <p class="dialog-desc">
-      {{ t("page.developer.s55") }}
+      {{ t("page.developer.bindAKnowledgeBaseAndA") }}
     </p>
     <div class="dialog-form">
-      <label class="lbl">{{ t("page.developer.s11") }}</label>
+      <label class="lbl">{{ t("page.developer.name") }}</label>
       <el-input
         :model-value="name"
-        :placeholder="t('page.developer.s68')"
+        :placeholder="t('page.developer.financeQAndABot')"
         @update:model-value="emit('update:name', $event)"
       />
-      <label class="lbl">{{ t("page.developer.s56") }}</label>
+      <label class="lbl">{{ t("page.developer.platform") }}</label>
       <el-select
         :model-value="platform"
         @update:model-value="emit('update:platform', $event)"
@@ -53,10 +53,10 @@ const { t } = useTranslation();
           :label="p"
         />
       </el-select>
-      <label class="lbl">{{ t("page.developer.s47") }}</label>
+      <label class="lbl">{{ t("page.developer.knowledgeBase") }}</label>
       <el-select
         :model-value="kb"
-        :placeholder="t('page.developer.s48')"
+        :placeholder="t('page.developer.selectAKnowledgeBase')"
         @update:model-value="emit('update:kb', $event)"
       >
         <el-option
@@ -75,13 +75,13 @@ const { t } = useTranslation();
     </div>
     <template #footer>
       <el-button @click="emit('update:open', false)">
-        {{ t("page.developer.s16") }}
+        {{ t("page.developer.cancel") }}
       </el-button>
       <el-button
         type="primary"
         @click="emit('submit')"
       >
-        {{ t("page.developer.s18") }}
+        {{ t("page.developer.create") }}
       </el-button>
     </template>
   </el-dialog>

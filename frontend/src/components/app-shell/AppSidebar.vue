@@ -62,7 +62,7 @@ async function createWs() {
             type="button"
           >
             <span class="ws-avatar">{{ (currentName || "W").charAt(0) }}</span>
-            <span class="ws-name">{{ currentName || t("page.app-shell.s5") }}</span>
+            <span class="ws-name">{{ currentName || t("page.app-shell.workspaceSection") }}</span>
             <el-icon :size="12">
               <ArrowDown />
             </el-icon>
@@ -94,7 +94,7 @@ async function createWs() {
               <input
                 v-model="newName"
                 class="ws-input"
-                :placeholder="t('page.app-shell.s18')"
+                :placeholder="t('page.app-shell.workspaceName')"
                 @keydown.enter="createWs"
               >
               <el-button
@@ -111,7 +111,7 @@ async function createWs() {
               class="ws-add"
               @click="creating = true"
             >
-              {{ t("page.app-shell.s30") }}
+              {{ t("page.app-shell.newWorkspace") }}
             </button>
           </div>
         </div>
@@ -156,16 +156,16 @@ async function createWs() {
         >
           <Star />
         </el-icon>
-        <span>{{ t("page.app-shell.s0") }}</span>
+        <span>{{ t("page.app-shell.upgradeToPro") }}</span>
       </div>
       <p class="upgrade-desc">
-        {{ t("page.app-shell.s31") }}
+        {{ t("page.app-shell.unlockAgentResearchAndUnlimitedQ") }}
       </p>
       <router-link
         to="/checkout?plan=pro"
         class="upgrade-btn"
       >
-        {{ t("page.app-shell.s32") }}
+        {{ t("page.app-shell.upgradeNow") }}
       </router-link>
     </div>
   </aside>
@@ -175,7 +175,7 @@ async function createWs() {
     :model-value="drawerOpen"
     direction="ltr"
     size="280px"
-    :title="t('page.app-shell.s1')"
+    :title="t('page.app-shell.navigationMenu')"
     class="mobile-drawer"
     @update:model-value="emit('update:mobileOpen', $event)"
   >

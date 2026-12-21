@@ -40,7 +40,7 @@ const ROLE_ICON: Record<string, object> = {
     </el-icon>
     <div>
       <p class="err-title">
-        {{ t("page.agent.s85") }}
+        {{ t("page.agent.runDidNotComplete") }}
       </p>
       <p class="err-body">
         {{ props.runError }}
@@ -59,7 +59,7 @@ const ROLE_ICON: Record<string, object> = {
       >
         <List />
       </el-icon>
-      {{ t("page.agent.s65") }}
+      {{ t("page.agent.execution") }}
       <span
         v-if="props.parallelExecuted"
         class="chip"
@@ -67,7 +67,7 @@ const ROLE_ICON: Record<string, object> = {
         <el-icon :size="10">
           <MagicStick />
         </el-icon>
-        {{ t("page.agent.s66") }}
+        {{ t("page.agent.parallel") }}
       </span>
       <span
         v-if="props.branchTriggered"
@@ -76,7 +76,7 @@ const ROLE_ICON: Record<string, object> = {
         <el-icon :size="10">
           <ArrowRight />
         </el-icon>
-        {{ t("page.agent.s67") }}
+        {{ t("page.agent.conditional") }}
       </span>
       <span
         v-if="props.running"
@@ -88,7 +88,7 @@ const ROLE_ICON: Record<string, object> = {
         >
           <Loading />
         </el-icon>
-        {{ t("page.agent.s68") }}
+        {{ t("page.agent.running") }}
       </span>
     </h3>
     <!-- DAG 工作流 -->
@@ -101,7 +101,7 @@ const ROLE_ICON: Record<string, object> = {
         <span
           class="dag-node"
           :class="node.status"
-          :title="node.enabled ? undefined : t('page.agent.s44')"
+          :title="node.enabled ? undefined : t('page.agent.disabled')"
         >
           <el-icon :size="11">
             <component :is="ROLE_ICON[node.role]" />
@@ -176,11 +176,11 @@ const ROLE_ICON: Record<string, object> = {
             <span
               v-if="step.status === 'done'"
               class="tl-done"
-            >{{ t("page.agent.s11") }}</span>
+            >{{ t("page.agent.done") }}</span>
             <span
               v-if="step.status === 'skipped'"
               class="tl-skip"
-            >{{ t("page.agent.s12") }}</span>
+            >{{ t("page.agent.skipped") }}</span>
           </div>
           <div
             v-if="step.status === 'running'"

@@ -42,7 +42,7 @@ async function handleSubmit() {
       window.location.href = "/dashboard";
     }
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.register.s6");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.register.networkErrorPleaseRetry");
   } finally {
     loading.value = false;
   }
@@ -52,8 +52,8 @@ async function handleSubmit() {
 <template>
   <div>
     <div class="head">
-      <h1>{{ t("page.register.s0") }}</h1>
-      <p>{{ t("page.register.s14") }}</p>
+      <h1>{{ t("page.register.createAccount") }}</h1>
+      <p>{{ t("page.register.buildYourFirstKnowledgeBaseIn") }}</p>
     </div>
 
     <div
@@ -65,14 +65,14 @@ async function handleSubmit() {
         class="w-full h-11"
         @click="oauthSignIn({ provider: 'google' })"
       >
-        {{ t("page.register.s12") }}
+        {{ t("page.register.continueWithGoogle") }}
       </el-button>
       <el-button
         v-if="oauthProviders.includes('github')"
         class="w-full h-11"
         @click="oauthSignIn({ provider: 'github' })"
       >
-        {{ t("page.register.s13") }}
+        {{ t("page.register.continueWithGithub") }}
       </el-button>
     </div>
     <div
@@ -80,7 +80,7 @@ async function handleSubmit() {
       class="sep"
     >
       <span class="sep-line" />
-      <span class="sep-text">{{ t("page.register.s1") }}</span>
+      <span class="sep-text">{{ t("page.register.orSignUpWithEmail") }}</span>
       <span class="sep-line" />
     </div>
 
@@ -89,16 +89,16 @@ async function handleSubmit() {
       @submit.prevent="handleSubmit"
     >
       <label class="field">
-        <span class="label">{{ t("page.register.s2") }}</span>
+        <span class="label">{{ t("page.register.nickname") }}</span>
         <el-input
           id="name"
           v-model="name"
-          :placeholder="t('page.register.s7')"
+          :placeholder="t('page.register.yourName')"
           required
         />
       </label>
       <label class="field">
-        <span class="label">{{ t("page.register.s3") }}</span>
+        <span class="label">{{ t("page.register.email") }}</span>
         <el-input
           id="email"
           v-model="email"
@@ -109,13 +109,13 @@ async function handleSubmit() {
         />
       </label>
       <label class="field">
-        <span class="label">{{ t("page.register.s4") }}</span>
+        <span class="label">{{ t("page.register.password") }}</span>
         <el-input
           id="password"
           v-model="password"
           type="password"
           autocomplete="new-password"
-          :placeholder="t('page.register.s8')"
+          :placeholder="t('page.register.atLeast8Characters')"
           show-password
           required
         />
@@ -127,16 +127,16 @@ async function handleSubmit() {
           type="checkbox"
         >
         <span>
-          {{ t("page.register.s15") }}
+          {{ t("page.register.iHaveReadAndAgreeTo") }}
           <router-link
             to="/terms"
             class="primary-link"
-          >{{ t("page.register.s16") }}</router-link>
-          {{ t("page.register.s17") }}
+          >{{ t("page.register.termsOfService") }}</router-link>
+          {{ t("page.register.and") }}
           <router-link
             to="/privacy"
             class="primary-link"
-          >{{ t("page.register.s18") }}</router-link>
+          >{{ t("page.register.privacyPolicy") }}</router-link>
         </span>
       </label>
 
@@ -155,17 +155,17 @@ async function handleSubmit() {
         :loading="loading"
         native-type="submit"
       >
-        {{ loading ? t("page.register.s11") : t("page.register.s0") }}
+        {{ loading ? t("page.register.creating") : t("page.register.createAccount") }}
       </el-button>
     </form>
 
     <p class="foot">
-      {{ t("page.register.s19") }}
+      {{ t("page.register.alreadyHaveAnAccount") }}
       <router-link
         to="/login"
         class="primary-link"
       >
-        {{ t("page.register.s20") }}
+        {{ t("page.register.signIn") }}
       </router-link>
     </p>
   </div>

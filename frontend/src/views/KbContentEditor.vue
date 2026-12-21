@@ -94,7 +94,7 @@ async function reloadEditor() {
 async function saveEditor() {
   if (!editorDoc.value || !props.canEdit || editorSaving.value) return;
   if (!editorText.value.trim()) {
-    editorError.value = t("page.document-list.s28");
+    editorError.value = t("page.document-list.bodyCannotBeEmpty");
     return;
   }
   editorSaving.value = true;
@@ -109,7 +109,7 @@ async function saveEditor() {
     emit("saved");
   } catch (e) {
     if (e instanceof ApiError && e.status === 409) {
-      editorError.value = t("page.document-list.s25");
+      editorError.value = t("page.document-list.anotherMemberSavedThisDocumentReload");
       editorRemote.value = { version: Number((e.body as { currentVersion?: number })?.currentVersion) || undefined };
     } else {
       editorError.value = e instanceof ApiError && e.message ? e.message : t("common.requestFailed");
@@ -145,10 +145,10 @@ defineExpose({ open, applyYjs, notifyRemote });
       <div class="de-head">
         <span class="de-meta">
           <template v-if="collabEnabled">
-            {{ collabStatus === "error" ? t("page.document-list.s33") : collabStatus === "syncing" ? t("page.document-list.s32") : t("page.document-list.s31") }}
+            {{ collabStatus === "error" ? t("page.document-list.syncFailedRetrying") : collabStatus === "syncing" ? t("page.document-list.syncing") : t("page.document-list.liveCollaboration") }}
           </template>
           <template v-else>
-            {{ t("page.document-list.s27", { version: editorBase, name: editorDoc?.editedBy || "—" }) }}
+            {{ t("page.document-list.versionLastEditedBy", { version: editorBase, name: editorDoc?.editedBy || "—" }) }}
           </template>
         </span>
         <el-radio-group
@@ -156,10 +156,10 @@ defineExpose({ open, applyYjs, notifyRemote });
           size="small"
         >
           <el-radio-button value="edit">
-            {{ t("page.document-list.s23") }}
+            {{ t("page.document-list.edit") }}
           </el-radio-button>
           <el-radio-button value="preview">
-            {{ t("page.document-list.s24") }}
+            {{ t("page.document-list.preview") }}
           </el-radio-button>
         </el-radio-group>
       </div>
@@ -171,13 +171,13 @@ defineExpose({ open, applyYjs, notifyRemote });
         show-icon
       >
         <template #title>
-          {{ t("page.document-list.s25") }}
+          {{ t("page.document-list.anotherMemberSavedThisDocumentReload") }}
         </template>
         <el-button
           size="small"
           @click="reloadEditor"
         >
-          {{ t("page.document-list.s29") }}
+          {{ t("page.document-list.reload") }}
         </el-button>
       </el-alert>
 
@@ -212,11 +212,11 @@ defineExpose({ open, applyYjs, notifyRemote });
         <span
           v-if="collabEnabled"
           class="hint"
-        >{{ collabStatus === "error" ? t("page.document-list.s33") : collabStatus === "syncing" ? t("page.document-list.s32") : t("page.document-list.s31") }}</span>
+        >{{ collabStatus === "error" ? t("page.document-list.syncFailedRetrying") : collabStatus === "syncing" ? t("page.document-list.syncing") : t("page.document-list.liveCollaboration") }}</span>
         <span
           v-else-if="editorDirty"
           class="hint"
-        >{{ t("page.document-list.s30") }}</span>
+        >{{ t("page.document-list.unsavedChanges") }}</span>
         <el-button
           v-if="canEdit && !collabEnabled"
           type="primary"

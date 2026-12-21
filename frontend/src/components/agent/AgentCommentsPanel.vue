@@ -96,7 +96,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
         >
           <Plus />
         </el-icon>
-        <span class="cn-title">{{ t("page.agent.s16") }}</span>
+        <span class="cn-title">{{ t("page.agent.addComment") }}</span>
         <el-select
           v-model="commentCite"
           size="small"
@@ -104,13 +104,13 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
         >
           <el-option
             value="general"
-            :label="t('page.agent.s17')"
+            :label="t('page.agent.generalComment')"
           />
           <el-option
             v-for="c in citations"
             :key="c.n"
             :value="String(c.n)"
-            :label="t('page.agent.s82', { n: c.n })"
+            :label="t('page.agent.ref', { n: c.n })"
           />
         </el-select>
       </div>
@@ -118,7 +118,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
         v-model="commentText"
         rows="2"
         class="cn-input"
-        :placeholder="t('page.agent.s47')"
+        :placeholder="t('page.agent.writeACommentOrDiscussion')"
       />
       <p class="hint">
         {{ t("page.agent.mentionHint") }}
@@ -130,7 +130,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
           :disabled="!commentText.trim()"
           @click="submitComment"
         >
-          {{ t("page.agent.s18") }}
+          {{ t("page.agent.post") }}
         </el-button>
       </div>
     </div>
@@ -138,7 +138,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
       v-if="comments.length === 0"
       class="empty-hint"
     >
-      {{ t("page.agent.s19") }}
+      {{ t("page.agent.noCommentsYetAddTheFirst") }}
     </p>
     <template v-else>
       <div
@@ -156,7 +156,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
               text
               :icon="Delete"
               class="c-del"
-              :title="t('page.agent.s45')"
+              :title="t('page.agent.delete')"
               @click="removeComment(c.id)"
             />
           </div>
@@ -168,7 +168,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
             class="c-reply"
             @click="replyTo = replyTo === c.id ? null : c.id"
           >
-            {{ t("page.agent.s81") }}
+            {{ t("page.agent.reply") }}
           </button>
           <div
             v-if="replyTo === c.id"
@@ -177,13 +177,13 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
             <input
               v-model="replyText"
               class="c-reply-input"
-              :placeholder="t('page.agent.s46')"
+              :placeholder="t('page.agent.replyPlaceholder')"
             >
             <el-button
               size="small"
               @click="submitReply(c.id)"
             >
-              {{ t("page.agent.s15") }}
+              {{ t("page.agent.reply") }}
             </el-button>
           </div>
           <div
@@ -205,7 +205,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
                   text
                   :icon="Delete"
                   class="c-del"
-                  :title="t('page.agent.s45')"
+                  :title="t('page.agent.delete')"
                   @click="removeComment(ch.id)"
                 />
               </div>
@@ -222,7 +222,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
       >
         <div class="c-group">
           <span class="n-badge">{{ n }}</span>
-          {{ t("page.agent.s83", { n }) }}
+          {{ t("page.agent.annotationOnRef", { n }) }}
         </div>
         <div
           v-for="c in list"
@@ -239,7 +239,7 @@ const childrenOf = (pid: string) => comments.value.filter((c) => c.parentId === 
               text
               :icon="Delete"
               class="c-del"
-              :title="t('page.agent.s45')"
+              :title="t('page.agent.delete')"
               @click="removeComment(c.id)"
             />
           </div>

@@ -26,8 +26,8 @@ describe("agent DAG inference", () => {
   });
 
   it("falls back to Chinese labels for unknown roles", () => {
-    expect(roleLabel(t, "planner")).toBe("page.agent.s40");
-    expect(roleLabel(t, "writer")).toBe("page.agent.s43");
-    expect(roleLabel(t, "other")).toBe("page.agent.s43");
+    expect(roleLabel(t, "planner")).toBe("page.agent.planning");
+    expect(roleLabel(t, "writer")).toBe("page.agent.writing");
+    expect(roleLabel(t, "other")).toBe("page.agent.writing");
   });
 });

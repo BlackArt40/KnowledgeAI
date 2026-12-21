@@ -25,7 +25,7 @@ const { t } = useTranslation();
     </div>
     <div class="ws-row">
       <span class="ws-dot" />
-      <span class="ws-name">{{ t("page.hero.s47") }}</span>
+      <span class="ws-name">{{ t("page.hero.knowledgeaiTeam") }}</span>
       <el-icon
         :size="11"
         class="ws-arrow"
@@ -36,7 +36,7 @@ const { t } = useTranslation();
 
     <div class="nav-group">
       <div class="nav-title">
-        {{ t("page.app-shell.s5") }}
+        {{ t("page.app-shell.workspaceSection") }}
       </div>
       <button
         v-for="item in scenes"
@@ -55,13 +55,13 @@ const { t } = useTranslation();
           v-if="item.id === 'agent'"
           aria-hidden="true"
           class="nav-new"
-        >{{ t("page.app-shell.s26") }}</span>
+        >{{ t("page.app-shell.new") }}</span>
       </button>
     </div>
 
     <div class="nav-group">
       <div class="nav-title">
-        {{ t("page.app-shell.s10") }}
+        {{ t("page.app-shell.collaborationAndBilling") }}
       </div>
       <div
         v-for="item in inertItems.slice(0, 2)"
@@ -77,7 +77,7 @@ const { t } = useTranslation();
 
     <div class="nav-group">
       <div class="nav-title">
-        {{ t("page.app-shell.s14") }}
+        {{ t("page.app-shell.system") }}
       </div>
       <div
         v-for="item in inertItems.slice(2)"

@@ -1,10 +1,10 @@
 // P1-6 守卫：i18n 消息包键卫生。
 //
-// 存量有 1244 个位置式键（`s50`/`s79` 这类按行号生成的名字，删一行模板就断
-// 一条 key）。新代码必须用语义键（`page.admin.deleteUserConfirm`），并有
-// `apiError.*` 这类已完成的语义命名空间。这里用「只减不增」基线做门禁：
+// 2026-12-21：存量 1244 个位置式键（`s50`/`s79` 这类按行号生成的名字）已全量
+// 迁移为语义键（`page.login.welcomeBack` 等），基线归零。新代码必须用语义键，
+// 出现任何 sNN 位置式键都会失败：
 //   - zh-CN 与 en 叶子键集合必须完全一致（防漏译/多余键）；
-//   - 位置式键总数不得超过基线（当前 1244）——新增 sNN 会失败，直到旧键被迁移；
+//   - 不允许任何 sNN 位置式键；
 //   - apiError 命名空间不得出现位置式键。
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -35,17 +35,18 @@ const enKeys = { all: [] as string[], positional: [] as string[] };
 collect(load("zh-CN.json"), "", zhKeys);
 collect(load("en.json"), "", enKeys);
 
-/** 存量位置式键基线（2026-12-18：zh/en 各 1244）。只允许下降，不允许上升。 */
-const POSITIONAL_KEY_BASELINE = 1244;
+/** 位置式键基线归零（2026-12-21：1244 个存量 sNN 已全部迁移为语义键）。 */
+const POSITIONAL_KEY_BASELINE = 0;
 
 describe("i18n message pack key hygiene (P1-6)", () => {
   it("zh-CN 与 en 的键树完全一致", () => {
     expect(zhKeys.all.slice().sort()).toEqual(enKeys.all.slice().sort());
   });
 
-  it("不得新增 sNN 位置式键（存量基线 1244，只减不增）", () => {
+  it("不得出现 sNN 位置式键（存量 1244 已迁移，基线归零）", () => {
     expect(zhKeys.positional.length).toBe(enKeys.positional.length);
     expect(zhKeys.positional.length).toBeLessThanOrEqual(POSITIONAL_KEY_BASELINE);
+    expect(zhKeys.positional).toEqual([]);
   });
 
   it("apiError 命名空间不允许出现位置式键", () => {

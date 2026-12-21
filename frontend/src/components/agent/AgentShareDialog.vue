@@ -45,16 +45,16 @@ function onEnabled(value: string | number | boolean) {
 <template>
   <el-dialog
     :model-value="props.open"
-    :title="t('page.agent.s2')"
+    :title="t('page.agent.shareSettings')"
     width="420px"
     @update:model-value="emit('update:open', $event)"
   >
     <p class="dialog-desc">
-      {{ t("page.agent.s84") }}
+      {{ t("page.agent.controlAccessToThePublicShare") }}
     </p>
     <div class="share-link">
       <div class="sl-label">
-        {{ t("page.agent.s21") }}
+        {{ t("page.agent.shareLink") }}
       </div>
       <div class="sl-row">
         <code class="sl-url">{{ props.shareUrl }}</code>
@@ -74,16 +74,16 @@ function onEnabled(value: string | number | boolean) {
         v-if="props.shareCfg"
         class="sl-views"
       >
-        {{ t("page.agent.s57", { n: props.shareCfg.views }) }}{{ props.shareCfg.maxViews ? t("page.agent.s56", { n: props.shareCfg.maxViews }) : "" }}
+        {{ t("page.agent.viewedTimes", { n: props.shareCfg.views }) }}{{ props.shareCfg.maxViews ? t("page.agent.limit", { n: props.shareCfg.maxViews }) : "" }}
       </div>
     </div>
     <div class="share-protect">
       <div>
         <div class="sp-title">
-          {{ t("page.agent.s22") }}
+          {{ t("page.agent.enablePublicSharing") }}
         </div>
         <div class="sp-sub">
-          {{ t("page.agent.s23") }}
+          {{ t("page.agent.anyoneWithTheLinkCanAccess") }}
         </div>
       </div>
       <el-switch
@@ -96,44 +96,44 @@ function onEnabled(value: string | number | boolean) {
       class="share-fields"
     >
       <div>
-        <label class="sf-label">{{ t("page.agent.s24") }}</label>
+        <label class="sf-label">{{ t("page.agent.expiryDaysEmptyPermanent") }}</label>
         <el-input
           :model-value="props.shareDays"
           type="number"
           min="1"
           size="small"
-          :placeholder="t('page.agent.s48')"
+          :placeholder="t('page.agent.example7')"
           @update:model-value="onNumberInput"
         />
       </div>
       <div>
-        <label class="sf-label">{{ t("page.agent.s25") }}</label>
+        <label class="sf-label">{{ t("page.agent.accessPasswordEmptyNone") }}</label>
         <el-input
           :model-value="props.sharePassword"
           size="small"
-          :placeholder="t('page.agent.s49')"
+          :placeholder="t('page.agent.setPassword')"
           @update:model-value="onPasswordInput"
         />
         <span
           v-if="props.shareCfg?.hasPassword && !props.sharePassword"
           class="sf-hint"
-        >{{ t("page.agent.s26") }}</span>
+        >{{ t("page.agent.passwordSetEnterANewOne") }}</span>
       </div>
       <div>
-        <label class="sf-label">{{ t("page.agent.s27") }}</label>
+        <label class="sf-label">{{ t("page.agent.maxViewsEmptyUnlimited") }}</label>
         <el-input
           :model-value="props.shareMaxViews"
           type="number"
           min="1"
           size="small"
-          :placeholder="t('page.agent.s50')"
+          :placeholder="t('page.agent.example100')"
           @update:model-value="onMaxViewsInput"
         />
       </div>
     </div>
     <template #footer>
       <el-button @click="emit('update:open', false)">
-        {{ t("page.agent.s28") }}
+        {{ t("page.agent.close") }}
       </el-button>
       <el-button
         type="primary"

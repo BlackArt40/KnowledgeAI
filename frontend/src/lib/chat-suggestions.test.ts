@@ -43,8 +43,8 @@ describe("kbSuggestions", () => {
   it("dedupes by topic, caps at 4 and cycles templates", () => {
     const res = kbSuggestions(docs, "KB", fakeT);
     expect(res).toEqual([
-      "page.chat.s50:deploy",
-      "page.chat.s51:pricing",
+      "page.chat.whatIsTheMainContentOf:deploy",
+      "page.chat.whatAreTheKeyPointsOf:pricing",
     ]);
     const many = Array.from({ length: 6 }, (_, i) => ({
       name: `topic${i}.md`,
@@ -53,12 +53,12 @@ describe("kbSuggestions", () => {
     }));
     const capped = kbSuggestions(many, "KB", fakeT);
     expect(capped).toHaveLength(4);
-    expect(capped[3]).toBe("page.chat.s53:topic3");
+    expect(capped[3]).toBe("page.chat.whatUseCasesIsSuitableFor:topic3");
   });
 
   it("falls back to a KB-name suggestion when ready docs yield no topic", () => {
     expect(kbSuggestions([{ name: "", type: "md", status: "ready" }], "My KB", fakeT)).toEqual([
-      "page.chat.s54:My KB",
+      "page.chat.whatDoesTheKnowledgeBaseContain:My KB",
     ]);
   });
 });

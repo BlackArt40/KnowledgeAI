@@ -26,14 +26,14 @@ const { t } = useTranslation();
 <template>
   <el-dialog
     :model-value="open"
-    :title="t('page.invite-dialog.s0')"
+    :title="t('page.invite-dialog.inviteMember')"
     width="400px"
     @update:model-value="emit('update:open', $event)"
     @closed="emit('clear-error')"
   >
     <div class="form">
       <label class="field">
-        <span class="label">{{ t("page.invite-dialog.s3") }}</span>
+        <span class="label">{{ t("page.invite-dialog.email") }}</span>
         <el-input
           :model-value="email"
           type="email"
@@ -43,7 +43,7 @@ const { t } = useTranslation();
         />
       </label>
       <label class="field">
-        <span class="label">{{ t("page.invite-dialog.s4") }}</span>
+        <span class="label">{{ t("page.invite-dialog.role") }}</span>
         <el-select
           :model-value="role"
           style="width: 100%"
@@ -84,7 +84,7 @@ const { t } = useTranslation();
         :loading="busy"
         @click="emit('submit')"
       >
-        {{ t("page.invite-dialog.s0") }}
+        {{ t("page.invite-dialog.inviteMember") }}
       </el-button>
     </template>
   </el-dialog>

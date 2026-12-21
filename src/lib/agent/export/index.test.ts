@@ -144,3 +144,18 @@ describe("exportReport - contract boundaries", () => {
     expect(exportReport(makeTask(), "docx" as ExportFormat)).toBeUndefined();
   });
 });
+
+describe("exportReport - locale option", () => {
+  it("passes locale en through to the PDF renderer", () => {
+    const result = exportReport(makeTask({ topic: "Topic" }), "pdf", { locale: "en" });
+    expect(result.content).toContain('<html lang="en">');
+    expect(result.content).toContain("📊 Source: Public search");
+  });
+
+  it("passes locale en through to the PPTX generator", () => {
+    const result = exportReport(makeTask({ topic: "Topic", report: "" }), "pptx", { locale: "en" });
+    const bytes = result.content as Uint8Array;
+    expect(bytes).toBeInstanceOf(Uint8Array);
+    expect(Buffer.from(bytes.subarray(0, 4)).readUInt32LE(0)).toBe(0x04034b50);
+  });
+});

@@ -15,7 +15,7 @@
 //   - 点踩激活态 bg-primary/10 → .act.on（MessageBubble class binding）
 //   - Radix dialog[data-state=open] → EP .el-dialog（overlay v-show 控制）
 //   - 会话 ⋯ 菜单（Radix dropdown）→ ConversationSidebar 自绘 .menu/.menu-item
-//     （aria-label=会话操作 保留，i18n key 同源 page.chat.s45）
+//     （aria-label=会话操作 保留，i18n key 同源 page.chat.conversationActions）
 
 import { mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolveChrome, chromeMissingMessage, launchChrome } from "./lib/chrome.mjs";

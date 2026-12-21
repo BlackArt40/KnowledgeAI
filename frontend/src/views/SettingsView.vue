@@ -89,7 +89,7 @@ async function saveProfile() {
   if (!me.value) return;
   profileMsg.value = null;
   if (newPwd.value && newPwd.value !== confirmPwd.value) {
-    profileMsg.value = { ok: false, text: t("page.settings.s39") };
+    profileMsg.value = { ok: false, text: t("page.settings.theTwoNewPasswordsDoNot") };
     return;
   }
   savingProfile.value = true;
@@ -108,12 +108,12 @@ async function saveProfile() {
       curPwd.value = "";
       newPwd.value = "";
       confirmPwd.value = "";
-      profileMsg.value = { ok: true, text: t("page.settings.s41") };
+      profileMsg.value = { ok: true, text: t("page.settings.saved") };
     } else {
-      profileMsg.value = { ok: false, text: (d as { error?: string })?.error || t("page.settings.s40") };
+      profileMsg.value = { ok: false, text: (d as { error?: string })?.error || t("page.settings.saveFailed") };
     }
   } catch (e) {
-    profileMsg.value = { ok: false, text: e instanceof ApiError && e.message ? e.message : t("page.settings.s42") };
+    profileMsg.value = { ok: false, text: e instanceof ApiError && e.message ? e.message : t("page.settings.networkErrorPleaseRetry") };
   } finally {
     savingProfile.value = false;
   }
@@ -156,11 +156,11 @@ async function toggleNotif(key: keyof NotifPrefs, val: boolean) {
 }
 
 const NOTIF_ITEMS = computed(() => [
-  { k: "emailDigest" as const, label: t("page.settings.s58"), desc: t("page.settings.s59") },
-  { k: "kbReady" as const, label: t("page.settings.s60"), desc: t("page.settings.s61") },
-  { k: "agentDone" as const, label: t("page.settings.s62"), desc: t("page.settings.s63") },
-  { k: "securityAlert" as const, label: t("page.settings.s64"), desc: t("page.settings.s65") },
-  { k: "teamActivity" as const, label: t("page.settings.s15"), desc: t("page.settings.s18") },
+  { k: "emailDigest" as const, label: t("page.settings.weeklyUsageDigestEmail"), desc: t("page.settings.receiveLastWeeksUsageStatsEvery") },
+  { k: "kbReady" as const, label: t("page.settings.kbProcessingDoneNotifications"), desc: t("page.settings.emailWhenDocumentVectorizationCompletes") },
+  { k: "agentDone" as const, label: t("page.settings.agentReportDoneNotifications"), desc: t("page.settings.notifyWhenAResearchReportIs") },
+  { k: "securityAlert" as const, label: t("page.settings.securityAlerts"), desc: t("page.settings.notifyImmediatelyOnUnusualLoginsOr") },
+  { k: "teamActivity" as const, label: t("page.settings.teamActivity"), desc: t("page.settings.notifyMeAboutMembershipPermissionAnd") },
 ]);
 
 // ── 删除账号 ─────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ async function doDeleteAccount() {
     await deleteAccount();
     window.location.replace("/login");
   } catch (e) {
-    profileMsg.value = { ok: false, text: e instanceof ApiError && e.message ? e.message : t("page.settings.s42") };
+    profileMsg.value = { ok: false, text: e instanceof ApiError && e.message ? e.message : t("page.settings.networkErrorPleaseRetry") };
     deleting.value = false;
   }
 }
@@ -194,9 +194,9 @@ const planLabel = computed(() => {
 <template>
   <div class="wrap">
     <div>
-      <h1>{{ t("page.settings.s97") }}</h1>
+      <h1>{{ t("page.settings.settings") }}</h1>
       <p class="sub">
-        {{ t("page.settings.s98") }}
+        {{ t("page.settings.accountSecurityPreferencesAndData") }}
       </p>
     </div>
 
@@ -217,7 +217,7 @@ const planLabel = computed(() => {
       v-else-if="!data"
       class="load-err"
     >
-      <p>{{ t("page.settings.s42") }}</p>
+      <p>{{ t("page.settings.networkErrorPleaseRetry") }}</p>
       <el-button @click="() => { loading = true; void refresh(); }">
         {{ t("common.retry") }}
       </el-button>
@@ -232,7 +232,7 @@ const planLabel = computed(() => {
       <!-- ── Security ─────────────────────────────────────────────────── -->
       <el-tab-pane name="security">
         <template #label>
-          {{ t("page.settings.s0") }}
+          {{ t("page.settings.security") }}
         </template>
         <SecurityTab
           :data="data"
@@ -245,7 +245,7 @@ const planLabel = computed(() => {
       <!-- ── Profile ──────────────────────────────────────────────────── -->
       <el-tab-pane name="profile">
         <template #label>
-          {{ t("page.settings.s1") }}
+          {{ t("page.settings.profile") }}
         </template>
         <ProfileTab
           v-model:profile-name="profileName"
@@ -269,7 +269,7 @@ const planLabel = computed(() => {
       <!-- ── Privacy ──────────────────────────────────────────────────── -->
       <el-tab-pane name="privacy">
         <template #label>
-          {{ t("page.settings.s2") }}
+          {{ t("page.settings.privacy") }}
         </template>
         <PrivacyTab
           :privacy="data.privacy"
@@ -281,7 +281,7 @@ const planLabel = computed(() => {
       <!-- ── Models ───────────────────────────────────────────────────── -->
       <el-tab-pane name="models">
         <template #label>
-          {{ t("page.settings.s3") }}
+          {{ t("page.settings.aiModels") }}
         </template>
         <ModelSettings />
       </el-tab-pane>
@@ -289,7 +289,7 @@ const planLabel = computed(() => {
       <!-- ── Appearance ───────────────────────────────────────────────── -->
       <el-tab-pane name="appearance">
         <template #label>
-          {{ t("page.settings.s72") }}
+          {{ t("page.settings.appearance") }}
         </template>
         <ThemeSettings />
       </el-tab-pane>

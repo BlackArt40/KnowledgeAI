@@ -34,7 +34,7 @@ const {
       <span class="dot yellow" />
       <span class="dot green" />
       <span class="tb-label">
-        KnowledgeAI · {{ t("page.hero.s22") }}
+        KnowledgeAI · {{ t("page.hero.liveDemo") }}
         <span
           aria-hidden
           class="pulse-wrap"
@@ -51,7 +51,7 @@ const {
         <el-icon :size="11">
           <RefreshRight />
         </el-icon>
-        {{ t("page.hero.s36") }}
+        {{ t("page.hero.replay") }}
       </button>
     </div>
 
@@ -73,7 +73,7 @@ const {
               <el-icon :size="11">
                 <Search />
               </el-icon>
-              {{ t("page.app-shell.s2") }}
+              {{ t("page.app-shell.search") }}
               <span class="kbd">⌘K</span>
             </span>
             <span class="bell-wrap">
@@ -86,8 +86,8 @@ const {
               <span class="bell-dot" />
             </span>
             <span class="user-chip">
-              <span class="user-ava">{{ t("page.hero.s46").slice(0, 1) }}</span>
-              <span class="user-name">{{ t("page.hero.s46") }}</span>
+              <span class="user-ava">{{ t("page.hero.demoAccount").slice(0, 1) }}</span>
+              <span class="user-name">{{ t("page.hero.demoAccount") }}</span>
               <el-icon
                 :size="11"
                 class="ws-arrow"
@@ -111,20 +111,20 @@ const {
             <div class="sc-head">
               <div>
                 <div class="sc-title">
-                  {{ t("page.dashboard.s29", { name: t("page.hero.s46") }) }} 👋
+                  {{ t("page.dashboard.welcomeBack", { name: t("page.hero.demoAccount") }) }} 👋
                 </div>
                 <div class="sc-sub">
-                  {{ t("page.dashboard.s30") }}
+                  {{ t("page.dashboard.stayOnTopOfYourKnowledge") }}
                 </div>
               </div>
               <div class="sc-actions">
                 <span class="ghost-chip">
                   <el-icon :size="10"><Plus /></el-icon>
-                  {{ t("page.dashboard.s27") }}
+                  {{ t("page.dashboard.newKnowledgeBase") }}
                 </span>
                 <span class="grad-chip">
                   <el-icon :size="10"><MagicStick /></el-icon>
-                  {{ t("page.dashboard.s28") }}
+                  {{ t("page.dashboard.startQAndA") }}
                 </span>
               </div>
             </div>
@@ -151,8 +151,8 @@ const {
                 >
                   <MagicStick />
                 </el-icon>
-                {{ t("page.dashboard.s33") }}
-                <span class="task-head-sub">{{ t("page.dashboard.s34") }}</span>
+                {{ t("page.dashboard.agentTasks") }}
+                <span class="task-head-sub">{{ t("page.dashboard.all") }}</span>
               </div>
               <div class="task-list">
                 <div
@@ -167,9 +167,9 @@ const {
                   >
                     <ChatLineRound />
                   </el-icon>
-                  <span class="task-topic">{{ t("page.agent.s35") }}</span>
+                  <span class="task-topic">{{ t("page.agent.n2026AiEngineerJobMarket") }}</span>
                   <span class="task-bar"><span class="task-bar-fill" /></span>
-                  <span class="badge ok">{{ t("page.dashboard.s22") }}</span>
+                  <span class="badge ok">{{ t("page.dashboard.done") }}</span>
                 </div>
               </div>
             </div>
@@ -191,7 +191,7 @@ const {
               </div>
               <span class="grad-chip">
                 <el-icon :size="10"><Plus /></el-icon>
-                {{ t("page.dashboard.s27") }}
+                {{ t("page.dashboard.newKnowledgeBase") }}
               </span>
             </div>
             <div class="kb-grid">
@@ -213,15 +213,15 @@ const {
                     :class="{ show: kbReady[index] }"
                   >
                     <el-icon :size="11"><Document /></el-icon>
-                    {{ t("page.kb.s2", { count: 1 }) }}
+                    {{ t("page.kb.docs", { count: 1 }) }}
                     <el-icon :size="11"><ChatLineRound /></el-icon>
-                    {{ t("page.kb.s3", { count: 128 }) }}
+                    {{ t("page.kb.chunks", { count: 128 }) }}
                   </span>
                   <span class="kb-status">
                     <span
                       v-if="kbReady[index]"
                       class="badge ok"
-                    >{{ t("page.kb.s5") }}</span>
+                    >{{ t("page.kb.ready") }}</span>
                     <span
                       v-else
                       class="badge warn"
@@ -230,7 +230,7 @@ const {
                         :size="10"
                         class="is-loading"
                       ><Loading /></el-icon>
-                      {{ t("page.kb.s4") }}
+                      {{ t("page.kb.processing") }}
                     </span>
                   </span>
                 </div>
@@ -242,7 +242,7 @@ const {
             >
               <span class="badge ok big">
                 <el-icon :size="11"><Check /></el-icon>
-                {{ t("page.hero.s24") }} · {{ t("page.hero.s40") }}
+                {{ t("page.hero.parseChunkAndVectorize") }} · {{ t("page.hero.n3Documents128Chunks") }}
               </span>
             </div>
           </div>
@@ -271,10 +271,10 @@ const {
                 >
                   <MagicStick />
                 </el-icon>
-                {{ t("page.agent.s62") }}
+                {{ t("page.agent.agentResearch") }}
               </div>
               <div class="sc-sub">
-                {{ t("page.agent.s63") }}
+                {{ t("page.agent.multipleAgentsCollaboratePlanRetrieve") }}
               </div>
             </div>
             <div class="agent-input">
@@ -292,7 +292,7 @@ const {
                   v-else
                   :size="11"
                 ><MagicStick /></el-icon>
-                {{ agentRunning ? t("page.agent.s38") : t("page.agent.s39") }}
+                {{ agentRunning ? t("page.agent.researching") : t("page.agent.startResearch") }}
               </span>
             </div>
             <div class="agent-steps">
@@ -303,7 +303,7 @@ const {
                 >
                   <TrendCharts />
                 </el-icon>
-                {{ t("page.agent.s65") }}
+                {{ t("page.agent.execution") }}
               </div>
               <div class="step-list">
                 <div
@@ -331,7 +331,7 @@ const {
                     class="step-state"
                     :class="{ ok: agentStates[index] === 2 }"
                   >
-                    {{ agentStates[index] === 2 ? t("page.agent.s11") : agentStates[index] === 1 ? t("page.agent.s68") : "" }}
+                    {{ agentStates[index] === 2 ? t("page.agent.done") : agentStates[index] === 1 ? t("page.agent.running") : "" }}
                   </span>
                 </div>
               </div>
@@ -346,7 +346,7 @@ const {
               >
                 <Document />
               </el-icon>
-              <span class="ok-text agent-done-text">{{ t("page.hero.s41") }}</span>
+              <span class="ok-text agent-done-text">{{ t("page.hero.researchReportReady1240Words") }}</span>
             </div>
           </div>
         </div>

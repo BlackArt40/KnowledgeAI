@@ -24,9 +24,9 @@ const { t } = useTranslation();
             :size="11"
             class="title-ico"
           ><Collection /></el-icon>
-          {{ t("page.hero.s45") }}
+          {{ t("page.hero.productKb") }}
         </span>
-        <span class="badge ok">{{ t("page.chat.s71", { count: 3 }) }}</span>
+        <span class="badge ok">{{ t("page.chat.docsSearchable", { count: 3 }) }}</span>
       </div>
 
       <div class="chat-msgs">
@@ -38,10 +38,10 @@ const { t } = useTranslation();
             <el-icon :size="15"><MagicStick /></el-icon>
           </span>
           <div class="chat-empty-title">
-            {{ t("page.chat.s8") }}
+            {{ t("page.chat.qAndAWithYourKnowledge") }}
           </div>
           <div class="chat-empty-sub">
-            {{ t("page.chat.s33") }}
+            {{ t("page.chat.askAQuestionAiRetrievesRelevant") }}
           </div>
         </div>
         <div
@@ -63,7 +63,7 @@ const { t } = useTranslation();
                   :size="11"
                   class="is-loading"
                 ><Loading /></el-icon>
-                {{ t("page.hero.s34") }}
+                {{ t("page.hero.searchingTheKnowledgeBase") }}
               </span>
               <span v-else>
                 {{ typedAnswer }}<span
@@ -85,7 +85,7 @@ const { t } = useTranslation();
       <div class="chat-input-area">
         <span class="ws-pill">
           <el-icon :size="10"><Search /></el-icon>
-          {{ t("page.chat.s74") }}
+          {{ t("page.chat.webSearch") }}
         </span>
         <div class="chat-input">
           <span class="chat-input-text">
@@ -93,10 +93,10 @@ const { t } = useTranslation();
               {{ chatInput }}<span class="caret" />
             </template>
             <template v-else-if="chatPhase === 'idle'">
-              <span class="dim">{{ t("page.chat.s55", { extra: "" }) }}</span>
+              <span class="dim">{{ t("page.chat.askTheKnowledgeBase", { extra: "" }) }}</span>
             </template>
             <template v-else>
-              {{ chatInput || t("page.chat.s55", { extra: "" }) }}
+              {{ chatInput || t("page.chat.askTheKnowledgeBase", { extra: "" }) }}
             </template>
           </span>
           <span class="send-dot">
@@ -115,7 +115,7 @@ const { t } = useTranslation();
         >
           <Document />
         </el-icon>
-        {{ t("page.chat.s5") }}
+        {{ t("page.chat.citationSources") }}
         <span class="src-count">{{ chatDone ? 2 : 0 }}</span>
       </div>
       <div class="src-body">
@@ -140,7 +140,7 @@ const { t } = useTranslation();
           v-else
           class="src-empty"
         >
-          {{ t("page.chat.s80") }}
+          {{ t("page.chat.citationsFromAiAnswersWillAppear") }}
         </p>
       </div>
     </div>

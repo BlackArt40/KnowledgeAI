@@ -32,7 +32,7 @@ const { t } = useTranslation();
         >
           <User />
         </el-icon>
-        {{ t("page.admin.s1") }}
+        {{ t("page.admin.users") }}
       </h2>
       <div class="search-box">
         <el-icon
@@ -44,8 +44,8 @@ const { t } = useTranslation();
         <input
           :model-value="search"
           class="search-input"
-          :placeholder="t('page.admin.s57')"
-          :aria-label="t('page.admin.s57')"
+          :placeholder="t('page.admin.searchUsers')"
+          :aria-label="t('page.admin.searchUsers')"
           @update:model-value="emit('update:search', $event)"
         >
       </div>
@@ -53,13 +53,13 @@ const { t } = useTranslation();
     <table class="tbl">
       <thead>
         <tr>
-          <th>{{ t("page.admin.s80") }}</th>
-          <th>{{ t("page.admin.s81") }}</th>
-          <th>{{ t("page.admin.s82") }}</th>
-          <th>{{ t("page.admin.s7") }}</th>
-          <th>{{ t("page.admin.s8") }}</th>
+          <th>{{ t("page.admin.user") }}</th>
+          <th>{{ t("page.admin.plan") }}</th>
+          <th>{{ t("page.admin.knowledgeBases") }}</th>
+          <th>{{ t("page.admin.recentlyActive") }}</th>
+          <th>{{ t("page.admin.status") }}</th>
           <th class="right">
-            {{ t("page.admin.s9") }}
+            {{ t("page.admin.actions") }}
           </th>
         </tr>
       </thead>
@@ -103,7 +103,7 @@ const { t } = useTranslation();
               :icon="CircleCheck"
               @click="emit('toggle-status', u.id, 'active')"
             >
-              {{ t("page.admin.s70") }}
+              {{ t("page.admin.unban") }}
             </el-button>
             <el-button
               v-else
@@ -113,7 +113,7 @@ const { t } = useTranslation();
               :icon="WarningFilled"
               @click="emit('toggle-status', u.id, 'banned')"
             >
-              {{ t("page.admin.s71") }}
+              {{ t("page.admin.ban") }}
             </el-button>
             <el-button
               v-if="myRole === 'owner' && u.role !== 'owner' && u.id !== myId"
@@ -124,7 +124,7 @@ const { t } = useTranslation();
               class="danger-btn"
               @click="emit('remove', u)"
             >
-              {{ t("page.admin.s78") }}
+              {{ t("page.admin.deleteAccount") }}
             </el-button>
           </td>
         </tr>

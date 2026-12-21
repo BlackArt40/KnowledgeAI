@@ -28,16 +28,16 @@ const {
     <template v-else>
       <div class="head">
         <div>
-          <h1>{{ t("page.monitoring.s0") }}</h1>
+          <h1>{{ t("page.monitoring.observability") }}</h1>
           <p class="sub">
-            {{ t("page.monitoring.s1") }} · {{ t("page.monitoring.s3") }} {{ fmtUptime(data.uptimeMs) }}
+            {{ t("page.monitoring.appMonitoringAndCoreSlis") }} · {{ t("page.monitoring.uptime") }} {{ fmtUptime(data.uptimeMs) }}
           </p>
         </div>
         <el-button
           :icon="RefreshRight"
           @click="refresh"
         >
-          {{ t("page.monitoring.s2") }}
+          {{ t("page.monitoring.refresh") }}
         </el-button>
       </div>
 
@@ -72,9 +72,9 @@ const {
       <div class="card">
         <div class="card-head">
           <h3 class="card-title">
-            {{ t("page.monitoring.s10") }}
+            {{ t("page.monitoring.requestTrendPerMinute") }}
           </h3>
-          <span class="badge muted">{{ t("page.monitoring.s43") }}</span>
+          <span class="badge muted">{{ t("page.monitoring.reqMin") }}</span>
         </div>
         <UsageChart
           :data="qpsSeries.length >= 2 ? qpsSeries : [0, 0]"
@@ -92,24 +92,24 @@ const {
             >
               <Collection />
             </el-icon>
-            {{ t("page.monitoring.s44") }}
+            {{ t("page.monitoring.jobQueues") }}
           </h3>
           <span
             class="badge"
             :class="data.queue.available ? 'muted' : 'bad'"
-          >{{ data.queue.mode === "redis" ? t("page.monitoring.s46") : t("page.monitoring.s45") }}</span>
+          >{{ data.queue.mode === "redis" ? t("page.monitoring.redisQueues") : t("page.monitoring.inMemoryQueue") }}</span>
         </div>
         <p
           v-if="!data.queue.available"
           class="empty-hint"
         >
-          {{ t("page.monitoring.s54") }}
+          {{ t("page.monitoring.queueStatusUnavailable") }}
         </p>
         <p
           v-else-if="data.queue.queues.length === 0"
           class="empty-hint"
         >
-          {{ t("page.monitoring.s28") }}
+          {{ t("page.monitoring.noDataYet") }}
         </p>
         <div
           v-else
@@ -118,13 +118,13 @@ const {
           <table class="tbl">
             <thead>
               <tr>
-                <th>{{ t("page.monitoring.s47") }}</th>
-                <th>{{ t("page.monitoring.s48") }}</th>
-                <th>{{ t("page.monitoring.s49") }}</th>
-                <th>{{ t("page.monitoring.s50") }}</th>
-                <th>{{ t("page.monitoring.s51") }}</th>
-                <th>{{ t("page.monitoring.s52") }}</th>
-                <th>{{ t("page.monitoring.s53") }}</th>
+                <th>{{ t("page.monitoring.queue") }}</th>
+                <th>{{ t("page.monitoring.concurrency") }}</th>
+                <th>{{ t("page.monitoring.waiting") }}</th>
+                <th>{{ t("page.monitoring.active") }}</th>
+                <th>{{ t("page.monitoring.delayedRetry") }}</th>
+                <th>{{ t("page.monitoring.completed") }}</th>
+                <th>{{ t("page.monitoring.failed") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -169,19 +169,19 @@ const {
             >
               <MagicStick />
             </el-icon>
-            {{ t("page.monitoring.s11") }}
+            {{ t("page.monitoring.llmCallMonitor") }}
           </h3>
           <div class="llm-sum">
-            <span>{{ t("page.monitoring.s17") }}: <b class="num">{{ data.llm.totalTokens.toLocaleString() }}</b></span>
-            <span>{{ t("page.monitoring.s18") }}: <b class="num">{{ fmtUsd(data.llm.costUsd) }}</b></span>
-            <span>{{ t("page.monitoring.s16") }}: <b class="num">{{ fmtMs(data.llm.latency.avgMs) }}</b></span>
+            <span>{{ t("page.monitoring.totalTokens") }}: <b class="num">{{ data.llm.totalTokens.toLocaleString() }}</b></span>
+            <span>{{ t("page.monitoring.totalCost") }}: <b class="num">{{ fmtUsd(data.llm.costUsd) }}</b></span>
+            <span>{{ t("page.monitoring.avgLatency") }}: <b class="num">{{ fmtMs(data.llm.latency.avgMs) }}</b></span>
           </div>
         </div>
         <p
           v-if="data.llm.byModel.length === 0"
           class="empty-hint"
         >
-          {{ t("page.monitoring.s28") }}
+          {{ t("page.monitoring.noDataYet") }}
         </p>
         <div
           v-else
@@ -190,11 +190,11 @@ const {
           <table class="tbl">
             <thead>
               <tr>
-                <th>{{ t("page.monitoring.s12") }}</th>
-                <th>{{ t("page.monitoring.s13") }}</th>
-                <th>{{ t("page.monitoring.s14") }}</th>
-                <th>{{ t("page.monitoring.s15") }}</th>
-                <th>{{ t("page.monitoring.s16") }}</th>
+                <th>{{ t("page.monitoring.model") }}</th>
+                <th>{{ t("page.monitoring.callCount") }}</th>
+                <th>{{ t("page.monitoring.tokens") }}</th>
+                <th>{{ t("page.monitoring.costUsd") }}</th>
+                <th>{{ t("page.monitoring.avgLatency") }}</th>
               </tr>
             </thead>
             <tbody>
@@ -222,7 +222,7 @@ const {
                 </td>
               </tr>
               <tr class="total-row">
-                <td>{{ t("page.monitoring.s18") }}</td>
+                <td>{{ t("page.monitoring.totalCost") }}</td>
                 <td class="num">
                   {{ data.llm.calls }}
                 </td>
@@ -251,19 +251,19 @@ const {
             >
               <Odometer />
             </el-icon>
-            {{ t("page.monitoring.s19") }}
+            {{ t("page.monitoring.ragRetrieval") }}
           </h3>
           <p class="kv">
-            <span>{{ t("page.monitoring.s22") }}</span><span class="num">{{ data.rag.calls }}</span>
+            <span>{{ t("page.monitoring.calls") }}</span><span class="num">{{ data.rag.calls }}</span>
           </p>
           <p class="kv">
-            <span>{{ t("page.monitoring.s16") }}</span><span class="num">{{ fmtMs(data.rag.latency.avgMs) }}</span>
+            <span>{{ t("page.monitoring.avgLatency") }}</span><span class="num">{{ fmtMs(data.rag.latency.avgMs) }}</span>
           </p>
           <p class="kv">
-            <span>{{ t("page.monitoring.s8") }}</span><span class="num">{{ fmtMs(data.rag.latency.p95) }}</span>
+            <span>{{ t("page.monitoring.latencyP95") }}</span><span class="num">{{ fmtMs(data.rag.latency.p95) }}</span>
           </p>
           <p class="kv">
-            <span>{{ t("page.monitoring.s24") }}</span><span class="num err-text">{{ data.rag.errors }}</span>
+            <span>{{ t("page.monitoring.failed") }}</span><span class="num err-text">{{ data.rag.errors }}</span>
           </p>
         </div>
         <div class="card">
@@ -274,19 +274,19 @@ const {
             >
               <Document />
             </el-icon>
-            {{ t("page.monitoring.s20") }}
+            {{ t("page.monitoring.documentProcessing") }}
           </h3>
           <p class="kv">
-            <span>{{ t("page.monitoring.s22") }}</span><span class="num">{{ data.doc.calls }}</span>
+            <span>{{ t("page.monitoring.calls") }}</span><span class="num">{{ data.doc.calls }}</span>
           </p>
           <p class="kv">
-            <span>{{ t("page.monitoring.s23") }}</span><span class="num">{{ fmtMs(data.doc.avgMs) }}</span>
+            <span>{{ t("page.monitoring.avg") }}</span><span class="num">{{ fmtMs(data.doc.avgMs) }}</span>
           </p>
           <p class="kv">
             <span>OK</span><span class="num ok-text">{{ data.doc.ok }}</span>
           </p>
           <p class="kv">
-            <span>{{ t("page.monitoring.s24") }}</span><span class="num err-text">{{ data.doc.failed }}</span>
+            <span>{{ t("page.monitoring.failed") }}</span><span class="num err-text">{{ data.doc.failed }}</span>
           </p>
         </div>
         <div class="card">
@@ -297,19 +297,19 @@ const {
             >
               <MagicStick />
             </el-icon>
-            {{ t("page.monitoring.s21") }}
+            {{ t("page.monitoring.agentResearch") }}
           </h3>
           <p class="kv">
-            <span>{{ t("page.monitoring.s22") }}</span><span class="num">{{ data.agent.runs }}</span>
+            <span>{{ t("page.monitoring.calls") }}</span><span class="num">{{ data.agent.runs }}</span>
           </p>
           <p class="kv">
-            <span>{{ t("page.monitoring.s23") }}</span><span class="num">{{ fmtMs(data.agent.avgMs) }}</span>
+            <span>{{ t("page.monitoring.avg") }}</span><span class="num">{{ fmtMs(data.agent.avgMs) }}</span>
           </p>
           <p class="kv">
             <span>OK</span><span class="num ok-text">{{ data.agent.ok }}</span>
           </p>
           <p class="kv">
-            <span>{{ t("page.monitoring.s24") }}</span><span class="num err-text">{{ data.agent.failed }}</span>
+            <span>{{ t("page.monitoring.failed") }}</span><span class="num err-text">{{ data.agent.failed }}</span>
           </p>
         </div>
       </div>

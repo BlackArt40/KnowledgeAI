@@ -95,15 +95,15 @@ function onClickNode(id: string) {
           :to="`/knowledge-base/${kbId}`"
           class="back"
         >
-          ← {{ t("page.knowledge-graph.s0") }}
+          ← {{ t("page.knowledge-graph.backToKb") }}
         </router-link>
-        <h2>{{ kbName }} · {{ t("page.knowledge-graph.s1") }}</h2>
+        <h2>{{ kbName }} · {{ t("page.knowledge-graph.knowledgeGraph") }}</h2>
       </div>
       <input
         v-model="query"
         class="search"
-        :placeholder="t('page.knowledge-graph.s18')"
-        :aria-label="t('page.knowledge-graph.s18')"
+        :placeholder="t('page.knowledge-graph.searchEntities')"
+        :aria-label="t('page.knowledge-graph.searchEntities')"
       >
     </div>
 
@@ -126,16 +126,16 @@ function onClickNode(id: string) {
         <el-icon :size="22"><Connection /></el-icon>
       </span>
       <p class="empty-title">
-        {{ t("page.knowledge-graph.s6") }}
+        {{ t("page.knowledge-graph.noEntitiesYet") }}
       </p>
       <p class="empty-desc">
-        {{ t("page.knowledge-graph.s7") }}
+        {{ t("page.knowledge-graph.uploadDocumentsTheSystemAutoExtracts") }}
       </p>
       <router-link
         :to="`/knowledge-base/${kbId}`"
         class="btn outline small"
       >
-        {{ t("page.knowledge-graph.s8") }}
+        {{ t("page.knowledge-graph.uploadDocuments") }}
       </router-link>
     </div>
 
@@ -199,7 +199,7 @@ function onClickNode(id: string) {
         </g>
       </svg>
       <p class="hint">
-        {{ nodes.length }} {{ t("page.knowledge-graph.s3") }} · {{ edges.length }} edges
+        {{ nodes.length }} {{ t("page.knowledge-graph.extractingEntitiesAndRelations") }} · {{ edges.length }} edges
       </p>
     </div>
   </div>

@@ -41,7 +41,7 @@ export function useAgentView() {
 
   const kbs = ref<KbLite[]>([]);
   const kbId = ref<string>(PUBLIC_SEARCH);
-  const topic = ref(t("page.agent.s35"));
+  const topic = ref(t("page.agent.n2026AiEngineerJobMarket"));
   const format = ref<OutputFormat>("report");
   const depth = ref(5);
   const template = ref<TemplateId>("default");
@@ -170,13 +170,13 @@ export function useAgentView() {
           settled = true;
           // 已知失败带稳定 code（按 UI 语言本地化），未知错误按 code/状态兜底
           runError.value =
-            d.code === "queue_busy" ? t("page.agent.s86")
-            : d.code === "queue_failed" ? t("page.agent.s87")
-            : localizeApiError({ code: d.code, message: d.message }) || t("page.agent.s88");
+            d.code === "queue_busy" ? t("page.agent.theSystemIsBusyTaskQueue")
+            : d.code === "queue_failed" ? t("page.agent.couldNotQueueOrRunThe")
+            : localizeApiError({ code: d.code, message: d.message }) || t("page.agent.theRunEndedWithoutAResult");
           void refreshHistory();
         }
       });
-      if (!settled) runError.value = t("page.agent.s88");
+      if (!settled) runError.value = t("page.agent.theRunEndedWithoutAResult");
     } catch (err) {
       const aborted = err instanceof DOMException && err.name === "AbortError";
       runError.value = aborted ? null : t("common.networkError");
@@ -222,9 +222,9 @@ export function useAgentView() {
   function exportItems(t2: TFunc): { value: ExportFormat; label: string }[] {
     return [
       { value: "md", label: "Markdown (.md)" },
-      { value: "pdf", label: t2("page.agent.s32") },
-      { value: "pptx", label: t2("page.agent.s33") },
-      { value: "mindmap", label: t2("page.agent.s34") },
+      { value: "pdf", label: t2("page.agent.pdfPrintToSave") },
+      { value: "pptx", label: t2("page.agent.pptxSlides") },
+      { value: "mindmap", label: t2("page.agent.mindMapOpml") },
     ];
   }
 
@@ -286,7 +286,7 @@ export function useAgentView() {
   const restoreBusy = ref(false);
 
   async function restore(v: ReportVersion) {
-    if (!canEditReport.value || !task.value || !window.confirm(t("page.agent.s55", { label: v.label }))) return;
+    if (!canEditReport.value || !task.value || !window.confirm(t("page.agent.restoreToTheCurrentContentWill", { label: v.label }))) return;
     restoreBusy.value = true;
     try {
       await restoreAgentVersion(task.value.id, v.id);
@@ -351,8 +351,8 @@ export function useAgentView() {
 
   const durationText = computed(() => {
     if (!task.value?.durationMs) return "";
-    const fmt = task.value.outputFormat === "ppt" ? t("page.agent.s59") : task.value.outputFormat === "mindmap" ? t("page.agent.s60") : t("page.agent.s61");
-    return `${t("page.agent.s58", { s: (task.value.durationMs / 1000).toFixed(1) })} · ${fmt}`;
+    const fmt = task.value.outputFormat === "ppt" ? t("page.agent.pptOutline") : task.value.outputFormat === "mindmap" ? t("page.agent.mindMap") : t("page.agent.researchReport");
+    return `${t("page.agent.tookS", { s: (task.value.durationMs / 1000).toFixed(1) })} · ${fmt}`;
   });
   return {
     t, kbs, kbId, topic, format, depth, template, enabledAgents, running, steps, task, history,

@@ -12,7 +12,7 @@ const emit = defineEmits<{ toggle: [key: string, value: boolean] }>();
 <template>
   <div class="card">
     <div class="card-head">
-      <h2>{{ $t("page.settings.s90") }}</h2>
+      <h2>{{ $t("page.settings.notificationPreferences") }}</h2>
     </div>
     <div class="card-body">
       <div

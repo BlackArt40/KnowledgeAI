@@ -114,7 +114,7 @@ function cancelNote() {
           <el-icon :size="11">
             <component :is="copied ? Check : CopyDocument" />
           </el-icon>
-          {{ copied ? t("page.chat.s35") : t("page.chat.s36") }}
+          {{ copied ? t("page.chat.copied") : t("page.chat.copy") }}
         </button>
         <button
           type="button"
@@ -124,7 +124,7 @@ function cancelNote() {
           <el-icon :size="11">
             <RefreshRight />
           </el-icon>
-          {{ t("page.chat.s37") }}
+          {{ t("page.chat.regenerate") }}
         </button>
         <!-- V8：朗读回答（TTS） -->
         <button
@@ -137,7 +137,7 @@ function cancelNote() {
           <el-icon :size="11">
             <Reading />
           </el-icon>
-          {{ ttsSpeaking ? t("page.chat.s86") : t("page.chat.s85") }}
+          {{ ttsSpeaking ? t("page.chat.stopReading") : t("page.chat.readAloud") }}
         </button>
         <button
           type="button"
@@ -148,7 +148,7 @@ function cancelNote() {
           <el-icon :size="11">
             <Select />
           </el-icon>
-          {{ t("page.chat.s38") }}
+          {{ t("page.chat.helpful") }}
         </button>
         <button
           type="button"
@@ -159,7 +159,7 @@ function cancelNote() {
           <el-icon :size="11">
             <CloseBold />
           </el-icon>
-          {{ t("page.chat.s39") }}
+          {{ t("page.chat.notHelpful") }}
         </button>
         <div
           v-if="noteOpen"
@@ -168,7 +168,7 @@ function cancelNote() {
           <input
             v-model="note"
             class="note-input"
-            :placeholder="t('page.chat.s40')"
+            :placeholder="t('page.chat.suggestionToImproveThisAnswerOptional')"
             @keydown.enter="submitNote"
           >
           <button

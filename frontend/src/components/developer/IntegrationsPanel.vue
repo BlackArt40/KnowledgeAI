@@ -2,7 +2,7 @@
 // 集成市场（V5）：
 // Embeddable Widget 片段生成（apiKey/kbId → 可复制 script）+ 群机器人管理
 // （创建一次性 token/启停/删除）+ Chrome 扩展 + n8n/Zapier 文档 + Notion/
-// Confluence 文档同步（同步结果计数）。文案全走 page.developer.s44+。
+// Confluence 文档同步（同步结果计数）。文案全走 page.developer.embeddableWidget+。
 import { computed, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";
 import { CopyDocument, Check, Compass, Setting, RefreshRight } from "@element-plus/icons-vue";
@@ -74,7 +74,7 @@ function copy(text: string, tag: string) {
 async function submitCreateBot() {
   error.value = "";
   if (!botKb.value) {
-    error.value = t("page.developer.s59");
+    error.value = t("page.developer.pickAKnowledgeBase");
     return;
   }
   try {
@@ -85,7 +85,7 @@ async function submitCreateBot() {
     botKb.value = "";
     void load();
   } catch (e) {
-    error.value = e instanceof Error && e.message && !e.message.startsWith("API ") ? e.message : t("page.developer.s25");
+    error.value = e instanceof Error && e.message && !e.message.startsWith("API ") ? e.message : t("page.developer.requestFailedPleaseRetry");
   }
 }
 
@@ -111,15 +111,15 @@ async function removeBot(id: string) {
 
 async function doSync(source: "notion" | "confluence") {
   if (!syncKb.value) {
-    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.s59") };
+    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.pickAKnowledgeBase") };
     return;
   }
   if (source === "notion" && !notionDb.value.trim()) {
-    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.s86") };
+    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.pleaseEnterANotionDatabaseId") };
     return;
   }
   if (source === "confluence" && !confSpace.value.trim()) {
-    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.s87") };
+    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.pleaseEnterAConfluenceSpaceKey") };
     return;
   }
   syncing.value = source;
@@ -133,7 +133,7 @@ async function doSync(source: "notion" | "confluence") {
     );
     syncResult.value = { source, imported: d.imported ?? 0, skipped: d.skipped ?? 0, failed: d.failed ?? 0 };
   } catch {
-    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.s88") };
+    syncResult.value = { source, imported: 0, skipped: 0, failed: 0, error: t("page.developer.syncFailedCheckYourConnectionConfig") };
   } finally {
     syncing.value = null;
   }
@@ -143,14 +143,14 @@ const origin = typeof window !== "undefined" ? window.location.origin : "";
 // 注意：字符串里的闭合 script 标签必须写成 <\/script>（含注释内）——SFC 的
 // script 块按裸文本解析，字面的闭合序列会提前终止块，导致模板丢失 setup 绑定。
 const widgetSnippet = computed(
-  () => `<!-- ${t("page.developer.s73")} -->
+  () => `<!-- ${t("page.developer.copyToAnyWebsite")} -->
 <script src="${origin}/widget/kai-widget.js"><\/script>
 <script>
   KnowledgeAIWidget.init({
     endpoint: "${origin}",
     apiKey: "${widgetKey.value}",
     kbId: "${widgetKb.value}",
-    title: "${t("page.developer.s67")}",
+    title: "${t("page.developer.aiAssistant")}",
   });
 <\/script>`
 );
@@ -174,25 +174,25 @@ const widgetSnippet = computed(
         >
           <Compass />
         </el-icon>
-        {{ t("page.developer.s44") }}
+        {{ t("page.developer.embeddableWidget") }}
       </h3>
       <p class="card-desc">
-        {{ t("page.developer.s45") }}
+        {{ t("page.developer.aSingleFileZeroDependencyQ") }}
       </p>
       <div class="body">
         <div class="grid2">
           <div>
-            <label class="lbl">{{ t("page.developer.s46") }}</label>
+            <label class="lbl">{{ t("page.developer.apiKeyChatRead") }}</label>
             <el-input
               v-model="widgetKey"
               placeholder="kai_sk_...（chat:read）"
             />
           </div>
           <div>
-            <label class="lbl">{{ t("page.developer.s47") }}</label>
+            <label class="lbl">{{ t("page.developer.knowledgeBase") }}</label>
             <el-select
               v-model="widgetKb"
-              :placeholder="t('page.developer.s48')"
+              :placeholder="t('page.developer.selectAKnowledgeBase')"
             >
               <el-option
                 v-for="kb in kbs"
@@ -221,11 +221,11 @@ const widgetSnippet = computed(
             >
               <CopyDocument />
             </el-icon>
-            {{ copied === "widget" ? t("page.developer.s50") : t("page.developer.s49") }}
+            {{ copied === "widget" ? t("page.developer.copied") : t("page.developer.copy") }}
           </el-button>
         </div>
         <p class="hint">
-          {{ t("page.developer.s51") }}
+          {{ t("page.developer.noteTheWidgetKeyIsVisible") }}
         </p>
       </div>
     </div>
@@ -251,13 +251,13 @@ const widgetSnippet = computed(
         >
           <Setting />
         </el-icon>
-        {{ t("page.developer.s61") }}
+        {{ t("page.developer.chromeExtension") }}
       </h3>
       <p class="card-desc">
-        {{ t("page.developer.s62") }}
+        {{ t("page.developer.selectTextOnAnyPageRight") }}
       </p>
       <p class="hint">
-        {{ t("page.developer.s63") }}
+        {{ t("page.developer.sourceLivesInIntegrationsChromeExtension") }}
       </p>
     </div>
 
@@ -270,20 +270,20 @@ const widgetSnippet = computed(
         >
           <RefreshRight />
         </el-icon>
-        {{ t("page.developer.s64") }}
+        {{ t("page.developer.n8nZapierWorkflows") }}
       </h3>
       <p class="card-desc">
-        {{ t("page.developer.s65") }}
+        {{ t("page.developer.connect500WorkflowToolsViaThe") }}
       </p>
       <div class="body">
         <div class="snippet">
           <p class="snippet-label">
-            {{ t("page.developer.s69") }}
+            {{ t("page.developer.n8nHttpRequestNode") }}
           </p>
-          <pre class="code">{{ t("page.developer.s70") }}</pre>
+          <pre class="code">{{ t("page.developer.postApiChatHeadersBodyReturns") }}</pre>
         </div>
         <p class="hint">
-          {{ t("page.developer.s66") }}
+          {{ t("page.developer.webhookTriggerCreateASubscriptionOn") }}
         </p>
       </div>
     </div>

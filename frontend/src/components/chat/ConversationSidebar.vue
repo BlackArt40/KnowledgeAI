@@ -69,7 +69,7 @@ function menuRemove(id: string) {
         :icon="Plus"
         @click="emit('new')"
       >
-        {{ t("page.chat.s69") }}
+        {{ t("page.chat.newChat") }}
       </el-button>
     </div>
     <div class="filters">
@@ -83,8 +83,8 @@ function menuRemove(id: string) {
         <input
           v-model="search"
           class="search-input"
-          :placeholder="t('page.chat.s41')"
-          :aria-label="t('page.chat.s41')"
+          :placeholder="t('page.chat.searchConversations')"
+          :aria-label="t('page.chat.searchConversations')"
         >
       </div>
       <!-- 近期 / 归档 视图切换 -->
@@ -95,7 +95,7 @@ function menuRemove(id: string) {
           :class="{ on: !archivedView }"
           @click="archivedView && emit('toggleArchived')"
         >
-          {{ t("page.chat.s10") }}
+          {{ t("page.chat.myConversations") }}
         </button>
         <button
           type="button"
@@ -103,7 +103,7 @@ function menuRemove(id: string) {
           :class="{ on: archivedView }"
           @click="!archivedView && emit('toggleArchived')"
         >
-          {{ t("page.chat.s78") }}
+          {{ t("page.chat.archived") }}
         </button>
       </div>
     </div>
@@ -113,14 +113,14 @@ function menuRemove(id: string) {
         class="empty"
       >
         {{
-          search ? t("page.chat.s42") : archivedView ? t("page.chat.s43") : t("page.chat.s44")
+          search ? t("page.chat.noMatchingConversations") : archivedView ? t("page.chat.noArchivedConversations") : t("page.chat.noConversationsYet")
         }}
       </p>
       <p
         v-if="!archivedView && filtered.length > 0"
         class="group"
       >
-        {{ t("page.chat.s10") }}
+        {{ t("page.chat.myConversations") }}
       </p>
       <div
         v-for="c in filtered"
@@ -155,7 +155,7 @@ function menuRemove(id: string) {
             type="button"
             class="more"
             :class="{ show: activeConv === c.id || menuFor === c.id }"
-            :aria-label="t('page.chat.s45')"
+            :aria-label="t('page.chat.conversationActions')"
             @click.stop="toggleMenu(c.id)"
           >
             <el-icon :size="13">
@@ -178,7 +178,7 @@ function menuRemove(id: string) {
               <el-icon :size="12">
                 <component :is="c.archived ? FolderOpened : FolderRemove" />
               </el-icon>
-              {{ c.archived ? t("page.chat.s46") : t("page.chat.s47") }}
+              {{ c.archived ? t("page.chat.restoreConversation") : t("page.chat.archiveConversation") }}
             </button>
             <button
               type="button"
@@ -188,7 +188,7 @@ function menuRemove(id: string) {
               <el-icon :size="12">
                 <PriceTag />
               </el-icon>
-              {{ t("page.chat.s6") }}
+              {{ t("page.chat.editTags") }}
             </button>
             <button
               type="button"
@@ -198,7 +198,7 @@ function menuRemove(id: string) {
               <el-icon :size="12">
                 <Delete />
               </el-icon>
-              {{ t("page.chat.s7") }}
+              {{ t("page.chat.deleteConversation") }}
             </button>
           </div>
         </template>
@@ -207,7 +207,7 @@ function menuRemove(id: string) {
         v-if="!archivedView && sharedConvs.length > 0"
         class="group"
       >
-        {{ t("page.chat.s11") }}
+        {{ t("page.chat.teamShared") }}
       </p>
       <div
         v-for="c in archivedView ? [] : sharedConvs"

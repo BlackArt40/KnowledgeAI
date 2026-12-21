@@ -27,11 +27,11 @@ const {
             />
           </template>
           <template v-else>
-            {{ t("page.dashboard.s29", { name: user?.name ?? t("page.dashboard.s26") }) }}
+            {{ t("page.dashboard.welcomeBack", { name: user?.name ?? t("page.dashboard.users") }) }}
           </template>
         </h2>
         <p class="sub">
-          {{ t("page.dashboard.s30") }}
+          {{ t("page.dashboard.stayOnTopOfYourKnowledge") }}
         </p>
       </div>
       <div class="welcome-actions">
@@ -40,13 +40,13 @@ const {
           class="btn outline"
         >
           <el-icon :size="14"><Plus /></el-icon>
-          {{ t("page.dashboard.s27") }}
+          {{ t("page.dashboard.newKnowledgeBase") }}
         </a>
         <a
           href="/chat"
           class="btn primary"
         >
-          {{ t("page.dashboard.s28") }}
+          {{ t("page.dashboard.startQAndA") }}
           <el-icon :size="14"><ArrowRight /></el-icon>
         </a>
       </div>
@@ -91,10 +91,10 @@ const {
         :class="canSeeAgent ? 'span2' : 'span3'"
       >
         <div class="card-head between">
-          <h3>{{ t("page.dashboard.s0") }}</h3>
+          <h3>{{ t("page.dashboard.usageTrend") }}</h3>
           <div class="chart-meta">
-            <span class="chart-dot">{{ t("page.dashboard.s31") }}</span>
-            <span class="badge success">{{ t("page.dashboard.s32", { days: trend.length || 14 }) }}</span>
+            <span class="chart-dot">{{ t("page.dashboard.dailyQAndA") }}</span>
+            <span class="badge success">{{ t("page.dashboard.lastDays", { days: trend.length || 14 }) }}</span>
           </div>
         </div>
         <div class="card-body">
@@ -116,11 +116,11 @@ const {
         class="card"
       >
         <div class="card-head between">
-          <h3>{{ t("page.dashboard.s33") }}</h3>
+          <h3>{{ t("page.dashboard.agentTasks") }}</h3>
           <a
             href="/agent"
             class="more-link"
-          >{{ t("page.dashboard.s34") }} →</a>
+          >{{ t("page.dashboard.all") }} →</a>
         </div>
         <div class="card-body">
           <template v-if="loading">
@@ -137,11 +137,11 @@ const {
             v-else-if="tasks.length === 0"
             class="empty"
           >
-            <p>{{ t("page.dashboard.s1") }}</p>
+            <p>{{ t("page.dashboard.noAgentTasks") }}</p>
             <a
               href="/agent"
               class="btn outline small"
-            >{{ t("page.dashboard.s35") }}</a>
+            >{{ t("page.dashboard.startResearch") }}</a>
           </div>
           <div
             v-for="task in tasks.slice(0, 5)"
@@ -182,11 +182,11 @@ const {
 
     <div class="card">
       <div class="card-head between">
-        <h3>{{ t("page.dashboard.s2") }}</h3>
+        <h3>{{ t("page.dashboard.recentQAndA") }}</h3>
         <a
           href="/chat"
           class="more-link"
-        >{{ t("page.dashboard.s36") }} →</a>
+        >{{ t("page.dashboard.viewAll") }} →</a>
       </div>
       <div class="card-body recent">
         <template v-if="loading">
@@ -207,11 +207,11 @@ const {
           v-else-if="recentQA.length === 0"
           class="empty"
         >
-          <p>{{ t("page.dashboard.s3") }}</p>
+          <p>{{ t("page.dashboard.noQAndAYet") }}</p>
           <a
             href="/chat"
             class="btn outline small"
-          >{{ t("page.dashboard.s28") }}</a>
+          >{{ t("page.dashboard.startQAndA") }}</a>
         </div>
         <a
           v-for="qa in recentQA"

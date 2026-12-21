@@ -25,10 +25,10 @@ const offline = ref(false);
 const oauthProviders = ref<string[]>([]);
 
 const demoAccounts = [
-  { email: "owner@knowledgeai.dev", role: "Owner", desc: "page.login.s6" },
-  { email: "admin@knowledgeai.dev", role: "Admin", desc: "page.login.s7" },
-  { email: "editor@knowledgeai.dev", role: "Editor", desc: "page.login.s8" },
-  { email: "viewer@knowledgeai.dev", role: "Viewer", desc: "page.login.s9" },
+  { email: "owner@knowledgeai.dev", role: "Owner", desc: "page.login.fullAccess" },
+  { email: "admin@knowledgeai.dev", role: "Admin", desc: "page.login.manageMembersKbs" },
+  { email: "editor@knowledgeai.dev", role: "Editor", desc: "page.login.editQAndAAgent" },
+  { email: "viewer@knowledgeai.dev", role: "Viewer", desc: "page.login.readOnlyQAndA" },
 ];
 
 function goDashboard() {
@@ -54,9 +54,9 @@ onMounted(async () => {
   // OAuth 回落错误提示（provider 取消/配置错误/账号绑定冲突）
   const oauthErr = route.query.error;
   if (typeof oauthErr === "string") {
-    if (oauthErr === "oauth_link_conflict") error.value = t("page.login.s24");
-    else if (oauthErr && oauthErr !== "Configuration") error.value = t("page.login.s23");
-    else if (oauthErr === "Configuration") error.value = t("page.login.s25");
+    if (oauthErr === "oauth_link_conflict") error.value = t("page.login.thisSocialAccountIsAlreadyLinked");
+    else if (oauthErr && oauthErr !== "Configuration") error.value = t("page.login.socialLoginFailedPleaseTryAgain");
+    else if (oauthErr === "Configuration") error.value = t("page.login.socialLoginIsNotConfiguredYet");
   }
 });
 
@@ -64,7 +64,7 @@ async function handleSubmit() {
   error.value = null;
   if (navigator.onLine === false) {
     offline.value = true;
-    error.value = t("page.login.s34");
+    error.value = t("page.login.youAreOfflineSignInIs");
     return;
   }
   loading.value = true;
@@ -82,7 +82,7 @@ async function handleSubmit() {
     }
     if (data.token) goDashboard();
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.login.s11");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.login.networkErrorPleaseRetry");
   } finally {
     loading.value = false;
   }
@@ -92,7 +92,7 @@ async function handle2FA() {
   error.value = null;
   const code = totpCode.value.trim();
   if (!/^\d{6}$/.test(code) && !code.includes("-")) {
-    error.value = t("page.login.s12");
+    error.value = t("page.login.enterThe6DigitCodeOr");
     return;
   }
   loading.value = true;
@@ -101,10 +101,10 @@ async function handle2FA() {
     if (data.token) {
       goDashboard();
     } else {
-      error.value = t("page.login.s14");
+      error.value = t("page.login.verificationFailedPleaseRetry");
     }
   } catch (e) {
-    error.value = e instanceof ApiError && e.message ? e.message : t("page.login.s11");
+    error.value = e instanceof ApiError && e.message ? e.message : t("page.login.networkErrorPleaseRetry");
   } finally {
     loading.value = false;
   }
@@ -128,15 +128,15 @@ function fillDemo(em: string) {
   <!-- Step 2: 2FA -->
   <div v-if="step === '2fa'">
     <div class="head">
-      <h1>{{ t("page.login.s0") }}</h1>
-      <p>{{ t("page.login.s26") }}</p>
+      <h1>{{ t("page.login.twoFactorAuthentication") }}</h1>
+      <p>{{ t("page.login.enterThe6DigitCodeFrom") }}</p>
     </div>
     <form
       class="form"
       @submit.prevent="handle2FA"
     >
       <label class="field">
-        <span class="label">{{ t("page.login.s1") }}</span>
+        <span class="label">{{ t("page.login.verificationCode") }}</span>
         <el-input
           id="totp"
           v-model="totpCode"
@@ -146,7 +146,7 @@ function fillDemo(em: string) {
           autofocus
           required
         />
-        <span class="hint">{{ t("page.login.s27") }}</span>
+        <span class="hint">{{ t("page.login.backupCodesAreFormattedXxxxXxxx") }}</span>
       </label>
       <p
         v-if="error"
@@ -164,7 +164,7 @@ function fillDemo(em: string) {
         <el-icon v-if="!loading">
           <CircleCheck />
         </el-icon>
-        {{ loading ? t("page.login.s15") : t("page.login.s16") }}
+        {{ loading ? t("page.login.verifying") : t("page.login.verifyAndSignIn") }}
       </el-button>
       <button
         type="button"
@@ -173,7 +173,7 @@ function fillDemo(em: string) {
       >
         <el-icon :size="12">
           <ArrowLeft />
-        </el-icon> {{ t("page.login.s28") }}
+        </el-icon> {{ t("page.login.backToAccountEntry") }}
       </button>
     </form>
   </div>
@@ -181,15 +181,15 @@ function fillDemo(em: string) {
   <!-- Step 1: credentials -->
   <div v-else>
     <div class="head">
-      <h1>{{ t("page.login.s2") }}</h1>
-      <p>{{ t("page.login.s29") }}</p>
+      <h1>{{ t("page.login.welcomeBack") }}</h1>
+      <p>{{ t("page.login.signInToYourKnowledgeaiWorkspace") }}</p>
     </div>
 
     <div class="demo-box">
       <div class="demo-title">
         <el-icon :size="13">
           <InfoFilled />
-        </el-icon> {{ t("page.login.s30") }}
+        </el-icon> {{ t("page.login.demoAccountsPasswordForAllPassword123") }}
       </div>
       <div class="demo-grid">
         <button
@@ -214,14 +214,14 @@ function fillDemo(em: string) {
         class="w-full h-11"
         @click="oauthSignIn({ provider: 'google' })"
       >
-        {{ t("page.login.s21") }}
+        {{ t("page.login.continueWithGoogle") }}
       </el-button>
       <el-button
         v-if="oauthProviders.includes('github')"
         class="w-full h-11"
         @click="oauthSignIn({ provider: 'github' })"
       >
-        {{ t("page.login.s22") }}
+        {{ t("page.login.continueWithGithub") }}
       </el-button>
     </div>
     <div
@@ -229,7 +229,7 @@ function fillDemo(em: string) {
       class="sep"
     >
       <span class="sep-line" />
-      <span class="sep-text">{{ t("page.login.s3") }}</span>
+      <span class="sep-text">{{ t("page.login.orUseEmail") }}</span>
       <span class="sep-line" />
     </div>
 
@@ -238,7 +238,7 @@ function fillDemo(em: string) {
       @submit.prevent="handleSubmit"
     >
       <label class="field">
-        <span class="label">{{ t("page.login.s4") }}</span>
+        <span class="label">{{ t("page.login.email") }}</span>
         <el-input
           id="email"
           v-model="email"
@@ -250,11 +250,11 @@ function fillDemo(em: string) {
       </label>
       <label class="field">
         <span class="label-row">
-          <span class="label">{{ t("page.login.s5") }}</span>
+          <span class="label">{{ t("page.login.password") }}</span>
           <router-link
             to="/forgot-password"
             class="label-link"
-          >{{ t("page.login.s31") }}</router-link>
+          >{{ t("page.login.forgotPassword") }}</router-link>
         </span>
         <el-input
           id="password"
@@ -271,7 +271,7 @@ function fillDemo(em: string) {
         v-if="offline"
         class="form-warn"
       >
-        {{ t("page.login.s34") }}
+        {{ t("page.login.youAreOfflineSignInIs") }}
       </p>
       <p
         v-if="error"
@@ -291,17 +291,17 @@ function fillDemo(em: string) {
         <el-icon v-if="!loading">
           <Message />
         </el-icon>
-        {{ loading ? t("page.login.s19") : t("page.login.s20") }}
+        {{ loading ? t("page.login.signingIn") : t("page.login.signIn") }}
       </el-button>
     </form>
 
     <p class="foot">
-      {{ t("page.login.s32") }}
+      {{ t("page.login.dontHaveAnAccount") }}
       <router-link
         to="/register"
         class="primary-link"
       >
-        {{ t("page.login.s33") }}
+        {{ t("page.login.signUpFree") }}
       </router-link>
     </p>
   </div>

@@ -11,6 +11,9 @@
 
 import { zipFiles, type ZipEntry } from "./zip";
 import type { AgentTask } from "@kai/shared/agent/types";
+import { getI18nInstance, normalizeLocale, type Locale } from "@kai/shared/i18n/translate";
+
+type TFn = (key: string, vars?: Record<string, string | number>) => string;
 
 const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -28,7 +31,7 @@ interface Slide {
 }
 
 /** Extract slides from the report markdown: `#` = cover, `##` = content slide. */
-function buildSlides(task: AgentTask): Slide[] {
+function buildSlides(task: AgentTask, t: TFn): Slide[] {
   const md = task.report ?? "";
   const slides: Slide[] = [];
   let current: Slide | null = null;
@@ -64,18 +67,21 @@ function buildSlides(task: AgentTask): Slide[] {
       if (current) current.bullets.push(line.trim());
     }
   }
-  if (slides.length === 0) slides.push({ title: topic, bullets: ["（无内容）"], cover: true });
-  if (!hasCover) slides.unshift({ title: topic, bullets: [`数据来源：${task.kbName ?? "公开检索"}`], cover: true });
+  if (slides.length === 0) slides.push({ title: topic, bullets: [t("agentReport.export.noContent")], cover: true });
+  if (!hasCover) {
+    const source = task.kbName ?? t("agentReport.source.publicSearch");
+    slides.unshift({ title: topic, bullets: [t("agentReport.export.slideSource", { source })], cover: true });
+  }
   return slides;
 }
 
-function bulletP(text: string): string {
-  return `<a:p><a:pPr><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr><a:r><a:rPr lang="zh-CN" sz="1600"/><a:t>${esc(text)}</a:t></a:r></a:p>`;
+function bulletP(text: string, lang: string): string {
+  return `<a:p><a:pPr><a:buFont typeface="Arial"/><a:buChar char="•"/></a:pPr><a:r><a:rPr lang="${lang}" sz="1600"/><a:t>${esc(text)}</a:t></a:r></a:p>`;
 }
 
-function slideXml(slide: Slide): string {
-  const titleP = `<a:p><a:r><a:rPr lang="zh-CN" sz="${slide.cover ? 4000 : 2800}" b="1"/><a:t>${esc(slide.title)}</a:t></a:r></a:p>`;
-  const bodyPs = slide.bullets.length > 0 ? slide.bullets.map(bulletP).join("") : `<a:p><a:endParaRPr lang="zh-CN"/></a:p>`;
+function slideXml(slide: Slide, lang: string): string {
+  const titleP = `<a:p><a:r><a:rPr lang="${lang}" sz="${slide.cover ? 4000 : 2800}" b="1"/><a:t>${esc(slide.title)}</a:t></a:r></a:p>`;
+  const bodyPs = slide.bullets.length > 0 ? slide.bullets.map((b) => bulletP(b, lang)).join("") : `<a:p><a:endParaRPr lang="${lang}"/></a:p>`;
   return `${XML_HEAD}<p:sld xmlns:a="${A}" xmlns:r="${R}" xmlns:p="${P}">
   <p:cSld>
     <p:spTree>
@@ -126,7 +132,8 @@ const THEME_XML = `${XML_HEAD}<a:theme xmlns:a="${A}" name="Office Theme">
   </a:themeElements>
 </a:theme>`;
 
-const LAYOUT_XML = `${XML_HEAD}<p:sldLayout xmlns:a="${A}" xmlns:r="${R}" xmlns:p="${P}" type="title" preserve="1">
+function layoutXml(lang: string): string {
+  return `${XML_HEAD}<p:sldLayout xmlns:a="${A}" xmlns:r="${R}" xmlns:p="${P}" type="title" preserve="1">
   <p:cSld name="Title Slide">
     <p:spTree>
       <p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>
@@ -134,16 +141,17 @@ const LAYOUT_XML = `${XML_HEAD}<p:sldLayout xmlns:a="${A}" xmlns:r="${R}" xmlns:
       <p:sp>
         <p:nvSpPr><p:cNvPr id="2" name="Title 1"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="title"/></p:nvPr></p:nvSpPr>
         <p:spPr/>
-        <p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="zh-CN"/></a:p></p:txBody>
+        <p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="${lang}"/></a:p></p:txBody>
       </p:sp>
       <p:sp>
         <p:nvSpPr><p:cNvPr id="3" name="Content 1"/><p:cNvSpPr><a:spLocks noGrp="1"/></p:cNvSpPr><p:nvPr><p:ph type="body" idx="1"/></p:nvPr></p:nvSpPr>
         <p:spPr/>
-        <p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="zh-CN"/></a:p></p:txBody>
+        <p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr lang="${lang}"/></a:p></p:txBody>
       </p:sp>
     </p:spTree>
   </p:cSld>
 </p:sldLayout>`;
+}
 
 const MASTER_XML = `${XML_HEAD}<p:sldMaster xmlns:a="${A}" xmlns:r="${R}" xmlns:p="${P}">
   <p:cSld>
@@ -219,8 +227,12 @@ function slideRelsXml(): string {
 }
 
 /** Generate a PPTX file (Uint8Array) from an agent task report. */
-export function generatePptx(task: AgentTask): Uint8Array {
-  const slides = buildSlides(task);
+export function generatePptx(task: AgentTask, locale: Locale = "zh-CN"): Uint8Array {
+  const loc = normalizeLocale(locale);
+  const lang = loc === "en" ? "en-US" : "zh-CN";
+  const rawT = getI18nInstance().getFixedT(loc);
+  const t: TFn = (key, vars) => String(rawT(key, vars));
+  const slides = buildSlides(task, t);
   const n = slides.length;
   const entries: ZipEntry[] = [
     { name: "[Content_Types].xml", data: new TextEncoder().encode(contentTypesXml(n)) },
@@ -230,11 +242,11 @@ export function generatePptx(task: AgentTask): Uint8Array {
     { name: "ppt/theme/theme1.xml", data: new TextEncoder().encode(THEME_XML) },
     { name: "ppt/slideMasters/slideMaster1.xml", data: new TextEncoder().encode(MASTER_XML) },
     { name: "ppt/slideMasters/_rels/slideMaster1.xml.rels", data: new TextEncoder().encode(MASTER_RELS_XML) },
-    { name: "ppt/slideLayouts/slideLayout1.xml", data: new TextEncoder().encode(LAYOUT_XML) },
+    { name: "ppt/slideLayouts/slideLayout1.xml", data: new TextEncoder().encode(layoutXml(lang)) },
     { name: "ppt/slideLayouts/_rels/slideLayout1.xml.rels", data: new TextEncoder().encode(LAYOUT_RELS_XML) },
   ];
   for (let i = 0; i < n; i++) {
-    entries.push({ name: `ppt/slides/slide${i + 1}.xml`, data: new TextEncoder().encode(slideXml(slides[i])) });
+    entries.push({ name: `ppt/slides/slide${i + 1}.xml`, data: new TextEncoder().encode(slideXml(slides[i], lang)) });
     entries.push({ name: `ppt/slides/_rels/slide${i + 1}.xml.rels`, data: new TextEncoder().encode(slideRelsXml()) });
   }
   return zipFiles(entries);

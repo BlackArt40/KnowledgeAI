@@ -92,8 +92,8 @@ function bullets(xml: string): string[] {
   return [...body[0].matchAll(/<a:t>([\s\S]*?)<\/a:t>/g)].map((m) => m[1]);
 }
 
-function build(overrides: Partial<AgentTask> = {}) {
-  return unzipText(generatePptx(makeTask(overrides)));
+function build(overrides: Partial<AgentTask> = {}, locale?: "zh-CN" | "en") {
+  return unzipText(generatePptx(makeTask(overrides), locale));
 }
 
 describe("generatePptx - package structure", () => {
@@ -253,5 +253,23 @@ describe("generatePptx - escaping", () => {
     const slides = slideParts(build({ report: "# 中文封面\n## 中文小节\n- 中文条目" }));
     expect(titles(slides)).toEqual(["中文封面", "中文小节"]);
     expect(bullets(slides[1])).toEqual(["中文条目"]);
+  });
+});
+
+describe("generatePptx - locale", () => {
+  it("localizes language tags and generated labels for English", () => {
+    const parts = unzipText(generatePptx(makeTask({ report: "" }), "en"));
+    const slides = slideParts(parts);
+    expect(bullets(slides[0])).toEqual(["Source: Public search"]);
+    expect(bullets(slides[1])).toEqual(["(No content)"]);
+    const noBullet = slideParts(build({ report: "# Cover" }, "en"))[0];
+    expect(noBullet).toContain('<a:endParaRPr lang="en-US"/>');
+    expect(parts.get("ppt/slideLayouts/slideLayout1.xml")).toContain('<a:endParaRPr lang="en-US"/>');
+  });
+
+  it("uses the English language tag on title and bullet runs", () => {
+    const slides = slideParts(build({ report: "# Cover\n## Body\n- Point" }, "en"));
+    expect(slides[0]).toContain('<a:rPr lang="en-US" sz="4000"');
+    expect(slides[1]).toContain('<a:rPr lang="en-US" sz="1600"');
   });
 });

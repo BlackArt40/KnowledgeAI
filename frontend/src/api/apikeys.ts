@@ -5,12 +5,12 @@ import { request } from "./client";
 
 /** labelKey 指向共享语言包，渲染处经 t() 取文案（切 en 时不再残留中文）。 */
 export const SCOPES: { id: string; labelKey: string }[] = [
-  { id: "kb:read", labelKey: "page.api-keys.s28" },
-  { id: "kb:write", labelKey: "page.api-keys.s29" },
-  { id: "chat:read", labelKey: "page.api-keys.s30" },
-  { id: "agent:run", labelKey: "page.api-keys.s31" },
-  { id: "team:read", labelKey: "page.api-keys.s32" },
-  { id: "webhooks:write", labelKey: "page.api-keys.s33" },
+  { id: "kb:read", labelKey: "page.api-keys.knowledgeBaseRead" },
+  { id: "kb:write", labelKey: "page.api-keys.knowledgeBaseWrite" },
+  { id: "chat:read", labelKey: "page.api-keys.chat" },
+  { id: "agent:run", labelKey: "page.api-keys.agentResearch" },
+  { id: "team:read", labelKey: "page.api-keys.teamInfo" },
+  { id: "webhooks:write", labelKey: "page.api-keys.webhookManagement" },
 ];
 
 export interface ApiKey {

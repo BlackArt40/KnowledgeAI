@@ -47,7 +47,7 @@ async function submitCreate() {
     form.value = { name: "", scopes: ["kb:read"] };
     await refresh();
   } catch (e) {
-    createError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s42");
+    createError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.networkErrorPleaseRetry");
   } finally {
     creating.value = false;
   }
@@ -61,13 +61,13 @@ async function copySecret() {
 }
 
 async function revoke(id: string) {
-  if (!window.confirm(t("page.api-keys.s23") || t("page.api-keys.s23"))) return;
+  if (!window.confirm(t("page.api-keys.delete") || t("page.api-keys.delete"))) return;
   actionError.value = null;
   try {
     await revokeKey(id);
     await refresh();
   } catch (e) {
-    actionError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.s40");
+    actionError.value = e instanceof ApiError && e.message ? e.message : t("page.settings.saveFailed");
   }
 }
 
@@ -82,16 +82,16 @@ function keyDisplay(k: ApiKey): string {
   <div class="wrap">
     <div class="head">
       <div>
-        <h2>{{ t("page.api-keys.s1") }}</h2>
+        <h2>{{ t("page.api-keys.apiKeys") }}</h2>
         <p class="sub">
-          {{ t("page.api-keys.s36") }}
+          {{ t("page.api-keys.createAndManageKeysThatCall") }}
         </p>
       </div>
       <el-button
         type="primary"
         @click="createOpen = true; createError = null"
       >
-        {{ t("page.api-keys.s0") }}
+        {{ t("page.api-keys.createKey") }}
       </el-button>
     </div>
 
@@ -108,16 +108,16 @@ function keyDisplay(k: ApiKey): string {
         <el-icon :size="22"><Key /></el-icon>
       </span>
       <p class="empty-title">
-        {{ t("page.api-keys.s38") }}
+        {{ t("page.api-keys.noApiKeysYet") }}
       </p>
       <p class="empty-desc">
-        {{ t("page.api-keys.s37") }}
+        {{ t("page.api-keys.createYourFirstKeyToCall") }}
       </p>
       <el-button
         type="primary"
         @click="createOpen = true"
       >
-        {{ t("page.api-keys.s0") }}
+        {{ t("page.api-keys.createKey") }}
       </el-button>
     </div>
 
@@ -139,17 +139,17 @@ function keyDisplay(k: ApiKey): string {
             <span
               v-if="(k as { enabled?: boolean }).enabled === false"
               class="badge"
-            >{{ t("page.api-keys.s21") }}</span>
+            >{{ t("page.api-keys.disabled") }}</span>
           </span>
           <span class="key-meta">
             <span class="mono">{{ keyDisplay(k) }}</span>
             · {{ formatRelative(k.createdAt, i18next.language) }}
-            <span v-if="k.lastUsedAt"> · {{ t("page.api-keys.s5") }} {{ formatRelative(k.lastUsedAt, i18next.language) }}</span>
-            <span v-if="k.expiresAt"> · {{ t("page.api-keys.s34") }} {{ formatDate(k.expiresAt, i18next.language) }}</span>
+            <span v-if="k.lastUsedAt"> · {{ t("page.api-keys.iveSavedIt") }} {{ formatRelative(k.lastUsedAt, i18next.language) }}</span>
+            <span v-if="k.expiresAt"> · {{ t("page.api-keys.expires") }} {{ formatDate(k.expiresAt, i18next.language) }}</span>
             <span
               v-if="k.expiresAt && k.expiresAt <= Date.now()"
               class="badge"
-            >{{ t("page.api-keys.s35") }}</span>
+            >{{ t("page.api-keys.expired") }}</span>
           </span>
           <span class="scopes">
             <span
@@ -165,28 +165,28 @@ function keyDisplay(k: ApiKey): string {
           plain
           @click="revoke(k.id)"
         >
-          {{ t("page.api-keys.s23") }}
+          {{ t("page.api-keys.delete") }}
         </el-button>
       </div>
     </template>
 
     <el-dialog
       v-model="createOpen"
-      :title="t('page.api-keys.s2')"
+      :title="t('page.api-keys.usageExamples')"
       width="440px"
       @closed="createError = null"
     >
       <div class="form">
         <label class="field">
-          <span class="label">{{ t("page.model-settings.s38") }}</span>
+          <span class="label">{{ t("page.model-settings.getApiKey") }}</span>
           <el-input
             v-model="form.name"
-            :placeholder="t('page.api-keys.s8')"
+            :placeholder="t('page.api-keys.key')"
             required
           />
         </label>
         <div class="field">
-          <span class="label">{{ t("page.api-keys.s4") }}</span>
+          <span class="label">{{ t("page.api-keys.permissionScope") }}</span>
           <el-checkbox-group v-model="form.scopes">
             <el-checkbox
               v-for="s in SCOPES"
@@ -221,13 +221,13 @@ function keyDisplay(k: ApiKey): string {
     <!-- 一次性明文 secret -->
     <el-dialog
       :model-value="createdSecret !== null"
-      :title="t('page.api-keys.s10')"
+      :title="t('page.api-keys.calls')"
       width="480px"
       @update:model-value="(v: boolean) => { if (!v) createdSecret = null; }"
     >
       <div class="secret-box">
         <p class="hint">
-          {{ t("page.api-keys.s5") }}
+          {{ t("page.api-keys.iveSavedIt") }}
         </p>
         <code class="secret">{{ createdSecret }}</code>
       </div>
@@ -239,7 +239,7 @@ function keyDisplay(k: ApiKey): string {
           <el-icon v-else>
             <CopyDocument />
           </el-icon>
-          {{ copied ? t("page.2fa-enroll.s8") : t("common.copy") }}
+          {{ copied ? t("page.2fa-enroll.copied") : t("common.copy") }}
         </el-button>
         <el-button
           type="primary"

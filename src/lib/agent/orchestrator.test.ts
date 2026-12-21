@@ -98,14 +98,14 @@ function makeTask(patch: Partial<AgentTask> = {}): AgentTask {
 }
 
 /** 跑一次 runTask，把 4.2s 的进度动画用 fake timers 压掉。 */
-async function run(patch: Partial<AgentTask> = {}) {
+async function run(patch: Partial<AgentTask> = {}, opts: { locale?: string } = {}) {
   const events: AgentEvent[] = [];
   const task = makeTask(patch);
   vi.useFakeTimers();
   try {
     const pending = runTask(task, async (e) => {
       events.push(e);
-    });
+    }, opts);
     await vi.runAllTimersAsync();
     await pending;
   } finally {
@@ -312,5 +312,52 @@ describe("runTask - 失败与禁用节点", () => {
     expect(task.dagNodes?.find((n) => n.role === "writer")?.status).toBe("skipped");
     expect(task.dagNodes?.find((n) => n.role === "planner")?.enabled).toBe(true);
     expect(events.filter((e) => e.type === "step")).toHaveLength(3);
+  });
+});
+
+describe("runTask - locale 本地化", () => {
+  it("英文 locale：步骤 detail、DAG 名称、版本标签、通知与报告模板均为英文", async () => {
+    h.externalResults = externalFixture;
+    const { task, events } = await run({}, { locale: "en" });
+
+    expect(task.status).toBe("done");
+    expect(task.report).toContain("# AI 知识库 Research Report");
+    expect(task.report).toContain("> Source: Public search");
+    expect(task.report).toContain("## 1. 背景概述");
+    expect(task.report).toContain("## References");
+    expect(task.dagNodes?.[0].name).toBe("Planner Agent");
+
+    const details = events.filter((e) => e.type === "step").map((e) => e.step?.detail ?? "");
+    expect(details[0]).toBe("Broke down into 5 research sub-directions");
+    expect(details[1]).toBe("Retrieved 3 citations (0 internal + 3 external)");
+    expect(details[2]).toBe("Extracted 5 key insights");
+
+    expect(h.savedVersions).toEqual([["task_1", "v1 · Initial report"]]);
+    expect(h.notified[0][2]).toBe("Agent research report completed");
+    expect(h.notified[0][3]).toContain("AI 知识库");
+  });
+
+  it("英文 locale：零引用时的兜底文案与未检索提示为英文", async () => {
+    const { task } = await run({}, { locale: "en" });
+    expect(task.report).toContain("No citable sources were found for this research.");
+    expect(task.report).toContain("Limited knowledge-base material is available for");
+  });
+
+  it("英文 locale：PPT / Mind map 格式与 LLM prompt 使用英文模板", async () => {
+    h.llmEnabled = true;
+    h.llmReply = "";
+
+    const ppt = await run({ outputFormat: "ppt" }, { locale: "en" });
+    expect(ppt.task.report).toContain("## Slide 1 · Cover");
+    expect(ppt.task.report).toContain("- Source: Public search");
+    expect(ppt.task.report).toContain("· Summary");
+    const pptPrompt = JSON.stringify(h.chatCalls[0]);
+    expect(pptPrompt).toContain("PPT outline format");
+    expect(pptPrompt).toContain("Write a PPT outline");
+
+    h.chatCalls.length = 0;
+    const mind = await run({ outputFormat: "mindmap" }, { locale: "en" });
+    expect(mind.task.report).toContain("- References");
+    expect(JSON.stringify(h.chatCalls[0])).toContain("Mind map");
   });
 });
