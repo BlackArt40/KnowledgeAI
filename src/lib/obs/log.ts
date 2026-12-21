@@ -14,9 +14,9 @@
 //
 // Why pino (the ROADMAP plan named pino/winston): pino is dependency-light,
 // fast, and its JSON output + level + redact options map 1:1 onto the P6-2
-// acceptance criteria. The Edge runtime cannot import it (node:stream), so
-// the proxy logs through log-edge.ts (same JSON shape, Web-API only), and
-// the browser through log-browser.ts (pino/browser).
+// acceptance criteria. Next.js 16 Proxy runs on Node.js now, but the proxy
+// still logs through log-edge.ts (same JSON shape, zero-dependency) to keep
+// its bundle small; the browser uses log-browser.ts (pino/browser).
 // ---------------------------------------------------------------------------
 
 import { Writable } from "node:stream";

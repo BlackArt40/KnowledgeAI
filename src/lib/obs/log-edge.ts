@@ -1,11 +1,13 @@
 // ---------------------------------------------------------------------------
-// Edge-safe structured logger (P6-2): JSON lines for the Next.js proxy.
+// Lightweight structured logger (P6-2): JSON lines for the Next.js proxy.
 //
-// The Edge runtime cannot import pino (node:stream) or node:crypto, so the
-// proxy emits the same JSON shape by hand over console. This is the ONLY
-// file in the repo allowed to call console.* (asserted by
+// Next.js 16 Proxy always runs on the Node.js runtime (see src/proxy.ts), but
+// this helper intentionally stays zero-dependency (Web API only) so it keeps
+// the proxy bundle small and works if a future runtime moves it off Node.
+// This is the ONLY file in the repo allowed to call console.* (asserted by
 // scripts/smoke/test-logging.ts). Request correlation is explicit here: the
 // proxy mints/propagates the trace id, so call sites pass it as `requestId`.
+// Historical names (`logEdge` / `EdgeFields`) are kept for call-site stability.
 // ---------------------------------------------------------------------------
 
 type EdgeLevel = "info" | "warn" | "error";

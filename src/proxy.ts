@@ -14,6 +14,12 @@ import { isHealthProbePath, isRateLimitExempt, resolveTraceId } from "@/lib/http
 // ---------------------------------------------------------------------------
 // Rate Limiting Proxy
 //
+// Runtime: Next.js 16 Proxy ALWAYS runs on the Node.js runtime (Next rejects
+// route segment config such as `export const runtime` in a Proxy file; see
+// next/dist/build/analysis/get-page-static-info). It is NOT an Edge isolate,
+// so the Node-only imports below (pino log, globalThis stores) are supported;
+// keep this comment in sync with src/lib/rate-limit.ts.
+//
 // Protects /api/* routes from abuse. Uses distributed rate limiter:
 //   - REDIS_URL set    -> Redis sliding window (multi-instance)
 //   - REDIS_URL absent -> in-memory sliding window (single-instance, demo)
@@ -136,8 +142,10 @@ export async function proxy(req: NextRequest) {
   const tier = await tierOf(req);
   const result = await rateLimit(tier.key, tier.limit);
 
-  // P6-2: one structured request line per rate-limited API call (Edge-safe
-  // JSON over console - see log-edge.ts). Exempt routes (proxy-rules) skip
+  // P6-2: one structured request line per rate-limited API call (lightweight
+  // JSON over console via log-edge.ts; Proxy runs on Node.js runtime - the
+  // helper stays zero-dependency so it cannot assume Node-only globals).
+  // Exempt routes (proxy-rules) skip
   // this; their route-level http.response lines cover request tracking.
   // requestId == the X-Trace-Id minted/propagated above.
   logEdge.info("http.request", {
