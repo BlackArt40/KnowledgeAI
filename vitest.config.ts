@@ -18,11 +18,12 @@
 // packages/shared/** and run here as well; coverage only counts src/lib.
 //
 // Excluded on purpose (each needs a live service or has no runtime code):
-//   - rag/ocr.ts                      tesseract binaries + filesystem fixtures
-//                                     (pure isScannedPdf covered by ocr.test.ts)
 //   - rag/vector-index-interface.ts    interface only (backends are memory/pgvector)
 //   - rag/types.ts, team/types.ts     type-only modules
 //   - every *.test.ts                 the probes themselves
+// OCR (rag/ocr.ts) is included in coverage: its branching/fallback logic is
+// unit-tested with mocked tesseract/pdfjs in ocr.test.ts; the real tesseract
+// integration stays environment-gated in the test-parser smoke script.
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
@@ -73,34 +74,38 @@ export default defineConfig({
       include: ["src/lib/**"],
       exclude: [
         "**/*.test.ts",
-        "src/lib/rag/ocr.ts",
         "src/lib/rag/vector-index-interface.ts",
         "src/lib/rag/types.ts",
         "src/lib/team/types.ts",
       ],
       reporter: ["text", "text-summary", "json-summary", "json"],
       thresholds: {
-        // Floors come from the LOWEST observed run (local + CI), minus 3:
+        // Floors come from the LOWEST observed run (local + CI), minus 2-3:
         // some suites take timer/filesystem paths whose line count differs by
         // a few points between machines. The gate is here to catch real
         // regressions, not scheduler noise.
-        // 2026-12-10：agent-bus-redis 补齐后全局实测 81.14/78.32/81.57/67.45，
-        // 按「最低实测减 4」抬到 floor(77, 74, 77, 63)。
-        ...floor(77, 74, 77, 63),
+        // 2026-12-22：OCR mock 单测纳入统计后全局实测 82.41/79.65/85.07/70.16，
+        // 各目录按实测减 2 统一 ratchet 抬升（只升不降）；全局取 floor(80, 77, 83, 68)。
+        ...floor(80, 77, 83, 68),
 
         // ── P0: money / identity / tenant boundary / cited answers ────────
-        "src/lib/auth/**": floor(93, 90, 94, 86),
-        "src/lib/billing/**": floor(88, 86, 91, 71),
-        "src/lib/team/**": floor(95, 92, 95, 82),
-        "src/lib/workspace/**": floor(93, 92, 85, 65),
-        "src/lib/apikeys/**": floor(96, 92, 97, 91),
-        "src/lib/rag/**": floor(87, 85, 92, 77),
+        "src/lib/auth/**": floor(96, 92, 96, 87),
+        "src/lib/billing/**": floor(88, 86, 92, 73),
+        "src/lib/team/**": floor(96, 92, 96, 84),
+        "src/lib/workspace/**": floor(95, 92, 86, 85),
+        "src/lib/apikeys/**": floor(96, 94, 98, 92),
+        // 2026-12-22：ocr.ts 纳入统计（实测 91.02/89.12/94.48/80.03），
+        // 按实测减 2 抬到 floor(89, 87, 92, 78)。
+        "src/lib/rag/**": floor(89, 87, 92, 78),
         // PII in provider error bodies: redaction is a single 40-line module,
         // so it is held near-total instead of at the directory average.
-        "src/lib/obs/redact.ts": floor(97, 97, 97, 97),
+        "src/lib/obs/redact.ts": floor(98, 98, 98, 98),
 
         // ── P1: availability / data integrity (raised to 70 in batch 2) ───
-        "src/lib/db/**": floor(33, 32, 43, 21),
+        // 2026-12-22：单测实测 44.09/42.65/74.51/27.00，抬到 floor(42, 40, 72, 25)。
+        // 行覆盖仍低于 P1 70 目标：persist/hydrate 语义主要由 pnpm test:db 真库集成承担，
+        // 后续优先补真库用例而非堆 mock。
+        "src/lib/db/**": floor(42, 40, 72, 25),
         // 2026-12-10：agent-bus-redis 用假 ioredis 打通后（该文件 100% 行覆盖），
         // queue/** 实测 81.95/80.41/75.79/71.05，按「实测减 2」抬到
         // floor(79, 78, 73, 69)。
@@ -110,24 +115,24 @@ export default defineConfig({
         // branches 在 CI 上实测 90.77（v8 跨 worker 会丢少量分支数据，比本地低
         // 约 1.8），故该维按 CI 实测减 2 取 89，其余按本地实测减 2。
         "src/lib/agent/**": floor(97, 96, 95, 89),
-        "src/lib/chat/**": floor(55, 53, 61, 38),
-        "src/lib/kb/**": floor(58, 56, 62, 43),
-        "src/lib/security/**": floor(68, 65, 68, 65),
-        // 2026-12-10：s3.test.ts 用本地 s3rver 打通上传/下载/删除/复制/分片后，
-        // storage/** 实测 93.78/91.49/96.67/85.00，按「实测减 2」抬到
-        // floor(91, 89, 94, 83)。（此前 cleanup 补测后是 65/62/58/41。）
-        "src/lib/storage/**": floor(91, 89, 94, 83),
-        "src/lib/upload/**": floor(97, 97, 97, 92),
-        "src/lib/collab/**": floor(86, 82, 81, 73),
-        "src/lib/webhooks/**": floor(91, 86, 87, 81),
-        "src/lib/realtime/**": floor(89, 88, 90, 74),
-        "src/lib/llm/**": floor(82, 84, 81, 67),
-        "src/lib/health/**": floor(78, 77, 85, 70),
-        "src/lib/admin/**": floor(73, 68, 62, 45),
-        "src/lib/notifications/**": floor(95, 90, 92, 66),
-        "src/lib/integrations/**": floor(58, 56, 49, 50),
-        "src/lib/kg/**": floor(92, 90, 92, 75),
-        "src/lib/models/**": floor(65, 53, 44, 43),
+        "src/lib/chat/**": floor(87, 85, 84, 75),
+        "src/lib/kb/**": floor(81, 75, 76, 66),
+        "src/lib/security/**": floor(81, 75, 77, 80),
+        // 2026-12-22：按实测 95.33/92.98/100/87.10 减 2 抬到 floor(93, 90, 98, 85)。
+        "src/lib/storage/**": floor(93, 90, 98, 85),
+        "src/lib/upload/**": floor(98, 98, 98, 94),
+        "src/lib/collab/**": floor(87, 83, 82, 74),
+        "src/lib/webhooks/**": floor(92, 86, 88, 81),
+        "src/lib/realtime/**": floor(92, 89, 94, 74),
+        // 2026-12-22：CI 统计口径下 functions/branches 低于本地（最低实测
+        // 89.47/90.23/84.61/75.30），按最低实测减 2 取 floor(87, 88, 82, 73)。
+        "src/lib/llm/**": floor(87, 88, 82, 73),
+        "src/lib/health/**": floor(79, 78, 86, 71),
+        "src/lib/admin/**": floor(79, 73, 67, 49),
+        "src/lib/notifications/**": floor(96, 90, 93, 69),
+        "src/lib/integrations/**": floor(60, 57, 50, 51),
+        "src/lib/kg/**": floor(93, 90, 92, 79),
+        "src/lib/models/**": floor(96, 93, 98, 88),
         // 2026-12-09：provider.test.ts 覆盖四类搜索的映射/降级与抓取清洗后，
         // external/** 实测 96.61/95.48/100/79.65，按「实测减 2」设为
         // floor(94, 93, 98, 77)（此前只是统计项，没有门槛）。
@@ -138,7 +143,7 @@ export default defineConfig({
         // floor above.
 
         // Top-level helpers (rate-limit, config, crypto, secrets, sse, ...).
-        "src/lib/*.ts": floor(56, 54, 59, 41),
+        "src/lib/*.ts": floor(71, 70, 74, 68),
       },
     },
   },
