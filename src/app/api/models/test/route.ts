@@ -31,11 +31,12 @@ async function handlePOST(req: Request) {
       return apiBadRequest("baseUrl 和 chatModel 必填");
   }
 
-  // F1: this endpoint performs a real outbound POST to {baseUrl}/{...} and
-  // echoes the first 200 chars of a non-2xx body - an unvalidated baseUrl is
-  // both an SSRF probe and a potential credential-leak channel.
+  // F1: this endpoint performs a real outbound POST to {baseUrl}/{...} - an
+  // unvalidated baseUrl is both an SSRF probe and a credential-leak channel.
+  // The validated URL object is what we actually request (never the raw input).
+  let target: string;
   try {
-    await resolveSafeModelBaseUrl(baseUrl);
+    target = (await resolveSafeModelBaseUrl(baseUrl)).toString().replace(/\/$/, "");
   } catch (err) {
     if (modelId) setTestResult(u.id, modelId, false);
     return apiError(400, "bad_request", err instanceof Error ? err.message : "模型地址不被允许", { ok: false });
@@ -44,17 +45,68 @@ async function handlePOST(req: Request) {
   const start = Date.now();
 
   try {
-    const res = await fetch(`${baseUrl}/chat/completions`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}) },
-      body: JSON.stringify({ model: chatModel, messages: [{ role: "user", content: "Hi" }], max_tokens: 8, stream: false }),
-      signal: AbortSignal.timeout(15000),
+    // Security review: a public host can 302/307 to the cloud metadata
+    // service, so redirects MUST be followed manually and every hop
+    // re-validated with the same SSRF policy (see src/lib/security/ssrf.ts).
+    const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);
+    const MAX_REDIRECTS = 3;
+    let requestUrl = `${target}/chat/completions`;
+    let method = "POST";
+    let requestBody: string | undefined = JSON.stringify({
+      model: chatModel,
+      messages: [{ role: "user", content: "Hi" }],
+      max_tokens: 8,
+      stream: false,
     });
+    let res: Response | null = null;
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      res = await fetch(requestUrl, {
+        method,
+        headers: {
+          ...(method === "POST" ? { "Content-Type": "application/json" } : {}),
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+        },
+        body: requestBody,
+        redirect: "manual",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!REDIRECT_STATUS.has(res.status)) break;
+      const location = res.headers.get("location");
+      if (!location) {
+        if (modelId) setTestResult(u.id, modelId, false);
+        return apiError(502, "upstream_error", `HTTP ${res.status}（重定向缺少 Location）`, {
+          ok: false,
+          latency: Date.now() - start,
+        });
+      }
+      const next = new URL(location, requestUrl).toString();
+      try {
+        await resolveSafeModelBaseUrl(next);
+      } catch (err) {
+        if (modelId) setTestResult(u.id, modelId, false);
+        return apiError(400, "bad_request", err instanceof Error ? err.message : "重定向目标不被允许", {
+          ok: false,
+        });
+      }
+      if (res.status === 303 || ((res.status === 301 || res.status === 302) && method === "POST")) {
+        method = "GET";
+        requestBody = undefined;
+      }
+      requestUrl = next;
+      if (hop === MAX_REDIRECTS) {
+        if (modelId) setTestResult(u.id, modelId, false);
+        return apiError(502, "upstream_error", "重定向次数过多", { ok: false, latency: Date.now() - start });
+      }
+    }
     const latency = Date.now() - start;
+    if (!res) {
+      return apiError(502, "upstream_error", "连接失败", { ok: false, latency });
+    }
     if (!res.ok) {
-      const text = await res.text().catch(() => "");
+      // Never echo the upstream body: it can contain internal host names or
+      // metadata responses (the original SSRF leak channel).
       if (modelId) setTestResult(u.id, modelId, false);
-      return apiError(502, "upstream_error", `HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ""}`, { ok: false, latency });
+      return apiError(502, "upstream_error", `HTTP ${res.status}`, { ok: false, latency });
     }
     const data = await res.json();
     const reply = data.choices?.[0]?.message?.content ?? "";
@@ -63,9 +115,10 @@ async function handlePOST(req: Request) {
       return NextResponse.json({ ok: true, reply: String(reply).slice(0, 100), latency, model: sanitize(getModel(u.id, modelId)!) });
     }
     return NextResponse.json({ ok: true, reply: String(reply).slice(0, 100), latency });
-  } catch (err) {
+  } catch {
     const latency = Date.now() - start;
     if (modelId) setTestResult(u.id, modelId, false);
-    return apiError(502, "upstream_error", err instanceof Error ? err.message : "连接失败", { ok: false, latency });
+    // Generic message: err.message can leak internal hostnames / DNS details.
+    return apiError(502, "upstream_error", "连接失败", { ok: false, latency });
   }
 }
