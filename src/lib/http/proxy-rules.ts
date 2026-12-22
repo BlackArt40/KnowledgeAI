@@ -26,7 +26,7 @@ export interface ExemptRule {
  *      （每次页面加载）、openapi.json GET。
  * 健康探针（/api/health*）由 isHealthProbePath 在 proxy 更早处短路。
  */
-export const RATE_LIMIT_EXEMPT_RULES: readonly ExemptRule[] = [
+const RATE_LIMIT_EXEMPT_RULES: readonly ExemptRule[] = [
   { path: "/api/chat", methods: ["POST"] },
   { path: "/api/agent/run", methods: ["POST"] },
   { path: "/api/billing/webhook", methods: ["POST"] },
@@ -38,7 +38,7 @@ export const RATE_LIMIT_EXEMPT_RULES: readonly ExemptRule[] = [
 ];
 
 /** 健康探针路径：不得等待 DB 水合、不得被限流（liveness 必须与依赖解耦）。 */
-export const HEALTH_PROBE_PATHS: ReadonlySet<string> = new Set([
+const HEALTH_PROBE_PATHS: ReadonlySet<string> = new Set([
   "/api/health",
   "/api/health/ready",
   "/api/health/db",
