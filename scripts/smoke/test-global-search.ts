@@ -1,9 +1,9 @@
 // @ts-nocheck
-// P5-2 acceptance verification: global search over all core entities.
+// Acceptance verification: global search over all core entities.
 //   - /api/search returns hits for KB / document / conversation / agent
-//     task / settings entries, workspace-scoped (P4-3) + role-filtered
+//     task / settings entries, workspace-scoped + role-filtered
 //   - response latency < 100ms (elapsedMs field + warmed end-to-end)
-//   - /api/agent/tasks workspace filter (P4-3 gap fix) holds
+//   - /api/agent/tasks workspace filter (gap fix) holds
 // Run: npx tsx scripts/smoke/test-global-search.ts   (requires `pnpm dev` on :3000)
 
 import { resolveSmokeBase } from "./lib/base-url";
@@ -132,7 +132,7 @@ async function main() {
   const secSearch = await req("GET", `/api/search?q=${encodeURIComponent("2FA")}`, { token: owner });
   check("search: settings hit by keyword (2FA)", (secSearch.data?.results?.settings ?? []).some((s) => s.id === "sec-2fa" && s.href === "/settings?tab=security"), JSON.stringify(secSearch.data?.results?.settings ?? []));
 
-  // ── 4. Workspace 隔离 (P4-3) ─────────────────────────────────────────
+  // ── 4. Workspace 隔离 ─────────────────────────────────────────
   console.log("\n── 4. Workspace 隔离 ──");
   const wsRes = await req("POST", "/api/workspaces", { token: owner, body: { name: "P52 搜索隔离区", memberEmails: ["editor@knowledgeai.dev"] } });
   const wsB = wsRes.data?.workspace?.id;
@@ -145,7 +145,7 @@ async function main() {
     const inWsB = await req("GET", `/api/search?q=${encodeURIComponent("P52-WSB")}`, { token: owner, ws: wsB });
     check("search: ws-B KB visible when switched to ws-B", (inWsB.data?.results?.kbs ?? []).some((k) => k.name.includes("P52-WSB")), JSON.stringify(inWsB.data?.results?.kbs ?? []));
 
-    // agent task in ws-B must not leak into default-ws task list (P4-3 gap fix)
+    // agent task in ws-B must not leak into default-ws task list (gap fix)
     const taskB = await req("POST", "/api/agent/run", {
       token: owner, ws: wsB,
       body: { topic: "P52-WSB 专属调研主题", outputFormat: "report", maxSteps: 2 },

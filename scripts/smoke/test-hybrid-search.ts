@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P1-2 acceptance verification: reranking + query rewrite + hybrid search filters.
+// Acceptance verification: reranking + query rewrite + hybrid search filters.
 // Run: npx tsx scripts/test-hybrid-search.ts
 async function main() {
   let failures = 0;

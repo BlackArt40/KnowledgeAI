@@ -17,7 +17,7 @@ function log(name, method, path, status, ok, detail = "") {
   console.log(`${icon} ${method} ${path} -> ${status} ${detail ? "| " + detail : ""}`);
 }
 
-// P6-3: API routes require auth - login()/api() live in ./helpers.mjs.
+// API routes require auth - login()/api() live in ./helpers.mjs.
 
 async function req(method, path, body) {
   const opts = { method };
@@ -196,7 +196,7 @@ async function main() {
   r = await req("GET", "/api/security");
   log("安全总览", "GET", "/api/security", r.status, r.status === 200 && !!r.data?.twoFactor, `2FA=${r.data?.twoFactor?.enabled} sessions=${r.data?.sessions?.length}`);
 
-  // P3-1 契约: 关闭需验证码（安全门），开启走 enroll 流程返回 secret + QR
+  // 契约: 关闭需验证码（安全门），开启走 enroll 流程返回 secret + QR
   r = await req("POST", "/api/security/2fa", { action: "disable" });
   log("关闭2FA(无码被拦)", "POST", "/api/security/2fa", r.status, r.status === 400 && !!r.data?.error, `error=${r.data?.error}`);
 
@@ -240,7 +240,7 @@ async function main() {
   log("系统配置", "GET", "/api/admin/config", r.status, r.status === 200 && !!r.data?.defaultModel, `model=${r.data?.defaultModel} providers=${r.data?.providers?.length}`);
 
   // rateLimitPerMin is env-controlled (proxy reads RATE_LIMIT_PER_MIN directly,
-  // P3-3) - the PATCH succeeds but the value always mirrors the environment.
+  // ) - the PATCH succeeds but the value always mirrors the environment.
   r = await req("PATCH", "/api/admin/config", { rateLimitPerMin: 100 });
   const envRate = r.data?.config?.rateLimitPerMin;
   log("更新配置", "PATCH", "/api/admin/config", r.status, r.status === 200 && r.data?.config?.rateLimitEnvControlled === true && typeof envRate === "number", `rateLimit=${envRate} envControlled=${r.data?.config?.rateLimitEnvControlled}`);
@@ -300,7 +300,7 @@ async function main() {
     log("清理API密钥", "DELETE", `/api/api-keys/${v1KeyId}`, r.status, r.status === 200);
   }
 
-  // ── 11. P7-1: Webhook ──
+  // ── 11. Webhook ──
   console.log("\n── Webhook ──");
   r = await req("POST", "/api/webhooks", { name: "itest", url: "https://example.com/hook", events: ["kb.ready"] });
   const whId = r.data?.webhook?.id;
@@ -312,7 +312,7 @@ async function main() {
   r = await req("DELETE", `/api/webhooks/${whId}`);
   log("删除Webhook", "DELETE", `/api/webhooks/${whId}`, r.status, r.status === 200);
 
-  // ── 12. P7-2: 群机器人 ──
+  // ── 12. 群机器人 ──
   console.log("\n── 群机器人 ──");
   r = await req("POST", "/api/integrations/bot", { name: "itest-bot", platform: "test", kbId });
   const botToken = r.data?.bot?.token;
@@ -334,7 +334,7 @@ async function main() {
   r = await req("DELETE", `/api/integrations/bot/${botId}`);
   log("删除机器人", "DELETE", `/api/integrations/bot/${botId}`, r.status, r.status === 200);
 
-  // ── 13. P7-3: 知识图谱 ──
+  // ── 13. 知识图谱 ──
   console.log("\n── 知识图谱 ──");
   r = await req("GET", `/api/knowledge-base/${kbId}/graph`);
   log("图谱数据", "GET", `/api/knowledge-base/${kbId}/graph`, r.status, r.status === 200 && Array.isArray(r.data?.nodes) && Array.isArray(r.data?.edges));
@@ -343,7 +343,7 @@ async function main() {
   r = await req("GET", "/api/knowledge-base/nonexistent/graph");
   log("图谱KB不存在", "GET", "/api/knowledge-base/nonexistent/graph", r.status, r.status === 404);
 
-  // ── 14. P7-4: 多模态（图片混合提问，demo OCR 路径） ──
+  // ── 14. 多模态（图片混合提问，demo OCR 路径） ──
   console.log("\n── 多模态 ──");
   const imgB64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
   const mmRes = await fetch(`${BASE}/api/chat`, {

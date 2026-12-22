@@ -44,7 +44,7 @@ async function benchmarkPage(name, path, runs = 3) {
 
 const benchmarks = [];
 
-// P6-3: API routes require auth - login()/AUTH/api() live in ./helpers.mjs.
+// API routes require auth - login()/AUTH/api() live in ./helpers.mjs.
 
 async function timedReq(method, path, body) {
   const opts = { method };
@@ -183,7 +183,7 @@ async function main() {
 
   // ── 5. 限流测试 ──
   console.log("\n── 限流测试 (Rate Limiting) ──\n");
-  // P6-3: the user-tier limit is env-controlled (RATE_LIMIT_PER_MIN, exposed
+  // The user-tier limit is env-controlled (RATE_LIMIT_PER_MIN, exposed
   // top-level via /api/admin/config) - read the effective value and probe
   // beyond it so the assertion holds under any dev/CI configuration.
   // 必须先读档位再决定是否等窗口：CI 把窗口抬到 20000 时探测会被跳过，

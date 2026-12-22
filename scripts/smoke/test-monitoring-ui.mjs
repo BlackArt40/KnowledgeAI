@@ -1,4 +1,4 @@
-// P6-1 acceptance verification in a real headless Chrome via CDP:
+// Acceptance verification in a real headless Chrome via CDP:
 // the /admin/monitoring dashboard renders the SLI sections (QPS chart,
 // latency percentiles, LLM by-model table, RAG/doc/agent cards, recent
 // traces with expandable span trees, recent errors), and non-admins cannot

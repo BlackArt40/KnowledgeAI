@@ -23,7 +23,8 @@ import {
 import { persistTask } from "@/lib/db/persist/agent";
 import { persistOrder } from "@/lib/db/persist/billing";
 import { persistConversation, persistMessage } from "@/lib/db/persist/chat";
-import { persistNotification, persistWebhookSubscription } from "@/lib/db/persist/integrations";
+import { persistNotification } from "@/lib/db/persist/notifications";
+import { persistWebhookSubscription } from "@/lib/db/persist/webhooks";
 import { persistDoc, persistKb } from "@/lib/db/persist/kb";
 import { loadDocFromDb, loadOrderFromDb, loadTaskFromDb, loadWebhookFromDb } from "@/lib/db/hydrate";
 import { hydrateConversations, hydrateNotifications } from "@/lib/db/hydrate/feeds";
@@ -290,7 +291,7 @@ suite("写穿 → 回源往返", () => {
       tags: ["a"],
       messages: [],
     });
-    // L-5：消息由 persistMessage 逐条写（persistConversation 只 upsert 会话行）
+    // 消息由 persistMessage 逐条写（persistConversation 只 upsert 会话行）
     await persistMessage(convId, { id: `${PREFIX}_m2`, role: "assistant", content: "答", createdAt: now - 3000 });
     await persistMessage(convId, { id: `${PREFIX}_m1`, role: "user", content: "问", createdAt: now - 4000 });
 

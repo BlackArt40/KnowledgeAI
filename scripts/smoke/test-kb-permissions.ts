@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P4-2 acceptance verification: fine-grained KB permissions.
+// Acceptance verification: fine-grained KB permissions.
 //   - document-level access (private/view/edit) with inheritance
 //   - per-KB member role overrides (owner-granted editor/viewer)
 //   - permission-change audit trail

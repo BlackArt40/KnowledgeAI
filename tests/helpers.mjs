@@ -1,5 +1,5 @@
 // Shared helpers for the integration suites (tests/{functional,api,performance}).
-// P7-5: single source of truth for demo-account login + authenticated requests -
+// Single source of truth for demo-account login + authenticated requests -
 // session mechanics or demo credentials only need to change here, not in every suite.
 // Usage: import { login, api, BASE, AUTH } from "./helpers.mjs";
 //   await login();                       // owner@knowledgeai.dev / password123

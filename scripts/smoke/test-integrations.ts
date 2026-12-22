@@ -1,7 +1,7 @@
 // @ts-nocheck
-// P7-2 acceptance verification: integrations.
+// Acceptance verification: integrations.
 //   1. Embeddable widget - kai-widget.js + demo.html served; file is
-//      self-contained (no import/require); CORS on the v1 API (F17: denied on
+//      self-contained (no import/require); CORS on the v1 API (denied on
 //      a production instance without an allowlist, reflected for a listed
 //      Origin on the :3100 instance that has one)
 //   2. Chat bots - create bindings per platform; callbacks answer in the
@@ -11,7 +11,7 @@
 //      integration tier 429s independently (second `next start` instance,
 //      same pattern as test-health.ts)
 //   4. Chrome extension - manifest valid + referenced files exist
-// Run: npx tsx scripts/smoke/test-integrations.ts   (requires `pnpm build && pnpm start`; the F17 CORS deny assertions only hold on a production server)
+// Run: npx tsx scripts/smoke/test-integrations.ts (requires `pnpm build && pnpm start`; the CORS deny assertions only hold on a production server)
 
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -25,7 +25,7 @@ import { DETACHED, killTree, assertPortFree } from "./lib/proc";
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 // Local-only origin (validated port, no other URL component honored).
 const BASE = resolveSmokeBase();
-/** Origin used for the CORS assertions (F17). The :3100 instance is spawned
+/** Origin used for the CORS assertions. The :3100 instance is spawned
  *  with exactly this value in CORS_ALLOWED_ORIGINS. */
 const CORS_ALLOWED_ORIGIN = "https://example-widget-site.com";
 const CORS_OTHER_ORIGIN = "https://not-on-the-allowlist.example.com";
@@ -74,7 +74,7 @@ async function main() {
   check("widget demo.html: 200", demo.status === 200, `status=${demo.status}`);
 
   // CORS for the widget's cross-origin chat call.
-  // F17 (2026-09-30): with CORS_ALLOWED_ORIGINS unset, reflection is now a
+  // With CORS_ALLOWED_ORIGINS unset, reflection is now a
   // dev-only convenience. The smoke-infra job runs this against a PRODUCTION
   // `next start` instance, so the correct expectation here is DENY: no
   // Access-Control-Allow-Origin header at all (the browser then blocks the
@@ -182,7 +182,7 @@ async function main() {
       DATABASE_URL: "",
       REDIS_URL: "",
       RATE_LIMIT_INTEGRATION_PER_MIN: "3",
-      // F17: the allowlist-hit CORS path can only be observed on a server that
+      // The allowlist-hit CORS path can only be observed on a server that
       // actually has an allowlist configured (the main :3000 instance is
       // production without one, and must stay denied).
       CORS_ALLOWED_ORIGINS: CORS_ALLOWED_ORIGIN,
@@ -201,7 +201,7 @@ async function main() {
     }
     check(":3100 production instance up", up);
 
-    // ── F17: the allowlist-hit CORS path (only observable with a configured
+    // ── the allowlist-hit CORS path (only observable with a configured
     // allowlist). Same production mode as :3000, but CORS_ALLOWED_ORIGINS is
     // set, so a listed Origin IS reflected and an unlisted one is not.
     const corsListed = await fetch("http://localhost:3100/api/health", {

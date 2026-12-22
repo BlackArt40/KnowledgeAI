@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P6-1 acceptance verification (HTTP): observability.
+// Acceptance verification (HTTP): observability.
 //   - GET /api/admin/monitoring exposes the SLI + queue snapshot aggregate
 //     (owner 200, editor 403, anonymous 401)
 //   - full-chain tracing: a request carrying X-Trace-Id produces a trace

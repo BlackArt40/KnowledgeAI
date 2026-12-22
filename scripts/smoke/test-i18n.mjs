@@ -1,4 +1,4 @@
-// P5-4 acceptance verification in a real headless Chrome via CDP.
+// Acceptance verification in a real headless Chrome via CDP.
 //   - default UI renders in Chinese (zh)
 //   - Globe switcher flips the app to English immediately (no reload)
 //   - the preference persists in localStorage + `kai-locale` cookie + <html lang>
@@ -29,7 +29,7 @@ async function main() {
 
   const chrome = await launchChrome({ name: "test-i18n", port: PORT, profile: PROFILE });
 
-  // P7-5: guarantee Chrome dies on EVERY exit path - process.exit()
+  // Guarantee Chrome dies on EVERY exit path - process.exit()
   // skips finally blocks, so this handler is the last line of defense.
   process.on("exit", () => { try { chrome.kill("SIGKILL"); } catch {} });
   let exitCode = 0;

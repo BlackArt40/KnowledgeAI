@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P7-4 acceptance verification: multimodal support.
+// Acceptance verification: multimodal support.
 //   1. 图片文档可被检索: generate an image with text (canvas) -> upload ->
 //      OCR/vision indexed -> a chat query about that text retrieves the image
 //      document as a source

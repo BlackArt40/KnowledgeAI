@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P1-4 acceptance verification: multi-turn context, intent recognition, follow-ups.
+// Acceptance verification: multi-turn context, intent recognition, follow-ups.
 // Run: npx tsx scripts/smoke/test-conversation.ts
 async function main() {
   let failures = 0;

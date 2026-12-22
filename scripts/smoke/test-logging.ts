@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P6-2 acceptance verification (HTTP + static scan): structured logging.
+// Acceptance verification (HTTP + static scan): structured logging.
 //   - static scan: ZERO console.* remains in server-side code (src/lib,
 //     src/app/api, proxy, instrumentation, worker, seed, root scripts) -
 //     the only allowed file is src/lib/obs/log-edge.ts (Edge runtime)

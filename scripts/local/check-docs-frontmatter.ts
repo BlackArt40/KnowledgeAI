@@ -69,7 +69,7 @@ function parseFrontmatter(content: string): Record<string, unknown> | null {
     const idx = line.indexOf(":");
     if (idx === -1) return null;
     const key = line.slice(0, idx).trim();
-    // P0-7: narrow from the string raw value explicitly - `value` stays
+    // Narrow from the string raw value explicitly - `value` stays
     // `unknown` for the record but all string ops run on the const `raw`
     // (TS can't narrow a mutable `unknown` across branches).
     const raw = line.slice(idx + 1).trim();

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P7-2 acceptance verification: VS Code extension (代码库内 RAG 问答).
+// Acceptance verification: VS Code extension (代码库内 RAG 问答).
 //
 //   1. Manifest structure (vsce package.json: main/engines/commands).
 //   2. ask.js SSE client against a live server: login -> API key (chat:read)

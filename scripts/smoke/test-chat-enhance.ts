@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P5-3 acceptance verification: conversation experience enhancements.
+// Acceptance verification: conversation experience enhancements.
 //   - like/dislike feedback persists + is queryable (GET /api/chat/feedback)
 //   - negative feedback down-weights the disliked answer's cited documents
 //     in later retrievals (RAG feedback loop)
