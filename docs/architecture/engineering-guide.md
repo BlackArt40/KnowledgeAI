@@ -81,7 +81,11 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 `test-conversation`（↔ `rag/conversation-context.test.ts`）、`test-hybrid-search`（↔ `rag/{hybrid-search,reranker,query-rewrite,retriever}.test.ts`）、
 `test-strip-html`（↔ `rag/parser.test.ts`）、`test-fallback`（↔ `auth/kb/admin` store 单测的 demo 内存模式）、
 `test-is-scanned`（↔ `rag/ocr.test.ts`）。
-OCR 相关的 `test-parser` 暂保留（依赖 `.tessdata` 的环境验证未被单测覆盖）。
+`test-parser` 保留为真实 tesseract / `.tessdata` 环境验收（OCR 分支已由 `rag/ocr.test.ts` 的 mock 单测覆盖）。
+
+**暂缓项与覆盖边界**：
+- 变异测试（Stryker）登记为暂缓；触发条件：`auth` / `billing` 用例继续增长后仍出现漏出缺陷，再只对这两个目录接入。
+- `src/lib/db/**` 行覆盖仍低于 P1 70 目标（当前实测约 44/43/75/27）：`persist/*` / `hydrate/*` 的语义主要由 `pnpm test:db` 的真实 PostgreSQL 集成覆盖，后续优先补真库用例而非堆 mock。
 
 ## 5. 已知坑与边界
 
