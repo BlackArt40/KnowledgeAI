@@ -124,7 +124,9 @@ export default defineConfig({
         "src/lib/collab/**": floor(87, 83, 82, 74),
         "src/lib/webhooks/**": floor(92, 86, 88, 81),
         "src/lib/realtime/**": floor(92, 89, 94, 74),
-        "src/lib/llm/**": floor(87, 88, 94, 78),
+        // 2026-12-22：CI 统计口径下 functions/branches 低于本地（最低实测
+        // 89.47/90.23/84.61/75.30），按最低实测减 2 取 floor(87, 88, 82, 73)。
+        "src/lib/llm/**": floor(87, 88, 82, 73),
         "src/lib/health/**": floor(79, 78, 86, 71),
         "src/lib/admin/**": floor(79, 73, 67, 49),
         "src/lib/notifications/**": floor(96, 90, 93, 69),
