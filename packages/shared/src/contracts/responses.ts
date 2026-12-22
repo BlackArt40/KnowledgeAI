@@ -10,7 +10,7 @@ import { z } from "zod";
 // KB responses
 // ─────────────────────────────────────────────────────────────────────────
 
-export const KbSettingsSchema = z
+const KbSettingsSchema = z
   .object({
     chunkSize: z.number(),
     chunkOverlap: z.number(),
@@ -20,7 +20,7 @@ export const KbSettingsSchema = z
   })
   .partial();
 
-export const KbStatsSchema = z.object({
+const KbStatsSchema = z.object({
   total: z.number(),
   ready: z.number(),
   processing: z.number(),
@@ -29,7 +29,7 @@ export const KbStatsSchema = z.object({
 });
 export type KbStats = z.infer<typeof KbStatsSchema>;
 
-export const KbSchema = z.object({
+const KbSchema = z.object({
   id: z.string(),
   name: z.string(),
   desc: z.string(),
@@ -44,14 +44,14 @@ export const KbSchema = z.object({
 });
 export type Kb = z.infer<typeof KbSchema>;
 
-export const KbListItemSchema = KbSchema.extend({
+const KbListItemSchema = KbSchema.extend({
   shared: z.boolean(),
   ownerName: z.string(),
   stats: KbStatsSchema,
 });
 export type KbListItem = z.infer<typeof KbListItemSchema>;
 
-export const KbDocSchema = z.object({
+const KbDocSchema = z.object({
   id: z.string(),
   kbId: z.string().optional(),
   name: z.string(),
@@ -72,7 +72,7 @@ export const KbDocSchema = z.object({
 });
 export type KbDoc = z.infer<typeof KbDocSchema>;
 
-export const KbDetailSchema = z.object({
+const KbDetailSchema = z.object({
   kb: KbSchema,
   docs: z.array(KbDocSchema),
   stats: KbStatsSchema,
@@ -103,7 +103,7 @@ export const KbReindexResponseSchema = z.object({
   total: z.number(),
 });
 
-export const ShareLinkWireSchema = z.object({
+const ShareLinkWireSchema = z.object({
   token: z.string(),
   expiresAt: z.number().nullable().optional(),
   maxViews: z.number().nullable().optional(),
@@ -134,7 +134,7 @@ export interface ShareLink {
   views: number;
 }
 
-export const GraphNodeSchema = z.object({
+const GraphNodeSchema = z.object({
   id: z.string(),
   label: z.string(),
   type: z.string(),
@@ -143,7 +143,7 @@ export const GraphNodeSchema = z.object({
 });
 export type GraphNode = z.infer<typeof GraphNodeSchema>;
 
-export const GraphEdgeSchema = z.object({
+const GraphEdgeSchema = z.object({
   id: z.string(),
   source: z.string(),
   target: z.string(),
@@ -158,7 +158,7 @@ export const KbGraphResponseSchema = z.object({
   edges: z.array(GraphEdgeSchema),
 });
 
-export const KbRecommendationSchema = z.object({
+const KbRecommendationSchema = z.object({
   id: z.string(),
   name: z.string(),
   desc: z.string(),
@@ -173,7 +173,7 @@ export const KbRecommendationsResponseSchema = z.object({
 // Chat responses
 // ─────────────────────────────────────────────────────────────────────────
 
-export const CitationSchema = z.object({
+const CitationSchema = z.object({
   n: z.number(),
   docId: z.string(),
   docName: z.string(),
@@ -185,7 +185,7 @@ export const CitationSchema = z.object({
 });
 export type Citation = z.infer<typeof CitationSchema>;
 
-export const ConvLiteSchema = z.object({
+const ConvLiteSchema = z.object({
   id: z.string(),
   kbId: z.string().optional(),
   title: z.string(),
@@ -196,7 +196,7 @@ export const ConvLiteSchema = z.object({
 });
 export type ConvLite = z.infer<typeof ConvLiteSchema>;
 
-export const SharedConvSchema = z.object({
+const SharedConvSchema = z.object({
   id: z.string(),
   kbId: z.string().optional(),
   title: z.string(),
@@ -206,7 +206,7 @@ export const SharedConvSchema = z.object({
 });
 export type SharedConv = z.infer<typeof SharedConvSchema>;
 
-export const ConvMessageSchema = z.object({
+const ConvMessageSchema = z.object({
   id: z.string(),
   role: z.enum(["user", "assistant"]),
   content: z.string(),
@@ -238,13 +238,13 @@ export const ConversationDetailResponseSchema = z.object({
 // Agent responses (mirrors @kai/shared/agent/types; checked in contracts.test)
 // ─────────────────────────────────────────────────────────────────────────
 
-export const AgentRoleSchema = z.enum(["planner", "searcher", "analyzer", "writer"]);
-export const StepStatusSchema = z.enum(["pending", "running", "done", "skipped"]);
-export const TaskStatusSchema = z.enum(["queued", "running", "done", "failed"]);
-export const OutputFormatSchema = z.enum(["report", "ppt", "mindmap"]);
-export const NodeRunStatusSchema = z.enum(["pending", "running", "done", "skipped"]);
+const AgentRoleSchema = z.enum(["planner", "searcher", "analyzer", "writer"]);
+const StepStatusSchema = z.enum(["pending", "running", "done", "skipped"]);
+const TaskStatusSchema = z.enum(["queued", "running", "done", "failed"]);
+const OutputFormatSchema = z.enum(["report", "ppt", "mindmap"]);
+const NodeRunStatusSchema = z.enum(["pending", "running", "done", "skipped"]);
 
-export const DagNodeSchema = z.object({
+const DagNodeSchema = z.object({
   id: z.string(),
   name: z.string(),
   role: AgentRoleSchema,
@@ -252,12 +252,12 @@ export const DagNodeSchema = z.object({
   enabled: z.boolean(),
   indegree: z.number(),
 });
-export const DagEdgeSchema = z.object({
+const DagEdgeSchema = z.object({
   from: z.string(),
   to: z.string(),
   conditional: z.boolean(),
 });
-export const AgentStepSchema = z.object({
+const AgentStepSchema = z.object({
   role: AgentRoleSchema,
   name: z.string(),
   status: StepStatusSchema,
@@ -267,14 +267,14 @@ export const AgentStepSchema = z.object({
   startedAt: z.number().optional(),
   endedAt: z.number().optional(),
 });
-export const AgentCitationSchema = z.object({
+const AgentCitationSchema = z.object({
   n: z.number(),
   title: z.string(),
   source: z.string(),
   snippet: z.string(),
   score: z.number(),
 });
-export const ShareConfigSchema = z.object({
+const ShareConfigSchema = z.object({
   enabled: z.boolean(),
   expiresAt: z.number().optional(),
   passwordHash: z.string().optional(),
@@ -282,14 +282,14 @@ export const ShareConfigSchema = z.object({
   maxViews: z.number().optional(),
   views: z.number(),
 });
-export const ReportVersionSchema = z.object({
+const ReportVersionSchema = z.object({
   id: z.string(),
   label: z.string(),
   content: z.string(),
   createdAt: z.number(),
   author: z.string().optional(),
 });
-export const AgentCommentSchema = z.object({
+const AgentCommentSchema = z.object({
   id: z.string(),
   userId: z.string().optional(),
   userName: z.string(),
@@ -300,7 +300,7 @@ export const AgentCommentSchema = z.object({
 });
 export type AgentComment = z.infer<typeof AgentCommentSchema>;
 
-export const AgentTaskSchema = z.object({
+const AgentTaskSchema = z.object({
   id: z.string(),
   topic: z.string(),
   kbId: z.string().optional(),
@@ -339,9 +339,6 @@ export const AgentTaskResponseEnvelopeSchema = z.object({
 });
 export const AgentCommentsResponseSchema = z.object({
   comments: z.array(AgentCommentSchema).optional(),
-});
-export const AgentCommentResponseSchema = z.object({
-  comment: AgentCommentSchema,
 });
 export const AgentShareResponseSchema = z.object({
   shareConfig: ShareConfigSchema.nullable().optional(),

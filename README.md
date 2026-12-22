@@ -106,8 +106,8 @@ docker run -p 3000:3000 --env-file .env.local -e QUEUE_CONSUMER=web knowledgeai
 ```
 frontend/               # Vue 3 前端（30 个页面全量承载）
 ├── src/
-│   ├── views/          # 路由页面（auth/ settings/ share/ static/ 子目录 + 页面级 use*View.ts）
-│   ├── components/     # 复用组件（按领域：agent/ app-shell/ chat/ developer/ kb/ marketing/ monitoring/ team/）
+│   ├── views/          # 路由页面（auth/ settings/ share/ static/ 子目录；页面级 use*View.ts 按领域在 admin/ agent/ chat/ dashboard/ developer/ monitoring/ team/）
+│   ├── components/     # 复用组件（按领域：admin/ agent/ app-shell/ chat/ developer/ kb/ marketing/ monitoring/ team/）
 │   ├── api/            # 类型化 API 客户端（与 /api 契约一一对应）
 │   ├── lib/            # domain/ 业务纯逻辑与状态、ui/ 展示、infra/ 事件流/i18n/错误上报
 │   ├── stores/         # Pinia 状态（当前仅 theme）

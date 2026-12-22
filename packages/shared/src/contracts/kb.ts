@@ -12,14 +12,13 @@ export const CreateKbRequest = z.object({
 export type CreateKbInput = z.infer<typeof CreateKbRequest>;
 
 /** KB 可写的检索设置子集（对应 GET 响应里的 `settings`）。 */
-export const KbSettingsPatch = z.object({
+const KbSettingsPatch = z.object({
   chunkSize: z.number("chunkSize 必须是正整数").int("chunkSize 必须是正整数").positive("chunkSize 必须是正整数").optional(),
   chunkOverlap: z.number("chunkOverlap 必须是非负整数").int("chunkOverlap 必须是非负整数").min(0, "chunkOverlap 必须是非负整数").optional(),
   embeddingModel: z.string("embeddingModel 不能为空").trim().min(1, "embeddingModel 不能为空").optional(),
   topK: z.number("topK 必须是正整数").int("topK 必须是正整数").positive("topK 必须是正整数").optional(),
   graphRag: z.boolean("graphRag 必须是布尔值").optional(),
 });
-export type KbSettingsPatchInput = z.infer<typeof KbSettingsPatch>;
 
 /**
  * PATCH /api/knowledge-base/[id] —— 元数据（name/desc）与检索设置（KbSettingsPatch）
