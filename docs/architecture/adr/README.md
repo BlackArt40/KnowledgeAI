@@ -41,7 +41,7 @@ applies_to: ">=1.2.0"
 
 ## 仓库收录范围
 
-本仓库只收录**决策记录**：ADR 与 `../current-state.md`。`overview.md`、`ops/`、`api/` 等页面只在本地文档站点中存在，因此 ADR 正文里指向它们的相对链接在 GitHub 上不可达——那是本地阅读路径，不是失效链接。
+本仓库只收录**决策记录与上手文档**：ADR、`../current-state.md` 与 `../engineering-guide.md`。`overview.md`、`ops/`、`api/` 等页面只在本地文档站点中存在，因此 ADR 正文里指向它们的相对链接在 GitHub 上不可达——那是本地阅读路径，不是失效链接。
 
 ## 编号断档说明
 
