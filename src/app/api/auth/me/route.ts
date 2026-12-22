@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { getUserById, updateUser, deleteUser, sanitize, type User } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
-import { verifyToken, createToken } from "@/lib/auth/session";
+import { verifyToken, verifyTokenClaims, createToken, revokeJti } from "@/lib/auth/session";
 import { listKbs, deleteKb } from "@/lib/kb/store";
 import { deleteAllConversations } from "@/lib/chat/store";
 import { deleteAllTasks } from "@/lib/agent/store";
-import { deleteSecurityData } from "@/lib/security/store";
+import { deleteSecurityData, addSession, getSecurity, revokeSession } from "@/lib/security/store";
+import { clientInfoFromRequest } from "@/lib/security/ua";
 import { recordAudit } from "@/lib/security/audit";
 import { deleteBillingData } from "@/lib/billing/store";
 import {
@@ -116,13 +117,32 @@ async function handlePATCH(req: Request) {
     return apiError(400, "invalid_body", result.error);
   }
 
-  // Re-issue JWT so the token carries the updated name
-  const token = await createToken({
-    id: result.id,
-    email: result.email,
-    name: result.name,
-    role: result.role,
-  });
+  // Re-issue JWT so the token carries the updated name (and, after a
+  // password change, bind it to a fresh session while revoking all old ones).
+  let token: string;
+  if (body.newPassword) {
+    const rawToken = extractToken(req);
+    const oldClaims = rawToken ? await verifyTokenClaims(rawToken) : null;
+    // Revoke every existing session (including the caller's old token) so a
+    // stolen 7-day JWT stops working immediately after a password change.
+    for (const s of getSecurity(id).sessions) revokeSession(id, s.id);
+    if (oldClaims?.jti) revokeJti(oldClaims.jti);
+    const info = clientInfoFromRequest(req);
+    const sessions = addSession(id, info);
+    token = await createToken({
+      id: result.id,
+      email: result.email,
+      name: result.name,
+      role: result.role,
+    }, 7 * 86400, { jti: sessions[0]?.id });
+  } else {
+    token = await createToken({
+      id: result.id,
+      email: result.email,
+      name: result.name,
+      role: result.role,
+    });
+  }
 
   // 与 GET 同口径：plan 返回工作区生效套餐，避免 PATCH 前后用户看到的套餐跳变
   const res = NextResponse.json({ user: withEffectivePlan(req, result), token });
