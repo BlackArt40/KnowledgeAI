@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { deleteUserDeep, setUserStatus } from "@/lib/admin/store";
 import { getUserById } from "@/lib/auth/store";
 import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
+import { outranks } from "@/lib/auth/policy";
 import { recordAudit } from "@/lib/security/audit";
 import { UserStatusRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
@@ -18,7 +19,16 @@ async function handlePATCH(req: Request, { params }: Params) {
   const parsed = await parseBody(req, UserStatusRequest);
   if (!parsed.ok) return parsed.response;
   const { status } = parsed.data;
-  const user = await setUserStatus(id, status);
+  const target = getUserById(id);
+  if (!target) return apiNotFound("用户不存在");
+  if (target.id === guard.user.id) {
+    return apiBadRequest("不能修改自己的账号状态");
+  }
+  // 角色层级：管理员只能操作严格低于自己角色的账号（不能压制同级或 Owner）。
+  if (!outranks(guard.user.role, target.role)) {
+    return apiForbidden("无权修改同级或更高角色用户的状态");
+  }
+  const user = await setUserStatus(target.id, status);
   if (!user) return apiNotFound("用户不存在");
   recordAudit({
     actorId: guard.user.id,
