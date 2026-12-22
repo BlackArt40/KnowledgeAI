@@ -66,6 +66,33 @@ describe("chunker smartChunk", () => {
     expect(withParent.length).toBe(chunks.length);
     for (const c of chunks) expect((c.parentText?.length ?? 0)).toBeGreaterThanOrEqual(c.text.length);
   });
+
+  it("parent-child groups children under multiple parents", () => {
+    const md = "# Sparse Section\n\n" + "Narrative paragraph with a moderate amount of descriptive text. ".repeat(20) +
+      "\n\n## Dense Section\n\n" + "```typescript\nconst x = 1;\nfunction f() { return x; }\n```\n\n" +
+      "| Col A | Col B |\n|-------|-------|\n| 1 | 2 |\n| 3 | 4 |";
+    const chunks = smartChunk(md, { chunkSize: 300, chunkOverlap: 20, parentChild: true, addSectionPrefix: true });
+    expect(chunks.length).toBeGreaterThan(0);
+    expect(chunks.every((c) => c.parentId !== undefined && c.parentText !== undefined)).toBe(true);
+    const parentIds = new Set(chunks.map((c) => c.parentId));
+    expect(parentIds.size).toBeGreaterThan(1);
+  });
+
+  it("dynamic chunking yields dense chunks smaller than sparse ones", () => {
+    const sparseNarrative = Array.from({ length: 8 }, (_, i) =>
+      `This is flowing narrative paragraph ${i + 1} about general concepts in a flowing manner without technical detail. It continues with more context and reasoning about the topic at hand, providing background for the reader.`
+    ).join("\n\n");
+    const mixedMd = `# Sparse Narrative\n\n${sparseNarrative}\n\n# Dense Technical\n\n\`\`\`typescript\ninterface Config { apiKey: string; baseUrl: string; model: string; temp: number; retries: number; timeout: number; maxTokens: number; }\nconst cfg: Config = { apiKey: "", baseUrl: "http://x", model: "gpt", temp: 0.3, retries: 3, timeout: 30000, maxTokens: 2000 };\nfunction init(c: Config) { return { ...c, initialized: true }; }\nfunction validate(c: Partial<Config>) { return Object.keys(c).length > 0; }\n\`\`\`\n\n| Col A | Col B | Col C | Col D |\n|-------|-------|-------|-------|\n| 1 | 2 | 3 | 4 |\n| 5 | 6 | 7 | 8 |\n| 9 | 10 | 11 | 12 |\n| 13 | 14 | 15 | 16 |\n`;
+    const chunks = smartChunk(mixedMd, { chunkSize: 500, chunkOverlap: 20, dynamic: true, addSectionPrefix: true });
+    expect(chunks.length).toBeGreaterThan(0);
+    const sparseChunks = chunks.filter((c) => c.sectionPath.includes("Sparse Narrative") && !c.text.includes("```") && !c.text.includes("| Col"));
+    const denseChunks = chunks.filter((c) => c.sectionPath.includes("Dense Technical") || c.text.includes("```") || c.text.includes("| Col A"));
+    expect(sparseChunks.length).toBeGreaterThan(0);
+    expect(denseChunks.length).toBeGreaterThan(0);
+    const avgSparse = sparseChunks.reduce((s, c) => s + c.text.length, 0) / sparseChunks.length;
+    const avgDense = denseChunks.reduce((s, c) => s + c.text.length, 0) / denseChunks.length;
+    expect(avgDense).toBeLessThan(avgSparse);
+  });
 });
 
 describe("chunker chunkText (backward compat)", () => {

@@ -78,6 +78,12 @@ describe("secrets and otpauth URIs", () => {
     expect(uri).toContain(`secret=${secret}`);
     expect(uri).toContain("issuer=KnowledgeAI");
     expect(uri).toContain("user%40example.com");
+    // labe separator may be ':' or %3A depending on encoder; both are valid.
+    expect(uri).toMatch(/KnowledgeAI(%3A|:)user%40example\.com/);
+    const params = new URLSearchParams(uri.split("?")[1] ?? "");
+    expect((params.get("algorithm") ?? "SHA1").toUpperCase()).toBe("SHA1");
+    expect(params.get("digits") ?? "6").toBe("6");
+    expect(params.get("period") ?? "30").toBe("30");
   });
 });
 
@@ -99,5 +105,25 @@ describe("backup codes (SHA-256 hashed, not TOTP)", () => {
     const bad = verifyBackupCode("DEAD-BEEF", hashed);
     expect(bad.valid).toBe(false);
     expect(bad.remaining).toHaveLength(hashed.length);
+  });
+
+  it("stores 64-char SHA-256 hex hashes distinct from plaintext and rejects reuse", () => {
+    const codes = generateBackupCodes();
+    const hashed = codes.map((c) => hashBackupCode(c));
+    expect(hashed.every((h) => /^[0-9a-f]{64}$/.test(h))).toBe(true);
+    expect(hashed.every((h, i) => h !== codes[i])).toBe(true);
+    const first = codes[0];
+    const r1 = verifyBackupCode(first, hashed);
+    expect(r1.valid).toBe(true);
+    const r2 = verifyBackupCode(first, r1.remaining);
+    expect(r2.valid).toBe(false);
+    expect(r2.remaining).toHaveLength(r1.remaining.length);
+  });
+
+  it("accepts lowercase and whitespace-padded backup codes", () => {
+    const codes = generateBackupCodes();
+    const hashed = codes.map((c) => hashBackupCode(c));
+    expect(verifyBackupCode(codes[0].toLowerCase(), hashed).valid).toBe(true);
+    expect(verifyBackupCode(` ${codes[1]} `, hashed).valid).toBe(true);
   });
 });

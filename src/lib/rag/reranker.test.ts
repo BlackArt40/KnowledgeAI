@@ -47,6 +47,14 @@ describe("parseIndexList", () => {
     expect(parseIndexList("", 5)).toEqual([]);
     expect(parseIndexList("   ", 5)).toEqual([]);
   });
+
+  it("handles comma lists, mixed brackets/spaces and out-of-range entries", () => {
+    expect(parseIndexList("3,0,1,2", 4)).toEqual([3, 0, 1, 2]);
+    expect(parseIndexList("[3], [0], 1 2", 4)).toEqual([3, 0, 1, 2]);
+    expect(parseIndexList("0,5,1", 2)).toEqual([0, 1]);
+    expect(parseIndexList("1,1,0,0", 2)).toHaveLength(2);
+    expect(parseIndexList("not a list", 5)).toEqual([]);
+  });
 });
 
 describe("__test env gates", () => {
