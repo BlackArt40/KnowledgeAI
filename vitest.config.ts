@@ -19,6 +19,7 @@
 //
 // Excluded on purpose (each needs a live service or has no runtime code):
 //   - rag/ocr.ts                      tesseract binaries + filesystem fixtures
+//                                     (pure isScannedPdf covered by ocr.test.ts)
 //   - rag/vector-index-interface.ts    interface only (backends are memory/pgvector)
 //   - rag/types.ts, team/types.ts     type-only modules
 //   - every *.test.ts                 the probes themselves

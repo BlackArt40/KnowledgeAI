@@ -79,8 +79,9 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 **已退役的 lib smoke**（2026-12-22；断言已迁移/覆盖于对应单测）：
 `test-2fa`（↔ `security/{totp,qr,store}.test.ts` + `auth/session.test.ts`）、`test-chunker`（↔ `rag/chunker.test.ts`）、
 `test-conversation`（↔ `rag/conversation-context.test.ts`）、`test-hybrid-search`（↔ `rag/{hybrid-search,reranker,query-rewrite,retriever}.test.ts`）、
-`test-strip-html`（↔ `rag/parser.test.ts`）、`test-fallback`（↔ `auth/kb/admin` store 单测的 demo 内存模式）。
-OCR 相关的 `test-parser` / `test-is-scanned` 暂保留（依赖 `.tessdata` 的环境验证未被单测覆盖）。
+`test-strip-html`（↔ `rag/parser.test.ts`）、`test-fallback`（↔ `auth/kb/admin` store 单测的 demo 内存模式）、
+`test-is-scanned`（↔ `rag/ocr.test.ts`）。
+OCR 相关的 `test-parser` 暂保留（依赖 `.tessdata` 的环境验证未被单测覆盖）。
 
 ## 5. 已知坑与边界
 

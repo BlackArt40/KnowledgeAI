@@ -42,7 +42,8 @@ export const SMOKE_MANIFEST: SmokeEntry[] = [
   // 已退役（2026-12-22）：test-2fa / test-chunker / test-conversation /
   // test-hybrid-search / test-strip-html / test-fallback 的断言已并入
   // src/lib/** 单测（security/totp+qr+store、rag/{chunker,conversation-context,
-  // hybrid-search,reranker,query-rewrite,retriever,parser}、auth/kb/admin store）。
+  // hybrid-search,reranker,query-rewrite,retriever,parser}、auth/kb/admin store）；
+  // test-is-scanned 的纯函数判定迁至 rag/ocr.test.ts。
   lib("test-agent-graph"),
   // V6：test-chat-markdown 退役——原脚本 SSR 渲染的 React ChatMarkdown 组件
   // 已随 Next 页面层删除；等价断言迁移为 frontend/src/lib/markdown.test.ts
@@ -50,7 +51,6 @@ export const SMOKE_MANIFEST: SmokeEntry[] = [
   lib("test-cleanup"),
   lib("test-external-sources"),
   lib("test-i18n-coverage", { note: "fails the build on residual hardcoded Chinese in src/app + src/components" }),
-  lib("test-is-scanned"),
   lib("test-logging-sink"),
   lib("test-parser", { note: "self-skips the OCR assertions when .tessdata/ packs are absent" }),
   lib("test-routing", { note: "self-skips the OCR assertion when .tessdata/ packs are absent" }),
