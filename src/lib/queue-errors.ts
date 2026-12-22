@@ -1,4 +1,4 @@
-// Queue backpressure error — split out of queue/interface.ts (P1-3) so the KB
+// Queue backpressure error — split out of queue/interface.ts so the KB
 // store, which maps backpressure to a user-facing "busy" state, does not
 // statically depend on the whole queue module. queue/interface re-exports it
 // for compatibility.

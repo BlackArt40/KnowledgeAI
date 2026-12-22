@@ -1,12 +1,12 @@
 // ---------------------------------------------------------------------------
-// OpenAPI 3.0.3 spec for the public API (P7-1).
+// OpenAPI 3.0.3 spec for the public API.
 //
 // Served at GET /api/openapi.json and rendered interactively by /docs
-// (Swagger UI). 2026-11-27: the /api/v1/* prefix was removed - there is one
-// API surface under /api/*, and the operations below are the documented
-// (public) subset of it. Undocumented routes stay internal-only.
+// (Swagger UI). There is one API surface under /api/*; the operations below
+// are the documented (public) subset of it. Undocumented routes stay
+// internal-only.
 //
-// 2026-11-28: 请求体 schema 不再手写 —— 直接从 @kai/shared/contracts 的 zod
+// 请求体 schema 不再手写 —— 直接从 @kai/shared/contracts 的 zod
 // schema 生成（与路由校验、前端类型同一事实源）。响应 schema 仍是本文件的
 // JSON Schema 字面量（服务端没有 zod 响应模型，这一层没有第二份来源）。
 //

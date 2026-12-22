@@ -1,6 +1,6 @@
-// P0 (batch 1): workspace resolution is the tenant boundary every request
+// Workspace resolution is the tenant boundary every request
 // crosses — each fallback step in resolveWorkspace() is asserted here so a
-// reorder cannot silently move a user into another tenant (the F4 bug class).
+// Reorder cannot silently move a user into another tenant (the bug class).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_WORKSPACE_ID,
@@ -31,36 +31,33 @@ describe("resolveWorkspace", () => {
     const ws = createWorkspace({
       name: "市场部",
       ownerId: "usr_owner",
-      ownerEmail: "owner@knowledgeai.dev",
       ownerName: "张明",
     });
 
-    expect(resolveWorkspace("usr_owner", "owner@knowledgeai.dev", ws.id)!.id).toBe(ws.id);
+    expect(resolveWorkspace("usr_owner", ws.id)!.id).toBe(ws.id);
   });
 
   it("ignores a requested workspace the user is not a member of", () => {
     const foreign = createWorkspace({
       name: "外部租户",
       ownerId: "usr_admin",
-      ownerEmail: "admin@knowledgeai.dev",
       ownerName: "李芳",
     });
 
-    const resolved = resolveWorkspace("usr_owner", "owner@knowledgeai.dev", foreign.id);
+    const resolved = resolveWorkspace("usr_owner", foreign.id);
     expect(resolved!.id).toBe(DEFAULT_WORKSPACE_ID);
   });
 
   it("prefers the default workspace over a workspace the user owns", () => {
-    // F4: demo users keep resolving to ws_default when no cookie is present,
+    // Demo users keep resolving to ws_default when no cookie is present,
     // even after creating their own workspace.
     const own = createWorkspace({
       name: "我的空间",
       ownerId: "usr_owner",
-      ownerEmail: "owner@knowledgeai.dev",
       ownerName: "张明",
     });
 
-    const resolved = resolveWorkspace("usr_owner", "owner@knowledgeai.dev");
+    const resolved = resolveWorkspace("usr_owner");
     expect(resolved!.id).toBe(DEFAULT_WORKSPACE_ID);
     expect(resolved!.id).not.toBe(own.id);
   });
@@ -69,29 +66,39 @@ describe("resolveWorkspace", () => {
     const mine = createWorkspace({
       name: "独立租户",
       ownerId: "usr_solo",
-      ownerEmail: "solo@example.com",
       ownerName: "Solo",
     });
 
-    expect(resolveWorkspace("usr_solo", "solo@example.com")!.id).toBe(mine.id);
+    expect(resolveWorkspace("usr_solo")!.id).toBe(mine.id);
   });
 
   it("falls back to a workspace the user is a member of", async () => {
     const team = createWorkspace({
       name: "客户团队",
       ownerId: "usr_admin",
-      ownerEmail: "admin@knowledgeai.dev",
       ownerName: "李芳",
     });
-    await addWorkspaceMember(team.id, "guest@example.com");
+    await addWorkspaceMember(team.id, "usr_guest");
 
-    expect(resolveWorkspace("usr_guest", "guest@example.com")!.id).toBe(team.id);
+    expect(resolveWorkspace("usr_guest")!.id).toBe(team.id);
+  });
+
+  it("keys membership by userId only (no email lookup)", () => {
+    const ws = createWorkspace({
+      name: "按 userId 授权",
+      ownerId: "usr_admin",
+      ownerName: "李芳",
+      memberIds: ["usr_viewer"],
+    });
+    expect(workspaceOf(ws.id, "usr_viewer")).toBe(true);
+    expect(workspaceOf(ws.id, "viewer@knowledgeai.dev")).toBe(false);
+    expect(resolveWorkspace("usr_viewer", ws.id)?.id).toBe(ws.id);
   });
 
   it("returns null when the user belongs nowhere (never the shared default)", () => {
-    // P1（2026-11-19 审查）：最后一级兜底曾无条件返回 ws_default，使"无成员关系"
+    // 最后一级兜底曾无条件返回 ws_default，使"无成员关系"
     // 的账号自动成为共享租户成员并可读其全部非 private KB。现在必须失败关闭。
-    expect(resolveWorkspace("usr_ghost", "ghost@example.com")).toBeNull();
+    expect(resolveWorkspace("usr_ghost")).toBeNull();
   });
 });
 
@@ -102,18 +109,16 @@ describe("workspace queries", () => {
     const older = createWorkspace({
       name: "早期空间",
       ownerId: "usr_owner",
-      ownerEmail: "owner@knowledgeai.dev",
       ownerName: "张明",
     });
     vi.setSystemTime(new Date("2026-02-01T00:00:00Z"));
     const newer = createWorkspace({
       name: "新建空间",
       ownerId: "usr_owner",
-      ownerEmail: "owner@knowledgeai.dev",
       ownerName: "张明",
     });
 
-    const list = listWorkspaces("owner@knowledgeai.dev");
+    const list = listWorkspaces("usr_owner");
     expect(list.map((w) => w.id)).toEqual([newer.id, older.id, DEFAULT_WORKSPACE_ID]);
     vi.useRealTimers();
   });
@@ -122,7 +127,6 @@ describe("workspace queries", () => {
     const mine = createWorkspace({
       name: "我的租户",
       ownerId: "usr_solo",
-      ownerEmail: "solo@example.com",
       ownerName: "Solo",
     });
 
@@ -133,9 +137,9 @@ describe("workspace queries", () => {
   });
 
   it("answers membership per workspace", () => {
-    expect(workspaceOf(DEFAULT_WORKSPACE_ID, "viewer@knowledgeai.dev")).toBe(true);
-    expect(workspaceOf(DEFAULT_WORKSPACE_ID, "ghost@example.com")).toBe(false);
-    expect(workspaceOf("ws_missing", "viewer@knowledgeai.dev")).toBe(false);
+    expect(workspaceOf(DEFAULT_WORKSPACE_ID, "usr_viewer")).toBe(true);
+    expect(workspaceOf(DEFAULT_WORKSPACE_ID, "usr_ghost")).toBe(false);
+    expect(workspaceOf("ws_missing", "usr_viewer")).toBe(false);
   });
 
   it("updates plan and brand colour", () => {
@@ -149,7 +153,6 @@ describe("workspace queries", () => {
     createWorkspace({
       name: "统计用空间",
       ownerId: "usr_solo",
-      ownerEmail: "solo@example.com",
       ownerName: "Solo",
     });
 
@@ -163,37 +166,34 @@ describe("workspace queries", () => {
   it("creates a personal workspace once and reuses it afterwards", () => {
     const first = ensurePersonalWorkspace({
       ownerId: "usr_new",
-      ownerEmail: "new@example.com",
       ownerName: "新用户",
     });
     const second = ensurePersonalWorkspace({
       ownerId: "usr_new",
-      ownerEmail: "new@example.com",
       ownerName: "新用户",
     });
 
     expect(first).not.toBeNull();
     expect(second?.id).toBe(first!.id);
     expect(first!.name).toBe("新用户 的工作区");
-    expect(first!.members).toEqual(["new@example.com"]);
-    // Without an email there is nothing to key membership on.
-    expect(ensurePersonalWorkspace({ ownerId: "usr_x", ownerEmail: "  " })).toBeNull();
+    expect(first!.memberIds).toEqual(["usr_new"]);
+    // Membership is keyed by userId; email is only a display fallback.
+    expect(ensurePersonalWorkspace({ ownerId: "usr_x", ownerEmail: "  " })?.name).toBe("用户 的工作区");
   });
 
   it("resolves the plan from the kai-workspace cookie", () => {
     const own = createWorkspace({
       name: "自建空间",
       ownerId: "usr_owner",
-      ownerEmail: "owner@knowledgeai.dev",
       ownerName: "张明",
     });
     setWorkspacePlan(own.id, "enterprise");
 
     const req = new Request("http://localhost/x", { headers: { cookie: `kai-workspace=${own.id}` } });
-    expect(effectiveWorkspacePlan(req, { id: "usr_owner", email: "owner@knowledgeai.dev" })).toBe("enterprise");
+    expect(effectiveWorkspacePlan(req, { id: "usr_owner" })).toBe("enterprise");
 
     const noCookie = new Request("http://localhost/x");
-    expect(effectiveWorkspacePlan(noCookie, { id: "usr_owner", email: "owner@knowledgeai.dev" })).toBe("pro");
+    expect(effectiveWorkspacePlan(noCookie, { id: "usr_owner" })).toBe("pro");
   });
 });
 
@@ -202,7 +202,6 @@ describe("workspace housekeeping", () => {
     const own = createWorkspace({
       name: "临时",
       ownerId: "usr_owner",
-      ownerEmail: "owner@knowledgeai.dev",
       ownerName: "张明",
     });
 
@@ -210,7 +209,7 @@ describe("workspace housekeeping", () => {
 
     expect(removed).toBe(1);
     expect(getDefaultWorkspace().id).toBe(DEFAULT_WORKSPACE_ID);
-    expect(resolveWorkspace("usr_owner", "owner@knowledgeai.dev")!.id).toBe(DEFAULT_WORKSPACE_ID);
+    expect(resolveWorkspace("usr_owner")!.id).toBe(DEFAULT_WORKSPACE_ID);
     expect(own.id).not.toBe(DEFAULT_WORKSPACE_ID);
   });
 
@@ -218,17 +217,16 @@ describe("workspace housekeeping", () => {
     const team = createWorkspace({
       name: "客户团队",
       ownerId: "usr_admin",
-      ownerEmail: "admin@knowledgeai.dev",
       ownerName: "李芳",
-      memberEmails: ["viewer@knowledgeai.dev"],
+      memberIds: ["usr_viewer"],
     });
 
-    const touched = await removeMemberEverywhere("viewer@knowledgeai.dev");
+    const touched = await removeMemberEverywhere("usr_viewer");
 
     expect(touched).toBe(2); // ws_default + the new team
-    expect(getDefaultWorkspace().members).not.toContain("viewer@knowledgeai.dev");
-    // 移出全部工作区后不再"落回"默认租户（P1 失败关闭）。
-    expect(resolveWorkspace("usr_viewer", "viewer@knowledgeai.dev")).toBeNull();
-    expect(team.members).not.toContain("viewer@knowledgeai.dev");
+    expect(getDefaultWorkspace().memberIds).not.toContain("usr_viewer");
+    // 移出全部工作区后不再"落回"默认租户（失败关闭）。
+    expect(resolveWorkspace("usr_viewer")).toBeNull();
+    expect(team.memberIds).not.toContain("usr_viewer");
   });
 });

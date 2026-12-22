@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// P8 · Email verification (register -> verify link -> verified).
+// · Email verification (register -> verify link -> verified).
 //
 // Same token hygiene as the password-reset flow (src/lib/auth/password-reset.ts):
 // raw token = `${userId}.${secret}` (32 random bytes base64url); only the
@@ -29,7 +29,7 @@ export async function issueEmailVerification(email: string): Promise<string | nu
   const token = `${user.id}.${secret}`;
   user.verificationTokenHash = hashToken(token);
   user.verificationExpires = Date.now() + EMAIL_VERIFY_TTL_MS;
-  // P1（2026-11-19 审查）：验证令牌落盘后再返回（否则邮件里的链接可能无效）。
+  // 验证令牌落盘后再返回（否则邮件里的链接可能无效）。
   await persistUser(user);
   return token;
 }
@@ -71,7 +71,7 @@ export async function verifyEmail(token: string): Promise<VerifyResult> {
   user.emailVerifiedAt = Date.now();
   user.verificationTokenHash = undefined;
   user.verificationExpires = undefined;
-  // P1（2026-11-19 审查）：验证状态落盘后再返回成功。
+  // 验证状态落盘后再返回成功。
   await persistUser(user);
   return { ok: true, email: user.email, userId: user.id };
 }

@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // ZIP archive writer - thin wrapper over `fflate` (mature, synchronous, ~8 KB).
 //
-// 2026-11-27: replaced the hand-rolled CRC32 + local/central-header builder
+// Replaced the hand-rolled CRC32 + local/central-header builder
 // (110 lines) with fflate's zipSync. The archive is only the transport for the
 // PPTX package, so it just has to be a standards-compliant ZIP: fflate writes
 // deflate entries, a correct central directory/EOCD, and sets the UTF-8 name

@@ -1,4 +1,4 @@
-// P7-3 unit tests: GraphRAG re-ranking (entity expansion beats plain scores).
+// Unit tests: GraphRAG re-ranking (entity expansion beats plain scores).
 import { describe, it, expect, beforeEach } from "vitest";
 import { resetGraphStore, indexDocGraph } from "./store";
 import { graphRankChunks, NEIGHBOR_BOOST } from "./graph-rag";

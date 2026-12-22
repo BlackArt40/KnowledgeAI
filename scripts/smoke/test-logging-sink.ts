@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P6-2 acceptance verification (pure-lib + local receiver): structured
+// Acceptance verification (pure-lib + local receiver): structured
 // logging internals.
 //   - redaction: top-level AND nested sensitive keys censored (ring + Loki
 //     payload), redactText() masks free-text secret shapes

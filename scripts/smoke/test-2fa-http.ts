@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P3-1 HTTP integration test: full login -> 2FA -> session flow against a live dev server.
+// HTTP integration test: full login -> 2FA -> session flow against a live dev server.
 // Run: npx tsx scripts/smoke/test-2fa-http.ts   (requires `pnpm dev`; BASE_URL selects the port)
 //
 // NOTE: stateful but self-cleaning - it enables 2FA on admin@knowledgeai.dev for

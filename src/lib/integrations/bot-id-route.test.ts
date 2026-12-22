@@ -5,16 +5,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const M = vi.hoisted(() => ({
-  getRequestUser: vi.fn(),
-  requireApiKeyScope: vi.fn(),
+  authorize: vi.fn(),
   getBotBinding: vi.fn(),
   updateBotBinding: vi.fn(),
   deleteBotBinding: vi.fn(),
   auditBot: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/guard", () => ({ getRequestUser: M.getRequestUser }));
-vi.mock("@/lib/apikeys/scopes", () => ({ requireApiKeyScope: M.requireApiKeyScope }));
+vi.mock("@/lib/auth/guard", () => ({ authorize: M.authorize }));
 vi.mock("@/lib/integrations/bots", () => ({
   getBotBinding: M.getBotBinding,
   updateBotBinding: M.updateBotBinding,
@@ -48,7 +46,6 @@ const user = (role: "owner" | "admin" | "editor" | "viewer") => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  M.requireApiKeyScope.mockResolvedValue({ key: null, error: null });
   M.getBotBinding.mockReturnValue({
     id: "bot_1",
     workspaceId: "ws_default",
@@ -63,33 +60,40 @@ beforeEach(() => {
     ...patch,
   }));
   M.deleteBotBinding.mockResolvedValue(true);
-  M.getRequestUser.mockResolvedValue(user("editor"));
+  M.authorize.mockResolvedValue({ user: user("editor"), apiKey: null, error: null });
 });
 
 describe("/api/integrations/bot/[id] 写权限校验", () => {
+  const authOptions = { allowApiKey: true, apiKeyScope: "kb:write", minRole: "editor" };
+
   it("viewer 会话不能 PATCH/DELETE 机器人绑定", async () => {
-    M.getRequestUser.mockResolvedValue(user("viewer"));
+    M.authorize.mockResolvedValue({
+      user: null,
+      apiKey: null,
+      error: Response.json({ error: "权限不足" }, { status: 403 }),
+    });
 
     const patchRes = await PATCH(patchReq(), ctx);
     const deleteRes = await DELETE(deleteReq(), ctx);
 
     expect(patchRes.status).toBe(403);
     expect(deleteRes.status).toBe(403);
-    expect(M.requireApiKeyScope).toHaveBeenCalledWith(expect.any(Request), "kb:write");
+    expect(M.authorize).toHaveBeenCalledWith(expect.any(Request), authOptions);
     expect(M.updateBotBinding).not.toHaveBeenCalled();
     expect(M.deleteBotBinding).not.toHaveBeenCalled();
   });
 
   it("API Key 缺少 kb:write scope 时短路返回 403", async () => {
-    M.requireApiKeyScope.mockResolvedValue({
-      key: null,
+    M.authorize.mockResolvedValue({
+      user: null,
+      apiKey: null,
       error: Response.json({ error: "缺少 scope", code: "forbidden" }, { status: 403 }),
     });
 
     const res = await PATCH(patchReq(), ctx);
 
     expect(res.status).toBe(403);
-    expect(M.getRequestUser).not.toHaveBeenCalled();
+    expect(M.authorize).toHaveBeenCalledWith(expect.any(Request), authOptions);
     expect(M.updateBotBinding).not.toHaveBeenCalled();
   });
 

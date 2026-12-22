@@ -148,7 +148,7 @@ export async function cleanupOrphanedKbDirs(
 /**
  * Clean up old files within KB directories.
  * Removes individual files older than FILE_TTL_MS.
- * L-4: files still referenced by a non-terminal document (content not yet
+ * Files still referenced by a non-terminal document (content not yet
  * extracted by the doc-process queue, i.e. the worker hasn't parsed it) are
  * ALWAYS kept - deleting them would make the doc un-indexable forever.
  */
@@ -156,7 +156,7 @@ async function cleanupOldFiles(): Promise<CleanupStats> {
   const stats = emptyStats();
   const now = Date.now();
 
-  // L-4: best-effort import to check whether a file is still needed by its
+  // Best-effort import to check whether a file is still needed by its
   // document. A file named `<docId>-*` is kept while the doc exists and its
   // content has not been extracted yet (processDocInQueue still needs it).
   let getDocument: ((id: string) => { content?: string; status?: string } | undefined) | null = null;
@@ -169,7 +169,7 @@ async function cleanupOldFiles(): Promise<CleanupStats> {
 
   const stillNeeded = (filename: string): boolean => {
     if (!getDocument) return false;
-    // M-3 naming: `<docId>-<safeName>` -> take everything up to the first `-`
+    // Naming: `<docId>-<safeName>` -> take everything up to the first `-`
     // after the doc id prefix. doc ids are `doc_XXXXXXXX`.
     const m = filename.match(/^(doc_[a-f0-9]+)-/);
     if (!m) return false;

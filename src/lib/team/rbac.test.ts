@@ -1,4 +1,4 @@
-// P6-3 unit tests: team/rbac (pure permission matrix).
+// Unit tests: team/rbac (pure permission matrix).
 import { describe, it, expect } from "vitest";
 import {
   ROLE_PERMS,

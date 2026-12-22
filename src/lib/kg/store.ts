@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Knowledge-graph store (P7-3).
+// Knowledge-graph store.
 //
 // In-memory graph on globalThis (source of truth for reads) with write-through
 // persistence (persistEntity / persistRelation / deleteEntityFromDb /

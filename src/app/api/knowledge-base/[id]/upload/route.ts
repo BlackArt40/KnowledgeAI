@@ -1,17 +1,17 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
-import { getKb, addDocument, deleteDocument, markDocFailed } from "@/lib/kb/store";
+import { addDocument, markDocFailed } from "@/lib/kb/store";
+import { deleteDocument } from "@/lib/kb/lifecycle";
 import type { KbDocument } from "@/lib/kb/types";
-import { canAccessKb } from "@/lib/team/store";
 import { getConfig } from "@/lib/admin/store";
 import { notify } from "@/lib/notifications/store";
-import { getRequestUser } from "@/lib/auth/guard";
 import { validateFile, saveDocFile } from "@/lib/storage";
 import { fetchUrlContent } from "@/lib/rag/fetcher";
-import { withApiTrace } from "@/lib/obs/trace";
 import { log } from "@/lib/obs/log";
 import { ImportUrlRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
-import { apiBadRequest, apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiBadRequest, apiError } from "@/lib/http/errors";
+import { loadKb } from "@/lib/kb/route-access";
 
 export const dynamic = "force-dynamic";
 
@@ -20,13 +20,11 @@ type Params = { params: Promise<{ id: string }> };
 // POST /api/knowledge-base/[id]/upload
 // multipart/form-data "files" (one or more) OR JSON { url, name } for a web link.
 async function handleUpload(req: Request, { params }: Params) {
-  const u = await getRequestUser(req);
-  if (!u) return apiUnauthorized();
   const { id } = await params;
-  const kb = getKb(id);
-  if (!kb) return apiNotFound("知识库不存在");
-  if (!canAccessKb(u, kb, "edit"))
-    return apiForbidden("无编辑权限");
+  const r = await loadKb(req, id, { mode: "edit", rateLimit: false });
+  if (!r.ok) return r.error;
+  const u = r.user;
+  const kb = r.kb;
 
   const contentType = req.headers.get("content-type") ?? "";
 
@@ -77,7 +75,7 @@ async function handleUpload(req: Request, { params }: Params) {
   const errors: string[] = [];
 
   for (const file of files) {
-    // F8: this is the MAIN upload path, and it never validated the file type -
+    // This is the MAIN upload path, and it never validated the file type -
     // the extension whitelist in lib/storage was effectively dead code here
     // (only the chunked init route called it).
     const validation = validateFile(file.name, file.size);
@@ -90,7 +88,7 @@ async function handleUpload(req: Request, { params }: Params) {
       errors.push(`${file.name} 超过 ${getConfig().maxUploadMb}MB 限制`);
       continue;
     }
-    // M-3: read the file as a stream instead of one big arrayBuffer() so a
+    // Read the file as a stream instead of one big arrayBuffer so a
     // large upload never balloons the request thread's memory (OOM guard).
     const chunks: Buffer[] = [];
     try {
@@ -105,7 +103,7 @@ async function handleUpload(req: Request, { params }: Params) {
       continue;
     }
     const buf = Buffer.concat(chunks);
-    // M-3: create the doc FIRST (skip the auto-enqueue) so the background
+    // Create the doc FIRST (skip the auto-enqueue) so the background
     // doc-process worker can locate the file by docId, then write the file,
     // then enqueue - parsing now happens in the queue, not the request thread.
     const doc = addDocument({ kbId: id, name: file.name, size: file.size, skipEnqueue: true });
@@ -118,7 +116,7 @@ async function handleUpload(req: Request, { params }: Params) {
       await deleteDocument(doc.id).catch(() => {});
       continue;
     }
-    // Enqueue only after the file is on disk (no parse race). X5/X6: a
+    // Enqueue only after the file is on disk (no parse race). a
     // backpressure rejection (or queue error) must not become an unhandled
     // rejection - mark the doc failed with an actionable message instead.
     void import("@/lib/queue")
@@ -138,7 +136,7 @@ async function handleUpload(req: Request, { params }: Params) {
   }
 
   if (created.length > 0) {
-    // L-3: M-3 moved parsing into the background queue, so the upload route
+    // Moved parsing into the background queue, so the upload route
     // only confirms the files were accepted + enqueued - NOT that they are
     // ready to query. The kb.ready webhook + the doc status SSE still fire
     // when indexing actually completes (or fails).
@@ -153,7 +151,5 @@ async function handleUpload(req: Request, { params }: Params) {
   return NextResponse.json({ docs: created, errors }, { status: 201 });
 }
 
-// P6-1: request tracing + SLI metrics for the upload route.
-export async function POST(req: Request, ctx: Params) {
-  return withApiTrace(req, "api /api/knowledge-base/[id]/upload", () => handleUpload(req, ctx));
-}
+// Request tracing + SLI metrics for the upload route.
+export const POST = withRoute("api /api/knowledge-base/[id]/upload", handleUpload);

@@ -1,7 +1,7 @@
 // Batch 2: API contract — the hand-maintained OpenAPI spec must describe real
 // routes, every $ref must resolve, and dropping a route from the public surface
 // has to be a deliberate change (the known-gap list below is a ratchet, not a
-// dump). 2026-11-27: the /api/v1 prefix is gone, so "public surface" is the
+// Dump). the /api/v1 prefix is gone, so "public surface" is the
 // explicit list below instead of a directory boundary.
 import { describe, it, expect } from "vitest";
 import { readdirSync, readFileSync, statSync } from "node:fs";

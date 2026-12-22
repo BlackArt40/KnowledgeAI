@@ -1,4 +1,4 @@
-// P7-4 unit tests: image description (vision LLM path + OCR demo path).
+// Unit tests: image description (vision LLM path + OCR demo path).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const { llmEnabled, ocrResult, chatResult, chatCalls } = vi.hoisted(() => ({

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P2-2 acceptance verification: external data sources (web/arxiv/github),
+// Acceptance verification: external data sources (web/arxiv/github),
 // source type + URL labeling, dedup + quality scoring.
 // Run: npx tsx scripts/smoke/test-external-sources.ts
 async function main() {
@@ -77,12 +77,12 @@ async function main() {
   const crawlResult = await crawlUrl("https://nonexistent-website-12345.com");
   check("crawl: returns null on fetch failure", crawlResult === null);
 
-  // ── 8. Integration: orchestrator uses external sources (criterion #1) ──
-  // Verify the orchestrator imports external sources (static check).
-  const orchSource = await read_file("../../src/lib/agent/orchestrator.ts");
-  check("orchestrator: imports searchExternal", orchSource.includes("searchExternal"));
-  check("orchestrator: imports isExternalEnabled", orchSource.includes("isExternalEnabled"));
-  check("orchestrator: citations include external source types", orchSource.includes("sourceType"));
+  // ── 8. Integration: orchestrator workflow uses external sources (criterion #1) ──
+  // Verify the agent workflow imports external sources (static check).
+  const workflowSource = await read_file("../../src/lib/agent/workflow.ts");
+  check("orchestrator: imports searchExternal", workflowSource.includes("searchExternal"));
+  check("orchestrator: imports isExternalEnabled", workflowSource.includes("isExternalEnabled"));
+  check("orchestrator: citations include external source types", workflowSource.includes("sourceType"));
 
   // ── 9. Config.ts registers external provider ──────────────────────────
   const configSource = await read_file("../../src/lib/providers/status.ts");

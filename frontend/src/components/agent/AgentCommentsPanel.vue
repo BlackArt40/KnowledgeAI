@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 报告协作评论面板（P1-5：从 AgentView.vue 拆出的子组件；样式在全局
+// 报告协作评论面板（从 AgentView.vue 拆出的子组件；样式在全局
 // `@/styles/agent-view.css`，类名保持不变）。自管评论加载/新建（按引用 [n]
 // 或通用）/回复/删除；删除权限 = 管理者（owner/admin）或评论作者或任务所有者。
 // 只在该 tab 激活时挂载（v-else-if），挂载即拉取评论；taskId 变化时重拉。

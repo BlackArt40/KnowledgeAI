@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P1-2-1 acceptance verification: StateGraph engine + DAG visualization + templates.
+// Acceptance verification: StateGraph engine + DAG visualization + templates.
 // Run: npx tsx scripts/smoke/test-agent-graph.ts
 async function main() {
   let failures = 0;

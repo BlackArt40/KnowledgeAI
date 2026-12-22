@@ -14,11 +14,11 @@ import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/obs/log";
 
 
-// P1-9: coalesce concurrent first-request calls (the proxy fires
+// Coalesce concurrent first-request calls (the proxy fires
 // ensureHydrated() fire-and-forget on every request) into a single in-flight
 // hydration promise - the old code ran hydrateFromDb() N times in parallel,
-// duplicating rows in the in-memory stores. Reset on settle so a FAILED
-// hydration (see P1-10) retries on the next request.
+// duplicating rows in the in-memory stores. Reset on settle so a failed
+// hydration retries on the next request.
 
 /** Whether hydration has been completed. */
 export async function hydrateTeam(): Promise<{ team: number; members: number; audit: number }> {
@@ -47,12 +47,22 @@ export async function hydrateTeam(): Promise<{ team: number; members: number; au
       if (ka && typeof ka === "object") {
         for (const [k, v] of Object.entries(ka)) store.kbAccess.set(k, v);
       }
-      // M-7: restore per-KB member role overrides (kbId -> email -> role) -
-      // they used to be memory-only and vanished on restart (P4-2 drift).
+      // Restore per-KB member role overrides (kbId -> email -> role) -
+      // They used to be memory-only and vanished on restart (drift).
       const kmr = teamRow.kbMemberRoles;
       if (kmr && typeof kmr === "object") {
+        // Convert legacy email-keyed overrides to canonical userId keys.
+        const users = await db.user.findMany({});
+        const emailToId = new Map(users.map((u) => [u.email.toLowerCase(), u.id]));
         for (const [kbId, roles] of Object.entries(kmr)) {
-          if (roles && typeof roles === "object") store.kbMemberRoles.set(kbId, roles);
+          if (roles && typeof roles === "object") {
+            const converted: Record<string, string> = {};
+            for (const [key, role] of Object.entries(roles as Record<string, string>)) {
+              const memberKey = key.includes("@") ? emailToId.get(key.toLowerCase()) ?? key : key;
+              converted[memberKey] = role;
+            }
+            store.kbMemberRoles.set(kbId, converted);
+          }
         }
       }
     }
@@ -67,6 +77,7 @@ export async function hydrateTeam(): Promise<{ team: number; members: number; au
       if (!user) continue;
       store.members.set(m.id, {
         id: m.id,
+        userId: m.userId,
         name: user.name,
         email: user.email,
         role: String(m.role ?? "EDITOR").toLowerCase(),
@@ -96,14 +107,16 @@ export async function hydrateTeam(): Promise<{ team: number; members: number; au
   }
 }
 
-// ── Workspace hydration (P5-5) ────────────────────────────────────────────
+// ── Workspace hydration ────────────────────────────────────────────
 
 /**
- * Merge DB workspace rows into __KAI_WORKSPACE_STORE__. `members` stay
- * memory-only (the Workspace table has no member relation yet), so seeded
- * workspaces keep their member lists while name/plan/ownerId/brandColor
- * survive restarts. DB-only rows (created in a previous process) are added
- * with an empty member list.
+ * Merge DB workspace rows into __KAI_WORKSPACE_STORE__.
+ *
+ * Workspace.members now stores account userIds (`Workspace.memberIds` in
+ * memory). Legacy rows that still hold emails are converted via the User table;
+ * unknown legacy emails are dropped. Empty persisted lists keep the in-memory
+ * bootstrap memberIds for ws_default so upgrades don't lose the demo tenant.
+ * The ownerId is always ensured as a member.
  */
 
 export async function hydrateWorkspace(): Promise<number> {
@@ -113,22 +126,37 @@ export async function hydrateWorkspace(): Promise<number> {
   if (!store) return 0;
   try {
     const rows = await db.workspace.findMany({});
+    const users = await db.user.findMany({});
+    const emailToId = new Map(users.map((u) => [u.email.toLowerCase(), u.id]));
     for (const w of rows) {
       const existing = store.get(w.id) as
-        | { members?: string[]; createdAt?: number }
+        | { memberIds?: string[]; createdAt?: number }
         | undefined;
-      const dbMembers = w.members ?? [];
+      const rawMembers = w.members ?? [];
+      // Legacy rows stored emails in Workspace.members; convert to userIds.
+      const ids = new Set<string>();
+      for (const entry of rawMembers) {
+        if (entry.includes("@")) {
+          const id = emailToId.get(entry.toLowerCase());
+          if (id) ids.add(id);
+        } else if (entry) {
+          ids.add(entry);
+        }
+      }
+      const dbMemberIds = [...ids];
+      // Prefer the persisted member list. Legacy rows created before the
+      // column existed come back as [] - keep the in-memory seed for
+      // ws_default in that case so existing installs don't lose their demo
+      // membership (and their tenant resolution) after an upgrade.
+      const memberIds = new Set(dbMemberIds.length > 0 ? dbMemberIds : existing?.memberIds ?? []);
+      memberIds.add(w.ownerId);
       store.set(w.id, {
         id: w.id,
         name: w.name,
         plan: w.plan,
         ownerId: w.ownerId,
         brandColor: w.brandColor ?? "indigo",
-        // D2: prefer the persisted member list. Legacy rows created before the
-        // column existed come back as [] - keep the in-memory seed for
-        // ws_default in that case so existing installs don't lose their demo
-        // membership (and their tenant resolution) after an upgrade.
-        members: dbMembers.length > 0 ? dbMembers : existing?.members ?? [],
+        memberIds: [...memberIds],
         createdAt: existing?.createdAt ?? w.createdAt.getTime(),
       });
     }
@@ -139,7 +167,7 @@ export async function hydrateWorkspace(): Promise<number> {
   }
 }
 
-// ── P7-1: Webhook subscription hydration ──────────────────────────────────
+// ── Webhook subscription hydration ──────────────────────────────────
 
 /**
  * Merge DB webhook subscription rows into __KAI_WEBHOOK_STORE__ so configured

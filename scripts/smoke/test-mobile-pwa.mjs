@@ -1,4 +1,4 @@
-// P5-1 acceptance verification in a real headless Chrome via CDP (no
+// Acceptance verification in a real headless Chrome via CDP (no
 // extra dependencies - Node 22+ native WebSocket). Requires `pnpm dev` on
 // :3000 + vite preview :4173:
 //

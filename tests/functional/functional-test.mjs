@@ -27,7 +27,7 @@ async function fetchPage(path) {
   return { status: res.status, html, size: html.length };
 }
 
-// P6-3: API routes require auth - login()/api() live in ./helpers.mjs.
+// API routes require auth - login()/api() live in ./helpers.mjs.
 
 function checkContent(html, needles) {
   return needles.every((n) => html.includes(n));

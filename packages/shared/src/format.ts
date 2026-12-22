@@ -1,4 +1,4 @@
-// P5-4: locale-aware formatting helpers. `locale` is "zh-CN" | "en"
+// Locale-aware formatting helpers. `locale` is "zh-CN" | "en"
 // (normalized via normalizeLocale). Callers pass the locale explicitly -
 // the Vue frontend imports these as `@shared/format` and feeds the value
 // from its i18n glue (frontend/src/lib/i18n.ts).

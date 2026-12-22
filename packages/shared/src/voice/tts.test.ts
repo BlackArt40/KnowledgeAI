@@ -1,4 +1,4 @@
-// P7-4 unit tests: text-to-speech wrapper with a mock synthesis.
+// Unit tests: text-to-speech wrapper with a mock synthesis.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { speakText, isTtsSupported, ttsLang, type SynthesisLike } from "./tts";
 

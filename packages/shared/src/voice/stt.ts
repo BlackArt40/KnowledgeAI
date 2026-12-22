@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Speech-to-text (P7-4): Web Speech API wrapper (webkitSpeechRecognition /
+// Speech-to-text: Web Speech API wrapper (webkitSpeechRecognition /
 // SpeechRecognition). Injectable constructor + locale + callbacks so unit
 // tests can drive it with a mock. Gracefully reports unsupported browsers.
 // ---------------------------------------------------------------------------

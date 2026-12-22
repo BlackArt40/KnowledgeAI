@@ -1,4 +1,4 @@
-// P5-5 acceptance verification in a real headless Chrome via CDP.
+// Acceptance verification in a real headless Chrome via CDP.
 //   - three theme modes: system (follows the OS preference, live) / light / dark,
 //     persisted in `kai-theme`, applied before hydration (no flash)
 //   - theme switch cross-fade (`theme-transition` class appears then clears)

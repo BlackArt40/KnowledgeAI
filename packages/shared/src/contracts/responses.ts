@@ -1,4 +1,4 @@
-// 核心域响应 DTO 的 zod 单源（P2-4）：kb / chat / agent。
+// 核心域响应 DTO 的 zod 单源：kb / chat / agent。
 //
 // 请求体契约在同目录的 kb.ts / chat.ts / agent.ts；本文件补响应侧 schema，
 // 前端 `frontend/src/api/{kb,chat,agent}.ts` 通过 `z.infer<typeof Schema>`

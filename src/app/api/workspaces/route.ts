@@ -1,3 +1,4 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import {
   listWorkspaces,
@@ -6,11 +7,11 @@ import {
   updateWorkspace,
 } from "@/lib/workspace/store";
 import { getRequestIdentity, getRequestUser } from "@/lib/auth/guard";
+import { findUserByEmail } from "@/lib/auth/store";
 import { isValidBrandColor, DEFAULT_BRAND_COLOR } from "@kai/shared/theme/brand-colors";
 import { recordAudit } from "@/lib/security/audit";
 import { CreateWorkspaceRequest, UpdateWorkspaceRequest } from "@kai/shared/contracts/team";
 import { parseBody } from "@/lib/http/body";
-import { withApiTrace } from "@/lib/obs/trace";
 import { apiBadRequest, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
@@ -23,14 +24,14 @@ async function handleGET(req: Request) {
   // to see (and recover via POST) its own workspace list instead of a 401.
   const u = await getRequestIdentity(req);
   if (!u) return apiUnauthorized();
-  const workspaces = listWorkspaces(u.email).map((w) => ({
+  const workspaces = listWorkspaces(u.id).map((w) => ({
     id: w.id,
     name: w.name,
     plan: w.plan,
-    memberCount: w.members.length,
+    memberCount: w.memberIds.length,
     isOwner: w.ownerId === u.id,
     active: w.id === u.workspaceId,
-    // P5-5: theme brand color (drives the workspace-level CSS variables).
+    // Theme brand color (drives the workspace-level CSS variables).
     brandColor: w.brandColor ?? DEFAULT_BRAND_COLOR,
   }));
   const current = u.workspaceId ? getWorkspace(u.workspaceId) : undefined;
@@ -51,12 +52,17 @@ async function handlePOST(req: Request) {
   if (!u) return apiUnauthorized();
   const parsed = await parseBody(req, CreateWorkspaceRequest);
   if (!parsed.ok) return parsed.response;
+  const memberIds: string[] = [];
+  for (const email of parsed.data.memberEmails ?? []) {
+    const account = findUserByEmail(email);
+    if (!account) return apiBadRequest(`成员邮箱尚未注册账号：${email}`);
+    memberIds.push(account.id);
+  }
   const ws = createWorkspace({
     name: parsed.data.name,
     ownerId: u.id,
-    ownerEmail: u.email,
     ownerName: u.name,
-    memberEmails: parsed.data.memberEmails ?? [],
+    memberIds,
   });
   return NextResponse.json({ workspace: ws }, { status: 201 });
 }
@@ -90,13 +96,7 @@ async function handlePATCH(req: Request) {
   return NextResponse.json({ workspace: updated });
 }
 
-// P6-1: request tracing + SLI metrics.
-export async function GET(req: Request) {
-  return withApiTrace(req, "api /api/workspaces GET", () => handleGET(req));
-}
-export async function POST(req: Request) {
-  return withApiTrace(req, "api /api/workspaces POST", () => handlePOST(req));
-}
-export async function PATCH(req: Request) {
-  return withApiTrace(req, "api /api/workspaces PATCH", () => handlePATCH(req));
-}
+// Request tracing + SLI metrics.
+export const GET = withRoute("api /api/workspaces GET", handleGET);
+export const POST = withRoute("api /api/workspaces POST", handlePOST);
+export const PATCH = withRoute("api /api/workspaces PATCH", handlePATCH);

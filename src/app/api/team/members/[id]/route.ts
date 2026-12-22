@@ -94,7 +94,7 @@ async function handleDELETE(req: Request, { params }: Params) {
   try {
     ok = await removeMember(id, u.name);
   } catch {
-    // P1-2：DB 删除失败时成员仍在内存，返回 5xx 让客户端重试（幂等）。
+    // DB 删除失败时成员仍在内存，返回 5xx 让客户端重试（幂等）。
     return apiInternalError("删除失败，请稍后重试");
   }
   if (!ok) return apiNotFound("成员不存在");

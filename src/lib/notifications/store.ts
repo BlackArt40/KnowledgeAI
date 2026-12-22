@@ -163,7 +163,7 @@ export function unreadCount(userId: string): number {
   return inbox(userId).filter((n) => !n.read).length;
 }
 
-/** Delete a notification. P1-2: DB row first; throws on failure so the item
+/** Delete a notification. DB row first; throws on failure so the item
  *  stays in the inbox (retryable) instead of resurrecting after restart. */
 export async function deleteNotification(userId: string, id: string): Promise<boolean> {
   ensureSeed(userId);
@@ -185,7 +185,7 @@ function ensureSeed(userId: string) {
   s.seededUsers.add(userId);
   if (!s.prefsByUser.has(userId)) s.prefsByUser.set(userId, defaultPrefs());
 
-  // P1/P2-1: demo inbox only in demo mode (no DATABASE_URL); never seed after
+  // Demo inbox only in demo mode (no DATABASE_URL); never seed after
   // hydration or in DB mode.
   if (s.hydrated || isDbEnabled()) return;
 

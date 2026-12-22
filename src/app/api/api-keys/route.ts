@@ -9,7 +9,7 @@ import { apiBadRequest, apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // GET /api/api-keys - list the CURRENT user's keys only.
-// P3-4: secrets are stored encrypted and must never leave the server again -
+// Secrets are stored encrypted and must never leave the server again -
 // list responses return sanitized keys (prefix + mask), the full secret is
 // only visible once in the POST /api/api-keys creation response.
 export const GET = withRoute("GET /api/api-keys", handleGET);
@@ -30,7 +30,7 @@ async function handlePOST(req: Request) {
   if (!u) return apiUnauthorized();
   const parsed = await parseBody(req, CreateApiKeyRequest);
   if (!parsed.ok) return parsed.response;
-  // P1-7: only whitelisted scopes may be granted - an arbitrary string was
+  // Only whitelisted scopes may be granted - an arbitrary string was
   // previously stored verbatim, letting a user self-sign any scope (e.g.
   // webhooks:write) and widen their own attack surface.
   const validScopes = new Set<string>(SCOPES.map((s) => s.id));

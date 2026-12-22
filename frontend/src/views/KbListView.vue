@@ -21,7 +21,7 @@ const loading = ref(true);
 const createOpen = ref(false);
 const creating = ref(false);
 const createError = ref<string | null>(null);
-/** 列表级写操作失败（删除知识库）：不再吞错，展示原因供重试（P1-4） */
+/** 列表级写操作失败（删除知识库）：不再吞错，展示原因供重试 */
 const actionError = ref<string | null>(null);
 const form = ref({ name: "", desc: "", color: KB_COLORS[0] as string, initial: "" });
 

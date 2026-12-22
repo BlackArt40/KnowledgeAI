@@ -96,15 +96,17 @@ afterAll(async () => {
 });
 
 suite("团队 / 审计 / 预留席位", () => {
-  it("persistTeam → hydrateTeam 往返（含 kbAccess 与 M-7 的 kbMemberRoles）", async () => {
+  it("persistTeam → hydrateTeam 往返（kbMemberRoles 旧邮箱键转换为 userId）", async () => {
     const now = Date.now();
+    const userId = `${PREFIX}_kr`;
+    await createUser(userId);
     await persistTeam({
       id: TEAM_ID,
       name: "水合团队",
       logoInitial: "H",
       plan: "pro",
       kbAccess: { kb_1: "edit" },
-      kbMemberRoles: { kb_1: { "a@b.c": "viewer" } },
+      kbMemberRoles: { kb_1: { [`${userId}@example.test`]: "viewer" } },
       createdAt: now,
     });
 
@@ -119,7 +121,7 @@ suite("团队 / 审计 / 预留席位", () => {
     expect(store.team.name).toBe("水合团队");
     expect(store.team.plan).toBe("pro");
     expect(store.kbAccess.get("kb_1")).toBe("edit");
-    expect(store.kbMemberRoles.get("kb_1")).toEqual({ "a@b.c": "viewer" });
+    expect(store.kbMemberRoles.get("kb_1")).toEqual({ [userId]: "viewer" });
   });
 
   it("persistTeamMember 只写有账号的成员（demo 成员跳过），水合时角色小写", async () => {
@@ -206,13 +208,13 @@ suite("Workspace / Billing 水合", () => {
 
     expect(await hydrateWorkspace()).toBeGreaterThanOrEqual(1);
 
-    const store = g.__KAI_WORKSPACE_STORE__ as Map<string, { name: string; plan: string; brandColor: string; members: string[] }>;
-    expect(store.get(wsId)).toMatchObject({ name: "水合空间", plan: "pro", brandColor: "indigo", members: [`${PREFIX}_u3`] });
+    const store = g.__KAI_WORKSPACE_STORE__ as Map<string, { name: string; plan: string; brandColor: string; memberIds: string[] }>;
+    expect(store.get(wsId)).toMatchObject({ name: "水合空间", plan: "pro", brandColor: "indigo", memberIds: [`${PREFIX}_u3`] });
   });
 
   it("hydrateWorkspace：DB 旧行 members 为空时保留内存成员（ws_default 升级不丢租户）", async () => {
-    const store = g.__KAI_WORKSPACE_STORE__ as Map<string, { members?: string[] }>;
-    store.set("ws_default", { members: ["usr_owner"] });
+    const store = g.__KAI_WORKSPACE_STORE__ as Map<string, { memberIds?: string[] }>;
+    store.set("ws_default", { memberIds: ["usr_owner"] });
     await prisma.workspace.upsert({
       where: { id: "ws_default" },
       update: { members: [] },
@@ -221,7 +223,7 @@ suite("Workspace / Billing 水合", () => {
 
     await hydrateWorkspace();
 
-    expect(store.get("ws_default")?.members).toEqual(["usr_owner"]);
+    expect(store.get("ws_default")?.memberIds).toEqual(["usr_owner"]);
   });
 
   it("hydrateBilling：订阅 / 发票 / 订单三张表都合并进 store", async () => {

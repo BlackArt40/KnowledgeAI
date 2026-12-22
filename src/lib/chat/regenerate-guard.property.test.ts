@@ -1,9 +1,9 @@
-// C3 属性测试（2026-12-11 不变量审计）：共享会话的写权限真值表。
+// 属性测试（2026-12-11 不变量审计）：共享会话的写权限真值表。
 //
 // 不变量：对任意 (调用者, 会话, shared, regenerate) 组合，
 //   rejected ⇔ 调用者 ≠ 会话 owner ∧ (¬shared ∨ regenerate)
-// 即：非共享会话外人一律 403（P0-3 原有契约）；共享会话外人可协作追加消息
-// （P4-1 设计行为）但绝不能触发 regenerate 删除他人的回答（C3 修复点）。
+// 即：非共享会话外人一律 403（原有契约）；共享会话外人可协作追加消息
+// （设计行为）但绝不能触发 regenerate 删除他人的回答（修复点）。
 // 反例历史：非 owner 经 sharedOk 放行后可 popLastAssistantMessage 删除 owner 回答。
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
@@ -70,7 +70,7 @@ async function callAs(ctx: Ctx, email: string, opts: { regenerate: boolean }): P
   return handleChatRequest(req, trace, { endpoint: "/api/chat" });
 }
 
-describe("regenerate permission truth table（C3）", () => {
+describe("regenerate permission truth table", () => {
   beforeEach(() => {
     for (const key of STORE_KEYS) delete (globalThis as Record<string, unknown>)[key];
     seedUsers();
@@ -99,7 +99,7 @@ describe("regenerate permission truth table（C3）", () => {
           expect(res.status).toBe(rejected ? 403 : 200);
 
           if (rejected) {
-            // C3 的核心后果断言：他人的回答必须原封不动（内存未 pop）
+            // 的核心后果断言：他人的回答必须原封不动（内存未 pop）
             const after = getConversation(ctx.convId)!;
             expect(after.messages.some((m) => m.id === ctx.assistantId)).toBe(true);
           }
@@ -110,7 +110,7 @@ describe("regenerate permission truth table（C3）", () => {
   });
 
   it("被拒绝时 DB 也必须保持干净：persistConversation 不因 403 路径触发删除", async () => {
-    // 聚焦 C3 唯一新增分支：shared + 非 owner + regenerate（此前恰好绕过全部校验）
+    // 聚焦 唯一新增分支：shared + 非 owner + regenerate（此前恰好绕过全部校验）
     await fc.assert(
       fc.asyncProperty(
         fc.constantFrom(...SEED_EMAILS.slice(1)),

@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/conversation-context (intent + history + follow-ups).
+// Unit tests: rag/conversation-context (intent + history + follow-ups).
 import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   classifyIntent,

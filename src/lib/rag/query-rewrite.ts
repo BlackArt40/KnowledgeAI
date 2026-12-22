@@ -38,7 +38,7 @@ function cachePut(key: string, value: string[]): void {
  * The returned array always includes the original query (first element).
  * Falls back to [query] when LLM is unavailable or rewrite is disabled.
  *
- * C2（2026-12-11 不变量审计）：缓存键必须含模型身份（llmLabel）——runWithUser
+ * （2026-12-11 不变量审计）：缓存键必须含模型身份（llmLabel）——runWithUser
  * 按 per-user 解析模型，缺这个维度时用户 A 的模型产出的改写会命中给模型 B 的用户。
  */
 export async function rewriteQuery(query: string): Promise<string[]> {

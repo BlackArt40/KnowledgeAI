@@ -1,4 +1,4 @@
-// P6-3 unit tests: auth/store (in-memory user store on globalThis).
+// Unit tests: auth/store (in-memory user store on globalThis).
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   seed,

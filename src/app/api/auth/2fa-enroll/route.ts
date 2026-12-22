@@ -77,7 +77,7 @@ async function handlePOST(req: Request) {
         return apiError(400, "twofa_invalid", "验证码不正确，请重试");
       }
       // Enrollment complete: create the real session now.
-      // P1-3: session id = JWT jti (revoking the session kills the token).
+      // Session id = JWT jti (revoking the session kills the token).
       const info = clientInfoFromRequest(req);
       const sessions = addSession(preAuth.id, info);
       recordLogin(preAuth.id, { device: info.device, ip: info.ip, location: info.location, success: true });

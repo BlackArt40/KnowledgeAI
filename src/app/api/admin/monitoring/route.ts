@@ -1,4 +1,4 @@
-import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
+import { authorize } from "@/lib/auth/guard";
 import { getMetricsSnapshot } from "@/lib/obs/metrics";
 import { listErrors } from "@/lib/obs/errors";
 import { listTraces } from "@/lib/obs/trace";
@@ -8,13 +8,13 @@ import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/admin/monitoring - observability dashboard aggregate (P6-1).
+// GET /api/admin/monitoring - observability dashboard aggregate.
 // Single endpoint: request SLIs (QPS/error rate/latency percentiles),
 // RAG / LLM (tokens + cost by model) / doc / agent dimensions, a backend-
 // neutral queue snapshot, plus the recent traces and errors for the lists.
 export const GET = withRoute("GET /api/admin/monitoring", handleGET);
 async function handleGET(req: Request) {
-  const guard = await requireRole(req, ["owner", "admin"]);
+  const guard = await authorize(req, { minRole: "admin" });
   if (guard.error) return guard.error;
 
   const metrics = getMetricsSnapshot();

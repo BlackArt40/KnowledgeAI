@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Trace context (P6-1): AsyncLocalStorage holding the current request's trace
+// Trace context: AsyncLocalStorage holding the current request's trace
 // record + span stack. Independent from models/context.ts (userId) so the two
 // concerns stay decoupled; ALS instances nest freely.
 // ---------------------------------------------------------------------------

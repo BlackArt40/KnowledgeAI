@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Presence (P4-1): team member online/offline state, scoped per workspace.
+// Presence: team member online/offline state, scoped per workspace.
 //
 // A user is ONLINE while at least one of their SSE presence streams is open.
 // Multiple tabs share one entry (connection refcount), so closing one tab does

@@ -1,4 +1,4 @@
-// P1 regression: notifications/prefs were loaded from DB but never written
+// Regression: notifications/prefs were loaded from DB but never written
 // back, and the demo seed replaced the hydrated inbox on first read.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -37,7 +37,7 @@ beforeEach(() => {
   (globalThis as unknown as Record<string, unknown>).__KAI_NOTIF_STORE__ = undefined;
 });
 
-describe("notification persistence (P1)", () => {
+describe("notification persistence", () => {
   it("writes notify / read / delete / preferences", async () => {
     const n = notify("usr_1", "kbReady", "done", "body");
     expect(n).not.toBeNull();

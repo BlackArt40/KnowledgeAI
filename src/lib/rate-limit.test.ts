@@ -1,5 +1,5 @@
 // Tessa test-debt #1 (P32): rate limiter.
-// F9 also lives here: a Redis outage must not silently downgrade the limiter
+// Also lives here: a Redis outage must not silently downgrade the limiter
 // to per-instance memory buckets without it being observable.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
@@ -73,7 +73,7 @@ describe("memory limiter (no REDIS_URL)", () => {
   });
 });
 
-describe("degradation surface (F9)", () => {
+describe("degradation surface", () => {
   it("starts healthy", () => {
     const d = rateLimitDegradation();
     expect(d.degraded).toBe(false);

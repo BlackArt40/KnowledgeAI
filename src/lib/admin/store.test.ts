@@ -35,7 +35,7 @@ describe("admin system config defaults", () => {
   });
 });
 
-// 套餐是工作区级（P4-3 升级只写 workspace.plan），管理端不能再读 users.plan：
+// 套餐是工作区级（升级只写 workspace.plan），管理端不能再读 users.plan：
 // 否则升级过的成员在用户表里永远显示 free，月收入也按人头重复计费。
 describe("admin plan source (workspace-level)", () => {
   it("用户表的 plan 取工作区套餐（用户级 plan 列已删除）", async () => {

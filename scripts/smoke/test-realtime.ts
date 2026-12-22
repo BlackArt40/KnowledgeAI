@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P4-1 acceptance verification: realtime collaboration.
+// Acceptance verification: realtime collaboration.
 //   - KB live changes via SSE (multi-member concurrent viewing)
 //   - team presence (online/offline in real time)
 //   - optimistic-concurrency conflict detection (no data loss on concurrent edits)
@@ -147,7 +147,7 @@ async function main() {
   const docsEvt = await kbSse.waitFor((e) => e.type === "docs" && e.doc?.name === "realtime-doc").catch(() => null);
   check("kb-sse: new doc broadcast to other member", !!docsEvt, "no docs event");
 
-  // 2b. 共览者：同一份数据上「谁在看」也要实时（P4-1 follow-up）
+  // 2b. 共览者：同一份数据上「谁在看」也要实时（follow-up）
   const ownerKbSse = await openSse(`/api/knowledge-base/${kbId}/events`, ownerToken);
   const editorSeesOwner = await kbSse
     .waitFor((e) => e.type === "viewers" && e.viewers?.some((v: any) => v.userId === "usr_owner"))

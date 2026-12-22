@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Metrics (P6-1): in-memory SLI store - request QPS/error-rate/latency,
+// Metrics: in-memory SLI store - request QPS/error-rate/latency,
 // RAG / LLM / doc-processing / agent-run dimensions, LLM token + cost by
 // model.
 //

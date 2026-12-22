@@ -43,7 +43,7 @@ export function getTask(id: string): AgentTask | undefined {
  *  task's workspace is required. `userId` is optional on AgentTask, so the
  *  workspace check is what keeps a userId-less task from leaking to every
  *  logged-in user.
- *  P4-3: single source of truth - the rule had drifted across the nested
+ *  Single source of truth - the rule had drifted across the nested
  *  routes under /api/agent/tasks/[id]/**, so do not re-inline it. */
 export function canAccessTask(
   task: Pick<AgentTask, "userId" | "workspaceId">,
@@ -93,7 +93,7 @@ export function saveTask(task: AgentTask) {
 }
 
 export async function deleteTask(id: string): Promise<boolean> {
-  // M-8 + P1-2: delete the DB row FIRST, then memory. A DB failure throws so
+  // + delete the DB row FIRST, then memory. A DB failure throws so
   // the route answers 5xx and the task does not resurrect on the next hydration.
   const s = store();
   if (!s.tasks.has(id)) return false;
@@ -102,7 +102,7 @@ export async function deleteTask(id: string): Promise<boolean> {
   return s.tasks.delete(id);
 }
 
-/** Delete ALL tasks for a user (account deletion). P1-2: DB first; throws when
+/** Delete ALL tasks for a user (account deletion). DB first; throws when
  *  the DB delete fails so the account deletion aborts before memory is dropped. */
 export async function deleteAllTasks(userId: string): Promise<number> {
   const s = store();
@@ -116,9 +116,9 @@ export async function deleteAllTasks(userId: string): Promise<number> {
   return ids.length;
 }
 
-// ── P2-3: Share link permissions (criterion #2) ──────────────────────────
+// ── Share link permissions (criterion #2) ──────────────────────────
 
-// L-2: hash/verify moved to src/lib/security/share-password.ts (PBKDF2+salt).
+// Hash/verify moved to src/lib/security/share-password.ts (PBKDF2+salt).
 // Re-exported as hashPassword/verifyPassword for the existing share route
 // imports; legacy unsalted SHA-256 hashes still verify (compat) until reset.
 export { hashPassword, verifyPassword };
@@ -168,7 +168,7 @@ export function recordShareView(taskId: string): boolean {
   return true;
 }
 
-// ── P2-3: Report revision history (criterion #3) ─────────────────────────
+// ── Report revision history (criterion #3) ─────────────────────────
 
 /** Save the current report as a named version (dedup vs the latest snapshot). */
 export function saveVersion(taskId: string, label?: string, author?: string): ReportVersion | undefined {
@@ -234,7 +234,7 @@ export function editReport(taskId: string, content: string, author?: string): Ag
   return task;
 }
 
-// ── P2-3: Collaboration comments (inline annotation + discussion) ────────
+// ── Collaboration comments (inline annotation + discussion) ────────
 
 /** Add a comment (optionally anchored to a citation [n] or a parent). */
 export function addComment(

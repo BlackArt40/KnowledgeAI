@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// P7-2 sync entry - import external documents (Notion database pages /
+// Sync entry - import external documents (Notion database pages /
 // Confluence space pages) into a knowledge base.
 //
 // Each page becomes a KB document via addDocument() (which enqueues the

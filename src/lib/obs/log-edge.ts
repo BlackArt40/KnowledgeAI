@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Lightweight structured logger (P6-2): JSON lines for the Next.js proxy.
+// Lightweight structured logger: JSON lines for the Next.js proxy.
 //
 // Next.js 16 Proxy always runs on the Node.js runtime (see src/proxy.ts), but
 // this helper intentionally stays zero-dependency (Web API only) so it keeps

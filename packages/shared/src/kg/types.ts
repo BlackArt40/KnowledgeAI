@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Knowledge Graph (P7-3): entity types shared by extraction / store / RAG.
+// Knowledge Graph: entity types shared by extraction / store / RAG.
 // ---------------------------------------------------------------------------
 
 export type EntityType = "person" | "organization" | "concept" | "event";

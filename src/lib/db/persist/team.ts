@@ -29,7 +29,7 @@ export async function persistTeam(team: {
   logoInitial: string;
   plan: string;
   kbAccess: Record<string, string>;
-  /** M-7: per-KB member role overrides (kbId -> email -> role). */
+  /** Per-KB member role overrides (kbId -> email -> role). */
   kbMemberRoles?: Record<string, Record<string, string>>;
   createdAt: number;
 }): Promise<void> {
@@ -55,7 +55,7 @@ export async function persistTeam(team: {
   }
 }
 
-// ── Workspace (P4-3 tenant / P5-5 brand color) ────────────────────────────
+// ── Workspace (tenant / brand color) ────────────────────────────
 
 /** Persist (upsert) a workspace row. */
 
@@ -87,7 +87,7 @@ export async function persistAuditEntry(
   }
 }
 
-/** Append a SecurityAudit event (P3-4 global audit trail, hash-chained). */
+/** Append a SecurityAudit event (global audit trail, hash-chained). */
 
 
 export async function persistAuditEvent(ev: {
@@ -218,7 +218,7 @@ export async function deleteInviteReservation(
   }
 }
 
-/** Delete a team member row (P1-2: DB first, false on failure; P2025 counts
+/** Delete a team member row (DB first, false on failure; P2025 counts
  *  as success). */
 export async function deleteTeamMemberFromDb(memberId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;

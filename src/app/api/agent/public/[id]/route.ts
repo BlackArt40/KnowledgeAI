@@ -31,7 +31,7 @@ async function handleGET(req: Request, { params }: Params) {
     return apiError(410, "expired", "分享链接已过期");
   }
   if (cfg.passwordHash) {
-    // F13: header only. The `?password=` query fallback leaked the share
+    // Header only. The `?password=` query fallback leaked the share
     // password into access logs, Referer headers and browser history; the
     // share page (src/app/r/[id]/page.tsx) already sends the header.
     const pwd = req.headers.get("x-share-password") ?? "";

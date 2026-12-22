@@ -23,16 +23,16 @@ export interface KbDocument {
   content?: string; // extracted text for indexing
   uploadedAt: number;
   error?: string;
-  /** P4-2: document-level access override. Undefined = inherit KB access.
+  /** Document-level access override. Undefined = inherit KB access.
    *  Chain: doc.access (view/edit/private) -> KB access -> default by name. */
   access?: DocAccess;
-  /** P3: optimistic-concurrency counter for in-app body edits (default 1). */
+  /** Optimistic-concurrency counter for in-app body edits (default 1). */
   version?: number;
-  /** P3: display name of the last body editor. */
+  /** Display name of the last body editor. */
   editedBy?: string;
-  /** P3: last body-edit timestamp (ms); uploadedAt stays the upload time. */
+  /** Last body-edit timestamp (ms); uploadedAt stays the upload time. */
   updatedAt?: number;
-  /** 2026-11-28: 向量缺失。正文与 BM25 索引已在，但向量写入被跳过（跨
+  /** 向量缺失。正文与 BM25 索引已在，但向量写入被跳过（跨
    *  embedding 空间 / 向量后端故障），检索退化为纯关键词；重建索引后清除。 */
   vectorMissing?: boolean;
 }
@@ -42,7 +42,7 @@ export interface KbSettings {
   chunkOverlap: number; // overlap tokens
   embeddingModel: string;
   topK: number; // retrieval count
-  /** P7-3: GraphRAG re-ranking on chat retrieval (default true when absent). */
+  /** GraphRAG re-ranking on chat retrieval (default true when absent). */
   graphRag?: boolean;
 }
 
@@ -58,10 +58,10 @@ export interface KnowledgeBase {
   createdAt: number;
   updatedAt: number;
   settings: KbSettings;
-  /** P4-1: optimistic-concurrency version - bumped on every settings update.
+  /** Optimistic-concurrency version - bumped on every settings update.
    *  PATCH with a stale baseVersion gets a 409 instead of overwriting. */
   version: number;
-  /** P4-3: the workspace (tenant) this KB belongs to. */
+  /** The workspace (tenant) this KB belongs to. */
   workspaceId: string;
 }
 

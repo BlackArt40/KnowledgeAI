@@ -8,7 +8,7 @@ import { apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // GET /api/billing - subscription (org) + CURRENT user's usage + invoices + plans
-// P4-3: also returns the current workspace's plan + usage (tenant billing).
+// Also returns the current workspace's plan + usage (tenant billing).
 export const GET = withRoute("GET /api/billing", handleGET);
 async function handleGET(req: Request) {
   const user = await getRequestUser(req);

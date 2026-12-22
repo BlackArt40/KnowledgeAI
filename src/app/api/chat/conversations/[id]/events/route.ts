@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 // GET /api/chat/conversations/[id]/events - live message stream for SHARED
-// conversations (P4-1 collaborative Q&A). Only shared conversations are
+// Conversations (collaborative Q&A). Only shared conversations are
 // streamable, and only by team members who can view the underlying KB.
 // Events: { type: "message", message } - one per new chat message.
 // Trace ends when the stream opens (SSE lifetime is not part of the SLI).

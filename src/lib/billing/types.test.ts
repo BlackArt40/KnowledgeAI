@@ -1,4 +1,4 @@
-// P6-3 unit tests: billing/types (label maps).
+// Unit tests: billing/types (label maps).
 import { describe, it, expect } from "vitest";
 import { METHOD_LABEL, STATUS_LABEL } from "@kai/shared/billing/types";
 

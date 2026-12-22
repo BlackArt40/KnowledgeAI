@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P5-4 acceptance: NO hard-coded Chinese UI strings remain in client-facing
+// Acceptance: NO hard-coded Chinese UI strings remain in client-facing
 // code. V6：Next 页面层已退役（src/app 只剩 /api），UI 扫描范围收缩为
 // frontend/src（Vue 3 + EP，.vue 模板 + ts/tsx）。Skips:
 //   - comments (// and /* */ and <!-- -->)

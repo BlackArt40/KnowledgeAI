@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P7-2 acceptance verification: Notion / Confluence document sync.
+// Acceptance verification: Notion / Confluence document sync.
 //
 //   1. Local mock Notion (:5090) + mock Confluence (:5091) API servers.
 //   2. :3100 production instance configured with NOTION_TOKEN /

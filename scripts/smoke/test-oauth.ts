@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P3-2 acceptance verification: OAuth social login (Google / GitHub) via
+// Acceptance verification: OAuth social login (Google / GitHub) via
 // Auth.js v5 + bridge, against a mock OAuth authorization server.
 //
 // The test:

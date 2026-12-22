@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// P8 · Shared token hashing for the auth token flows (password reset, email
+// · Shared token hashing for the auth token flows (password reset, email
 // verification). Raw tokens are `${userId}.${secret}` strings; only their
 // SHA-256 hash is ever persisted (see password-reset.ts / email-verify.ts).
 // ---------------------------------------------------------------------------

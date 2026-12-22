@@ -20,7 +20,7 @@ async function handlePOST(req: Request) {
   const baseUrl = body.baseUrl.replace(/\/$/, "");
   const apiKey = body.apiKey ?? "";
 
-  // F1: GET {baseUrl}/models is server-side and user-controlled - SSRF guard.
+  // GET {baseUrl}/models is server-side and user-controlled - SSRF guard.
   // The validated URL object is what we actually request (never the raw input).
   let target: string;
   try {
@@ -32,7 +32,7 @@ async function handlePOST(req: Request) {
   const start = Date.now();
 
   try {
-    // Security review P0: a public host can 302 to the cloud metadata service,
+    // Security review a public host can 302 to the cloud metadata service,
     // so redirects MUST be followed manually and every hop re-validated with
     // the same SSRF policy (see src/lib/security/ssrf.ts).
     const REDIRECT_STATUS = new Set([301, 302, 303, 307, 308]);

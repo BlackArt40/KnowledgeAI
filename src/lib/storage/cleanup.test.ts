@@ -154,7 +154,7 @@ describe("runCleanup 内的过期文件清理", () => {
     expect(await exists(path.join(uploads(), "kb_live", "fresh.txt"))).toBe(true);
   });
 
-  it("还等着被解析的文档文件即使过期也不删（L-4）", async () => {
+  it("还等着被解析的文档文件即使过期也不删", async () => {
     await writeFile(path.join(uploads(), "kb_live", "doc_abc123-report.pdf"), "pdf", TTL_DAYS);
     docs.set("doc_abc123", { status: "parsing" });
 

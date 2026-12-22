@@ -14,7 +14,7 @@ async function loadOwned(req: Request, id: string) {
   if (!u) return { error: apiUnauthorized() };
   const task = getTask(id);
   if (!task) return { error: apiNotFound("任务不存在") };
-  // P4-3: owner, or any member of the task's workspace.
+  // Owner, or any member of the task's workspace.
   if (!canAccessTask(task, u))
     return { error: apiForbidden("无权访问") };
   return { task, u };
@@ -41,7 +41,7 @@ async function handleDELETE(req: Request, { params }: Params) {
   try {
     ok = await deleteTask(id);
   } catch {
-    // P1-2：DB 删除失败时任务仍在内存，返回 5xx 让客户端重试（幂等）。
+    // DB 删除失败时任务仍在内存，返回 5xx 让客户端重试（幂等）。
     return apiInternalError("删除失败，请稍后重试");
   }
   if (!ok) return apiNotFound("任务不存在");

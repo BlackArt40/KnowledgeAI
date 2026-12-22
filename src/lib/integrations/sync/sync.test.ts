@@ -1,4 +1,4 @@
-// P7-2 unit tests: Notion blocks -> Markdown and Confluence HTML -> Markdown
+// Unit tests: Notion blocks -> Markdown and Confluence HTML -> Markdown
 // converters (pure functions, no network).
 import { describe, it, expect } from "vitest";
 import { blocksToMarkdown } from "./notion";

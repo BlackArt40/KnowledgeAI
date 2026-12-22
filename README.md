@@ -43,6 +43,7 @@
 
 仓库内只收录**决策记录**（其余设计/运维文档保留在本地站点）：
 
+- [工程上手指南（新人必读）](docs/architecture/engineering-guide.md)
 - [当前运行形态（单一事实源）](docs/architecture/current-state.md)
 - [架构决策记录索引（ADR）](docs/architecture/adr/README.md)
 
@@ -105,42 +106,48 @@ docker run -p 3000:3000 --env-file .env.local -e QUEUE_CONSUMER=web knowledgeai
 ```
 frontend/               # Vue 3 前端（30 个页面全量承载）
 ├── src/
-│   ├── views/          # 页面（工作台 / 知识库 / 聊天 / Agent / 账务 / 管理端 / 门户）
-│   ├── components/     # 业务组件（AppShell / 聊天气泡 / 营销区等）
-│   ├── lib/            # 前端工具（markdown 渲染 / 语音 composables / i18n 胶水）
+│   ├── views/          # 路由页面（auth/ settings/ share/ static/ 子目录 + 页面级 use*View.ts）
+│   ├── components/     # 复用组件（按领域：agent/ app-shell/ chat/ developer/ kb/ marketing/ monitoring/ team/）
 │   ├── api/            # 类型化 API 客户端（与 /api 契约一一对应）
-│   ├── styles/         # tokens.css（设计令牌单源）+ element-adapter.css（EP 变量映射）
-│   └── pwa/            # Service Worker 注册
+│   ├── lib/            # domain/ 业务纯逻辑与状态、ui/ 展示、infra/ 事件流/i18n/错误上报
+│   ├── stores/         # Pinia 状态（当前仅 theme）
+│   ├── router/         # 路由表（页面深链接契约）
+│   ├── layouts/ styles/ pwa/ prerender/ types/
+│   └── auto-imports.d.ts  # unplugin 生成，勿手改
 ├── e2e/                # 前端 Playwright 套件（52 用例，CI e2e job）
 └── dist/               # 构建产物（gitignored；由 pnpm build 复制到 public/）
 src/
 ├── app/                # Next API：/api/** Route Handlers + 最小根 layout（生产同时服务 public）
-├── proxy.ts            # 中间件（限流 + DB 水合）
+├── proxy.ts            # Next 16 Proxy：trace id / CORS / 健康探针短路 / DB 水合 / 限流（不做认证）
 └── lib/
-    ├── rag/             # RAG 引擎（全异步：嵌入/检索/生成）
-    ├── llm/             # ⭐ LLM Provider（OpenAI 兼容 + 本地回退）
-    ├── models/          # ⭐ 外部模型管理（6 预设 + 连接测试 + 拉取列表）
-    ├── notifications/   # ⭐ 通知系统（5 通道 + 偏好 + 收件箱 + SSE）
-    ├── kb/              # 知识库 + 处理管线
-    ├── chat/            # 会话存储
-    ├── agent/           # 多 Agent 编排
-    ├── external/        # 外部数据源（Web 搜索 + ArXiv + GitHub，Agent/Chat 共用）
-    ├── team/            # RBAC 权限
+    ├── rag/             # RAG 引擎（解析/切片/索引/检索/生成，全异步）
+    ├── llm/             # LLM Provider（OpenAI 兼容 + 本地回退）
+    ├── models/          # 外部模型管理（预设 + 连接测试 + 拉取列表）
+    ├── kb/              # 知识库 + 文档/分享/处理管线
+    ├── chat/            # 会话存储 + 问答 SSE 管线（ask.ts / ask-once.ts）
+    ├── agent/           # 多 Agent 调研工作流 + 报告导出
+    ├── kg/              # 知识图谱抽取/存储/GraphRAG
+    ├── external/        # 外部数据源（Web 搜索 + ArXiv + GitHub）
+    ├── auth/            # 请求身份/守卫/JWT + 授权策略 policy.ts（RBAC 单源）
+    ├── roles.ts         # 角色类型与展示标签
+    ├── team/            # 成员名册(按 userId) / 团队资料 / 邀请 / 活动流 / KB ACL（非租户；租户见 workspace/）
+    ├── workspace/       # 工作区（租户边界，memberIds 按 userId）与套餐
     ├── billing/         # 订阅计费 + Stripe Provider
-    ├── apikeys/         # API 密钥
-    ├── security/        # 安全 + GDPR
-    ├── admin/           # 管理后台
-    ├── db/              # ⭐ 数据库适配（Prisma 写穿：prisma.ts / persist / hydrate）
-    ├── storage/         # ⭐ 文件存储适配（S3 / 本地）
-    ├── auth/            # ⭐ JWT 认证（jose）+ 角色守卫（guard.ts）
-    ├── obs/             # ⭐ 结构化日志 + 指标 + 追踪（pino / SLI / ALS）
-    └── providers/       # ⭐ Provider 状态聚合（status.ts，管理后台状态面板来源）
+    ├── apikeys/         # API 密钥与 scope 校验
+    ├── security/        # 2FA/会话/隐私 + 安全审计（HMAC 链）+ SSRF/CORS
+    ├── admin/ config/   # 管理端聚合服务 / 系统配置存储
+    ├── db/              # Prisma 适配、水合 hydrate/*、写穿 persist/*、单行回源
+    ├── queue/           # 后台任务队列（MemoryQueue / BullMQ + worker 处理器）
+    ├── realtime/        # 进程内事件总线（SSE 推送）
+    ├── obs/             # 日志/指标/追踪/错误上报/脱敏
+    ├── http/            # 路由包装、body 校验、错误构造、proxy 规则、cookies
+    ├── collab/ upload/ storage/ email/ webhooks/ notifications/ integrations/ openapi/ providers/ seed/ legacy/
 public/                 # 静态资产单源（PWA sw.js / manifest / icons、widget、swagger-ui vendor）
 prisma/                 # 数据库 schema + 迁移 + 种子
 scripts/                # 运维脚本（deploy / 清理 / 迁移 / CI 检查）
 ├── smoke/              # 验收 smoke 套件（run-all.ts 分组调度，CI 的 smoke / smoke-infra 两个 job）
 └── tools/              # 本地工具（swagger-ui 静态资源拷贝 / vue dist 复制到 public / OpenAPI JSON 生成）
-tests/                  # 集成测试（需 dev server）
+tests/                  # 旧集成/性能脚本（需 dev server；迁移计划见工程上手指南）
 e2e/                    # 根 Playwright 主流程套件（双 webServer）
 sdk/                    # 三语言官方 SDK（JavaScript / Python / Go）
 integrations/           # 集成产品（Chrome 扩展 / VS Code 扩展 / Embeddable Widget）
@@ -203,6 +210,18 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 | 单元 / 组件测试 | `src/lib/**/*.test.ts`、`frontend/src/**/*.test.ts` | `pnpm test:unit`、`pnpm -C frontend test` | Vitest 同级放置，随源码一起类型检查与覆盖率 ratchet |
 | 集成 / 性能 / 端到端 | `tests/*/*-test.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e` | 独立 Node 脚本需 dev/preview 或生产服务；Playwright 用例由配置自动拉起服务 |
 | 验收 smoke | `scripts/smoke/test-*.ts`、`scripts/smoke/test-*.mjs` | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`（分组 + 前置条件），`lib` 组无需 server |
+
+按改动类型选**最小必跑**（完整版与 smoke 退役候选见[工程上手指南](docs/architecture/engineering-guide.md)）：
+
+| 你改了什么 | 最小必跑 |
+| --- | --- |
+| 任意提交前 | `pnpm lint && npx tsc --noEmit`（前端改动加 `pnpm -C frontend lint && pnpm -C frontend typecheck`） |
+| `src/lib/**` 业务逻辑 | `pnpm test:unit`（或 `npx vitest run <path>`） |
+| 前端组件 / composable / 文案 | `pnpm -C frontend test`；文案加 `npx tsx scripts/smoke/test-i18n-coverage.ts` |
+| API 路由 / 契约 / 权限 | 对应 `*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时 `pnpm test:smoke` 或起 `pnpm dev` 后跑相关 smoke 组 |
+| 落库字段 / 迁移 | `npx prisma migrate dev --name <desc>` → `pnpm verify:migrations` → `pnpm test:db`（需 `DATABASE_URL`） |
+| 页面主流程 | `pnpm test:e2e` 与 `pnpm -C frontend test:e2e` |
+| 限流 / Redis / 队列 / 存储 | `npx tsx scripts/smoke/run-all.ts --group <http\|limits\|ui\|infra>`（`limits` 需单独跑） |
 
 - 生产镜像构建（`Dockerfile`）在 `pnpm build` 之前显式执行 `tsc --noEmit` 与 `vue-tsc`：`next.config.ts` 关闭了 `next build` 内嵌类型检查以省时，类型门禁由 CI 与镜像构建两道承担。
 - schema 变更必须用 `npx prisma migrate dev --name <desc>` 生成迁移（CI 有漂移检查）；新增环境变量需同步 `.env.example`。

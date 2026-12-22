@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// P3-2 OAuth bridge - mint a kai-token session after a successful Auth.js
+// OAuth bridge - mint a kai-token session after a successful Auth.js
 // provider dance (login mode), or link the identity to the current user
 // (bind mode, when a kai-token session is already present - settings page
 // "绑定").
@@ -119,7 +119,7 @@ async function handleGET(req: Request) {
   const user = result.user;
   user.lastLoginAt = Date.now();
 
-  // P1-3: tie the JWT's jti to the session record so revoking this session
+  // Tie the JWT's jti to the session record so revoking this session
   // from settings immediately invalidates the token.
   const sessions = addSession(user.id, info);
   recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: true });

@@ -1,4 +1,4 @@
-// 设置 → 安全 Tab 的交互逻辑（P1-5：从 SecurityTab.vue 拆出的 composable）。
+// 设置 → 安全 Tab 的交互逻辑（从 SecurityTab.vue 拆出的 composable）。
 import { ref } from "vue";
 import { useTranslation } from "i18next-vue";
 import { oauthSignIn } from "@kai/shared/auth/oauth-signin";

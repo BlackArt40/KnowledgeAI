@@ -1,4 +1,4 @@
-// P0 regression tests for 2FA state: replay protection and lockout.
+// Regression tests for 2FA state: replay protection and lockout.
 //
 // Both bugs were reachable with a stolen password only:
 //   - the same TOTP code could be replayed inside the ±1 step window
@@ -42,7 +42,7 @@ function enroll(userId: string): string {
   return secret;
 }
 
-describe("2FA replay protection (P0)", () => {
+describe("2FA replay protection", () => {
   it("rejects reusing the same TOTP code, accepts the next step", () => {
     const secret = enroll("usr_replay");
     // Enrollment consumed the current step, so log in with the next one.
@@ -56,7 +56,7 @@ describe("2FA replay protection (P0)", () => {
   });
 });
 
-describe("2FA verification lockout (P0)", () => {
+describe("2FA verification lockout", () => {
   it("locks after 5 wrong codes and rejects a correct code while locked", () => {
     const secret = enroll("usr_lock");
     // 10 steps in the past is outside the ±1 step acceptance window.

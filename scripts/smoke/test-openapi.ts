@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P7-1 acceptance verification (HTTP): OpenAPI spec + interactive docs.
+// Acceptance verification (HTTP): OpenAPI spec + interactive docs.
 //   - GET /api/openapi.json returns a valid OpenAPI 3.0.3 spec covering all
 //     /api/* paths with bearer security schemes
 //   - /docs renders the Swagger UI shell (bundle + css served from

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Workspace brand colors (P5-5): a curated 6-color palette, each tuned so
+// Workspace brand colors: a curated 6-color palette, each tuned so
 // white-on-primary text clears WCAG AA (>= 4.5:1) in light mode and dark
 // primary keeps the dark-mode convention (lighter + dark foreground).
 //

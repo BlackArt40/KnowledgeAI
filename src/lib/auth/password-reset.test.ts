@@ -1,4 +1,4 @@
-// P8 unit tests: password reset (src/lib/auth/password-reset.ts).
+// Unit tests: password reset (src/lib/auth/password-reset.ts).
 // All state lives on globalThis stores, so no mocks are needed - the same
 // in-memory pattern as store.test.ts.
 import { describe, it, expect, beforeEach } from "vitest";

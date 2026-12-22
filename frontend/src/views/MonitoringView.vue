@@ -2,13 +2,13 @@
 // 可观测看板（V5）：请求 SLI 四卡 + QPS 分钟级曲线（UsageChart 复用）+ 队列快照表
 // + LLM 用量/成本按模型表 + RAG/文档/Agent 三卡 + 追踪列表（展开拉取 span 树）+
 // 错误环。owner/admin。面板 15s 自动刷新（仅页面可见时），手动刷新仍可用。
-// P1-5：数据/派生/轮询在 ./useMonitoringView。
+// 数据/派生/轮询在 ./monitoring/useMonitoringView。
 import {
   MagicStick, Odometer, RefreshRight, Collection, Document,
 } from "@element-plus/icons-vue";
 import UsageChart from "@/components/UsageChart.vue";
 import MonitoringTracesPanel from "@/components/monitoring/MonitoringTracesPanel.vue";
-import { useMonitoringView } from "./useMonitoringView";
+import { useMonitoringView } from "./monitoring/useMonitoringView";
 
 const {
   t, data, loading, expandedTrace, traceSpans, refreshError, traceError, refresh, openTrace,
@@ -314,7 +314,7 @@ const {
         </div>
       </div>
 
-      <!-- 追踪 + 错误环（P1-5：拆为子组件，展开状态/拉取仍在父级 useMonitoringView） -->
+      <!-- 追踪 + 错误环（拆为子组件，展开状态/拉取仍在父级 useMonitoringView） -->
       <MonitoringTracesPanel
         :traces="data.traces"
         :errors="data.errors"

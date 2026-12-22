@@ -1,7 +1,7 @@
-// System config store (global admin config). Extracted from admin/store.ts
-// (P1-3) so security (2FA required-roles) and other modules can read config
-// without statically depending on the whole admin module — that dependency
-// was one of the edges keeping `admin` inside the lib module cycle.
+// System config store (global admin config). Kept in its own module so
+// security (2FA required-roles) and other modules can read config without
+// statically depending on the whole admin module (keeps the lib module graph
+// acyclic).
 //
 // This module is intentionally dependency-free at runtime (types only); DB
 // persistence stays in admin/store's `updateConfig` wrapper.

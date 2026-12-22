@@ -1,4 +1,6 @@
-// Canonical empty shapes for every globalThis in-memory store.
+// Canonical empty shapes for every persisted in-memory store.
+// Full catalogue of process-global state (db / memory / process) lives in
+// src/lib/db/store-registry.ts - register new globals there as well.
 //
 // Both the domain store (store()) and hydrate.ts use these factories. This is
 // the single place where a new field/default must be added; otherwise DB
@@ -62,7 +64,7 @@ export interface WebhookStore { subs: Map<string, WebhookSubscription>; deliveri
 export type WorkspaceStore = Map<string, Workspace>;
 
 export function createEmptyAdminStore(): AdminStore {
-  // P1-3: defaults live in config/store (single source shared with the
+  // Defaults live in config/store (single source shared with the
   // runtime config store) so hydration cannot drift from first-boot shape.
   return { config: defaultSystemConfig() };
 }

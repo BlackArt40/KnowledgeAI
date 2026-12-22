@@ -10,12 +10,7 @@ export function createDefaultWorkspace(): Workspace {
     name: "KnowledgeAI 团队",
     plan: "pro",
     ownerId: "usr_owner",
-    members: [
-      "owner@knowledgeai.dev",
-      "admin@knowledgeai.dev",
-      "editor@knowledgeai.dev",
-      "viewer@knowledgeai.dev",
-    ],
+    memberIds: ["usr_owner", "usr_admin", "usr_editor", "usr_viewer"],
     createdAt: Date.now() - 90 * 86_400_000,
     brandColor: "indigo",
   };

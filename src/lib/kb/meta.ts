@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// KB metadata & pure helpers (P1-1 split from kb/store.ts).
+// KB metadata & pure helpers (split from kb/store.ts).
 // No store access, no I/O: safe to import from seed / processing / routes.
 // ---------------------------------------------------------------------------
 import type { KbDocument, KbSettings, DocType } from "./types";
@@ -20,7 +20,7 @@ export function docTypeFromName(name: string): DocType {
   if (n.endsWith(".csv")) return "csv";
   if (n.endsWith(".txt")) return "text";
   if (/\.(png|jpe?g|gif|webp|bmp)$/.test(n)) return "image";
-  // P7-4: 视频字幕文件（srt/vtt）→ 提取文本索引
+  // 视频字幕文件（srt/vtt）→ 提取文本索引
   if (/\.(srt|vtt)$/.test(n)) return "subtitle";
   return "other";
 }
@@ -40,7 +40,7 @@ export function estimateChunks(
   return Math.max(1, Math.round(approxTokens / settings.chunkSize));
 }
 
-// M-3: max text indexed per file (mirrors the upload route cap).
+// Max text indexed per file (mirrors the upload route cap).
 export const MAX_TEXT = 2 * 1024 * 1024;
 /** In-app body edits share the upload text cap (2 MiB of UTF-16 code units). */
 export const MAX_DOC_CONTENT = MAX_TEXT;

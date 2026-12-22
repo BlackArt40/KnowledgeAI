@@ -1,13 +1,13 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import { listTasks } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
-import { withApiTrace } from "@/lib/obs/trace";
 import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/agent/tasks  (?kbId= optional filter) - current user's tasks,
-// scoped to the request workspace (P4-3 tenant isolation).
+// Scoped to the request workspace (tenant isolation).
 async function handleGET(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return apiUnauthorized();
@@ -34,7 +34,5 @@ async function handleGET(req: Request) {
   return NextResponse.json({ tasks });
 }
 
-// P6-1: request tracing + SLI metrics.
-export async function GET(req: Request) {
-  return withApiTrace(req, "api /api/agent/tasks GET", () => handleGET(req));
-}
+// Request tracing + SLI metrics.
+export const GET = withRoute("api /api/agent/tasks GET", handleGET);

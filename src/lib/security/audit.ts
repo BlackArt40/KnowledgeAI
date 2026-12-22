@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Security Audit Trail (P3-4)
+// Security Audit Trail
 //
 // Append-only, tamper-evident audit log for sensitive operations:
 // login / delete / permission changes / data export / config changes.
@@ -11,7 +11,7 @@
 // for the first). verifyAuditChain() re-computes every hash and checks the
 // links, so any edit / deletion / insertion breaks the chain.
 //
-// Retention (P3-4): AUDIT_RETENTION_DAYS (default 90) + a hard in-memory cap
+// Retention: AUDIT_RETENTION_DAYS (default 90) + a hard in-memory cap
 // (AUDIT_MAX_ENTRIES, default 2000). trimAudit() is invoked by the admin
 // cleanup endpoint; the cap is enforced on every write.
 // ---------------------------------------------------------------------------
@@ -106,9 +106,9 @@ export function recordAudit(input: AuditInput): AuditEvent {
 /** Re-verify the audit log.
  *
  *  Multi-process safe: web and worker each append with their own in-memory
- *  head, which produces several sibling branches in the DB. Instead of
- *  requiring strict adjacency (the old check reported `valid:false` as soon as
- *  two processes interleaved), every entry must:
+ *  head, which produces several sibling branches in the DB. Do not require
+ *  strict adjacency, or interleaved processes report `valid:false`. Every entry
+ *  must instead:
  *    1. carry a valid HMAC for the prevHash it claims, and
  *    2. point at an entry that exists (or GENESIS).
  *  A deletion still breaks the child's link; a tampered field still breaks its

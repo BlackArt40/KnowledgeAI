@@ -3,7 +3,7 @@
 // 场景（仪表盘数字滚动 / 知识库逐个就绪 / 问答流式打字 / Agent 步进）。进入
 // 视口自动播放一次，右上角「重新演示」重播；prefers-reduced-motion 下直达终态。
 // 纯展示，无 API 调用（契约：不请求任何 /api；文案复用 page.hero / page.dashboard
-// / page.chat / page.agent / page.app-shell 键）。P1-5：场景状态/时间轴拆到
+// / page.chat / page.agent / page.app-shell 键）。场景状态/时间轴拆到
 // ./useKnowledgeConsole（composable），模板只做绑定。
 import { ref } from "vue";
 import {

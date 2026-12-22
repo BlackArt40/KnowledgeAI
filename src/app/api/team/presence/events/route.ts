@@ -12,7 +12,7 @@ import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/team/presence/events - realtime team presence stream (P4-1).
+// GET /api/team/presence/events - realtime team presence stream.
 // Opening this stream marks the user ONLINE; closing it decrements the
 // connection count, and the user goes OFFLINE only when the last stream
 // closes. Events: { type: "presence", online: PresenceUser[] } (full list on

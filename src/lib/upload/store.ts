@@ -9,6 +9,7 @@
 //   - local temp directory (when local storage)
 //
 // Sessions auto-expire after 2 hours of inactivity.
+// EPHEMERAL (memory-only): not persisted across restarts (see store-registry.ts).
 // ---------------------------------------------------------------------------
 
 import { randomUUID } from "crypto";
@@ -24,7 +25,7 @@ export interface UploadSession {
   totalChunks: number;
   /** Set of received chunk indices (0-based). */
   receivedChunks: Set<number>;
-  /** Total bytes accepted so far, cross-checked against `fileSize` (F7). */
+  /** Total bytes accepted so far, cross-checked against `fileSize`. */
   receivedBytes: number;
   /** S3 multipart upload ID (null in local mode). */
   s3UploadId: string | null;
@@ -104,7 +105,7 @@ export function getSession(uploadId: string): UploadSession | null {
 
 /** Mark a chunk as received and store its S3 ETag (if applicable).
  *  `bytes` accumulates the accepted payload size so the route can cross-check
- *  the declared `fileSize` (F7: the client declares the total, the server must
+ *  The declared `fileSize` (the client declares the total, the server must
  *  not trust it blindly). */
 export function markChunkReceived(
   uploadId: string,

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P3-1 acceptance verification: real 2FA (TOTP).
+// Acceptance verification: real 2FA (TOTP).
 //   #1 RFC 6238 TOTP (generate / verify / time window)
 //   #2 otpauth:// URI compatible with mainstream authenticator apps
 //   #3 Backup recovery codes: SHA-256 hashed, one-time use, auto-invalidated

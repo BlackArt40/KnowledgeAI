@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Authorization policy — the single home for access decisions (P1-3).
+// Authorization policy — the single home for access decisions.
 //
 // PURE module: no store/DB imports, no request objects. Callers resolve the
 // facts (role, per-KB member role, shared KB access, document access) from
@@ -10,8 +10,8 @@
 //
 // The tenant boundary is checked FIRST for both KB and document decisions:
 // a workspace mismatch denies outright, even to the KB owner and even when
-// the document carries an explicit "edit" override. (canEditDoc used to grant
-// "edit" before checking the workspace — cross-tenant leak, fixed 2026-12-18.)
+// the document carries an explicit "edit" override. Never check ownership or
+// document access before the workspace boundary.
 //
 // Role capabilities (can/outranks/assignableRoles) moved here from
 // team/rbac.ts; that path re-exports this module for compatibility.
@@ -39,7 +39,6 @@ export type Permission =
 
 // Roles build on the tier below instead of repeating the whole list, so a new
 // capability added to a lower tier is inherited upwards automatically.
-// (Owner used to repeat all 10 entries by hand, which silently drifted.)
 const VIEWER: Permission[] = ["kb.read", "chat.use"];
 const EDITOR: Permission[] = [...VIEWER, "kb.create", "kb.edit", "agent.run"];
 const ADMIN: Permission[] = [...EDITOR, "kb.delete", "member.invite", "member.manage"];
@@ -71,6 +70,12 @@ export const ROLE_RANK: Record<Role, number> = {
 
 export function isRole(value: unknown): value is Role {
   return typeof value === "string" && value in ROLE_RANK;
+}
+
+/** True when `role` is at or above `minRole` in the hierarchy
+ *  (e.g. minRole "editor" allows owner / admin / editor). */
+export function atLeastRole(role: Role, minRole: Role): boolean {
+  return ROLE_RANK[role] <= ROLE_RANK[minRole];
 }
 
 /** True when `actor` sits strictly above `target` in the role hierarchy.

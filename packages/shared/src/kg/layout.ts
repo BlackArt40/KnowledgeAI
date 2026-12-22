@@ -1,5 +1,4 @@
-// P7-3: knowledge-graph force layout via d3-force (replaced the hand-rolled
-// repulsion/spring simulation in 2026-08, P7-5). Deterministic for a given
+// Knowledge-graph force layout via d3-force. Deterministic for a given
 // input snapshot: initial positions are fixed (circle placement) and the
 // simulation runs synchronously via tick() - SSR and client hydrate to the
 // same coordinates, no flicker.

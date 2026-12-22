@@ -1,4 +1,4 @@
-// P6-3 unit tests: auth/session (jose JWT + Web Crypto PBKDF2).
+// Unit tests: auth/session (jose JWT + Web Crypto PBKDF2).
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   createToken,
@@ -16,9 +16,9 @@ import { hashPasswordSync } from "./password-format";
 const user: AuthUser = { id: "usr_1", email: "a@b.dev", name: "A", role: "editor" };
 
 beforeEach(() => {
-  // P1-3: fresh revocation blacklist per test.
+  // Fresh revocation blacklist per test.
   delete (globalThis as Record<string, unknown>).__KAI_REVOKED_JTI__;
-  // F5: isolate from any developer-machine Redis; tests inject fakes on demand.
+  // Isolate from any developer-machine Redis; tests inject fakes on demand.
   vi.stubEnv("REDIS_URL", "");
   __resetJtiStateForTest();
 });
@@ -36,7 +36,7 @@ describe("session JWT", () => {
     expect(payload).toMatchObject({ id: "usr_1", email: "a@b.dev", role: "editor" });
   });
 
-  it("carries a jti tied to the session and revokes it on demand (P1-3)", async () => {
+  it("carries a jti tied to the session and revokes it on demand", async () => {
     // login flow: session id -> jti
     const token = await createToken(user, 7 * 86400, { jti: "ses_abc123" });
     expect(await verifyToken(token)).toMatchObject({ id: "usr_1" });
@@ -48,7 +48,7 @@ describe("session JWT", () => {
     expect(await verifyToken(other)).toMatchObject({ id: "usr_1" });
   });
 
-  it("rejects a token revoked on another instance via the shared store (F5)", async () => {
+  it("rejects a token revoked on another instance via the shared store", async () => {
     __setJtiRedisForTest({
       set: vi.fn(async () => "OK"),
       get: vi.fn(async () => "1"),
@@ -66,7 +66,7 @@ describe("session JWT", () => {
     expect(await verifyToken(token)).toBeNull();
   });
 
-  it("keeps enforcing local revokes and fails open cross-instance while the shared store is down (F5)", async () => {
+  it("keeps enforcing local revokes and fails open cross-instance while the shared store is down", async () => {
     __setJtiRedisForTest({
       set: vi.fn(async () => {
         throw new Error("down");

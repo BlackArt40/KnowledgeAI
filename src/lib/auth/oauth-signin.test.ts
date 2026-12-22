@@ -1,4 +1,4 @@
-// P0 (batch 1): client-side OAuth kickoff — CSRF POST flow, provider
+// Client-side OAuth kickoff — CSRF POST flow, provider
 // allowlist, open-redirect guard and every failure redirect.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { oauthSignIn } from "@kai/shared/auth/oauth-signin";

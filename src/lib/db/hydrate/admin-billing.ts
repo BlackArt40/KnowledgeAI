@@ -14,11 +14,11 @@ import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/obs/log";
 
 
-// P1-9: coalesce concurrent first-request calls (the proxy fires
+// Coalesce concurrent first-request calls (the proxy fires
 // ensureHydrated() fire-and-forget on every request) into a single in-flight
 // hydration promise - the old code ran hydrateFromDb() N times in parallel,
-// duplicating rows in the in-memory stores. Reset on settle so a FAILED
-// hydration (see P1-10) retries on the next request.
+// duplicating rows in the in-memory stores. Reset on settle so a failed
+// hydration retries on the next request.
 
 /** Whether hydration has been completed. */
 export async function hydrateBilling(): Promise<number> {
@@ -90,7 +90,7 @@ export async function hydrateInviteReservations(): Promise<number> {
     const rows = await db.teamInviteReservation.findMany({
       where: { expiresAt: { gt: new Date() } },
     });
-    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
+    // 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
     const { hydrateInviteReservation } = await import("@/lib/team/invite-seats");
     for (const row of rows) {
       hydrateInviteReservation({

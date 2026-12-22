@@ -18,7 +18,7 @@ async function handleDELETE(req: Request, { params }: Params) {
   if (!u) return apiUnauthorized();
   const task = getTask(id);
   if (!task) return apiNotFound("任务不存在");
-  // P4-3: owner, or any member of the task's workspace.
+  // Owner, or any member of the task's workspace.
   if (!canAccessTask(task, u))
     return apiForbidden("无权访问");
   const comment = (task.comments ?? []).find((c) => c.id === cid);

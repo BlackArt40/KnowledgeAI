@@ -1,4 +1,4 @@
-// P3 Phase 2c: client-side Yjs session.
+// Phase 2c: client-side Yjs session.
 //
 // Bootstrap: GET full update → Y.applyUpdate. Local edits are coalesced for
 // 120ms and POSTed as one incremental update; remote updates arrive through the

@@ -64,6 +64,7 @@ next-env.d.ts
 /docs/architecture/*
 !/docs/architecture/adr/
 !/docs/architecture/current-state.md
+!/docs/architecture/engineering-guide.md
 /deliverables/
 /.vitepress/
 

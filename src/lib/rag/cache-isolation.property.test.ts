@@ -1,4 +1,4 @@
-// C2 属性测试（2026-12-11 不变量审计）：rewrite/rerank 的 LRU 缓存必须按
+// 属性测试（2026-12-11 不变量审计）：rewrite/rerank 的 LRU 缓存必须按
 // 「模型身份 + 输入」隔离。
 //
 // 不变量：对任意 (模型, 输入) 序列，底层 LLM 调用次数恰好等于出现过的
@@ -51,7 +51,7 @@ function chunk(i: number): RetrievedChunk {
   };
 }
 
-describe("rewriteQuery cache isolation（C2）", () => {
+describe("rewriteQuery cache isolation", () => {
   it("任意 (模型, 查询) 序列：LLM 调用次数 == 不同 (模型, 查询) 对的个数", async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -75,7 +75,7 @@ describe("rewriteQuery cache isolation（C2）", () => {
   });
 });
 
-describe("rerank cache isolation（C2）", () => {
+describe("rerank cache isolation", () => {
   it("任意 (模型, 查询, 候选集) 序列：LLM 调用次数 == 不同键的个数，且同键返回一致", async () => {
     await fc.assert(
       fc.asyncProperty(

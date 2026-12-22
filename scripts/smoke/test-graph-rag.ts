@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P7-3 acceptance verification: knowledge graph + GraphRAG.
+// Acceptance verification: knowledge graph + GraphRAG.
 //   1. upload 3 crafted docs -> the graph API exposes extracted entities
 //      (晨曦科技 / 蓝海集团 / 蓝海能源) and the co-occurrence relation
 //   2. same query, graphRag ON vs OFF (KB setting) - GraphRAG's cited-source

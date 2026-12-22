@@ -1,4 +1,4 @@
-// F17: the four CORS reflection states for the header-auth public API
+// The four CORS reflection states for the header-auth public API
 // (corsHeaders, extracted from src/proxy.ts). The infra smoke suite covers
 // these rules end-to-end; these unit tests give regular CI a fast regression net.
 import { describe, it, expect, afterEach, vi } from "vitest";
@@ -6,7 +6,7 @@ import { corsHeaders } from "./cors";
 
 const ORIGIN = "https://widget.example.com";
 
-describe("corsHeaders (F17 reflection rules)", () => {
+describe("corsHeaders (reflection rules)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });

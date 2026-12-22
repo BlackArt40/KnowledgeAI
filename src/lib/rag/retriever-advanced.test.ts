@@ -1,4 +1,4 @@
-// P0 (batch 1): retriever orchestration beyond the happy path — multi-query
+// Retriever orchestration beyond the happy path — multi-query
 // RRF fusion, candidate pool sizing, parent-context expansion (with
 // deduplication) and the failure path that marks the RAG metric as failed.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";

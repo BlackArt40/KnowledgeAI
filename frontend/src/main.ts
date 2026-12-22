@@ -42,7 +42,7 @@ app.config.errorHandler = (err, _instance, info) => {
   reportClientError(e.message, e.stack, `vue:${info}`);
 };
 
-// P5-1 → V6：PWA 注册（仅生产；dev 下缓存会与 HMR 抢新产物）
+// PWA 注册（仅生产；dev 下缓存会与 HMR 抢新产物）
 registerSw();
 
 app.mount("#app");

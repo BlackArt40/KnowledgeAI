@@ -1,4 +1,4 @@
-// P5-2 acceptance verification in a real headless Chrome via CDP (no extra
+// Acceptance verification in a real headless Chrome via CDP (no extra
 // dependencies - Node 22+ native WebSocket). Verifies the Cmd+K panel:
 //   - Cmd+K opens the panel (desktop viewport)
 //   - typing queries /api/search, results render as .gs-row buttons

@@ -1,4 +1,4 @@
-// 公开分享 API（P4-2 文档分享 + Agent 报告分享；令牌/密码即凭据，无需登录）。
+// 公开分享 API（文档分享 + Agent 报告分享；令牌/密码即凭据，无需登录）。
 // 错误码契约（冻结）：needPassword(401) / expired(410) / exhausted(403) / notFound(404)。
 import { api } from "./client";
 

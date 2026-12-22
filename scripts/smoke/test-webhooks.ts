@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P7-1 acceptance verification: webhook reliable push (with retry).
+// Acceptance verification: webhook reliable push (with retry).
 //
 //   - creates a local receiver HTTP server and a webhook subscription
 //   - POST /api/webhooks/[id]/test delivers a signed `ping` (HMAC verified)

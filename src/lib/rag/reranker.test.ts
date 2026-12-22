@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/reranker (pure parse + no-LLM fallback path).
+// Unit tests: rag/reranker (pure parse + no-LLM fallback path).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { parseIndexList, rerank, __test } from "./reranker";
 import { chatComplete, isLLMEnabled } from "@/lib/llm/provider";
@@ -118,7 +118,7 @@ describe("rerank with LLM (mocked)", () => {
     expect(out.map((c) => c.docId)).toEqual(["doc-1", "doc-2"]);
   });
 
-  it("缓存键含模型身份（C2）：同模型命中缓存，换模型重新调用 LLM", async () => {
+  it("缓存键含模型身份：同模型命中缓存，换模型重新调用 LLM", async () => {
     vi.mocked(isLLMEnabled).mockResolvedValue(true);
     vi.stubEnv("OPENAI_API_KEY", "sk-test");
     vi.stubEnv("CHAT_MODEL", "model-a");

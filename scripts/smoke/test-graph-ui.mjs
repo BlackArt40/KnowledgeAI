@@ -1,4 +1,4 @@
-// P7-3 acceptance verification: knowledge-graph visualization UI in a real
+// Acceptance verification: knowledge-graph visualization UI in a real
 // headless Chrome via CDP.
 //   - opens /knowledge-base/[id]/graph for a KB with entities
 //   - asserts nodes + edges render in the SVG
@@ -87,7 +87,7 @@ async function main() {
   // login via the UI so the app shell has the session cookie
   const chrome = await launchChrome({ name: "test-graph-ui", port: PORT, profile: PROFILE });
 
-  // P7-5: guarantee Chrome dies on EVERY exit path - process.exit()
+  // Guarantee Chrome dies on EVERY exit path - process.exit()
   // skips finally blocks, so this handler is the last line of defense.
   process.on("exit", () => { try { chrome.kill("SIGKILL"); } catch {} });
   let exitCode = 0;

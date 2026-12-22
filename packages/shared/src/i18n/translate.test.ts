@@ -1,4 +1,4 @@
-// P7-5 adapter tests: i18n core backed by i18next (v26). The adapter must
+// Adapter tests: i18n core backed by i18next (v26). The adapter must
 // preserve the contract of the old hand-rolled resolver: dotted keys, {var}
 // interpolation, missing keys fall back to the key itself, missing vars keep
 // their placeholder (the n8n `{{ $json.question }}` templates rely on it),
@@ -56,7 +56,7 @@ describe("translation contract (i18next adapter)", () => {
     expect(out).not.toContain("s22");
   });
 
-  it("t() is per-locale and getFixedT binds the locale", () => {
+  it("t is per-locale and getFixedT binds the locale", () => {
     const zhFixed = getI18nInstance().getFixedT("zh-CN");
     const enFixed = getI18nInstance().getFixedT("en");
     const key = "common.save";

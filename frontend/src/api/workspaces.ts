@@ -1,4 +1,4 @@
-// 工作区（P4-3 多租户）：列表/创建/品牌色。切换 = 写 kai-workspace cookie（7 天）
+// 工作区（多租户）：列表/创建/品牌色。切换 = 写 kai-workspace cookie（7 天）
 // + 整页刷新（与 Next 版一致，所有 API 按新租户执行）。
 import { api } from "./client";
 

@@ -1,9 +1,9 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import { getDocument, getKb, canViewDoc, canEditDoc } from "@/lib/kb/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { kbRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { getCollabState, applyCollabUpdate } from "@/lib/collab/y-state";
-import { withApiTrace } from "@/lib/obs/trace";
 import { CollabUpdateRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
 import { apiBadRequest, apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
@@ -64,13 +64,5 @@ async function handlePOST(req: Request, { params }: Params) {
   return NextResponse.json({ ok: true, version: result.version });
 }
 
-export async function GET(req: Request, ctx: Params) {
-  return withApiTrace(req, "api /api/knowledge-base/[id]/documents/[docId]/collab GET", () =>
-    handleGET(req, ctx)
-  );
-}
-export async function POST(req: Request, ctx: Params) {
-  return withApiTrace(req, "api /api/knowledge-base/[id]/documents/[docId]/collab POST", () =>
-    handlePOST(req, ctx)
-  );
-}
+export const GET = withRoute("api /api/knowledge-base/[id]/documents/[docId]/collab GET", handleGET);
+export const POST = withRoute("api /api/knowledge-base/[id]/documents/[docId]/collab POST", handlePOST);

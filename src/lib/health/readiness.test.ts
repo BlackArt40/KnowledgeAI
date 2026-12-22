@@ -1,4 +1,4 @@
-// P6-4 unit tests: health/readiness (dependency checks + alert state machine).
+// Unit tests: health/readiness (dependency checks + alert state machine).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import {
   checkDb,

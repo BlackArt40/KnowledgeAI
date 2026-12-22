@@ -1,4 +1,4 @@
-// P7-3 unit tests: graph store (incremental doc indexing + entity expansion).
+// Unit tests: graph store (incremental doc indexing + entity expansion).
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   resetGraphStore,

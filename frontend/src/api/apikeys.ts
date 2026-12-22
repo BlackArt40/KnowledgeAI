@@ -1,4 +1,4 @@
-// API 密钥（P1-7 scope 白名单 + P3-4 加密存储）：列表脱敏、创建响应
+// API 密钥（scope 白名单 + 加密存储）：列表脱敏、创建响应
 // 携带一次性明文 secret、PATCH（启停/改名）、DELETE 撤销、logs 调用日志。
 import type { ApiKeyStatusInput } from "@kai/shared/contracts/admin";
 import { request } from "./client";

@@ -1,4 +1,4 @@
-// KB 实时事件（P4-1）的纯函数归约：把 `GET /api/knowledge-base/[id]/events`
+// KB 实时事件的纯函数归约：把 `GET /api/knowledge-base/[id]/events`
 // 的帧映射成「新的文档列表 + 是否要整表刷新」。抽出来的原因：组件里只留副作用
 // （刷新 / 路由跳转 / 轮询调度），事件语义可以单测。
 //

@@ -41,7 +41,7 @@ export async function persistApiKey(key: {
   try {
     const data = {
       name: key.name,
-      // P2: 只写 `sha256$<hex>`（旧的 AES/明文兼容分支已于 2026-11-30 退役）。
+      // 只写 `sha256$<hex>`（旧的 AES/明文兼容分支已于 2026-11-30 退役）。
       keyHash: key.secret,
       prefix: key.prefix,
       scopes: key.scopes,
@@ -60,7 +60,7 @@ export async function persistApiKey(key: {
   }
 }
 
-/** Delete an API key from DB (P1-2: false on failure; P2025 counts as success). */
+/** Delete an API key from DB (false on failure; P2025 counts as success). */
 export async function deleteApiKeyFromDb(keyId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;
   const db = await getDb();

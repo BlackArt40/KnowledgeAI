@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/fetcher (URL -> readable text, mocked fetch).
+// Unit tests: rag/fetcher (URL -> readable text, mocked fetch).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import dns from "node:dns/promises";
 import { fetchUrlContent } from "./fetcher";
@@ -9,7 +9,7 @@ const html = `<html><head><title>示例 &amp; 标题</title></head><body>
 </body></html>`;
 
 beforeEach(() => {
-  // P0-4 SSRF: resolveSafeUrl performs a real DNS lookup - stub it to a
+  // SSRF: resolveSafeUrl performs a real DNS lookup - stub it to a
   // public address so tests stay deterministic (no network dependency).
   vi.spyOn(dns, "lookup").mockImplementation((async () => [{ address: "93.184.216.34", family: 4 }]) as never);
 });
@@ -68,7 +68,7 @@ describe("fetchUrlContent", () => {
     expect(await fetchUrlContent("https://example.com/down")).toBeNull();
   });
 
-  // ── P0-4 SSRF ──────────────────────────────────────────────────────────
+  // ── SSRF ──────────────────────────────────────────────────────────
 
   it("blocks private IP literals (loopback / metadata / RFC1918)", async () => {
     mockFetch(async () => ({

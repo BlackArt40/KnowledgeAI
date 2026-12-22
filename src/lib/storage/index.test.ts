@@ -1,4 +1,4 @@
-// Batch 2 (P1): storage abstraction in local mode (S3 path needs a live
+// Storage abstraction in local mode (S3 path needs a live
 // endpoint and is covered by the smoke `infra` group). Focus: the whitelist,
 // the deterministic document key, and the path-containment check that keeps a
 // crafted key from escaping .uploads.

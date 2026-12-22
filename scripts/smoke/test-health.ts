@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P6-4 acceptance verification (HTTP): health checks & readiness probes.
+// Acceptance verification (HTTP): health checks & readiness probes.
 //   - GET /api/health -> 200 (liveness, independent of dependencies)
 //   - GET /api/health/ready -> 200 in demo mode (deps skipped = valid state)
 //   - GET /api/health/db -> 200 in demo mode (skipped)
@@ -7,7 +7,7 @@
 //     Next dev locks the project dir) with DATABASE_URL/REDIS_URL pointing at
 //     dead ports -> /api/health/ready 503 (degraded), /api/health/db 503,
 //     while /api/health stays 200 (liveness decoupled from dependencies)
-//   - P2-1 demo-seed boundary: the broken-dependency instance runs in DB mode
+//   - demo-seed boundary: the broken-dependency instance runs in DB mode
 //     (DATABASE_URL set), so demo users are NOT seeded; login must not succeed
 //     (the 503 alert fan-out itself is covered by readiness.test.ts)
 //   - health endpoints are in proxy SKIP_PATHS (rapid probing -> no 429)
@@ -137,7 +137,7 @@ async function main() {
     const brokenLiveData = await brokenLive.json();
     check("存活探针仍 200（与依赖解耦）", brokenLive.status === 200 && brokenLiveData.status === "ok", `status=${brokenLive.status}`);
 
-    // ── 6. P2-1：DB 模式不加载 demo seed（内存 store 为空） ──
+    // ── 6. DB 模式不加载 demo seed（内存 store 为空） ──
     console.log("\n── 6. DB 模式不回退演示账号 ──");
     const login = await fetch(`${BROKEN}/api/auth/login`, {
       method: "POST",

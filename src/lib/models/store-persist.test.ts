@@ -1,4 +1,4 @@
-// P1 regression: model config create/update/test-result used to be
+// Regression: model config create/update/test-result used to be
 // memory-only while hydrateModelConfigs() read DB rows, so every restart
 // silently dropped the user's provider config (including the API key).
 
@@ -40,7 +40,7 @@ function create(): ModelConfig {
   }) as ModelConfig;
 }
 
-describe("model config persistence (P1)", () => {
+describe("model config persistence", () => {
   it("writes create, update and test-result to the DB", () => {
     const model = create();
     expect(persist).toHaveBeenCalledTimes(1);

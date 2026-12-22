@@ -1,38 +1,41 @@
 // ---------------------------------------------------------------------------
-// P1-7: `withRoute` — route-handler wrapper that applies `withApiTrace`
-// without changing the handler signature.
+// `withRoute` — the single route-handler wrapper (tracing + request SLI).
 //
 //   async function handleGET(req: Request, ctx: Ctx) { ... }
 //   export const GET = withRoute("GET /api/example", handleGET);
 //
-// New route handlers should go through `withRoute` (or `withApiTrace`
-// directly) so tracing + request SLI cover them; `route-coverage.test.ts`
-// ratchets the traced-route count so coverage cannot silently regress.
-// SSE routes that finalize after the response is returned pass
-// `{ autoEnd: false }` and call `handle.end(status)` in the stream's finally
-// (see src/lib/obs/trace.ts).
+// Handlers receive `(req, ctx, trace)`; existing 1-2 arg handlers ignore the
+// third argument. SSE routes that finalize after the response is returned use
+// `{ autoEnd: false }` and call `trace.end(status)` in the stream's finally.
+// `route-coverage.test.ts` ratchets traced-route coverage and forbids direct
+// `withApiTrace` usage inside `route.ts`.
 // ---------------------------------------------------------------------------
-import { withApiTrace } from "@/lib/obs/trace";
+import { withApiTrace, type ApiTraceHandle } from "@/lib/obs/trace";
 
 /** Extract the handler's context parameter type (defaults to unknown when the
  *  handler declares no context, e.g. static routes). */
-type HandlerContext<H> = H extends (req: Request, ctx: infer C) => unknown ? C : unknown;
+type HandlerContext<H> = H extends (req: Request, ...args: infer A) => unknown
+  ? A extends [infer C, ...unknown[]]
+    ? C
+    : unknown
+  : unknown;
 
-export function withRoute<H extends (req: Request, ...args: never[]) => unknown>(
+type AnyHandler = (req: Request, ...args: never[]) => unknown;
+type TraceHandler = (req: Request, ctx: unknown, trace: ApiTraceHandle) => unknown;
+
+export function withRoute<H extends AnyHandler>(
   name: string,
   handler: H,
   opts: { autoEnd?: boolean } = {}
 ): (req: Request, ctx?: HandlerContext<H>) => Promise<Response> {
-  // P1-7 fix: infer from the whole handler type instead of a bare `Ctx`
-  // type parameter (avoids inference falling back to `unknown` for handlers
-  // whose context parameter is a named `Params` alias), and make the returned
-  // wrapper's ctx optional so unit tests can invoke no-context handlers with
-  // `(req)` alone while Next still passes the route context.
   return (req: Request, ctx?: HandlerContext<H>) =>
     withApiTrace(
       req,
       name,
-      () => Promise.resolve(handler(req, ctx as unknown as never) as Response),
+      (trace) => {
+        const call = handler as unknown as TraceHandler;
+        return Promise.resolve(call(req, ctx, trace) as Response);
+      },
       { autoEnd: opts.autoEnd }
     );
 }

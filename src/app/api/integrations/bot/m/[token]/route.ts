@@ -15,13 +15,14 @@ import { askOnce } from "@/lib/chat/ask-once";
 import { BotMessageRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
 import { integrationRateLimit, rateLimitResponse } from "@/lib/rate-limit";
-import { withApiTrace, type ApiTraceHandle } from "@/lib/obs/trace";
+import { withRoute } from "@/lib/http/route";
+import type { ApiTraceHandle } from "@/lib/obs/trace";
 import { log } from "@/lib/obs/log";
 import { apiInternalError, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
-// POST /api/integrations/bot/m/[token] - platform webhook callback (P7-2).
+// POST /api/integrations/bot/m/[token] - platform webhook callback.
 //
 // The token IS the credential (SHA-256-hashed server-side; delivered once at
 // creation). Exempt from the proxy limiter via src/lib/http/proxy-rules.ts
@@ -41,7 +42,7 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ token: string }
     return apiUnauthorized("无效的机器人令牌");
   }
 
-  // Independent rate limit per integration (P7-2 acceptance: integrations
+  // Independent rate limit per integration (acceptance: integrations
   // have their own auth AND rate limiting).
   const rl = await integrationRateLimit(binding.id);
   if (!rl.allowed) return rateLimitResponse(rl, "integration");
@@ -77,7 +78,7 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ token: string }
   if (!owner) return apiInternalError("机器人属主不存在");
   const botUser = requestUserFromUser(owner);
   // The owner must still belong to a tenant: resolution now fails closed
-  // instead of adopting the shared default workspace (P1, review 2026-11-19).
+  // Instead of adopting the shared default workspace.
   if (!botUser) {
     return apiInternalError("机器人属主不属于任何工作区");
   }
@@ -108,6 +109,8 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ token: string }
   return NextResponse.json(buildPlatformReply(platform, result.answer, "抱歉，暂时没有找到相关答案。"));
 }
 
-export async function POST(req: Request, ctx: { params: Promise<{ token: string }> }) {
-  return withApiTrace(req, "api /api/integrations/bot/m", (trace) => handlePOST(req, ctx, trace));
-}
+export const POST = withRoute(
+  "api /api/integrations/bot/m",
+  (req: Request, ctx: { params: Promise<{ token: string }> }, trace: ApiTraceHandle) =>
+    handlePOST(req, ctx, trace)
+);

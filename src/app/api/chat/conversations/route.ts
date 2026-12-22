@@ -1,7 +1,7 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import { listConversations, listAllConversations, createConversation } from "@/lib/chat/store";
 import { getRequestUser } from "@/lib/auth/guard";
-import { withApiTrace } from "@/lib/obs/trace";
 import { CreateConversationRequest } from "@kai/shared/contracts/chat";
 import { parseBody } from "@/lib/http/body";
 import { apiUnauthorized } from "@/lib/http/errors";
@@ -9,8 +9,8 @@ import { apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 // GET /api/chat/conversations?kbId=&limit=&archived=  (omit kbId to list all)
-// Conversations are scoped to the current user + workspace (P4-3 tenant).
-// P5-3: archived conversations are hidden by default; pass `archived=1` to
+// Conversations are scoped to the current user + workspace (tenant).
+// Archived conversations are hidden by default; pass `archived=1` to
 // list them (restore / review), which excludes the active ones.
 async function handleGET(req: Request) {
   const u = await getRequestUser(req);
@@ -18,7 +18,7 @@ async function handleGET(req: Request) {
   const url = new URL(req.url);
   const kbId = url.searchParams.get("kbId");
   const archivedOnly = url.searchParams.get("archived") === "1";
-  // P2: `limit` used to be unbounded (and NaN produced an empty list).
+  // `limit` used to be unbounded (and NaN produced an empty list).
   const rawLimit = Number.parseInt(url.searchParams.get("limit") ?? "", 10);
   const limit = Number.isFinite(rawLimit) ? Math.min(Math.max(rawLimit, 1), 200) : undefined;
   const list = kbId
@@ -39,10 +39,6 @@ async function handlePOST(req: Request) {
   return NextResponse.json({ conversation: conv }, { status: 201 });
 }
 
-// P6-1: request tracing + SLI metrics.
-export async function GET(req: Request) {
-  return withApiTrace(req, "api /api/chat/conversations GET", () => handleGET(req));
-}
-export async function POST(req: Request) {
-  return withApiTrace(req, "api /api/chat/conversations POST", () => handlePOST(req));
-}
+// Request tracing + SLI metrics.
+export const GET = withRoute("api /api/chat/conversations GET", handleGET);
+export const POST = withRoute("api /api/chat/conversations POST", handlePOST);

@@ -63,7 +63,7 @@ export async function fetchCallLogs(): Promise<CallLog[]> {
   return d?.logs ?? [];
 }
 
-// ── 集成（P7-2）：群机器人 / Notion·Confluence 同步 ─────────────────────
+// ── 集成：群机器人 / Notion·Confluence 同步 ─────────────────────
 export interface BotBinding {
   id: string;
   name: string;

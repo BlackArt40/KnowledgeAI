@@ -1,3 +1,4 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import {
   getKb,
@@ -9,7 +10,6 @@ import {
 import { getRequestUser } from "@/lib/auth/guard";
 import { enqueue } from "@/lib/queue";
 import { recordAudit } from "@/lib/security/audit";
-import { withApiTrace } from "@/lib/obs/trace";
 import { apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
@@ -65,8 +65,4 @@ async function handlePOST(req: Request, { params }: Params) {
   return NextResponse.json({ doc: reset, queued: true });
 }
 
-export async function POST(req: Request, ctx: Params) {
-  return withApiTrace(req, "api /api/knowledge-base/[id]/documents/[docId]/reindex", () =>
-    handlePOST(req, ctx)
-  );
-}
+export const POST = withRoute("api /api/knowledge-base/[id]/documents/[docId]/reindex", handlePOST);

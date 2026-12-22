@@ -19,7 +19,7 @@ async function handlePATCH(req: Request, { params }: { params: Promise<{ id: str
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 
-  // F1: re-validate whenever the update carries a baseUrl - PATCH was the
+  // Re-validate whenever the update carries a baseUrl - PATCH was the
   // second way to plant an internal target after the create-path check.
   const nextBaseUrl = typeof body.baseUrl === "string" ? body.baseUrl.trim() : "";
   if (nextBaseUrl) {
@@ -45,7 +45,7 @@ async function handleDELETE(req: Request, { params }: { params: Promise<{ id: st
   try {
     ok = await deleteModel(u.id, id);
   } catch {
-    // P1-2：DB 删除失败时模型配置仍在，返回 5xx 可重试。
+    // DB 删除失败时模型配置仍在，返回 5xx 可重试。
     return apiInternalError("删除失败，请稍后重试");
   }
   if (!ok) return apiNotFound("模型配置不存在");

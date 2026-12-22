@@ -1,4 +1,4 @@
-// P3 Phase 2a: authoritative Yjs state for collaborative document editing.
+// Phase 2a: authoritative Yjs state for collaborative document editing.
 //
 // The Next process owns the Y.Doc per document (same memory as the KB store),
 // so no separate collaboration service or DB is needed in demo mode:

@@ -14,7 +14,7 @@ export const POST = withRoute("POST /api/billing/checkout", handlePOST);
 async function handlePOST(req: Request) {
   const user = await getRequestUser(req);
   if (!user) return apiUnauthorized();
-  // P1-11: strict whitelist - an arbitrary plan string must never reach
+  // Strict whitelist - an arbitrary plan string must never reach
   // createOrder. The contract allows only pro / enterprise and the three
   // payment methods; PLANS keeps it tied to the real catalog.
   const parsed = await parseBody(req, CheckoutRequest);

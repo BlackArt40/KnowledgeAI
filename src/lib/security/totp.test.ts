@@ -1,4 +1,4 @@
-// P7-5 adapter tests: security/totp (RFC 6238 via otplib).
+// Adapter tests: security/totp (RFC 6238 via otplib).
 // The RFC 6238 appendix-B vectors pin the adapter's epoch/digits/period
 // handling (epoch is in seconds for otplib v13).
 import { describe, it, expect } from "vitest";

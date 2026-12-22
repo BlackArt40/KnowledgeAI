@@ -1,4 +1,4 @@
-// 架构守卫（健康检查 2026-12-08，2026-12-18 P1-3 收尾后基线归零）：src/lib 的
+// 架构守卫（健康检查 2026-12-08，2026-12-18 收尾后基线归零）：src/lib 的
 // **静态** import 图不允许出现任何模块环（跨层回边走动态 import() / 依赖注入 /
 // 独立顶层模块）。基线为空，新增环直接失败。
 //
@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const LIB_DIR = fileURLToPath(new URL(".", import.meta.url));
 
 /**
- * 基线为空（2026-12-18 P1-3 完成）：静态 import 图已无任何模块环。
+ * 基线为空（2026-12-18 完成）：静态 import 图已无任何模块环。
  *
  * 拆环记录：2026-12-08 为 17 模块 SCC → 2026-12-18 首批拆出 kg/admin/agent/queue
  * 剩 13 模块 → 本批去掉最后两类回边后归零：
@@ -158,7 +158,7 @@ describe("module dependency guard", () => {
   });
 
   it("auth/policy 保持纯粹：没有静态 runtime import（仅允许 import type）", () => {
-    // P1-3：策略模块不得重新依赖 store/db；数据由调用方解析后传入。
+    // 策略模块不得重新依赖 store/db；数据由调用方解析后传入。
     const src = readFileSync(join(LIB_DIR, "auth/policy.ts"), "utf8");
     expect(staticImportSpecifiers(src)).toEqual([]);
   });

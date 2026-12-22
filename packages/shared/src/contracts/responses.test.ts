@@ -1,4 +1,4 @@
-// P2-4: zod response schemas for core domains (kb/chat/agent). Parsing proves
+// Zod response schemas for core domains (kb/chat/agent). Parsing proves
 // runtime validation, and the annotated assignments prove the inferred DTOs
 // stay structurally compatible with the shared domain types.
 import { describe, expect, it } from "vitest";

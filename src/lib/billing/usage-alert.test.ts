@@ -1,4 +1,4 @@
-// P7-1 unit tests: usage.alert webhook emitter (billing meter crossing).
+// Unit tests: usage.alert webhook emitter (billing meter crossing).
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const { events, wsPlan } = vi.hoisted(() => ({
@@ -30,7 +30,7 @@ beforeEach(() => {
   wsPlan.plan = "free";
 });
 
-describe("usage.alert webhook (P7-1)", () => {
+describe("usage.alert webhook", () => {
   it("emits usage.alert once when the workspace crosses the plan QA limit", async () => {
     const w = getWorkspaceUsage("ws_free");
     w.qaUsed = 99; // just below the free-plan limit (100)

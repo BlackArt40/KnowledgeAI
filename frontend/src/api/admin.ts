@@ -93,7 +93,7 @@ export async function fetchAudit(action?: string, actor?: string): Promise<Audit
   return request<AuditResponse>(`/api/admin/audit${suffix}`);
 }
 
-// ── 可观测性（/admin/monitoring，P6-1 契约）─────────────────────────────
+// ── 可观测性（/admin/monitoring， 契约）─────────────────────────────
 export interface QueueSnapshot {
   mode: "memory" | "redis";
   available: boolean;

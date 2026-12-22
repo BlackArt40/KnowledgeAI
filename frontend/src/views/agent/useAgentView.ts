@@ -1,4 +1,4 @@
-// Agent 调研的数据/交互逻辑（P1-5：从 AgentView.vue 拆出的 composable）。
+// Agent 调研的数据/交互逻辑（从 AgentView.vue 拆出的 composable）。
 // SSE 运行流、历史任务与深链接、导出/编辑、DAG 推导、版本恢复、分享设置。
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute } from "vue-router";
@@ -26,7 +26,7 @@ export function useAgentView() {
   // （@kai/shared/sse 单源解析，事件 init/step/done/error/end 冻结）、composer
   // （主题/知识库含公开检索哨兵/输出格式/深度/模板/Agent 组合）、时间线 +
   // DAG 可视化、报告 markdown+引用（复制/编辑/分享/导出 md|pdf|pptx|mindmap）、
-  // 版本历史（diff+恢复）与协作评论（P2-3 报告增强）、历史任务侧栏、
+  // 版本历史（diff+恢复）与协作评论（报告增强）、历史任务侧栏、
   // 深链接 ?task=。
   // 公开检索哨兵（与 Next 页一致）：选择器空值语义规避，提交时转 undefined
   const PUBLIC_SEARCH = "public";

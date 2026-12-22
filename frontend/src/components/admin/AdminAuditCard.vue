@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 管理后台安全审计卡（P1-5：从 AdminView.vue 拆出的子组件）。
+// 管理后台安全审计卡（从 AdminView.vue 拆出的子组件）。
 import { useTranslation } from "i18next-vue";
 import { Document } from "@element-plus/icons-vue";
 import type { AuditResponse } from "@/api/admin";

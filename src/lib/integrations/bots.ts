@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
-// Chat-bot integrations (P7-2): Slack / 飞书 / 钉钉 / test.
+// Chat-bot integrations: Slack / 飞书 / 钉钉 / test.
 //
 // A BotBinding ties a knowledge base to a platform webhook endpoint. The
 // callback URL is POST /api/integrations/bot/m/<token>; the token IS the
 // credential (delivered once at creation, stored SHA-256-hashed - same
-// pattern as P4-2 doc share links). Every bot has its own rate-limit tier
+// Pattern as doc share links). Every bot has its own rate-limit tier
 // (integration:<id>, RATE_LIMIT_INTEGRATION_PER_MIN) so one bot can't starve
 // its owner's quota.
 //
@@ -119,7 +119,7 @@ export function updateBotBinding(
   return next;
 }
 
-/** Delete a bot binding. P1-2: DB row first; throws on failure so the binding
+/** Delete a bot binding. DB row first; throws on failure so the binding
  *  stays in memory (retryable) instead of resurrecting after restart. */
 export async function deleteBotBinding(id: string): Promise<boolean> {
   const s = store();

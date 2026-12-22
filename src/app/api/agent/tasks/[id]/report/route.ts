@@ -20,7 +20,7 @@ async function handlePUT(req: Request, { params }: Params) {
   if (!u) return apiUnauthorized();
   const task = getTask(id);
   if (!task) return apiNotFound("任务不存在");
-  // P4-3: owner, or any member of the task's workspace.
+  // Owner, or any member of the task's workspace.
   if (!canAccessTask(task, u))
     return apiForbidden("无权访问");
   // Read-only role must not mutate the report: viewer = kb.read + chat.use only.

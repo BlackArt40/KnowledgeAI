@@ -25,7 +25,7 @@ related:
 > 本页是“现在代码怎么跑”的唯一入口。`system-design.md` 中保留的 nginx/Java/Python 拓扑属于历史，
 > 与本文冲突时以本文为准。
 >
-> 仓库收录范围：本页与 `adr/` 是唯一进版本控制的决策记录；文中指向 `overview.md`、`ops/` 的链接
+> 仓库收录范围：本页、`engineering-guide.md` 与 `adr/` 是进版本控制的文档；文中指向 `overview.md`、`ops/` 的链接
 > 只在本地文档站点可用。
 
 ## 1. 拓扑

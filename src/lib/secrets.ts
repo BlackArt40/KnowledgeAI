@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// AUTH_SECRET resolution (P0-2) - single source of truth for the signing /
+// AUTH_SECRET resolution - single source of truth for the signing /
 // encryption key lookup.
 //
 // In production (NODE_ENV=production) a missing AUTH_SECRET is a FATAL
@@ -20,7 +20,7 @@ import { logEdge } from "@/lib/obs/log-edge";
 
 let warned = false;
 
-/** P2: `.env.example` ships this publicly-known placeholder. Copying it to a
+/** `.env.example` ships this publicly-known placeholder. Copying it to a
  *  production deployment is as fatal as leaving AUTH_SECRET unset (anyone can
  *  mint JWTs / decrypt at rest), so it is rejected exactly the same way. */
 const PUBLIC_PLACEHOLDER = "change-me-to-a-random-32-char-string";

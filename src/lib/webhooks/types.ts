@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
-// Outgoing Webhook subscriptions (P7-1).
+// Outgoing Webhook subscriptions.
 //
 // A subscription is a user-configured HTTPS endpoint that receives signed
-// event notifications. Events (P7-1):
+// Event notifications. Events:
 //   kb.ready        - a document finished processing in a KB
 //   agent.completed - an agent research task finished (successfully)
 //   usage.alert     - a workspace crossed its plan usage threshold

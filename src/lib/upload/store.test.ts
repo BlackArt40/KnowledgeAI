@@ -1,6 +1,6 @@
-// Batch 2 (P1): chunked-upload sessions. The session store is what makes
+// Chunked-upload sessions. The session store is what makes
 // resumable uploads resumable — chunk bookkeeping and the byte cross-check
-// (F7: never trust the client-declared size) live here.
+// (never trust the client-declared size) live here.
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_CHUNK_SIZE,

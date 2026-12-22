@@ -1,4 +1,4 @@
-// P7-5 adapter tests: kg/layout (d3-force graph layout). The layout must be
+// Adapter tests: kg/layout (d3-force graph layout). The layout must be
 // deterministic for a snapshot (SSR/client hydrate to the same coordinates),
 // respect node/edge caps, clamp inside the viewBox, and keep label references
 // on edges (the SVG renderer resolves positions by label).

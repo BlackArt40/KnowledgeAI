@@ -49,7 +49,7 @@ export interface AgentTask {
   topic: string;
   kbId?: string;
   kbName?: string;
-  /** P4-3: the workspace (tenant) this task belongs to. */
+  /** The workspace (tenant) this task belongs to. */
   workspaceId: string;
   outputFormat: OutputFormat;
   agents: AgentRole[];
@@ -63,21 +63,21 @@ export interface AgentTask {
   updatedAt: number;
   durationMs?: number;
   userId?: string;
-  /** P2-1: workflow template id. */
+  /** Workflow template id. */
   template?: string;
-  /** P2-1: DAG nodes for workflow visualization. */
+  /** DAG nodes for workflow visualization. */
   dagNodes?: DagNode[];
-  /** P2-1: DAG edges. */
+  /** DAG edges. */
   dagEdges?: DagEdge[];
-  /** P2-1: whether parallel search was used. */
+  /** Whether parallel search was used. */
   parallelExecuted?: boolean;
-  /** P2-1: whether conditional branch was triggered. */
+  /** Whether conditional branch was triggered. */
   branchTriggered?: boolean;
-  /** P2-3: share link config (expiry / password / view limit). */
+  /** Share link config (expiry / password / view limit). */
   shareConfig?: ShareConfig;
-  /** P2-3: report revision history (newest last). */
+  /** Report revision history (newest last). */
   versions?: ReportVersion[];
-  /** P2-3: collaboration comments (inline annotations). */
+  /** Collaboration comments (inline annotations). */
   comments?: Comment[];
 }
 
@@ -88,7 +88,7 @@ export const AGENT_DEFS: { role: AgentRole; name: string; icon: string }[] = [
   { role: "writer", name: "写作 Agent", icon: "PenLine" },
 ];
 
-// ── P2-3: Report Enhancement types ────────────────────────────────────────
+// ── Report Enhancement types ────────────────────────────────────────
 
 /** Export formats supported by the report exporter. */
 export type ExportFormat = "md" | "pdf" | "pptx" | "mindmap";

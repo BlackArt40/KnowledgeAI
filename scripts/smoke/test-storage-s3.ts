@@ -71,6 +71,7 @@ async function main() {
 
   const storage = await import("../../src/lib/storage");
   const kbStore = await import("../../src/lib/kb/store");
+  const kbLifecycle = await import("../../src/lib/kb/lifecycle");
 
   const kb = kbStore.createKb({ name: "MinIO smoke", desc: "" }, "usr_owner");
   const doc = kbStore.addDocument({
@@ -104,9 +105,9 @@ async function main() {
   }
   check("deleteDocFile 后对象不可读", gone);
 
-  // 清理内存态，避免影响同进程后续脚本（若有）。
-  await kbStore.deleteDocument(doc.id).catch(() => {});
-  await kbStore.deleteKb(kb.id).catch(() => {});
+  // 清理内存态，避免影响同进程后续脚本（若有）；删除编排在 kb/lifecycle。
+  await kbLifecycle.deleteDocument(doc.id).catch(() => {});
+  await kbLifecycle.deleteKb(kb.id).catch(() => {});
 
   console.log(`\n[storage-s3] ${pass} passed, ${fail} failed`);
   process.exit(fail > 0 ? 1 : 0);

@@ -1,6 +1,6 @@
 // Agent 调研 API（V4）。运行流 POST /api/agent/run 的 SSE（事件名
 // init/step/done/error/end 冻结）在视图内用 @kai/shared/sse 消费。
-// P2-4：响应 DTO 由 @kai/shared/contracts/responses 的 zod schema 推断并校验；
+// 响应 DTO 由 @kai/shared/contracts/responses 的 zod schema 推断并校验；
 // 同时继续 re-export 共享领域类型供组件使用。
 import type { TaskShareInput, TaskCommentInput } from "@kai/shared/contracts/agent";
 import {
@@ -47,7 +47,7 @@ export function deleteAgentTask(id: string): Promise<unknown> {
   return request(`/api/agent/tasks/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
-/** PUT 手工编辑报告正文（P2-3 报告增强）。 */
+/** PUT 手工编辑报告正文（报告增强）。 */
 export async function saveAgentReport(id: string, report: string): Promise<{ task?: AgentTask }> {
   const d = AgentTaskResponseEnvelopeSchema.parse(
     await request(`/api/agent/tasks/${encodeURIComponent(id)}/report`, { method: "PUT", body: { report } })

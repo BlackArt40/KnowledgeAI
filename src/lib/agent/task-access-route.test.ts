@@ -97,7 +97,7 @@ describe("canAccessTask", () => {
   });
 });
 
-describe("agent task routes: workspace fallback (P4-3)", () => {
+describe("agent task routes: workspace fallback", () => {
   it("rejects a cross-workspace caller on a userId-less task's report", async () => {
     const task = makeTask({ workspaceId: "ws_a" });
     session.user = requestUser({ id: "usr_admin", role: "admin", workspaceId: "ws_b" });

@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // 团队页：统计卡 + 成员表（邀请/改角色/移除）+ 共享 KB 权限编辑 + 成员级授权
 // + 权限矩阵 + 审计日志；角色能力来自后端 /api/team（permissions / matrix），
-// 前端不再硬编码角色。P1-5：数据加载/写操作/活动流在 ./useTeamView。
+// 前端不再硬编码角色。数据加载/写操作/活动流在 ./team/useTeamView。
 import { Check, CircleCheck, Message, Star, User } from "@element-plus/icons-vue";
 import { formatRelative } from "@kai/shared/format";
 import WorkspaceMembersCard from "@/components/team/WorkspaceMembersCard.vue";
 import TeamInviteDialog from "@/components/team/TeamInviteDialog.vue";
-import { useTeamView } from "./useTeamView";
+import { useTeamView } from "./team/useTeamView";
 
 const {
   t, data, loading, me, inviteOpen, inviteEmail, inviteRole, inviteBusy, inviteError,

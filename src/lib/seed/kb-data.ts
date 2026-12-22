@@ -82,7 +82,7 @@ export const SEED_DOCS: SeedDoc[] = [
 ];
 
 /**
- * P2-1: explicit per-KB shared access for the seed data, keyed by the
+ * Explicit per-KB shared access for the seed data, keyed by the
  * deterministic seed KB ids (no Chinese KB-name matching at runtime).
  * kb_seed3 = 财务报告 (private), kb_seed4 = 运维手册 (edit), kb_seed6 = HR 政策 (private).
  */

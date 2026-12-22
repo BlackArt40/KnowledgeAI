@@ -33,7 +33,7 @@ const docProcessHandler: JobHandler = async (payload) => {
   if (!doc && (await loadDocFromDb(docId))) doc = getDocument(docId);
   if (!doc) return { ok: false, error: `Document not found: ${docId}` };
 
-  // P6-1: the upload route forwards its traceId so the queue stage (parse ->
+  // The upload route forwards its traceId so the queue stage (parse ->
   // chunk -> index) continues the same trace across the request boundary.
   const start = Date.now();
   try {
@@ -68,7 +68,7 @@ const agentRunHandler: JobHandler = async (payload) => {
   let task = getTask(taskId);
   if (!task && (await loadTaskFromDb(taskId))) task = getTask(taskId);
   if (!task) return { ok: false, error: `Task not found: ${taskId}` };
-  // P1: a duplicate job for an already-finished task must not re-run the
+  // A duplicate job for an already-finished task must not re-run the
   // multi-step LLM pipeline (double billing / overwritten report).
   // Cast keeps TS from narrowing `task.status` for the later post-run check.
   if ((task.status as string) === "done") {
@@ -83,7 +83,7 @@ const agentRunHandler: JobHandler = async (payload) => {
   // because AsyncLocalStorage does not cross process boundaries (BullMQ)
   // or even await boundaries of a fresh call stack.
   const { runWithUser } = await import("@/lib/models/context");
-  // P6-1: tracing + SLI metrics for the background stage.
+  // Tracing + SLI metrics for the background stage.
   const { runWithTraceId } = await import("@/lib/obs/trace");
   const { recordAgent } = await import("@/lib/obs/metrics");
   const { reportError } = await import("@/lib/obs/errors");
@@ -91,7 +91,7 @@ const agentRunHandler: JobHandler = async (payload) => {
   const start = Date.now();
   let failed = false;
   try {
-    // P6-1: forward the request's traceId (when present) into the worker so
+    // Forward the request's traceId (when present) into the worker so
     // the agent trace spans continue under the same trace id.
     await runWithTraceId(payload.traceId as string | undefined, "agent-run", async () => {
       await runWithUser(userId ?? "", async () => {
@@ -101,13 +101,13 @@ const agentRunHandler: JobHandler = async (payload) => {
             saveTask(task);
             await publishAgentEvent(taskId, e);
           },
-          // P1-6: locale forwarded from the request cookie (defaults to zh-CN).
+          // Locale forwarded from the request cookie (defaults to zh-CN).
           { locale: payload.locale as string | undefined }
         );
         saveTask(task);
       });
     });
-    // P7-1: notify webhook subscribers when the agent research completed.
+    // Notify webhook subscribers when the agent research completed.
     if (task.status === "done") {
       const { emitWebhookEvent } = await import("@/lib/webhooks/store");
       await emitWebhookEvent(task.workspaceId, "agent.completed", {
@@ -159,7 +159,7 @@ const indexCleanupHandler: JobHandler = async (payload) => {
 
 // ── Webhook Delivery Handler ──────────────────────────────────────────────
 //
-// Performs ONE HTTP attempt for an outgoing webhook event (P7-1). Queue
+// Performs ONE HTTP attempt for an outgoing webhook event. Queue
 // retries (3 attempts, exponential backoff in memory mode; BullMQ retry +
 // DLQ with Redis) provide the reliability layer. A 2xx response marks the
 // subscription healthy; non-2xx / network errors increment its failure count
@@ -186,10 +186,10 @@ const webhookDeliverHandler: JobHandler = async (payload) => {
   const body = JSON.stringify(eventPayload);
   const start = Date.now();
   try {
-    // P1-4: re-validate the target at delivery time - the subscription URL
+    // Re-validate the target at delivery time - the subscription URL
     // was checked at creation, but DNS can be rebound / the row may predate
     // the check. Never POST to a private / loopback / link-local address.
-    // F6: no caller-side opt-out (see ssrf.ts) - the dev-only escape hatch
+    // No caller-side opt-out (see ssrf.ts) - the dev-only escape hatch
     // for the localhost acceptance receiver is an environment policy.
     const { resolveSafeUrl } = await import("@/lib/security/ssrf");
     let target: URL;
@@ -237,7 +237,7 @@ const webhookDeliverHandler: JobHandler = async (payload) => {
 
 // ── Email Delivery Handler ────────────────────────────────────────────────
 //
-// Sends ONE email (password-reset link or email-verification link, P8).
+// Sends ONE email (password-reset link or email-verification link).
 // Enqueued by the auth routes so requests never block on the SMTP/API call.
 // Queue retries (3 attempts, exponential backoff - memory mode; BullMQ retry
 // + DLQ with Redis) provide the reliability layer:

@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/hybrid-search (vector + BM25 RRF fusion, in-memory).
+// Unit tests: rag/hybrid-search (vector + BM25 RRF fusion, in-memory).
 import { describe, it, expect, beforeAll } from "vitest";
 import { hybridSearch } from "./hybrid-search";
 import { indexDocument } from "./indexer";

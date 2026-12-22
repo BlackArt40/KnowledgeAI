@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// P8 · Email deliver - env-gated provider with a demo fallback.
+// · Email deliver - env-gated provider with a demo fallback.
 //
 // Real implementation: Resend HTTP API (POST https://api.resend.com/emails,
 // zero deps, fetch only) when RESEND_API_KEY + EMAIL_FROM are set. The

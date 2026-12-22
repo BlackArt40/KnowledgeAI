@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/generator LLM paths (mocked llm/provider).
+// Unit tests: rag/generator LLM paths (mocked llm/provider).
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { generateAsync, generateStream } from "./generator";
 import { chatComplete, isLLMEnabled } from "@/lib/llm/provider";

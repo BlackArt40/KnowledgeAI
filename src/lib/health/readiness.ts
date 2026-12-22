@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Health checks & readiness probes (P6-4).
+// Health checks & readiness probes.
 //
 // Three dependency checks feed the readiness endpoint:
 //   - db    -> SELECT 1 via Prisma (skipped in demo mode - no DATABASE_URL)

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P3-4 acceptance verification: encryption at rest (API keys / model keys /
+// Acceptance verification: encryption at rest (API keys / model keys /
 // password hashing) + security audit trail (sensitive ops, tamper-evident
 // hash chain, filterable retrieval, retention policy).
 // Run: npx tsx scripts/smoke/test-audit-encrypt.ts   (requires `pnpm dev` on :3000)

@@ -115,7 +115,7 @@ ${sources}`;
       { role: "user" as const, content: query },
     ];
   }
-  // P7-4: attach uploaded images to the LAST user message (the current query).
+  // Attach uploaded images to the LAST user message (the current query).
   if (images && images.length > 0) {
     for (let i = messages.length - 1; i >= 0; i--) {
       if (messages[i].role === "user") {
@@ -206,7 +206,7 @@ export async function* generateStream(
   history?: ChatMessage[],
   temperature = 0.3,
   images?: ChatImage[],
-  /** M-10: client-disconnect abort signal - forwarded to the LLM stream so a
+  /** Client-disconnect abort signal - forwarded to the LLM stream so a
    *  dropped SSE connection cancels the underlying fetch (no token burn). */
   signal?: AbortSignal
 ): AsyncGenerator<StreamEvent, StreamResult> {
@@ -227,7 +227,7 @@ export async function* generateStream(
   }
 
   // Extractive fallback: generate full text, then stream in chunks.
-  // P6-1: recorded as an llm-kind stage (model "demo") so the trace chain
+  // Recorded as an llm-kind stage (model "demo") so the trace chain
   // api -> rag -> llm holds in demo mode too, and the LLM dashboard shows
   // generation activity without a configured provider.
   const genStart = Date.now();

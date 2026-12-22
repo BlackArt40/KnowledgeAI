@@ -1,4 +1,4 @@
-// P6-3 unit tests: billing/store (in-memory subscription/order/usage state).
+// Unit tests: billing/store (in-memory subscription/order/usage state).
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   getSubscription,

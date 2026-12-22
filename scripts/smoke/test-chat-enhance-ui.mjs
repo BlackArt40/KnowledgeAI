@@ -1,4 +1,4 @@
-// P5-3 acceptance verification in a real headless Chrome via CDP (no extra
+// Acceptance verification in a real headless Chrome via CDP (no extra
 // dependencies). Verifies the chat page interactions:
 //   - answers render via ChatMarkdown (citations chips still clickable)
 //   - dislike opens an inline note field; the vote + note persist
@@ -41,7 +41,7 @@ async function main() {
 
   const chrome = await launchChrome({ name: "test-chat-enhance-ui", port: PORT, profile: PROFILE });
 
-  // P7-5: guarantee Chrome dies on EVERY exit path - process.exit()
+  // Guarantee Chrome dies on EVERY exit path - process.exit()
   // skips finally blocks, so this handler is the last line of defense.
   process.on("exit", () => { try { chrome.kill("SIGKILL"); } catch {} });
   let exitCode = 0;

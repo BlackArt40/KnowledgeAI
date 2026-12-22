@@ -20,11 +20,9 @@ function mask(s: string) {
   return s.slice(0, 12) + "…" + s.slice(-4);
 }
 
-// ── P2: one-way hashing + expiry ─────────────────────────────────────────
-// Keys are stored as `sha256$<hex>`; the plaintext only exists in the creation
-// response. 2026-11-30: the legacy AES-GCM / plaintext comparison path was
-// retired — `pnpm db:audit-legacy` reported 0 rows whose `keyHash` is not
-// `sha256$`-prefixed, and nothing writes the old formats any more.
+// ── one-way hashing + expiry ─────────────────────────────────────────
+// Keys are stored one-way as `sha256$<hex>`; the plaintext only exists in the
+// creation response. Only `sha256$`-prefixed hashes are valid in the store.
 
 const HASH_PREFIX = "sha256$";
 
@@ -70,7 +68,7 @@ export function createKey(
     calls: 0,
     expiresAt,
   };
-  // P2: store only a one-way hash. Even with DB + AUTH_SECRET access an
+  // Store only a one-way hash. Even with DB + AUTH_SECRET access an
   // attacker cannot recover the key. The plaintext is returned exactly once.
   const stored: ApiKey = { ...key, secret: hashSecret(secret) };
   store().keys.unshift(stored);
@@ -84,7 +82,7 @@ export function toggleKey(id: string, status: KeyStatus, userId: string): ApiKey
   return k ?? null;
 }
 
-/** Delete an API key. P1-2: DB row first; throws on failure so the key stays
+/** Delete an API key. DB row first; throws on failure so the key stays
  *  usable/retryable instead of resurrecting after restart. */
 export async function deleteKey(id: string, userId: string): Promise<boolean> {
   const s = store();
@@ -116,7 +114,7 @@ function matchesStored(stored: string, presented: string): boolean {
   return stored.startsWith(HASH_PREFIX) && safeEqual(stored, hashSecret(presented));
 }
 
-/** Constant-time string comparison (F10). Returns false on a length mismatch
+/** Constant-time string comparison. Returns false on a length mismatch
  *  (the only thing a shorter/longer value can leak is its own length). */
 function safeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a, "utf-8");
@@ -127,13 +125,13 @@ function safeEqual(a: string, b: string): boolean {
 
 /** Validate an API key by its secret. Returns the key if active, or null.
  *
- *  NOTE (F5): this sync variant reads ONLY the in-process store - it is the
+ *  NOTE: this sync variant reads ONLY the in-process store - it is the
  *  fast path and the best-effort lookup used by the proxy's rate-limit
  *  tiering. The authoritative check for API auth is validateApiKeyShared(),
  *  which adds a throttled DB fallback so keys created on other instances are
  *  honored without a restart. */
 export function validateApiKey(secret: string): ApiKey | null {
-  // F10: compare in constant time. P2: reject expired keys and hash the
+  // Compare in constant time. reject expired keys and hash the
   // presented secret when the row stores `sha256$...`.
   const k = store().keys.find(
     (k) => k.status === "active" && !isExpired(k) && matchesStored(k.secret, secret)
@@ -141,7 +139,7 @@ export function validateApiKey(secret: string): ApiKey | null {
   return k ?? null;
 }
 
-// ── F5: shared read path (multi-instance API-key validation) ──────────────
+// ── shared read path (multi-instance API-key validation) ──────────────
 //
 // The in-memory store is hydrated from the DB at boot, but a key created on
 // instance A afterwards was invisible to instance B (401 for a valid key).
@@ -239,7 +237,7 @@ export function __resetApiKeySweepForTest(): void {
 }
 
 /** Record a real API call and increment the key's counter.
- *  M-6: counters were memory-only - a restart rolled every key back to 0
+ *  Counters were memory-only - a restart rolled every key back to 0
  *  calls. Now they are written through to the DB throttled (at most once per
  *  interval or every N calls) so hot keys don't hammer the DB on every call. */
 export function logCall(
@@ -269,7 +267,7 @@ export function logCall(
   if (s.logs.length > 500) s.logs.length = 500;
 }
 
-// ── M-6: throttled write-through for call counters ────────────────────────
+// ── throttled write-through for call counters ────────────────────────
 
 const PERSIST_INTERVAL_MS = 30_000;
 const PERSIST_EVERY_N = 50;

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Text-to-speech (P7-4): Web Speech API speechSynthesis wrapper - read an
+// Text-to-speech: Web Speech API speechSynthesis wrapper - read an
 // assistant answer aloud. Injectable for unit tests; graceful when the API is
 // missing (headless/unsupported browsers).
 // ---------------------------------------------------------------------------

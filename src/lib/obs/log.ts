@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Structured logging (P6-2): pino singleton for the Node runtime.
+// Structured logging: pino singleton for the Node runtime.
 //
 // One JSON line per log event, written to stdout and - when LOG_LOKI_URL is
 // set - batched to a Loki HTTP Push endpoint. Levels come from LOG_LEVEL
@@ -13,7 +13,7 @@
 // GET /api/admin/logs.
 //
 // Why pino (the ROADMAP plan named pino/winston): pino is dependency-light,
-// fast, and its JSON output + level + redact options map 1:1 onto the P6-2
+// Fast, and its JSON output + level + redact options map 1:1 onto the
 // acceptance criteria. Next.js 16 Proxy runs on Node.js now, but the proxy
 // still logs through log-edge.ts (same JSON shape, zero-dependency) to keep
 // its bundle small; the browser uses log-browser.ts (pino/browser).

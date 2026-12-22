@@ -32,14 +32,14 @@ export async function persistUser(user: {
   status: string;
   createdAt: number;
   lastLoginAt: number | null;
-  /** P5-4: UI language preference. */
+  /** UI language preference. */
   locale?: string;
-  /** P3-2: OAuth provider links (provider -> providerAccountId). */
+  /** OAuth provider links (provider -> providerAccountId). */
   oauthLinks?: Record<string, string>;
-  /** P8: password reset token hash + expiry (epoch ms). */
+  /** Password reset token hash + expiry (epoch ms). */
   passwordResetTokenHash?: string;
   passwordResetExpires?: number;
-  /** P8: email verification state. */
+  /** Email verification state. */
   emailVerifiedAt?: number;
   verificationTokenHash?: string;
   verificationExpires?: number;
@@ -56,20 +56,20 @@ export async function persistUser(user: {
       passwordHash: user.passwordHash,
       role: user.role.toUpperCase(),
       status: user.status.toUpperCase(),
-      // 2026-11-30: 不再写 users.plan（列已删除）。套餐只存在工作区上，
+      // 不再写 users.plan（列已删除）。套餐只存在工作区上，
       // defaultSubscription 也改为读工作区套餐，所以重启不会再降级。
-      // P1: lastLoginAt was declared on the input but never written, so every
+      // LastLoginAt was declared on the input but never written, so every
       // restart reset it to null.
       lastLoginAt: user.lastLoginAt ? new Date(user.lastLoginAt) : null,
       locale: user.locale ?? "zh-CN",
       // OAuth links: JSONB column; null keeps rows backwards compatible.
       oauthLinks: user.oauthLinks ?? null,
-      // P8: only the token HASH is persisted; null after use/expiry.
+      // Only the token HASH is persisted; null after use/expiry.
       passwordResetTokenHash: user.passwordResetTokenHash ?? null,
       passwordResetExpires: user.passwordResetExpires
         ? new Date(user.passwordResetExpires)
         : null,
-      // P8: email verification state (timestamp + token hash + expiry).
+      // Email verification state (timestamp + token hash + expiry).
       emailVerifiedAt: user.emailVerifiedAt ? new Date(user.emailVerifiedAt) : null,
       verificationTokenHash: user.verificationTokenHash ?? null,
       verificationExpires: user.verificationExpires ? new Date(user.verificationExpires) : null,

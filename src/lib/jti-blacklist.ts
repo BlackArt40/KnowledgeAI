@@ -1,12 +1,12 @@
 // ---------------------------------------------------------------------------
-// JWT jti revocation blacklist (P1-3 / F5 / S4).
+// JWT jti revocation blacklist (/ S4).
 //
 // 撤销会话时把 jti 写入进程内 globalThis Map（快路径）并异步镜像到 Redis
 // （多实例共享）；verifyToken() 校验时先查本地，未命中再查 Redis。
 // Redis 不可用时退化为仅本实例生效，降级计数由 /api/health/ready 暴露为
 // `revocation.degraded`。没有 REDIS_URL（demo / 单实例）时本地 Map 即权威。
 //
-// P1-3 拆环：原先本地 Map 在 auth/session.ts、Redis 镜像在 auth/jti-shared.ts，
+// 拆环：原先本地 Map 在 auth/session.ts、Redis 镜像在 auth/jti-shared.ts，
 // security/store.ts 为了 revokeJti 必须静态 import auth 模块，形成
 // security ↔ auth 模块环。这里把两侧合到独立顶层模块（无 auth 依赖），
 // auth/session.ts 与 auth/jti-shared.ts 保留兼容再导出，既有调用方与测试不变。
@@ -27,7 +27,7 @@ function revokedJtis(): Map<string, number> {
 }
 
 /** Mark a jti as revoked (called by revokeSession / revokeAllSessions).
- *  Writes the local Map (fast path) + the shared Redis store (F5). */
+ *  Writes the local Map (fast path) + the shared Redis store. */
 export function revokeJti(jti: string): void {
   revokedJtis().set(jti, Date.now());
   sharedRevokeJti(jti);
@@ -57,7 +57,7 @@ export function isJtiRevoked(jti: string): boolean {
 //   - revokeJti()        -> local Map + SETEX jti-blacklist:<jti> EX 8d
 //   - verifyToken()      -> local Map first, then a Redis GET (miss path)
 //
-// Failure policy mirrors the rate limiter (F9): when Redis is unreachable the
+// Failure policy mirrors the rate limiter: when Redis is unreachable the
 // check degrades to the local Map (same-instance revokes still enforced; a
 // cross-instance revoke is missed until Redis recovers) and the degradation
 // is counted + surfaced on /api/health/ready as `revocation.degraded`, so
@@ -103,7 +103,7 @@ async function getClient(): Promise<JtiRedisClient | null> {
   }
 }
 
-// ── Degradation visibility (mirrors the rate limiter's F9 counters) ────────
+// ── Degradation visibility (mirrors the rate limiter's counters) ────────
 
 interface JtiDegradation {
   fallbacks: number;

@@ -31,7 +31,7 @@ async function handlePOST(req: Request) {
       return apiBadRequest("baseUrl 和 chatModel 必填");
   }
 
-  // F1: this endpoint performs a real outbound POST to {baseUrl}/{...} - an
+  // This endpoint performs a real outbound POST to {baseUrl}/{...} - an
   // unvalidated baseUrl is both an SSRF probe and a credential-leak channel.
   // The validated URL object is what we actually request (never the raw input).
   let target: string;

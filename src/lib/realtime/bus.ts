@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Realtime event bus (P4-1)
+// Realtime event bus
 //
 // Lightweight in-process pub/sub used by the collaboration features:
 //   - KB changes        channel `kb:<kbId>`

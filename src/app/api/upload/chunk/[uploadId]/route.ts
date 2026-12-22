@@ -42,7 +42,7 @@ async function handlePOST(req: Request, { params }: Params) {
     return apiBadRequest(`无效的分片索引: ${index}`);
   }
 
-  // ── F7: enforce the DECLARED chunk size before buffering anything ────────
+  // ── enforce the DECLARED chunk size before buffering anything ────────
   // Every size limit used to come from the client's own declaration
   // (fileSize/totalChunks), while the individual chunk was unbounded: a client
   // could declare `fileSize: 1` and then post an arbitrarily large chunk,

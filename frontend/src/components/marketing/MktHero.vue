@@ -7,7 +7,7 @@ import { defineAsyncComponent, onBeforeUnmount, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";
 import LiveStatus from "@/components/marketing/LiveStatus.vue";
 
-// P2-7：演示台体积较大（场景 + scoped 样式），改为异步组件并在进入视口附近时
+// 演示台体积较大（场景 + scoped 样式），改为异步组件并在进入视口附近时
 // 才按需挂载，避免拖累营销首页首屏主包。未挂载前用等高占位避免 CLS。
 const KnowledgeConsole = defineAsyncComponent(() => import("@/components/marketing/KnowledgeConsole.vue"));
 const demoRef = ref<HTMLElement | null>(null);

@@ -1,4 +1,4 @@
-// P7-5 adapter tests: llm/provider via the Vercel AI SDK (`ai` + `@ai-sdk/openai`
+// Adapter tests: llm/provider via the Vercel AI SDK (`ai` + `@ai-sdk/openai`
 // are mocked; the provider's own contract - resolution order, demo fallback,
 // usage recording, graceful HTTP-error handling - is asserted).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";

@@ -1,5 +1,5 @@
 // @ts-nocheck
-// End-to-end persistence test for P0-1.
+// End-to-end persistence test for.
 //   mode "write"  : perform store mutations, then verify they landed in Postgres.
 //   mode "verify" : fresh process -> init stores -> hydrate from DB -> verify data survived.
 //
@@ -38,7 +38,7 @@ async function writeMode() {
   const kb = createKb({ name: TEST_KB, desc: "e2e persistence" }, userId);
   const kbId = kb.id;
 
-  // P4-2 文档级权限必须落库：此前 access 只在内存，重启后静默回退为继承。
+  // 文档级权限必须落库：此前 access 只在内存，重启后静默回退为继承。
   const doc = addDocument({ kbId, name: TEST_DOC, size: 12, skipEnqueue: true });
   setDocumentAccess(doc.id, "private");
 

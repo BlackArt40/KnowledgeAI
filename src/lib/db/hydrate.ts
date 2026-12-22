@@ -34,11 +34,12 @@ import {
   hydrateConversations, hydrateModelConfigs, hydrateAudit,
   hydrateNotifications, hydrateUsage,
 } from "./hydrate/feeds";
+import { hydrateTeam, hydrateWorkspace } from "./hydrate/admin-team";
 import {
-  hydrateTeam, hydrateWorkspace, hydrateWebhookSubscriptions, hydrateSystemConfig,
-  hydrateBotIntegrations, hydrateKnowledgeGraph, hydrateApiKeys, hydrateBilling,
-  hydrateInviteReservations,
-} from "./hydrate/admin";
+  hydrateWebhookSubscriptions, hydrateSystemConfig, hydrateBotIntegrations,
+  hydrateKnowledgeGraph, hydrateApiKeys,
+} from "./hydrate/admin-integrations";
+import { hydrateBilling, hydrateInviteReservations } from "./hydrate/admin-billing";
 
 export * from "./hydrate/load";
 
@@ -65,7 +66,7 @@ export async function hydrateFromDb(): Promise<void> {
   // is triggered from the proxy on the first request and races with route
   // handlers. A store that has not been touched yet would make its hydrateX()
   // no-op (data loaded from DB would never appear in the app). Ensure every
-  // store exists first (P4-3 regression: KBs/tasks/conversations/team/... were
+  // Store exists first (regression: KBs/tasks/conversations/team/... were
   // silently missing after restart in DB mode).
   ensureStores();
 
@@ -101,8 +102,8 @@ export async function hydrateFromDb(): Promise<void> {
     }
     counts.tasks = tasks.length;
 
-    // ── Extended models (P0-1 expansion) ──────────────────────────────
-    // P0: 2FA secrets / sessions / login history must survive restarts.
+    // ── Extended models (expansion) ──────────────────────────────
+    // 2FA secrets / sessions / login history must survive restarts.
     const security = await hydrateSecurityStates();
     const convs = await hydrateConversations();
     const models = await hydrateModelConfigs();
@@ -112,15 +113,15 @@ export async function hydrateFromDb(): Promise<void> {
     const audit = await hydrateAudit();
     const keys = await hydrateApiKeys();
     const billing = await hydrateBilling();
-    // P1: workspace QA/Agent counters (quota + usage.alert source).
+    // Workspace QA/Agent counters (quota + usage.alert source).
     const usage = await hydrateUsage();
-    // P5-5: workspace rows (brand color survives restarts).
+    // Workspace rows (brand color survives restarts).
     const workspaces = await hydrateWorkspace();
-    // P7-1: webhook subscription rows (delivery state survives restarts).
+    // Webhook subscription rows (delivery state survives restarts).
     const webhooks = await hydrateWebhookSubscriptions();
-    // P7-2: bot integration rows (bindings survive restarts).
+    // Bot integration rows (bindings survive restarts).
     const bots = await hydrateBotIntegrations();
-    // P7-3: knowledge-graph rows (entities/relations survive restarts).
+    // Knowledge-graph rows (entities/relations survive restarts).
     const graph = await hydrateKnowledgeGraph();
     // 2026-11: pending invite seat reservations (seat budget survives restarts).
     const invites = await hydrateInviteReservations();
@@ -133,7 +134,7 @@ export async function hydrateFromDb(): Promise<void> {
     // 这里统一重投（队列按 docId 去重，与在跑的 worker 不冲突）。
     const { resumePendingDocs } = await import("@/lib/kb/store");
     const resumed = resumePendingDocs();
-    // C1（2026-12-11 不变量审计）：BM25/向量索引是进程级内存状态，重启即空，
+    // （2026-12-11 不变量审计）：BM25/向量索引是进程级内存状态，重启即空，
     // 而 hydrate 只恢复文档行——不重建则所有 KB 检索静默归零（retrieve 返回
     // 空且无错误）。按 ready 文档正文确定性切片重建；成本边界见 rebuildDocIndex。
     const { rebuildDocIndex } = await import("@/lib/rag/indexer");

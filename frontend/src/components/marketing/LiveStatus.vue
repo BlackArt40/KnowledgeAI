@@ -125,7 +125,7 @@ function checkText(name: "db" | "redis" | "llm"): string {
 }
 /* compact 即 hero 服务状态条的最终形态（唯一消费方是 MktHero）：裸条——
    无内边距 / 无描边 / 透明底 / 无毛玻璃，顶部渐变线隐藏，尺寸整体收紧。
-   这些覆盖此前写在父组件的 :deep() 里，现收敛进组件自身。 */
+   这些覆盖收敛在组件自身，不依赖父组件的 :deep()。 */
 .live.compact {
   padding: 0;
   border: 0;

@@ -7,7 +7,7 @@ import { withRoute } from "@/lib/http/route";
 import { apiBadRequest } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
-// F12: processed event ids (Stripe retries on any non-2xx, and the same event
+// Processed event ids (Stripe retries on any non-2xx, and the same event
 // can arrive more than once). Bounded ring; the in-memory order state means a
 // restart re-processing is already idempotent via payOrder, so this only needs
 // to stop the repeat work inside one process lifetime.
@@ -42,7 +42,7 @@ async function handlePOST(req: Request) {
     return apiBadRequest("无效的签名");
   }
 
-  // F12: a correctly-signed but non-JSON body used to throw out of the handler
+  // A correctly-signed but non-JSON body used to throw out of the handler
   // and return 500, which makes Stripe retry the same payload forever.
   let event: { id?: string; type?: string; data?: { object?: { metadata?: { order_id?: string } } } };
   try {
@@ -53,7 +53,7 @@ async function handlePOST(req: Request) {
     return NextResponse.json({ received: true, ignored: "invalid-json" });
   }
 
-  // F12: de-duplicate by event id (Stripe is at-least-once).
+  // De-duplicate by event id (Stripe is at-least-once).
   if (event.id && alreadyProcessed(event.id)) {
     return NextResponse.json({ received: true, duplicate: true });
   }

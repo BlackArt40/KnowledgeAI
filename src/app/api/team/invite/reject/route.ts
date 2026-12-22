@@ -20,7 +20,7 @@ async function handlePOST(req: Request) {
   try {
     removed = await removeInvitedMemberByEmail(invite.email, u.name);
   } catch {
-    // P1-2：DB 删除失败时保留邀请，返回 5xx 可重试。
+    // DB 删除失败时保留邀请，返回 5xx 可重试。
     return apiInternalError("操作失败，请稍后重试");
   }
   if (!removed) {

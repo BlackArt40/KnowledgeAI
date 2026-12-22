@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Entity extraction (NER) for the knowledge graph (P7-3).
+// Entity extraction (NER) for the knowledge graph.
 //
 // Demo path (deterministic, offline): pattern-based extraction for Chinese +
 // English - person names (surname + 1-2 chars + optional title), organizations

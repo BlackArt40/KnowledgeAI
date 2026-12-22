@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P5-5 acceptance verification (HTTP): workspace brand color + theme API.
+// Acceptance verification (HTTP): workspace brand color + theme API.
 //   - GET /api/workspaces exposes brandColor (workspace-level theme)
 //   - PATCH /api/workspaces { brandColor } - owner-only, palette-validated,
 //     audited as `workspace.update`

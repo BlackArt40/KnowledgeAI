@@ -1,4 +1,4 @@
-// P1-4：服务端错误本地化契约 —— 中文优先保留服务端具体原因，英文按 code/状态
+// 服务端错误本地化契约 —— 中文优先保留服务端具体原因，英文按 code/状态
 // 映射且绝不回显中文服务端 message。
 import { afterEach, describe, expect, it } from "vitest";
 import { getI18nInstance } from "@kai/shared/i18n/translate";

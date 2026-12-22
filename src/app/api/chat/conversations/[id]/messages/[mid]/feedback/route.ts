@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string; mid: string }> };
 
-// P5-3: POST /api/chat/conversations/[id]/messages/[mid]/feedback
+// POST /api/chat/conversations/[id]/messages/[mid]/feedback
 //   body: { value: "up" | "down", note?: string }
 // Owner, or a team member who can read the shared conversation, may rate an
 // assistant answer. The feedback is persisted per-message and consumed by

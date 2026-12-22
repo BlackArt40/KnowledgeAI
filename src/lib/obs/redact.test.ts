@@ -1,4 +1,4 @@
-// P0 (batch 1): free-text redaction — the path pino's key-based `redact`
+// Free-text redaction — the path pino's key-based `redact`
 // cannot reach (provider error bodies, exception messages, URLs).
 import { describe, it, expect } from "vitest";
 import { REDACT_TEXT_MAX, safeString, truncate, redactText } from "./redact";
@@ -12,7 +12,7 @@ describe("safeString", () => {
     expect(safeString({ a: 1 })).toBe('{"a":1}');
   });
 
-  it("falls back to String() on circular structures instead of throwing", () => {
+  it("falls back to String on circular structures instead of throwing", () => {
     const circular: Record<string, unknown> = { name: "loop" };
     circular.self = circular;
     expect(safeString(circular)).toBe("[object Object]");

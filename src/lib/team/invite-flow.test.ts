@@ -114,7 +114,7 @@ describe("邀请接口与接受/拒绝", () => {
     expect(accepted!.status).toBe(200);
     expect(findMemberByEmail(invitee.email)?.status).toBe("active");
     expect(findMemberByEmail(invitee.email)?.role).toBe("editor");
-    expect(workspaceOf(getDefaultWorkspace().id, invitee.email)).toBe(true);
+    expect(workspaceOf(getDefaultWorkspace().id, invitee.id)).toBe(true);
   });
 
   it("拒绝邀请会移除 pending 成员行", async () => {

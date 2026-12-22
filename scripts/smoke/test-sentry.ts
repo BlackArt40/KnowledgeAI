@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P6-1 acceptance verification: zero-dependency Sentry envelope ingestion.
+// Acceptance verification: zero-dependency Sentry envelope ingestion.
 //   - parseDsn handles valid/invalid DSNs
 //   - buildEnvelope produces the two-line envelope (header + event)
 //   - sendToSentry POSTs a real envelope with the X-Sentry-Auth header to a

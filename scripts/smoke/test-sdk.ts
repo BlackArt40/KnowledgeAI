@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P7-1 acceptance verification: three official SDKs (JavaScript / Python / Go)
+// Acceptance verification: three official SDKs (JavaScript / Python / Go)
 // work against a live dev server - login -> create API key -> exercise the v1
 // surface through each SDK (me / list KBs / chat SSE / agent run / webhooks).
 //

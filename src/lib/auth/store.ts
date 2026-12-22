@@ -26,17 +26,17 @@ export interface User {
   status: "active" | "banned";
   createdAt: number;
   lastLoginAt: number | null;
-  /** P5-4: preferred UI language ("zh-CN" | "en"), persisted to the DB. */
+  /** Preferred UI language ("zh-CN" | "en"), persisted to the DB. */
   locale?: string;
-  /** P3-2: OAuth provider links (provider -> providerAccountId), e.g.
+  /** OAuth provider links (provider -> providerAccountId), e.g.
    *  { google: "1177...", github: "4821..." }. OAuth-only accounts have
    *  passwordHash null. Persisted via persistUser / hydrateUser. */
   oauthLinks?: Record<string, string>;
-  /** P8: password reset - SHA-256 hash of the raw token + expiry (epoch ms).
+  /** Password reset - SHA-256 hash of the raw token + expiry (epoch ms).
    *  Single-use: cleared on successful reset. Never exceeded the raw token. */
   passwordResetTokenHash?: string;
   passwordResetExpires?: number;
-  /** P8: email verification - timestamp when the inbox was verified (absent
+  /** Email verification - timestamp when the inbox was verified (absent
    *  = unverified) plus the SHA-256 hash of the verification token + expiry. */
   emailVerifiedAt?: number;
   verificationTokenHash?: string;
@@ -64,7 +64,7 @@ function store(): Store {
   return g.__KAI_USER_STORE__;
 }
 
-/** P2-1: seed data lives in src/lib/seed/users.ts; applied only in demo mode. */
+/** Seed data lives in src/lib/seed/users.ts; applied only in demo mode. */
 export function seed() {
   const s = store();
   if (s.seeded || isDbEnabled()) return;
@@ -99,7 +99,7 @@ export function getUserById(id: string): User | null {
   return store().users.get(id) ?? null;
 }
 
-// ── L-10: account lockout (brute-force protection) ───────────────────────
+// ── account lockout (brute-force protection) ───────────────────────
 // Track failed-login attempts per user. After 5 consecutive failures the
 // account is locked for 15 minutes (the lock auto-clears on a successful
 // login). Lives on globalThis like every other store; multi-instance would
@@ -117,7 +117,7 @@ function lockoutStore(): Map<string, { fails: number; lockedUntil: number }> {
   return globalThis.__KAI_LOGIN_LOCKOUT__;
 }
 
-/** Is the account currently locked out? (L-10) */
+/** Is the account currently locked out?  */
 export function isAccountLocked(email: string): boolean {
   const st = lockoutStore().get(email);
   if (!st) return false;
@@ -130,7 +130,7 @@ export function isAccountLocked(email: string): boolean {
   return false;
 }
 
-/** P8: clear the lockout state (called after a successful password reset -
+/** Clear the lockout state (called after a successful password reset -
  *  the user proves identity with the reset link, so old lockouts must not
  *  block the freshly-reset login). */
 export function clearLockout(email: string): void {
@@ -138,7 +138,7 @@ export function clearLockout(email: string): void {
 }
 
 export async function verifyCredentials(email: string, password: string): Promise<User | null> {
-  // L-10: refuse the attempt before even checking the password when the
+  // Refuse the attempt before even checking the password when the
   // account is locked - prevents the attacker from burning more attempts.
   if (isAccountLocked(email)) return null;
   const user = findUserByEmail(email);
@@ -147,7 +147,7 @@ export async function verifyCredentials(email: string, password: string): Promis
   const hash = user.passwordHash;
   if (!hash) return null;
   if (!(await verifyPassword(password, hash))) {
-    // L-10: count the failure and lock at the threshold.
+    // Count the failure and lock at the threshold.
     const ls = lockoutStore();
     const st = ls.get(email) ?? { fails: 0, lockedUntil: 0 };
     st.fails++;
@@ -155,17 +155,16 @@ export async function verifyCredentials(email: string, password: string): Promis
     ls.set(email, st);
     return null;
   }
-  // L-10: success clears the fail counter.
+  // Success clears the fail counter.
   lockoutStore().delete(email);
-  // P3-4: migrate legacy SHA-256 hashes to PBKDF2 on successful login.
+  // Migrate legacy SHA-256 hashes to PBKDF2 on successful login.
   if (!hash.startsWith("pbkdf2$")) {
     user.passwordHash = await hashPassword(password);
   }
-  // update last login (P1: it was memory-only, so hydrateUser had to reset it
-  // to null after every restart)
+  // Update last login and persist before returning: the login response must
+  // not report success before the password-hash migration and lastLoginAt are
+  // durable (otherwise a restart rolls them back silently).
   user.lastLoginAt = Date.now();
-  // P1（2026-11-19 审查）：登录态写盘改为 await。此前 fire-and-forget 时，
-  // 一次密码哈希迁移 + lastLoginAt 可能都没落地，重启后回退且无任何痕迹。
   await persistUser(user);
   return user;
 }
@@ -188,12 +187,12 @@ export async function createUser(name: string, email: string, password: string, 
   };
   s.users.set(user.id, user);
   s.emailIndex.set(email.toLowerCase(), user.id);
-  // P1（2026-11-19 审查）：账号创建必须落盘后才返回，否则注册成功但重启即丢失。
+  // 账号创建必须落盘后才返回，否则注册成功但重启即丢失。
   await persistUser(user);
   return user;
 }
 
-/** P3-2: create a passwordless user from an OAuth identity (Google/GitHub).
+/** Create a passwordless user from an OAuth identity (Google/GitHub).
  *  `passwordHash` stays null; login is only possible via the linked provider
  *  (or by setting a password later through the profile settings). */
 export async function createOAuthUser(
@@ -220,7 +219,7 @@ export async function createOAuthUser(
   };
   s.users.set(user.id, user);
   s.emailIndex.set(email.toLowerCase(), user.id);
-  // P1（2026-11-19 审查）：同 createUser，OAuth 建号也要落盘后才算成功。
+  // 同 createUser，OAuth 建号也要落盘后才算成功。
   await persistUser(user);
   return user;
 }
@@ -235,7 +234,7 @@ export interface UpdateUserInput {
   name?: string;
   currentPassword?: string;
   newPassword?: string;
-  /** P5-4: preferred UI language ("zh-CN" | "en"). */
+  /** Preferred UI language ("zh-CN" | "en"). */
   locale?: string;
 }
 
@@ -257,7 +256,7 @@ export async function updateUser(
   }
 
   if (input.newPassword) {
-    // P3-2: OAuth-only accounts have no password yet - setting one does not
+    // OAuth-only accounts have no password yet - setting one does not
     // require a current password (it's an initial password, not a change).
     const current = input.currentPassword;
     if (user.passwordHash) {
@@ -276,7 +275,7 @@ export async function updateUser(
   }
 
   s.users.set(user.id, user);
-  // P1（2026-11-19 审查）：改密 / 改名必须落盘后才返回，否则用户收到成功而
+  // 改密 / 改名必须落盘后才返回，否则用户收到成功而
   // 新密码在重启后消失（且旧密码无法再登录）。
   await persistUser(user);
   return user;
@@ -290,7 +289,7 @@ export async function setUserRole(email: string, role: Role): Promise<boolean> {
   const user = findUserByEmail(email);
   if (!user || user.role === role) return false;
   user.role = role;
-  // P1（2026-11-19 审查）：角色变更直接决定权限，必须落盘。
+  // 角色变更直接决定权限，必须落盘。
   await persistUser(user);
   return true;
 }
@@ -310,7 +309,7 @@ export async function setUserStatus(
 }
 
 /** Account deletion: remove user from auth store.
- *  P1-2: DB cleanup runs FIRST (user row + tables without FK cascade); throws on
+ *  DB cleanup runs FIRST (user row + tables without FK cascade); throws on
  *  failure so callers keep the account and can retry instead of leaving DB
  *  rows that resurrect on the next hydration. */
 export async function deleteUser(userId: string): Promise<boolean> {
@@ -325,7 +324,7 @@ export async function deleteUser(userId: string): Promise<boolean> {
   return true;
 }
 
-// Strip sensitive fields for API responses. The P8 token fields only ever
+// Strip sensitive fields for API responses. The token fields only ever
 // hold one-way hashes + expiry, but they're internal state - never expose
 // them (same reason the password hash is stripped).
 export function sanitize(user: User): Omit<User, "passwordHash" | "passwordResetTokenHash" | "passwordResetExpires" | "verificationTokenHash" | "verificationExpires"> {

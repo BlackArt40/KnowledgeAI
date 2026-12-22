@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Server-side Markdown -> HTML renderer for the exported report document.
 //
-// P7-5 技术选型：渲染交给 markdown-it（与 frontend/src/lib/markdown.ts 同一
+// 技术选型：渲染交给 markdown-it（与 frontend/src/lib/markdown.ts 同一
 // 引擎），不再自研块级/行级解析器。`html: false` 保持原有的净化语义——报告里
 // 出现的原始 HTML 一律转义。
 // ---------------------------------------------------------------------------

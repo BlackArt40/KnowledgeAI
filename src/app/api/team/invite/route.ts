@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { findMemberByEmail, inviteMember } from "@/lib/team/store";
+import { findUserByEmail } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can, outranks } from "@/lib/team/rbac";
 import { notifyMember, roleLabel } from "@/lib/team/notify";
@@ -50,14 +51,17 @@ async function handlePOST(req: Request) {
   const ws = getWorkspace(u.workspaceId);
   const seats = getPlan(ws?.plan ?? "free").seats;
   if (seats !== null && ws) {
-    const usedEmails = new Set(ws.members.map((m) => m.toLowerCase()));
-    // Pending invitations reserve a seat until accepted/rejected: stateless
-    // tokens cannot be listed, so the reservation is tracked separately.
-    for (const pending of listPendingInviteEmails(ws.id)) usedEmails.add(pending);
-    const used = usedEmails.size;
-    if (used >= seats) {
+    // Members are keyed by userId; pending invites (no account or not joined
+    // yet) are deduped against existing member accounts.
+    const used = new Set(ws.memberIds);
+    for (const pending of listPendingInviteEmails(ws.id)) {
+      const account = findUserByEmail(pending);
+      used.add(account ? account.id : `email:${pending}`);
+    }
+    const usedCount = used.size;
+    if (usedCount >= seats) {
       return NextResponse.json(
-        { error: `当前套餐席位已满（${used}/${seats}），请升级套餐后再邀请`, code: "seats_full" },
+        { error: `当前套餐席位已满（${usedCount}/${seats}），请升级套餐后再邀请`, code: "seats_full" },
         { status: 409 }
       );
     }

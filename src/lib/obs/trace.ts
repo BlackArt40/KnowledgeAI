@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Tracing (P6-1): lightweight distributed tracing over AsyncLocalStorage.
+// Tracing: lightweight distributed tracing over AsyncLocalStorage.
 //
 // A trace is rooted by `withApiTrace` (route handlers) or `runWithTrace`
 // (background jobs). `withSpan` / `traceBegin`+`traceEnd` record child spans
@@ -109,7 +109,7 @@ function finalizeRecord(record: TraceRecord, status?: number, err?: unknown): vo
     if (root.kind === "api") {
       const code = status ?? (record.status === "error" ? 500 : 200);
       recordRequest(code, root.durationMs);
-      // P6-2: one structured line per request/queue run, correlated with the
+      // One structured line per request/queue run, correlated with the
       // same requestId (mixin reads the ALS context we are still inside).
       if (record.source === "api") {
         log.info(

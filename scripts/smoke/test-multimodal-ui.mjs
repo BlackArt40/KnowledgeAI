@@ -1,4 +1,4 @@
-// P7-4 acceptance verification: multimodal chat UI in headless Chrome (CDP).
+// Acceptance verification: multimodal chat UI in headless Chrome (CDP).
 //   - chat page has the attach-image button + the voice-input mic button
 //   - attaching an image shows a preview thumbnail with a remove control
 //   - sending the question with the attachment streams an assistant answer

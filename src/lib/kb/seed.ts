@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Demo seed (P2-1: moved under src/lib/seed/, demo mode only).
+// Demo seed (moved under src/lib/seed/, demo mode only).
 //
 // Sample indexed content so chat retrieval works out-of-the-box when no DB
 // hydration has run. Idempotent via store.seeded; skipped entirely when

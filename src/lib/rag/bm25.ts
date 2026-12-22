@@ -2,9 +2,8 @@
 // BM25 Keyword Index - per-KB in-memory BM25 retrieval via miniSearch.
 //
 // miniSearch is a mature zero-dependency BM25 library (CJK-aware via a custom
-// tokenizer); replaced the hand-rolled BM25 + tokenizer in 2026-08 (P7-5).
-// Combined with vector (semantic) search via RRF, it creates a hybrid
-// retrieval system that excels at both keyword matching and semantic
+// Tokenizer). Combined with vector (semantic) search via RRF, it creates a
+// hybrid retrieval system that excels at both keyword matching and semantic
 // understanding.
 //
 // 🔌 Production: replace with PostgreSQL full-text search (tsvector) or

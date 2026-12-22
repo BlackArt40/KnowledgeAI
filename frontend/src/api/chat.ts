@@ -1,7 +1,7 @@
 // 聊天 API（V4，契约与 /api/chat* 冻结一致）。SSE 流式（POST /api/chat 与
 // 共享会话事件流）在视图内用 @kai/shared/sse 的 consumeSseStream 消费——事件名
 // sources/token/done 冻结，勿在此层重命名。
-// P2-4：响应 DTO 由 @kai/shared/contracts/responses 的 zod schema 推断并校验。
+// 响应 DTO 由 @kai/shared/contracts/responses 的 zod schema 推断并校验。
 import type { UpdateConversationInput, MessageFeedbackInput } from "@kai/shared/contracts/chat";
 import {
   ConversationsResponseSchema,

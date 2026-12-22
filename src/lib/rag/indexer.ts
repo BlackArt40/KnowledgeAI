@@ -40,7 +40,7 @@ export interface IndexDocumentResult {
  * 解析切片并写入向量/BM25 索引，返回**真实切片数**与向量写入结果。
  * 早前返回 void，调用方只能先用 estimateChunks() 估算并写进 doc.chunks，
  * 导致 UI 显示「1 个切片」而实际有 5 个以上（估算与真实值偏离）。
- * 2026-11-28: 同时回传 indexChunks 的 `indexed/skipped`，让调用方能把
+ * 同时回传 indexChunks 的 `indexed/skipped`，让调用方能把
  * 「向量缺失」写进文档记录并在 UI 暴露（跨 embedding 空间时 BM25 仍有数据）。
  */
 export async function indexDocument(
@@ -99,7 +99,7 @@ export interface RebuildIndexResult {
 }
 
 /**
- * C1（2026-12-11 不变量审计）：冷启动后按文档正文重建检索索引。
+ * （2026-12-11 不变量审计）：冷启动后按文档正文重建检索索引。
  *
  * __KAI_BM25__ / __KAI_VS__ 是进程级内存状态，重启即空，而 hydrate 只恢复
  * 文档行——不重建的话所有 KB 检索静默归零（retrieve 返回空且无错误提示）。

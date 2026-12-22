@@ -1,4 +1,4 @@
-// 团队页的数据加载 + 写操作 + 活动流（P1-5：从 TeamView.vue 拆出的 composable）。
+// 团队页的数据加载 + 写操作 + 活动流（从 TeamView.vue 拆出的 composable）。
 // 角色能力来自后端 /api/team（permissions / matrix），前端不再硬编码角色；
 // 只能管理严格低于自己等级的角色（同后端 outranks 口径）。
 import { computed, onMounted, ref } from "vue";

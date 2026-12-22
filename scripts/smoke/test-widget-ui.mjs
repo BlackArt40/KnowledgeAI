@@ -1,4 +1,4 @@
-// P7-2 acceptance verification: embeddable widget UI in a real headless
+// Acceptance verification: embeddable widget UI in a real headless
 // Chrome via CDP (no extra dependencies - Node 22+ native WebSocket).
 //   - opens /widget/demo.html, fills API key + KB, boots the widget
 //   - asserts the floating button renders, the panel opens, a question gets
@@ -64,7 +64,7 @@ async function main() {
 
   const chrome = await launchChrome({ name: "test-widget-ui", port: PORT, profile: PROFILE });
 
-  // P7-5: guarantee Chrome dies on EVERY exit path - process.exit()
+  // Guarantee Chrome dies on EVERY exit path - process.exit()
   // skips finally blocks, so this handler is the last line of defense.
   process.on("exit", () => { try { chrome.kill("SIGKILL"); } catch {} });
   let exitCode = 0;

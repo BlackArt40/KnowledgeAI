@@ -19,7 +19,7 @@ const showAdd = ref(false);
 const testingId = ref<string | null>(null);
 const addError = ref<string | null>(null);
 const addBusy = ref(false);
-/** 列表级操作失败提示（P1-4：启停/删除/测试/加载失败不再静默） */
+/** 列表级操作失败提示（启停/删除/测试/加载失败不再静默） */
 const actionError = ref<string | null>(null);
 
 const form = ref({

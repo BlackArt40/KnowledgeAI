@@ -1,29 +1,27 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
-import { getRequestUser } from "@/lib/auth/guard";
-import { requireApiKeyScope } from "@/lib/apikeys/scopes";
+import { authorize } from "@/lib/auth/guard";
 import {
   getBotBinding,
   updateBotBinding,
   deleteBotBinding,
   auditBot,
 } from "@/lib/integrations/bots";
-import { withApiTrace } from "@/lib/obs/trace";
 import { UpdateBotRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
-import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiBadRequest, apiInternalError, apiNotFound } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // PATCH /api/integrations/bot/[id] - rename / enable-disable a binding
 async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const scope = await requireApiKeyScope(req, "kb:write");
-  if (scope.error) return scope.error;
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  // 与 POST /api/integrations/bot 同口径：viewer（及只读 scope 的 key）不能管理机器人。
-  if (!["owner", "admin", "editor"].includes(u.role)) {
-    return apiForbidden();
-  }
+  const auth = await authorize(req, {
+    allowApiKey: true,
+    apiKeyScope: "kb:write",
+    minRole: "editor",
+  });
+  if (auth.error) return auth.error;
+  const u = auth.user;
   const { id } = await ctx.params;
 
   const bot = getBotBinding(id);
@@ -41,13 +39,13 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
 
 // DELETE /api/integrations/bot/[id]
 async function handleDELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const scope = await requireApiKeyScope(req, "kb:write");
-  if (scope.error) return scope.error;
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  if (!["owner", "admin", "editor"].includes(u.role)) {
-    return apiForbidden();
-  }
+  const auth = await authorize(req, {
+    allowApiKey: true,
+    apiKeyScope: "kb:write",
+    minRole: "editor",
+  });
+  if (auth.error) return auth.error;
+  const u = auth.user;
   const { id } = await ctx.params;
 
   const bot = getBotBinding(id);
@@ -57,16 +55,12 @@ async function handleDELETE(req: Request, ctx: { params: Promise<{ id: string }>
   try {
     await deleteBotBinding(id);
   } catch {
-    // P1-2：DB 删除失败时绑定仍在，返回 5xx 可重试。
+    // DB 删除失败时绑定仍在，返回 5xx 可重试。
     return apiInternalError("删除失败，请稍后重试");
   }
   auditBot(u.id, u.name, "bot.delete", id, "");
   return NextResponse.json({ ok: true });
 }
 
-export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  return withApiTrace(req, "api /api/integrations/bot PATCH", () => handlePATCH(req, ctx));
-}
-export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  return withApiTrace(req, "api /api/integrations/bot DELETE", () => handleDELETE(req, ctx));
-}
+export const PATCH = withRoute("api /api/integrations/bot PATCH", handlePATCH);
+export const DELETE = withRoute("api /api/integrations/bot DELETE", handleDELETE);

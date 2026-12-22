@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 演示台侧边栏（P1-5：从 KnowledgeConsole.vue 拆出的子组件）。
+// 演示台侧边栏（从 KnowledgeConsole.vue 拆出的子组件）。
 import { useTranslation } from "i18next-vue";
 import { MagicStick, ArrowDown } from "@element-plus/icons-vue";
 import type { ConsoleScene } from "./useKnowledgeConsole";

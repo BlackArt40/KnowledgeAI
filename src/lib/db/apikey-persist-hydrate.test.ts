@@ -1,4 +1,4 @@
-// P0-5 regression test: "create → restart → validate" contract for API keys.
+// Regression test: "create → restart → validate" contract for API keys.
 //
 // The bug: persistApiKey() stores the secret in the `keyHash` column (schema
 // has no `secret` column), but hydrateApiKeys() read a non-existent `r.secret`
@@ -9,7 +9,7 @@
 // This test simulates a restart: persist a key, "reload" it via
 // hydrateFromDb() from a fake DB row, and assert the in-memory secret is the
 // `keyHash` value and that the plaintext secret still validates.
-// (2026-11-30: the column now always holds `sha256$<hex>`; the AES-ciphertext
+// (the column now always holds `sha256$<hex>`; the AES-ciphertext
 // format this test used to exercise was retired.)
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
@@ -40,7 +40,7 @@ function makeDb() {
     "usageDaily", "userUsageDaily",
   ]) {
     // findUnique: some hydrators (team / systemConfig) read single rows -
-    // P1-10 makes a missing method throw, so the fake must cover them.
+    // Makes a missing method throw, so the fake must cover them.
     db[m] = {
       findMany: vi.fn().mockResolvedValue([]),
       findUnique: vi.fn().mockResolvedValue(null),
@@ -62,7 +62,7 @@ beforeEach(() => {
   g.__KAI_APIKEY_STORE__ = undefined;
 });
 
-describe("API key persist → hydrate round-trip (P0-5)", () => {
+describe("API key persist → hydrate round-trip", () => {
   it("persists the sha256$ hash into keyHash (never a plaintext `secret` column)", async () => {
     const { db, upsert } = makeDb();
     vi.mocked(getDb).mockResolvedValue(db as never);

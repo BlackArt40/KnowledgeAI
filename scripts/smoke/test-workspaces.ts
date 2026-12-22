@@ -1,5 +1,5 @@
 // @ts-nocheck
-// P4-3 acceptance verification: multi-tenant workspace isolation.
+// Acceptance verification: multi-tenant workspace isolation.
 //   - KB / conversation data isolated per workspace
 //   - seamless workspace switching (kai-workspace cookie)
 //   - independent workspace billing & usage meters

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Auth.js v5 (next-auth) OAuth engine for P3-2 social login.
+// Auth.js v5 (next-auth) OAuth engine for social login.
 //
 // NextAuth is used ONLY as the OAuth 2.0 protocol engine (authorization code
 // + PKCE + state + CSRF + token exchange + profile fetch). The app's own
@@ -90,7 +90,7 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
 export const { handlers } = NextAuth({
   // Same secret as the kai-token HMAC - the Auth.js JWT (JWE) is encrypted
   // with it, and the bridge decrypts via getToken().
-  // P0-2: production must set AUTH_SECRET (getAuthSecret throws otherwise).
+  // Production must set AUTH_SECRET (getAuthSecret throws otherwise).
   secret: getAuthSecret("dev-secret-change-in-production"),
   // Required without a stable AUTH_URL in dev/containers.
   trustHost: true,

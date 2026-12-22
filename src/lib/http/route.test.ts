@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { withRoute } from "./route";
 import { getTrace } from "@/lib/obs/trace";
 
-describe("withRoute (P1-7)", () => {
+describe("withRoute", () => {
   it("wraps the handler in an api trace and records the response status", async () => {
     const GET = withRoute("GET /api/demo", async () => new Response("ok", { status: 201 }));
     const req = new Request("http://localhost/api/demo?x=1", {

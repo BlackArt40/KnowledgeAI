@@ -1,4 +1,4 @@
-// P3-2: client-side OAuth sign-in kickoff (Auth.js v5).
+// Client-side OAuth sign-in kickoff (Auth.js v5).
 //
 // Auth.js v5 does NOT support GET /api/auth/signin/{provider} (it throws
 // "Unsupported action" -> Configuration redirect). The official flow is a

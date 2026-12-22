@@ -7,12 +7,12 @@ import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
-// P5-3: GET /api/knowledge-base/recommend?q=&excludeKbId=
+// GET /api/knowledge-base/recommend?q=&excludeKbId=
 // Recommend knowledge bases related to the current conversation question.
 // Scoring: overlap of 2-grams between the query and each KB's
 // name/description/document names (works for CJK and latin alike), with a
 // bonus when the KB name literally contains the query. Workspace-scoped
-// (P4-3) + team visibility. Returns top 3, excluding the active KB.
+//  + team visibility. Returns top 3, excluding the active KB.
 function bigrams(text: string): Set<string> {
   const t = text.toLowerCase();
   const out = new Set<string>();

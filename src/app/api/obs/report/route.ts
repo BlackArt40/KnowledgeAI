@@ -7,7 +7,7 @@ import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
-// POST /api/obs/report - client-side error intake (P6-1).
+// POST /api/obs/report - client-side error intake.
 // Body: { message, stack?, source?, url?, tags? }
 // Records the error in the in-memory ring and forwards it to Sentry when
 // SENTRY_DSN is configured. Anonymous by design (errors are telemetry); the
@@ -19,7 +19,7 @@ async function handlePOST(req: Request) {
   const body = parsed.data;
   const err = new Error(body.message.slice(0, 2000));
   if (body.stack) err.stack = body.stack.slice(0, 8000);
-  // P2: bound every client-controlled field before it enters the error ring /
+  // Bound every client-controlled field before it enters the error ring /
   // Sentry (log-injection and quota-exhaustion surface).
   const tags = Object.fromEntries(
     Object.entries(body.tags ?? {})

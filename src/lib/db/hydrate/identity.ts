@@ -37,17 +37,17 @@ interface AgentStoreSlot {
 
 
 
-// P1-9: coalesce concurrent first-request calls (the proxy fires
+// Coalesce concurrent first-request calls (the proxy fires
 // ensureHydrated() fire-and-forget on every request) into a single in-flight
 // hydration promise - the old code ran hydrateFromDb() N times in parallel,
-// duplicating rows in the in-memory stores. Reset on settle so a FAILED
-// hydration (see P1-10) retries on the next request.
+// duplicating rows in the in-memory stores. Reset on settle so a failed
+// hydration retries on the next request.
 
 /** Whether hydration has been completed. */
 export async function hydrateSecurityStates(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
-  // P1-3 拆环：db 层不静态依赖领域 store（否则 store → db/persist 的回边成环）。
+  // 拆环：db 层不静态依赖领域 store（否则 store → db/persist 的回边成环）。
   // 水合只在 boot 期跑一次，动态 import 与 hydrateFromDb 里 kb/rag 同模式。
   const { hydrateSecurityState } = await import("@/lib/security/store");
   const rows = await db.userSecurity.findMany({});
@@ -116,18 +116,18 @@ export function hydrateUser(u: PrismaUser): void {
     name: u.name,
     passwordHash: u.passwordHash || "",
     role: u.role.toLowerCase(),
-    // 2026-11-30: users.plan 列已删除（套餐只在 Workspace 上），不再水合该字段。
+    // Users.plan 列已删除（套餐只在 Workspace 上），不再水合该字段。
     status: u.status.toLowerCase(),
     createdAt: u.createdAt.getTime(),
     lastLoginAt: u.lastLoginAt?.getTime() ?? null,
-    // P5-4: UI language preference.
+    // UI language preference.
     locale: u.locale ?? "zh-CN",
-    // P3-2: OAuth provider links (provider -> providerAccountId).
+    // OAuth provider links (provider -> providerAccountId).
     oauthLinks: u.oauthLinks ?? undefined,
-    // P8: password reset state (hash + expiry). Absent on legacy rows.
+    // Password reset state (hash + expiry). Absent on legacy rows.
     passwordResetTokenHash: u.passwordResetTokenHash ?? undefined,
     passwordResetExpires: u.passwordResetExpires ? u.passwordResetExpires.getTime() : undefined,
-    // P8: email verification state. Absent on legacy rows.
+    // Email verification state. Absent on legacy rows.
     emailVerifiedAt: u.emailVerifiedAt ? u.emailVerifiedAt.getTime() : undefined,
     verificationTokenHash: u.verificationTokenHash ?? undefined,
     verificationExpires: u.verificationExpires ? u.verificationExpires.getTime() : undefined,
@@ -150,7 +150,7 @@ export function hydrateKb(kb: PrismaKb): void {
     color: "",
     initial: kb.name.charAt(0) || "K",
     ownerId: kb.ownerId,
-    // D1 (engineering-assurance 2026-09-30): read the real column. This used to
+    // (engineering-assurance 2026-09-30): read the real column. This used to
     // hard-code "ws_default" because the field was memory-only, which silently
     // merged every other tenant's KB into the default workspace on restart.
     // Rows written before the column existed default to "ws_default" in SQL,
@@ -182,16 +182,16 @@ export function hydrateDoc(d: PrismaDoc): void {
     chunks: d.chunks,
     url: d.url ?? undefined,
     content: d.content ?? undefined,
-    // P4-2: only the three known levels are legal; anything else inherits.
+    // Only the three known levels are legal; anything else inherits.
     access:
       d.access === "view" || d.access === "edit" || d.access === "private"
         ? d.access
         : undefined,
-    // P3: optimistic-concurrency counter + last editor (older rows default to 1).
+    // Optimistic-concurrency counter + last editor (older rows default to 1).
     version: d.version ?? 1,
     editedBy: d.editedBy ?? undefined,
     updatedAt: d.updatedAt?.getTime(),
-    // 2026-11-28: 向量缺失标记。只认显式 true - 旧行的 SQL 默认值就是 false，
+    // 向量缺失标记。只认显式 true - 旧行的 SQL 默认值就是 false，
     // 内存侧用 undefined 表示「不缺」，免得给每个文档对象都挂一个 false。
     vectorMissing: d.vectorMissing === true ? true : undefined,
     uploadedAt: d.uploadedAt.getTime(),
@@ -207,11 +207,11 @@ export function hydrateTask(t: PrismaAgentTask): void {
     topic: t.topic,
     kbId: t.kbId ?? undefined,
     kbName: t.kbName ?? undefined,
-    // P4-3: persisted column since the agent_task_extended migration - the
+    // Persisted column since the agent_task_extended migration - the
     // default keeps rows written before the migration in the right tenant.
     workspaceId: t.workspaceId ?? "ws_default",
     outputFormat: t.outputFormat,
-    // P2-1: workflow config persisted so the separate worker process can run
+    // Workflow config persisted so the separate worker process can run
     // tasks created by the web process (cross-process consistency).
     agents: t.agents ?? ["planner", "searcher", "analyzer", "writer"],
     maxSteps: t.maxSteps ?? 5,
@@ -232,5 +232,5 @@ export function hydrateTask(t: PrismaAgentTask): void {
 }
 
 /** Ensure hydration has run. Call from API route middleware.
- *  P1-9: concurrent callers share one in-flight hydration; a failed run
- *  clears the memo so the next request retries (P1-10). */
+ *  Concurrent callers share one in-flight hydration; a failed run
+ *  Clears the memo so the next request retries. */

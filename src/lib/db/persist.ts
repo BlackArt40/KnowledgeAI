@@ -4,9 +4,19 @@ import { getDb, isDbEnabled } from "./prisma";
 import { log } from "@/lib/obs/log";
 
 export * from "./persist/identity";
-export * from "./persist/content";
-export * from "./persist/billing-team";
-export * from "./persist/integrations";
+export * from "./persist/kb";
+export * from "./persist/agent";
+export * from "./persist/apikey";
+export * from "./persist/chat";
+export * from "./persist/billing";
+export * from "./persist/team";
+export * from "./persist/workspace";
+export * from "./persist/config";
+export * from "./persist/webhooks";
+export * from "./persist/bots";
+export * from "./persist/kg";
+export * from "./persist/notifications";
+export * from "./persist/models";
 
 export async function deleteUserFromDb(userId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;
@@ -35,5 +45,3 @@ export async function deleteUserFromDb(userId: string): Promise<boolean> {
     return false;
   }
 }
-
-/** Persist a KB create/update to DB. */

@@ -14,6 +14,6 @@ async function handleGET(req: Request) {
   if (!can(u.role, "member.manage")) {
     return apiForbidden();
   }
-  // P2: audit list is now bounded like /api/admin/audit (previously unbounded).
+  // Audit list is now bounded like /api/admin/audit (previously unbounded).
   return NextResponse.json({ audit: listAudit().slice(0, 200) });
 }

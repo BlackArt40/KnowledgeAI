@@ -1,8 +1,10 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import { getUserById, updateUser, deleteUser, sanitize, type User } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { verifyToken, verifyTokenClaims, createToken, revokeJti } from "@/lib/auth/session";
-import { listKbs, deleteKb } from "@/lib/kb/store";
+import { listKbs } from "@/lib/kb/store";
+import { deleteKb } from "@/lib/kb/lifecycle";
 import { deleteAllConversations } from "@/lib/chat/store";
 import { deleteAllTasks } from "@/lib/agent/store";
 import { deleteSecurityData, addSession, getSecurity, revokeSession } from "@/lib/security/store";
@@ -15,7 +17,6 @@ import {
   deleteWorkspacesOwnedBy,
   removeMemberEverywhere,
 } from "@/lib/workspace/store";
-import { withApiTrace } from "@/lib/obs/trace";
 import { readRequestCookie } from "@/lib/http/cookies";
 import {
   apiBadRequest,
@@ -48,7 +49,7 @@ async function authId(req: Request): Promise<string | null> {
 
 // GET /api/auth/me - get current user from cookie or Authorization header
 async function handleGET(req: Request) {
-  // Single API surface (2026-11-27): SDKs identify themselves with an API key,
+  // Single API surface: SDKs identify themselves with an API key,
   // so this read path (and only this one) opts into API-key auth. The response
   // gains workspaceId/workspaceName — the fields the former /api/v1/me exposed.
   const bearerToken = req.headers.get("authorization")?.startsWith("Bearer ")
@@ -80,8 +81,8 @@ async function handleGET(req: Request) {
 
 /**
  * `plan` in API responses is the **effective** plan of the caller's current
- * workspace: multi-tenant upgrades are written to the workspace (P4-3
- * `setWorkspacePlan`). 2026-11-30: the per-user `users.plan` column is gone, so
+ * Workspace: multi-tenant upgrades are written to the workspace (
+ * `setWorkspacePlan`). the per-user `users.plan` column is gone, so
  * the workspace is the only source (a user-level column reported every member
  * except the payer as "free").
  */
@@ -186,7 +187,7 @@ async function handleDELETE(req: Request) {
     detail: "用户自助删除账号",
   });
 
-  // Delete all user data across stores. P1-2：每一步都先落库、失败抛错；
+  // Delete all user data across stores. 每一步都先落库、失败抛错；
   // 整个链在一个 try 里，任何一步失败返回 5xx（重试幂等），用户行尚未删除。
   try {
     for (const kb of listKbs(id)) await deleteKb(kb.id);
@@ -194,7 +195,7 @@ async function handleDELETE(req: Request) {
     await deleteAllTasks(id);
     await deleteSecurityData(id);
     await deleteBillingData(id);
-    await removeMemberEverywhere(user.email);
+    await removeMemberEverywhere(user.id);
     await deleteWorkspacesOwnedBy(id);
     await deleteUser(id);
   } catch (err) {
@@ -207,13 +208,7 @@ async function handleDELETE(req: Request) {
   return res;
 }
 
-// P6-1: request tracing + SLI metrics.
-export async function GET(req: Request) {
-  return withApiTrace(req, "api /api/auth/me GET", () => handleGET(req));
-}
-export async function PATCH(req: Request) {
-  return withApiTrace(req, "api /api/auth/me PATCH", () => handlePATCH(req));
-}
-export async function DELETE(req: Request) {
-  return withApiTrace(req, "api /api/auth/me DELETE", () => handleDELETE(req));
-}
+// Request tracing + SLI metrics.
+export const GET = withRoute("api /api/auth/me GET", handleGET);
+export const PATCH = withRoute("api /api/auth/me PATCH", handlePATCH);
+export const DELETE = withRoute("api /api/auth/me DELETE", handleDELETE);
