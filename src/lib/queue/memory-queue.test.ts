@@ -54,7 +54,7 @@ describe("MemoryQueue terminal-job trimming", () => {
     (queue as unknown as { trimJobs: () => void }).trimJobs();
 
     expect(jobs.size).toBe(100);
-    // P1: the old slice(excess) deleted almost everything; only j0..j19 go.
+    // The old slice(excess) deleted almost everything; only j0..j19 go.
     expect(jobs.has("j0")).toBe(false);
     expect(jobs.has("j19")).toBe(false);
     expect(jobs.has("j20")).toBe(true);
@@ -124,7 +124,7 @@ describe("MemoryQueue stats", () => {
     ]);
   });
 
-  it("rejects new jobs once the backlog hits QUEUE_MAX_DEPTH (X5/X6 backpressure)", async () => {
+  it("rejects new jobs once the backlog hits QUEUE_MAX_DEPTH (backpressure)", async () => {
     vi.stubEnv("QUEUE_MAX_DEPTH", "2");
     const queue = new MemoryQueue();
     const releases: Array<() => void> = [];

@@ -1,4 +1,4 @@
-// P0 (batch 1): API key CRUD, call logging and row merging. The hashing /
+// API key CRUD, call logging and row merging. The hashing /
 // expiry / shared-read paths already have dedicated files (store-hash,
 // store-shared); this one closes the CRUD + counter gaps.
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";

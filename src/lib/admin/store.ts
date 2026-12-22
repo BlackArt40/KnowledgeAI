@@ -5,7 +5,8 @@ import {
   setUserStatus as authSetUserStatus,
   deleteUser as authDeleteUser,
 } from "@/lib/auth/store";
-import { listAllKbs, listDocuments, totalStorageBytes, listKbs as listKbsByOwner, deleteKb } from "@/lib/kb/store";
+import { listAllKbs, listDocuments, totalStorageBytes, listKbs as listKbsByOwner } from "@/lib/kb/store";
+import { deleteKb } from "@/lib/kb/lifecycle";
 import { getUsage, listAllInvoices, deleteBillingData } from "@/lib/billing/store";
 import { listAllTasksForAdmin, deleteAllTasks } from "@/lib/agent/store";
 import { deleteAllConversations } from "@/lib/chat/store";
@@ -21,11 +22,11 @@ import { persistSystemConfig } from "@/lib/db/persist";
 import { setConfig } from "@/lib/config/store";
 
 /**
- * 用户所处工作区的生效套餐。P4-3 起套餐是工作区级（升级 → setWorkspacePlan）；
- * 用户级 users.plan 列已删除（2026-11-30），这里是唯一口径。
+ * 用户所处工作区的生效套餐。 起套餐是工作区级（升级 → setWorkspacePlan）；
+ * 用户级 users.plan 列已删除，这里是唯一口径。
  */
 function effectivePlan(u: { id: string; email: string }): WorkspacePlan {
-  return resolveWorkspace(u.id, u.email)?.plan ?? "free";
+  return resolveWorkspace(u.id)?.plan ?? "free";
 }
 
 // ── Users ────────────────────────────────────────────────────────────────
@@ -88,7 +89,7 @@ export async function deleteUserDeep(id: string): Promise<boolean> {
   await deleteAllTasks(user.id);
   await deleteSecurityData(user.id);
   await deleteBillingData(user.id);
-  await removeMemberEverywhere(user.email);
+  await removeMemberEverywhere(user.id);
   await deleteWorkspacesOwnedBy(user.id);
   await authDeleteUser(user.id);
   return true;
@@ -227,7 +228,7 @@ export function listKbs(): KbMonitor[] {
 }
 
 // ── System config ─────────────────────────────────────────────────────────
-// P1-3: the config store lives in `@/lib/config/store` (dependency-free so
+// The config store lives in `@/lib/config/store` (dependency-free so
 // security/2FA can read it without pulling in the admin module). Re-exported
 // here for existing callers; persistence stays in this wrapper.
 

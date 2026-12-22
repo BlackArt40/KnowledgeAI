@@ -1,29 +1,26 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import { listAllKbs, createKb, listDocuments } from "@/lib/kb/store";
 import { persistKb } from "@/lib/db/persist";
 import { canAccessKb } from "@/lib/team/store";
-import { getRequestUser } from "@/lib/auth/guard";
-import { requireApiKeyScope } from "@/lib/apikeys/scopes";
+import { authorize } from "@/lib/auth/guard";
 import { getUserById } from "@/lib/auth/store";
-import { withApiTrace } from "@/lib/obs/trace";
 import { CreateKbRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
-import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // GET /api/knowledge-base - list the user's own KBs PLUS KBs shared by
 // other team members (access != "private"), scoped to the current workspace
-// (P4-3 tenant isolation). Each KB includes a `shared` flag and `ownerName`.
+// (tenant isolation). Each KB includes a `shared` flag and `ownerName`.
 //
-// Single API surface (2026-11-27): API-key callers must hold `kb:read`.
-// 2026-11-28: the `description` mirror of `desc` was removed - SDKs (js/py/go)
-// and the OpenAPI response schemas all use `desc`, so the mirror had no reader.
+// Single API surface: API-key callers must hold `kb:read`.
+// `desc` is the only field name - SDKs (js/py/go) and the OpenAPI response
+// schemas all read `desc`.
 async function handleGET(req: Request) {
-  const scope = await requireApiKeyScope(req, "kb:read");
-  if (scope.error) return scope.error;
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
+  const auth = await authorize(req, { allowApiKey: true, apiKeyScope: "kb:read" });
+  if (auth.error) return auth.error;
+  const u = auth.user;
   const kbs = listAllKbs(u.workspaceId)
     .filter((kb) => canAccessKb(u, kb))
     .map((kb) => {
@@ -49,13 +46,13 @@ async function handleGET(req: Request) {
 // POST /api/knowledge-base - create a knowledge base owned by the current user.
 // RBAC: viewer is read-only ("KB 只读 + 问答"), so creating requires EDITOR+.
 async function handlePOST(req: Request) {
-  const scope = await requireApiKeyScope(req, "kb:write");
-  if (scope.error) return scope.error;
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  if (!["owner", "admin", "editor"].includes(u.role)) {
-    return apiForbidden();
-  }
+  const auth = await authorize(req, {
+    allowApiKey: true,
+    apiKeyScope: "kb:write",
+    permission: "kb.create",
+  });
+  if (auth.error) return auth.error;
+  const u = auth.user;
   const parsed = await parseBody(req, CreateKbRequest);
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
@@ -76,10 +73,6 @@ async function handlePOST(req: Request) {
   return NextResponse.json({ kb }, { status: 201 });
 }
 
-// P6-1: request tracing + SLI metrics.
-export async function GET(req: Request) {
-  return withApiTrace(req, "api /api/knowledge-base GET", () => handleGET(req));
-}
-export async function POST(req: Request) {
-  return withApiTrace(req, "api /api/knowledge-base POST", () => handlePOST(req));
-}
+// Request tracing + SLI metrics.
+export const GET = withRoute("api /api/knowledge-base GET", handleGET);
+export const POST = withRoute("api /api/knowledge-base POST", handlePOST);

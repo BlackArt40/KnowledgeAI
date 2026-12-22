@@ -99,14 +99,29 @@ describe("字段归一化", () => {
     if (!tooLong.ok) expect(tooLong.error).toBe("密码最长 128 个字符");
   });
 
-  it("strips unknown keys for strict shapes and keeps them for loose patches", () => {
+  it("strips unknown keys for plain shapes and rejects them on strict patches", () => {
     const strict = validateJsonBody(PrivacySettingsRequest, { analytics: true, bogus: 1 });
     expect(strict.ok).toBe(true);
     if (strict.ok) expect("bogus" in strict.data).toBe(false);
 
-    const loose = validateJsonBody(UpdateKbRequest, { baseVersion: 2, ragTopK: 8 });
-    expect(loose.ok).toBe(true);
-    if (loose.ok) expect(loose.data).toEqual({ baseVersion: 2, ragTopK: 8 });
+    const ok = validateJsonBody(UpdateKbRequest, {
+      baseVersion: 2,
+      name: "新名称",
+      desc: "新描述",
+      chunkSize: 800,
+      topK: 8,
+      graphRag: false,
+    });
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.data.topK).toBe(8);
+
+    const bad = validateJsonBody(UpdateKbRequest, { baseVersion: 2, ragTopK: 8 });
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) {
+      expect(bad.error).toBe("包含不支持的字段");
+      expect(bad.issues[0]?.path).toBe("");
+      expect(bad.issues[0]?.message).toBe("包含不支持的字段");
+    }
   });
 
   it("parses system config updates into a Partial<SystemConfig>", () => {

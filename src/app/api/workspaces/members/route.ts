@@ -1,14 +1,14 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import {
   getWorkspace,
   addWorkspaceMember,
   removeWorkspaceMember,
 } from "@/lib/workspace/store";
-import { findMemberByEmail } from "@/lib/team/store";
-import { findUserByEmail } from "@/lib/auth/store";
+import { findMemberByEmail, findMemberByUserId } from "@/lib/team/store";
+import { findUserByEmail, getUserById } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
-import { withApiTrace } from "@/lib/obs/trace";
 import { WorkspaceMemberRequest } from "@kai/shared/contracts/team";
 import { validateJsonBody } from "@kai/shared/contracts/http";
 import { badRequest, readJsonBody } from "@/lib/http/body";
@@ -23,7 +23,7 @@ async function loadWorkspace(req: Request, workspaceId?: string) {
   if (!u) return { error: apiUnauthorized() };
   const ws = getWorkspace(workspaceId || u.workspaceId);
   if (!ws) return { error: apiNotFound("工作区不存在") };
-  if (!ws.members.includes(u.email)) {
+  if (!ws.memberIds.includes(u.id) && ws.ownerId !== u.id) {
     return { error: apiForbidden("无权访问该工作区") };
   }
   return { u, ws };
@@ -34,15 +34,16 @@ async function handleGET(req: Request) {
   const r = await loadWorkspace(req, url.searchParams.get("workspaceId") ?? undefined);
   if ("error" in r) return r.error;
   const { u, ws } = r;
-  const members = ws.members.map((email) => {
-    const account = findUserByEmail(email);
-    const member = findMemberByEmail(email);
-    return {
-      email,
-      name: account?.name ?? member?.name ?? email,
+  const members = ws.memberIds.flatMap((userId) => {
+    const account = getUserById(userId);
+    if (!account) return [];
+    const member = findMemberByUserId(userId) ?? findMemberByEmail(account.email);
+    return [{
+      email: account.email,
+      name: account.name ?? member?.name ?? account.email,
       role: member?.role ?? null,
       status: member?.status ?? null,
-    };
+    }];
   });
   return NextResponse.json({
     workspace: { id: ws.id, name: ws.name, plan: ws.plan },
@@ -73,17 +74,20 @@ async function handlePOST(req: Request) {
   const parsed = validateJsonBody(WorkspaceMemberRequest, raw);
   if (!parsed.ok) return badRequest(parsed.error, parsed.issues);
   const email = parsed.data.email;
-  // Membership of the workspace is separate from team membership, but adding a
-  // random address would create a tenant the recipient cannot use: require an
-  // active team member.
-  const member = findMemberByEmail(email);
+  // Workspace membership is keyed by account userId; require a registered
+  // account that is also an active team member.
+  const account = findUserByEmail(email);
+  if (!account) {
+    return apiBadRequest("该成员尚未注册账号，无法加入工作区");
+  }
+  const member = findMemberByUserId(account.id) ?? findMemberByEmail(email);
   if (!member || member.status !== "active") {
     return apiBadRequest("该邮箱不是已加入团队的成员");
   }
-  if (ws.members.includes(email)) {
+  if (ws.memberIds.includes(account.id)) {
     return apiError(409, "conflict", "该成员已在工作区中");
   }
-  await addWorkspaceMember(ws.id, email);
+  await addWorkspaceMember(ws.id, account.id);
   recordAudit({
     actorId: u.id,
     actor: u.name,
@@ -109,10 +113,14 @@ async function handleDELETE(req: Request) {
   if (email === u.email.toLowerCase()) {
     return apiBadRequest("不能移除工作区所有者");
   }
-  if (!ws.members.includes(email)) {
+  const account = findUserByEmail(email);
+  if (!account || account.id === ws.ownerId) {
+    return apiBadRequest("不能移除工作区所有者");
+  }
+  if (!ws.memberIds.includes(account.id)) {
     return apiNotFound("该成员不在工作区中");
   }
-  await removeWorkspaceMember(ws.id, email);
+  await removeWorkspaceMember(ws.id, account.id);
   recordAudit({
     actorId: u.id,
     actor: u.name,
@@ -123,12 +131,6 @@ async function handleDELETE(req: Request) {
   return NextResponse.json({ ok: true });
 }
 
-export async function GET(req: Request) {
-  return withApiTrace(req, "api /api/workspaces/members GET", () => handleGET(req));
-}
-export async function POST(req: Request) {
-  return withApiTrace(req, "api /api/workspaces/members POST", () => handlePOST(req));
-}
-export async function DELETE(req: Request) {
-  return withApiTrace(req, "api /api/workspaces/members DELETE", () => handleDELETE(req));
-}
+export const GET = withRoute("api /api/workspaces/members GET", handleGET);
+export const POST = withRoute("api /api/workspaces/members POST", handlePOST);
+export const DELETE = withRoute("api /api/workspaces/members DELETE", handleDELETE);

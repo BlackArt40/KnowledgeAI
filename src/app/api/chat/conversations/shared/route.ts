@@ -8,7 +8,7 @@ import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
-// GET /api/chat/conversations/shared - team-shared conversations (P4-1).
+// GET /api/chat/conversations/shared - team-shared conversations.
 // Returns conversations marked shared by their owners; each carries the
 // owner's display name. Only conversations whose KB the caller can view are
 // included (private KBs keep their conversations private).

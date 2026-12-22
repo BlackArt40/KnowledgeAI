@@ -141,7 +141,7 @@ export async function getQueueStats(): Promise<QueueStatsSnapshot> {
   }
 }
 
-/** X5/X6: current backlog vs the QUEUE_MAX_DEPTH cap. `depth` is the largest
+/** Current backlog vs the QUEUE_MAX_DEPTH cap. `depth` is the largest
  *  per-queue backlog (waiting + delayed); `backpressured` flips when any
  *  queue is at the cap (new jobs are being rejected). Exposed additively on
  *  /api/health/ready so monitoring can alert on it. */

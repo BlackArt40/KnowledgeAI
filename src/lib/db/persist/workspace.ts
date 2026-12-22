@@ -28,8 +28,8 @@ export async function persistWorkspace(ws: {
   plan: string;
   ownerId: string;
   brandColor: string;
-  /** D2: member emails - persisted so membership survives a restart. */
-  members?: string[];
+  /** Member userIds - persisted (Workspace.members column) so membership survives a restart. */
+  memberIds?: string[];
   createdAt: number;
 }): Promise<boolean> {
   if (!isDbEnabled()) return true;
@@ -41,7 +41,7 @@ export async function persistWorkspace(ws: {
       plan: ws.plan,
       ownerId: ws.ownerId,
       brandColor: ws.brandColor,
-      ...(ws.members ? { members: ws.members } : {}),
+      ...(ws.memberIds ? { members: ws.memberIds } : {}),
       updatedAt: new Date(),
     };
     await db.workspace.upsert({
@@ -60,7 +60,7 @@ export async function persistWorkspace(ws: {
  *
  *  先清 KbChunk（向量表无 FK，会残留），再删工作区；KB/文档/会话/任务都通过
  *  workspaceId 级联或上游路由已删除，这里只兜底 workspace 本身。
- *  P1-2: returns false on failure so callers delete memory only after the DB
+ *  Returns false on failure so callers delete memory only after the DB
  *  row is gone (previously fire-and-forget -> workspace resurrected). */
 export async function deleteWorkspaceFromDb(workspaceId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;

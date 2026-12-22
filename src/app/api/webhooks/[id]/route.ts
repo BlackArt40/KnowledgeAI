@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { getRequestUser } from "@/lib/auth/guard";
-import { requireApiKeyScope } from "@/lib/apikeys/scopes";
+import { authorize } from "@/lib/auth/guard";
 import {
   getWebhookSubscription,
   updateWebhookSubscription,
@@ -10,24 +9,22 @@ import {
   auditWebhook,
 } from "@/lib/webhooks/store";
 import { resolveSafeUrl } from "@/lib/security/ssrf";
-import { withApiTrace } from "@/lib/obs/trace";
+import { withRoute } from "@/lib/http/route";
 import { UpdateWebhookRequest } from "@kai/shared/contracts/webhooks";
-import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiBadRequest, apiInternalError, apiNotFound } from "@/lib/http/errors";
 import { parseBody } from "@/lib/http/body";
 
 export const dynamic = "force-dynamic";
 
 // PATCH /api/webhooks/[id] - update name/url/secret/events/active
 async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const scope = await requireApiKeyScope(req, "webhooks:write");
-  if (scope.error) return scope.error;
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
-  // bypass requireApiKeyScope and were previously let through unchecked.
-  if (!["owner", "admin", "editor"].includes(u.role)) {
-    return apiForbidden();
-  }
+  const auth = await authorize(req, {
+    allowApiKey: true,
+    apiKeyScope: "webhooks:write",
+    minRole: "editor",
+  });
+  if (auth.error) return auth.error;
+  const u = auth.user;
   const { id } = await ctx.params;
 
   const sub = getWebhookSubscription(id);
@@ -41,7 +38,7 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
   if (body.url !== undefined && !isValidWebhookUrl(body.url)) {
     return apiBadRequest("Webhook 地址必须是 http/https URL");
   }
-  // P1-4 / F6: SSRF - a subscription URL must never point at internal targets.
+  // SSRF - a subscription URL must never point at internal targets.
   // No caller-side opt-out: the dev-only relaxation lives inside resolveSafeUrl.
   if (body.url !== undefined) {
     try {
@@ -59,15 +56,13 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
 
 // DELETE /api/webhooks/[id]
 async function handleDELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const scope = await requireApiKeyScope(req, "webhooks:write");
-  if (scope.error) return scope.error;
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
-  // bypass requireApiKeyScope and were previously let through unchecked.
-  if (!["owner", "admin", "editor"].includes(u.role)) {
-    return apiForbidden();
-  }
+  const auth = await authorize(req, {
+    allowApiKey: true,
+    apiKeyScope: "webhooks:write",
+    minRole: "editor",
+  });
+  if (auth.error) return auth.error;
+  const u = auth.user;
   const { id } = await ctx.params;
 
   const sub = getWebhookSubscription(id);
@@ -77,37 +72,30 @@ async function handleDELETE(req: Request, ctx: { params: Promise<{ id: string }>
   try {
     await deleteWebhookSubscription(id);
   } catch {
-    // P1-2：DB 删除失败时订阅仍在，返回 5xx 可重试。
+    // DB 删除失败时订阅仍在，返回 5xx 可重试。
     return apiInternalError("删除失败，请稍后重试");
   }
   auditWebhook(u.id, u.name, "webhook.delete", id, "");
   return NextResponse.json({ ok: true });
 }
 
-export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  return withApiTrace(req, "api /api/webhooks PATCH", () => handlePATCH(req, ctx));
-}
-export async function DELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  return withApiTrace(req, "api /api/webhooks DELETE", () => handleDELETE(req, ctx));
+// GET /api/webhooks/[id] - one subscription + its delivery history
+async function handleGET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const auth = await authorize(req, {
+    allowApiKey: true,
+    apiKeyScope: "webhooks:write",
+    minRole: "editor",
+  });
+  if (auth.error) return auth.error;
+  const u = auth.user;
+  const { id } = await ctx.params;
+  const sub = getWebhookSubscription(id);
+  if (!sub || sub.workspaceId !== u.workspaceId) {
+    return apiNotFound("Webhook 不存在");
+  }
+  return NextResponse.json({ webhook: sub, deliveries: listDeliveryRecords(u.workspaceId, id, 30) });
 }
 
-// GET /api/webhooks/[id] - one subscription + its delivery history
-export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  return withApiTrace(req, "api /api/webhooks GET", async () => {
-    const scope = await requireApiKeyScope(req, "webhooks:write");
-    if (scope.error) return scope.error;
-    const u = await getRequestUser(req, { allowApiKey: true });
-    if (!u) return apiUnauthorized();
-    // P1-8: VIEWER must not manage webhook subscriptions - JWT sessions
-    // bypass requireApiKeyScope and were previously let through unchecked.
-    if (!["owner", "admin", "editor"].includes(u.role)) {
-      return apiForbidden();
-    }
-    const { id } = await ctx.params;
-    const sub = getWebhookSubscription(id);
-    if (!sub || sub.workspaceId !== u.workspaceId) {
-      return apiNotFound("Webhook 不存在");
-    }
-    return NextResponse.json({ webhook: sub, deliveries: listDeliveryRecords(u.workspaceId, id, 30) });
-  });
-}
+export const PATCH = withRoute("api /api/webhooks PATCH", handlePATCH);
+export const DELETE = withRoute("api /api/webhooks DELETE", handleDELETE);
+export const GET = withRoute("api /api/webhooks GET", handleGET);

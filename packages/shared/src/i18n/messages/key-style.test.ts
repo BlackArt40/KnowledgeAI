@@ -1,6 +1,6 @@
-// P1-6 守卫：i18n 消息包键卫生。
+// 守卫：i18n 消息包键卫生。
 //
-// 2026-12-21：存量 1244 个位置式键（`s50`/`s79` 这类按行号生成的名字）已全量
+// 存量 1244 个位置式键（`s50`/`s79` 这类按行号生成的名字）已全量
 // 迁移为语义键（`page.login.welcomeBack` 等），基线归零。新代码必须用语义键，
 // 出现任何 sNN 位置式键都会失败：
 //   - zh-CN 与 en 叶子键集合必须完全一致（防漏译/多余键）；
@@ -35,10 +35,10 @@ const enKeys = { all: [] as string[], positional: [] as string[] };
 collect(load("zh-CN.json"), "", zhKeys);
 collect(load("en.json"), "", enKeys);
 
-/** 位置式键基线归零（2026-12-21：1244 个存量 sNN 已全部迁移为语义键）。 */
+/** 位置式键基线归零（1244 个存量 sNN 已全部迁移为语义键）。 */
 const POSITIONAL_KEY_BASELINE = 0;
 
-describe("i18n message pack key hygiene (P1-6)", () => {
+describe("i18n message pack key hygiene", () => {
   it("zh-CN 与 en 的键树完全一致", () => {
     expect(zhKeys.all.slice().sort()).toEqual(enKeys.all.slice().sort());
   });

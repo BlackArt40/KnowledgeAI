@@ -1,4 +1,4 @@
-// C1 属性测试（2026-12-11 不变量审计）：冷启动后 rebuildDocIndex 必须恢复检索性。
+// 属性测试（2026-12-11 不变量审计）：冷启动后 rebuildDocIndex 必须恢复检索性。
 //
 // 不变量：对任意非空正文与正文中出现的任意词条，在 RAG globalThis 状态清空
 // （等价于进程重启）后，rebuildDocIndex 重建的 BM25 索引必须让该词条的查询
@@ -54,7 +54,7 @@ afterEach(() => {
   clearBM25Kb(KB);
 });
 
-describe("rebuildDocIndex properties（C1）", () => {
+describe("rebuildDocIndex properties", () => {
   it("对任意正文与其中任意词条：冷启动 → 重建 → BM25 必命中原文档（本地 embedding 时向量/空间一并恢复）", async () => {
     await fc.assert(
       fc.asyncProperty(

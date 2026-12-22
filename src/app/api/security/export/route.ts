@@ -10,7 +10,7 @@ async function handleGET(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return apiUnauthorized();
   const data = exportData(u.id);
-  // P3-4: GDPR-style data export is a sensitive operation - audit it.
+  // GDPR-style data export is a sensitive operation - audit it.
   recordAudit({
     actorId: u.id,
     actor: u.name,

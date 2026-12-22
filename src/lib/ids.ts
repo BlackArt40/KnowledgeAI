@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// CSPRNG ID utilities (P0-6) - single source of truth for generated IDs.
+// CSPRNG ID utilities - single source of truth for generated IDs.
 //
 // Previously every store had its own `uid()` built on Math.random() (seeded
 // PRNG, predictable). Attackers could guess / collide conversation, doc, KB,

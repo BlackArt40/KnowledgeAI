@@ -1,24 +1,21 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
-import { getRequestUser } from "@/lib/auth/guard";
-import { requireApiKeyScope } from "@/lib/apikeys/scopes";
+import { authorize } from "@/lib/auth/guard";
 import { getWebhookSubscription, auditWebhook } from "@/lib/webhooks/store";
-import { withApiTrace } from "@/lib/obs/trace";
-import { apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiNotFound } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // POST /api/webhooks/[id]/test - enqueue a `ping` test delivery so the
 // subscriber can verify the endpoint + HMAC signature end-to-end.
 async function handlePOST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  const scope = await requireApiKeyScope(req, "webhooks:write");
-  if (scope.error) return scope.error;
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  // P1-8: VIEWER must not trigger webhook deliveries - JWT sessions bypass
-  // requireApiKeyScope and were previously let through unchecked.
-  if (!["owner", "admin", "editor"].includes(u.role)) {
-    return apiForbidden();
-  }
+  const auth = await authorize(req, {
+    allowApiKey: true,
+    apiKeyScope: "webhooks:write",
+    minRole: "editor",
+  });
+  if (auth.error) return auth.error;
+  const u = auth.user;
   const { id } = await ctx.params;
 
   const sub = getWebhookSubscription(id);
@@ -39,6 +36,4 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ id: string }> }
   return NextResponse.json({ ok: true });
 }
 
-export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  return withApiTrace(req, "api /api/webhooks test", () => handlePOST(req, ctx));
-}
+export const POST = withRoute("api /api/webhooks test", handlePOST);

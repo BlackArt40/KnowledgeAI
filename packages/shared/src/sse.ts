@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Shared SSE frame consumer (P7) - isomorphic (Node 18+ / browser).
+// Shared SSE frame consumer - isomorphic (Node 18+ / browser).
 //
 // One implementation of the `data: {json}\n\n` frame protocol used by
 // /api/chat and /api/agent/run, shared by the chat page (client), ask-once

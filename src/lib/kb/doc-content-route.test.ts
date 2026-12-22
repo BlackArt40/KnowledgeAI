@@ -1,4 +1,4 @@
-// P3 文档正文编辑：权限、乐观并发、空正文与租户边界。
+// 文档正文编辑：权限、乐观并发、空正文与租户边界。
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const enqueueMock = vi.hoisted(() => vi.fn(async () => "job_1"));

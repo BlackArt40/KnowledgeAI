@@ -44,9 +44,7 @@ describe("GET /api/auth/me", () => {
     const ws = createWorkspace({
       name: "单测工作区",
       ownerId: OWNER.id,
-      ownerEmail: OWNER.email,
       ownerName: OWNER.name,
-      memberEmails: [],
     });
     expect(ws.plan).toBe("free");
 

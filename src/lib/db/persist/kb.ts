@@ -28,7 +28,7 @@ export async function persistKb(kb: {
   name: string;
   desc: string;
   ownerId: string;
-  /** D1: the owning tenant - persisted so the boundary survives a restart. */
+  /** The owning tenant - persisted so the boundary survives a restart. */
   workspaceId?: string;
   settings: object;
   createdAt: number;
@@ -42,7 +42,7 @@ export async function persistKb(kb: {
       name: kb.name,
       description: kb.desc,
       ownerId: kb.ownerId,
-      // D1: only write the column when the caller knows the tenant - keeps
+      // Only write the column when the caller knows the tenant - keeps
       // pre-existing call sites (which omitted it) from resetting a row back
       // to the default workspace.
       ...(kb.workspaceId ? { workspaceId: kb.workspaceId } : {}),
@@ -61,7 +61,7 @@ export async function persistKb(kb: {
 
 /** Delete a KB from DB. Returns false when the delete could not be applied
  *  (DB configured but the write failed), so callers can abort the in-memory
- *  deletion instead of letting the row resurrect on the next hydration (P1-2).
+ *  Deletion instead of letting the row resurrect on the next hydration.
  *  P2025 (row already absent) counts as success — deletes are idempotent. */
 
 
@@ -93,12 +93,12 @@ export async function persistDoc(doc: {
   chunks: number;
   url?: string;
   content?: string;
-  /** P4-2: view/edit/private override; undefined = inherit the KB. */
+  /** View/edit/private override; undefined = inherit the KB. */
   access?: string;
-  /** P3: body-edit counter + last editor. */
+  /** Body-edit counter + last editor. */
   version?: number;
   editedBy?: string;
-  /** 2026-11-28: 向量缺失标记（跨 embedding 空间/向量后端故障时跳过写入）。 */
+  /** 向量缺失标记（跨 embedding 空间/向量后端故障时跳过写入）。 */
   vectorMissing?: boolean;
   uploadedAt: number;
 }): Promise<void> {

@@ -1,5 +1,5 @@
-// F1 / Tessa test-debt (P27): SSRF decision coverage.
-// The model `baseUrl` path (F1) was completely unguarded, and `ssrf.ts` had no
+// / Tessa test-debt (P27): SSRF decision coverage.
+// The model `baseUrl` path was completely unguarded, and `ssrf.ts` had no
 // unit test at all - this file is the regression net for both.
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
@@ -121,7 +121,7 @@ describe("resolveSafeUrl (webhook / fetch guard)", () => {
     await expect(resolveSafeUrl("http://127.0.0.1:9999/hook")).rejects.toThrow("内网/回环");
   });
 
-  it("F6: fails closed when NODE_ENV is unset or unexpected", async () => {
+  it("fails closed when NODE_ENV is unset or unexpected", async () => {
     // The old gate was `NODE_ENV !== "production"` - a misspelled env opened
     // the hatch on a production box. Only explicit development/test counts now.
     vi.stubEnv("NODE_ENV", "");
@@ -144,7 +144,7 @@ describe("resolveSafeUrl (webhook / fetch guard)", () => {
   });
 });
 
-describe("resolveSafeModelBaseUrl (F1)", () => {
+describe("resolveSafeModelBaseUrl", () => {
   it("rejects the cloud metadata endpoint", async () => {
     await expect(resolveSafeModelBaseUrl("http://169.254.169.254/v1")).rejects.toThrow("云元数据");
   });

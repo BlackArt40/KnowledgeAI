@@ -1,4 +1,4 @@
-// P1/P2 regression: workspace QA/Agent counters must be written through to
+// Regression: workspace QA/Agent counters must be written through to
 // UsageDaily with atomic BigInt increments (a plain number throws in Prisma).
 
 import { beforeEach, describe, expect, it, vi } from "vitest";

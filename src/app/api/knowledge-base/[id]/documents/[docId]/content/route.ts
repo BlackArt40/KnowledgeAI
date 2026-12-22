@@ -1,3 +1,4 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import {
   getKb,
@@ -11,7 +12,6 @@ import {
 import { getRequestUser } from "@/lib/auth/guard";
 import { enqueue } from "@/lib/queue";
 import { recordAudit } from "@/lib/security/audit";
-import { withApiTrace } from "@/lib/obs/trace";
 import { SaveDocContentRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
 import { apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string; docId: string }> };
 
 // PUT /api/knowledge-base/[id]/documents/[docId]/content
-// P3: in-app body edit with optimistic concurrency.
+// In-app body edit with optimistic concurrency.
 //   body: { content: string, baseVersion?: number }
 //   - only doc.edit level (owner / editor / per-doc edit grant)
 //   - stale baseVersion → 409 { code: "version_conflict", currentVersion }
@@ -89,8 +89,4 @@ async function handlePUT(req: Request, { params }: Params) {
   });
 }
 
-export async function PUT(req: Request, ctx: Params) {
-  return withApiTrace(req, "api /api/knowledge-base/[id]/documents/[docId]/content", () =>
-    handlePUT(req, ctx)
-  );
-}
+export const PUT = withRoute("api /api/knowledge-base/[id]/documents/[docId]/content", handlePUT);

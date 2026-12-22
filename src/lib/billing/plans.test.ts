@@ -1,4 +1,4 @@
-// P6-3 unit tests: billing/plans (pure plan table).
+// Unit tests: billing/plans (pure plan table).
 import { describe, it, expect } from "vitest";
 import { PLANS, getPlan, COMPARISON } from "@kai/shared/billing/plans";
 

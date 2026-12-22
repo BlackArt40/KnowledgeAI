@@ -1,4 +1,4 @@
-// P1-2 回归：删除类写操作必须先落库再改内存 —— DB 删除失败时抛错且保留内存，
+// 回归：删除类写操作必须先落库再改内存 —— DB 删除失败时抛错且保留内存，
 // 不再出现「状态已删、重启后 DB 行复活」的半损坏状态。
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -33,12 +33,11 @@ vi.mock("@/lib/storage", async (importOriginal) => {
 import {
   addDocument,
   createKb,
-  deleteDocument,
-  deleteKb,
   getDocument,
   getKb,
   listDocuments,
 } from "./store";
+import { deleteDocument, deleteKb } from "./lifecycle";
 
 beforeEach(() => {
   delete (globalThis as Record<string, unknown>).__KAI_KB_STORE__;
@@ -49,7 +48,7 @@ beforeEach(() => {
   mocks.deleteDocFromDb.mockResolvedValue(true);
 });
 
-describe("delete persistence ordering (P1-2)", () => {
+describe("delete persistence ordering", () => {
   it("deleteKb aborts and keeps memory when DB delete fails", async () => {
     const kb = createKb({ name: "持久化失败", desc: "" }, "usr_owner");
     addDocument({ kbId: kb.id, name: "a.txt", size: 3, content: "abc", skipEnqueue: true });

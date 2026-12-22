@@ -1,4 +1,4 @@
-import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
+import { authorize } from "@/lib/auth/guard";
 import { getTrace, listTraces } from "@/lib/obs/trace";
 import { withRoute } from "@/lib/http/route";
 import { apiNotFound } from "@/lib/http/errors";
@@ -7,10 +7,10 @@ export const dynamic = "force-dynamic";
 
 // GET /api/admin/monitoring/traces - full trace detail (?id=<traceId>) or a
 // recent list. The span tree (api -> rag -> llm) reconstructs the full chain
-// of a single request (P6-1 acceptance).
+// Of a single request (acceptance).
 export const GET = withRoute("GET /api/admin/monitoring/traces", handleGET);
 async function handleGET(req: Request) {
-  const guard = await requireRole(req, ["owner", "admin"]);
+  const guard = await authorize(req, { minRole: "admin" });
   if (guard.error) return guard.error;
 
   const id = new URL(req.url).searchParams.get("id");

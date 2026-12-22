@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// KB co-viewing (P4-1 follow-up): who is looking at this knowledge base now.
+// KB co-viewing (follow-up): who is looking at this knowledge base now.
 //
 // The KB event stream already pushes data changes; this adds the *people*
 // dimension of "多人同时在线、看同一份数据": everyone with the KB page open is

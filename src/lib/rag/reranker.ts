@@ -62,7 +62,7 @@ export async function rerank(
 
   try {
     const candidates = chunks.slice(0, rerankCandidates());
-    // C2：缓存键含模型身份（llmLabel）——不同用户/模型不共享排序结果。
+    // 缓存键含模型身份（llmLabel）——不同用户/模型不共享排序结果。
     const cacheKey = `${await llmLabel()}\n${rerankCacheKey(query, candidates)}`;
     const cachedOrder = rerankCache.get(cacheKey);
     if (cachedOrder) {

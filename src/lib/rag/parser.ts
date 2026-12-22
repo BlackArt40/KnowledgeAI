@@ -104,7 +104,7 @@ function parseHtml(buf: Buffer): ParsedDocument | null {
 
 // ── PDF (pdfjs-dist) ─────────────────────────────────────────────────────
 // Text extraction via pdfjs-dist - the same engine the OCR pipeline uses
-// (ocr.ts). Replaced pdf-parse (2026-08-14): unmaintained, bundled an old
+// (ocr.ts). Replaced pdf-parse: unmaintained, bundled an old
 // pdf.js kernel, and duplicated the engine we already ship.
 
 async function parsePdf(buf: Buffer): Promise<ParsedDocument | null> {
@@ -183,7 +183,7 @@ async function parseWord(buf: Buffer, filename: string): Promise<ParsedDocument 
   return null;
 }
 
-// ── Image (P7-4: OCR + vision description) ───────────────────────────────
+// ── Image (OCR + vision description) ───────────────────────────────
 
 async function parseImage(buf: Buffer): Promise<ParsedDocument | null> {
   // describeImage: vision-LLM caption when a provider is configured, OCR
@@ -195,7 +195,7 @@ async function parseImage(buf: Buffer): Promise<ParsedDocument | null> {
   return { text: text.slice(0, 500_000), title: null };
 }
 
-// ── Subtitle .srt / .vtt (P7-4: 视频字幕提取) ─────────────────────────────
+// ── Subtitle .srt / .vtt (视频字幕提取) ─────────────────────────────
 // Strips cue indexes, timestamps and inline tags - the dialogue text is what
 // gets indexed, so subtitle queries hit the actual spoken content.
 
@@ -272,7 +272,7 @@ async function parsePptx(buf: Buffer): Promise<ParsedDocument | null> {
   }
 }
 
-// M-9: per-slide decompressed cap (zip-bomb guard) - a real slide XML is a
+// Per-slide decompressed cap (zip-bomb guard) - a real slide XML is a
 // few hundred KB at most; anything claiming more is a bomb and is skipped.
 const MAX_SLIDE_XML = 1_000_000;
 
@@ -300,7 +300,7 @@ function extractPptxText(buf: Buffer): string {
     const extraLen = buf.readUInt16LE(pos + 28);
     const compStart = pos + 30 + nameLen + extraLen;
     const compMethod = buf.readUInt16LE(pos + 8);
-    // M-9: zip-bomb guard - the local header declares the compressed and
+    // Zip-bomb guard - the local header declares the compressed and
     // uncompressed sizes; a hostile file can declare a tiny compSize but
     // inflate to gigabytes. Cap both the slice AND the decompressed output.
     const compSize = buf.readUInt32LE(pos + 18);

@@ -1,4 +1,4 @@
-// P0 (batch 1): extractive (demo-mode) streaming path — token chunking keeps
+// Extractive (demo-mode) streaming path — token chunking keeps
 // [n] citation markers atomic, and the optional url/sourceType fields survive
 // into citations returned by both sync and streaming generation.
 import { describe, it, expect, beforeEach } from "vitest";

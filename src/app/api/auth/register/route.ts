@@ -31,7 +31,7 @@ async function handlePOST(req: Request) {
     return apiError(409, "conflict", result.error);
   }
 
-  // F4: a self-registered account gets its OWN tenant. Without this the
+  // A self-registered account gets its OWN tenant. Without this the
   // account resolved to `ws_default` and could read the default
   // organization's non-private knowledge bases.
   ensurePersonalWorkspace({
@@ -40,7 +40,7 @@ async function handlePOST(req: Request) {
     ownerName: result.name,
   });
 
-  // P1-3: register the session + tie the JWT jti to it (consistent with the
+  // Register the session + tie the JWT jti to it (consistent with the
   // login flow) so "注销设备" revokes this token too.
   const info = clientInfoFromRequest(req);
   const sessions = addSession(result.id, info);
@@ -53,7 +53,7 @@ async function handlePOST(req: Request) {
     role: result.role,
   }, 7 * 86400, { jti: sessions[0]?.id });
 
-  // P8: issue + deliver the email-verification link. This is a SOFT gate -
+  // Issue + deliver the email-verification link. This is a SOFT gate -
   // signup fully succeeds (session issued) and verification proves inbox
   // ownership as a trust signal. Demo mode (no mailer) returns the link in
   // the response outside production (demoLinksAllowed - same enumeration

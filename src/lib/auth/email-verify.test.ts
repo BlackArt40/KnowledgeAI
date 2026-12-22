@@ -1,6 +1,6 @@
-// P8 unit tests: email verification (src/lib/auth/email-verify.ts).
+// Unit tests: email verification (src/lib/auth/email-verify.ts).
 // Same globalThis-store pattern as password-reset.test.ts - no mocks needed.
-// P1（2026-11-19 审查）：签发/消费都改为 await（令牌落盘后才返回）。
+// 签发/消费都改为 await（令牌落盘后才返回）。
 import { describe, it, expect, beforeEach } from "vitest";
 import { seed, findUserByEmail } from "./store";
 import {

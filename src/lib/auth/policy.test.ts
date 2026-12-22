@@ -1,9 +1,10 @@
-// P1-3 unit tests: auth/policy (pure authorization policy).
+// Unit tests: auth/policy (pure authorization policy).
 // Covers the role capability matrix (moved from team/rbac) and the KB /
 // document access decisions that team/store + kb/store now delegate to.
 import { describe, expect, it } from "vitest";
 import {
   assignableRoles,
+  atLeastRole,
   can,
   decideDocAccess,
   decideKbAccess,
@@ -50,6 +51,11 @@ describe("role capability matrix", () => {
     expect(assignableRoles("admin")).toEqual(["editor", "viewer"]);
     expect(isRole("editor")).toBe(true);
     expect(isRole("editor ")).toBe(false);
+    expect(atLeastRole("owner", "admin")).toBe(true);
+    expect(atLeastRole("admin", "admin")).toBe(true);
+    expect(atLeastRole("editor", "admin")).toBe(false);
+    expect(atLeastRole("editor", "editor")).toBe(true);
+    expect(atLeastRole("viewer", "editor")).toBe(false);
   });
 });
 

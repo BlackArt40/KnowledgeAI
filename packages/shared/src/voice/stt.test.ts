@@ -1,4 +1,4 @@
-// P7-4 unit tests: speech-to-text wrapper with a mock recognition.
+// Unit tests: speech-to-text wrapper with a mock recognition.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   startListening,
@@ -93,7 +93,7 @@ describe("stt", () => {
     expect(onError).toHaveBeenCalledWith("no-speech");
   });
 
-  it("survives a start() throw", () => {
+  it("survives a start throw", () => {
     const rec = mockRecognition();
     (rec.start as ReturnType<typeof vi.fn>).mockImplementation(() => {
       throw new Error("not-allowed");

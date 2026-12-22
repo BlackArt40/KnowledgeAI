@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// P2-2: centralized legacy in-memory store upgrades.
+// Centralized legacy in-memory store upgrades.
 //
 // All runtime backfills for rows/singletons created by older revisions live in
 // this single entry point (`upgradeLegacyStores()`), called lazily from the
@@ -14,9 +14,9 @@
 //   2. Security per-user `authVersion < 2` (pre-2026-10 demo sessions)
 //      - older revisions seeded fake login sessions/history; drop them once
 //        so only real records remain (same migration `stateFor` used to do).
-//   3. Team `kbMemberRoles` map (P4-2, 2026-09)
+//   3. Team `kbMemberRoles` map (2026-09)
 //      - stores created before per-KB member role overrides lack the Map.
-//   4. KnowledgeBase fields (P4-1 2026-09 ownerId/version; P4-3 2026-09 workspaceId)
+//   4. KnowledgeBase fields (2026-09 ownerId/version; 2026-09 workspaceId)
 //      - rows created before optimistic concurrency / tenant scoping.
 //
 // Keep the checks idempotent: they run on every store accessor call and must
@@ -73,13 +73,13 @@ export function upgradeLegacyStores(): void {
     }
   }
 
-  // ── 3. Team per-KB member roles map (P4-2) ───────────────────────────────
+  // ── 3. Team per-KB member roles map ───────────────────────────────
   const team = asRecord(g.__KAI_TEAM_STORE__);
   if (team && !team.kbMemberRoles) {
     team.kbMemberRoles = new Map();
   }
 
-  // ── 4. KnowledgeBase backfills (P4-1 ownerId/version, P4-3 workspaceId) ──
+  // ── 4. KnowledgeBase backfills (ownerId/version, workspaceId) ──
   const kbStore = asRecord(g.__KAI_KB_STORE__);
   const kbs = kbStore?.kbs;
   if (kbs instanceof Map) {

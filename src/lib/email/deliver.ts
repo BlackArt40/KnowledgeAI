@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// P8 · Shared helpers for the auth email flows (forgot-password, register,
+// · Shared helpers for the auth email flows (forgot-password, register,
 // verify-email/resend). The three routes used to copy the same three steps:
 // build the action link, branch on demo mode, enqueue the email-send job.
 // This module is that shape, once.

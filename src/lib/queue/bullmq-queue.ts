@@ -26,7 +26,7 @@ interface BullMQJobType {
   data: { type: JobType; payload: Record<string, unknown> };
   updateProgress(p: number): void;
   returnvalue: unknown;
-  /** BullMQ exposes the state on the JOB, not on the queue (F16). */
+  /** BullMQ exposes the state on the JOB, not on the queue. */
   getState(): Promise<string>;
 }
 interface BullMQQueueType {
@@ -46,7 +46,7 @@ type QueueModule = {
   Worker: new (name: string, processor: (job: BullMQJobType) => Promise<unknown>, opts: unknown) => BullMQWorkerType;
 };
 
-/** Map a BullMQ job state onto our coarser status union (F16).
+/** Map a BullMQ job state onto our coarser status union.
  *  BullMQ reports waiting / delayed / paused / prioritized /
  *  waiting-children / unknown - all of which are "not started yet" for us. */
 function toQueueStatus(state: string): "queued" | "active" | "completed" | "failed" {
@@ -80,14 +80,13 @@ export class BullMQQueue implements JobQueue {
   private workers: BullMQWorkerType[] = [];
   private handlers = new Map<JobType, JobHandler>();
   private mod: QueueModule | null = null;
-  /** L-9: parsed once in ensureConnected(), reused by start() - was recomputed
+  /** Parsed once in ensureConnected, reused by start - was recomputed
    *  in two places and a third dead `this.connection` field stored the raw
    *  URL but was never read. */
   private parsedConnection: Record<string, unknown> | null = null;
 
   constructor(_redisUrl: string) {
-    // L-9: the raw URL was stored but never used (ensureConnected parses
-    // REDIS_URL directly); parameter kept for API stability.
+    // Kept for API stability; ensureConnected() reads REDIS_URL directly.
   }
 
   private async ensureConnected(): Promise<QueueModule> {
@@ -123,7 +122,7 @@ export class BullMQQueue implements JobQueue {
     await this.ensureConnected();
     const queue = this.queues.get(queueNameFor(type));
     if (!queue) throw new Error("queue not connected");
-    // X5/X6 backpressure: cap the waiting backlog (one extra Redis round trip
+    // Backpressure: cap the waiting backlog (one extra Redis round trip
     // per enqueue) so producers get a retryable signal instead of growing
     // Redis + worker memory without bound. Soft cap under concurrency: two
     // roughly simultaneous enqueues can overshoot by one - acceptable.
@@ -131,7 +130,7 @@ export class BullMQQueue implements JobQueue {
     const counts = await queue.getJobCounts("waiting", "delayed");
     const depth = (counts.waiting ?? 0) + (counts.delayed ?? 0);
     if (depth >= maxDepth) throw new QueueBackpressureError(depth, maxDepth);
-    // P1: idempotency - one queue job per task/document while it is alive.
+    // Idempotency - one queue job per task/document while it is alive.
     // BullMQ job ids must not contain ':' (Redis key separator).
     const payloadId = typeof payload.taskId === "string"
       ? payload.taskId
@@ -230,7 +229,7 @@ export class BullMQQueue implements JobQueue {
     for (const queue of this.queues.values()) {
       const job = await queue.getJob(jobId);
       if (!job) continue;
-      // F16: `queue.getJobState(id)` does not exist in BullMQ, so the optional
+      // `queue.getJobState(id)` does not exist in BullMQ, so the optional
       // call always returned undefined and every job reported status "queued"
       // - a finished job looked permanently pending in the status endpoint.
       // The state lives on the job itself.

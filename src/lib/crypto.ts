@@ -67,7 +67,7 @@ export function encryptToString(plaintext: string): string {
 }
 
 /** Deserialize and decrypt from a string. Legacy plaintext values are
- *  returned as-is (pre-P3-4 rows); encrypted values that fail to decrypt
+ *  Returned as-is (pre- rows); encrypted values that fail to decrypt
  *  (e.g. AUTH_SECRET rotation) THROW so callers can treat them as invalid
  *  instead of silently matching plaintext. */
 export function decryptFromString(serialized: string): string {

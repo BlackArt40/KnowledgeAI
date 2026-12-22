@@ -3,7 +3,7 @@
 // Best-effort: strips HTML to plain text so web-link documents can be chunked
 // and embedded just like uploaded text files.
 //
-// P0-4 SSRF: user-controlled URLs are validated by resolveSafeUrl() (private
+// SSRF: user-controlled URLs are validated by resolveSafeUrl (private
 // / loopback / link-local IPs blocked, DNS-rebinding-safe) and redirects are
 // followed MANUALLY with every hop re-validated - a redirect to an internal
 // address is just as dangerous as the original URL.
@@ -50,7 +50,7 @@ export async function fetchUrlContent(
       if (res.status >= 300 && res.status < 400) {
         const loc = res.headers.get("location");
         if (!loc) return null;
-        // P0-4: re-validate the redirect target (IP literal, DNS, scheme).
+        // Re-validate the redirect target (IP literal, DNS, scheme).
         current = await resolveSafeUrl(new URL(loc, current).toString());
         continue;
       }

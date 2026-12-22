@@ -3,7 +3,7 @@
 // These packages are dynamically imported and NOT installed:
 //   - @aws-sdk/client-s3 (S3 storage)
 //
-// P6-4: the stubs for bullmq / ioredis / pdf-parse / mammoth / xlsx were
+// The stubs for bullmq / ioredis / pdf-parse / mammoth / xlsx were
 // removed - they are real dependencies now (package.json + serverExternal
 // Packages) and their real type declarations must apply. An ambient
 // `declare module` SHADOWS the package's own types, so keeping the stubs

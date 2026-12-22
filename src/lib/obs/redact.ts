@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Redaction helpers (P6-2): mask sensitive shapes inside free-form text.
+// Redaction helpers: mask sensitive shapes inside free-form text.
 //
 // Pure Web-API module (no Node imports) so it can run everywhere: the Node
 // runtime (log.ts), the Edge runtime (log-edge.ts) and the browser

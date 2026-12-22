@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/bm25 (in-memory keyword index on globalThis).
+// Unit tests: rag/bm25 (in-memory keyword index on globalThis).
 import { describe, it, expect, beforeEach } from "vitest";
 import { indexBM25, clearBM25Doc, clearBM25Kb, searchBM25, bm25ChunkCount } from "./bm25";
 
@@ -35,7 +35,7 @@ describe("bm25 index management", () => {
   });
 
   it("survives an out-of-band index reset (tracking map is invalidated)", () => {
-    // P7-5 regression: a fresh index must invalidate the chunk-id tracking
+    // Regression: a fresh index must invalidate the chunk-id tracking
     // map, so re-indexing after a store reset neither throws on discard nor
     // leaves stale ids behind.
     indexBM25(KB, "doc-1", "Doc One", ["apple banana"]);
@@ -47,7 +47,7 @@ describe("bm25 index management", () => {
   });
 
   it("rethrows non-'not in the index' discard errors (no blanket swallow)", () => {
-    // P7-5: discardSafe only tolerates the documented miss case; a real
+    // DiscardSafe only tolerates the documented miss case; a real
     // miniSearch error must surface instead of being silently eaten.
     indexBM25(KB, "doc-1", "Doc One", ["apple banana"]);
     const g = globalThis as Record<string, unknown>;

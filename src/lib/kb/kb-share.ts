@@ -6,6 +6,10 @@
 // The token itself is the credential: the public route needs no login. Only
 // documents WITHOUT a doc-level "private" override are exposed, and their
 // content is truncated to a preview - full text stays in the knowledge base.
+//
+// EPHEMERAL (memory-only): links live in an in-memory Map - no Prisma model,
+// no persist/hydrate - so they do NOT survive a process restart. See
+// src/lib/db/store-registry.ts.
 // ---------------------------------------------------------------------------
 
 import crypto from "crypto";

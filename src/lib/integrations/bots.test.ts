@@ -1,4 +1,4 @@
-// P7-2 unit tests: bot integrations (bindings, token hashing, platform parsers).
+// Unit tests: bot integrations (bindings, token hashing, platform parsers).
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   resetBotStore,

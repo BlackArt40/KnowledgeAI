@@ -9,7 +9,7 @@ export interface ChatMessage {
   content: string;
   citations?: Citation[];
   createdAt: number;
-  /** P5-3: like/dislike feedback on an assistant answer, used to down-weight
+  /** Like/dislike feedback on an assistant answer, used to down-weight
    *  its cited documents in later retrievals (negative-feedback loop). */
   feedback?: "up" | "down";
   feedbackNote?: string;
@@ -24,15 +24,15 @@ export interface Conversation {
   createdAt: number;
   updatedAt: number;
   userId?: string;
-  /** P4-1: when true, the conversation is visible to team members (shared
+  /** When true, the conversation is visible to team members (shared
    *  collaborative Q&A view) and new messages are broadcast on `conv:<id>`. */
   shared?: boolean;
-  /** P4-3: the workspace (tenant) this conversation belongs to. */
+  /** The workspace (tenant) this conversation belongs to. */
   workspaceId: string;
-  /** P5-3: archived conversations are hidden from the default list
+  /** Archived conversations are hidden from the default list
    *  (they can be restored via ?archived=1). */
   archived?: boolean;
-  /** P5-3: user-assigned tags for grouping / filtering conversations. */
+  /** User-assigned tags for grouping / filtering conversations. */
   tags?: string[];
 }
 
@@ -103,7 +103,7 @@ export function addMessage(
     conv.title = deriveTitle(msg.content);
   }
   store().conversations.set(convId, conv);
-  // L-5: persist this message individually (upsert by id) so concurrent
+  // Persist this message individually (upsert by id) so concurrent
   // addMessage calls can't drop each other's message. The conversation row
   // (title/updatedAt/shared/etc.) is still upserted by persistConversation.
   //
@@ -112,7 +112,7 @@ export function addMessage(
   // persistMessage additionally retries P2003 as a safety net.
   void persistConversation(conv);
   void persistMessage(convId, message);
-  // P4-1: broadcast new messages so team members viewing a shared
+  // Broadcast new messages so team members viewing a shared
   // conversation see it live (listeners only exist while a stream is open).
   if (conv.shared) {
     publish(`conv:${convId}`, {
@@ -124,7 +124,7 @@ export function addMessage(
   return message;
 }
 
-/** Toggle team-sharing for a conversation (P4-1). */
+/** Toggle team-sharing for a conversation. */
 export function setConversationShared(id: string, shared: boolean): Conversation | undefined {
   const conv = store().conversations.get(id);
   if (!conv) return undefined;
@@ -134,7 +134,7 @@ export function setConversationShared(id: string, shared: boolean): Conversation
   return conv;
 }
 
-/** Archive / restore a conversation (P5-3). */
+/** Archive / restore a conversation. */
 export function setConversationArchived(id: string, archived: boolean): Conversation | undefined {
   const conv = store().conversations.get(id);
   if (!conv) return undefined;
@@ -144,7 +144,7 @@ export function setConversationArchived(id: string, archived: boolean): Conversa
   return conv;
 }
 
-/** Replace a conversation's tag list (P5-3). */
+/** Replace a conversation's tag list. */
 export function setConversationTags(id: string, tags: string[]): Conversation | undefined {
   const conv = store().conversations.get(id);
   if (!conv) return undefined;
@@ -154,8 +154,8 @@ export function setConversationTags(id: string, tags: string[]): Conversation | 
   return conv;
 }
 
-/** Record or clear like/dislike feedback (with optional note) on a message
- *  (P5-3). `feedback=null` clears it. Updating a single message bypasses
+/** Record or clear like/dislike feedback (with optional note) on a message.
+ *  `feedback=null` clears it. Updating a single message bypasses
  *  persistConversation's last-message-only write so historical answers keep
  *  their feedback across restarts. */
 export function setMessageFeedback(
@@ -183,7 +183,7 @@ export function setMessageFeedback(
   return msg;
 }
 
-/** All messages that carry feedback, newest first (P5-3; e.g. admin / RAG
+/** All messages that carry feedback, newest first (; e.g. admin / RAG
  *  optimization review). */
 export function listFeedbackMessages(): { conversationId: string; message: ChatMessage }[] {
   const out: { conversationId: string; message: ChatMessage }[] = [];
@@ -195,7 +195,7 @@ export function listFeedbackMessages(): { conversationId: string; message: ChatM
   return out.sort((a, b) => (b.message.feedbackAt ?? 0) - (a.message.feedbackAt ?? 0));
 }
 
-/** Remove the trailing assistant message (P5-3 regenerate): the replaced
+/** Remove the trailing assistant message (regenerate): the replaced
  *  answer must not stay in the conversation history for the new generation. */
 export function popLastAssistantMessage(convId: string): ChatMessage | undefined {
   const conv = store().conversations.get(convId);
@@ -218,7 +218,7 @@ export function listSharedConversations(): Conversation[] {
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-/** Delete a conversation (P1-2: await DB first; throws when the DB delete
+/** Delete a conversation (await DB first; throws when the DB delete
  *  fails so the route can answer 5xx without removing the in-memory row). */
 export async function deleteConversation(id: string): Promise<boolean> {
   const s = store();
@@ -236,7 +236,7 @@ export async function deleteConversationsOlderThan(userId: string, cutoff: numbe
   for (const [id, conv] of s.conversations) {
     if (conv.userId === userId && conv.updatedAt < cutoff) ids.push(id);
   }
-  // P1-2: DB first - rows left behind would resurrect on the next hydration.
+  // DB first - rows left behind would resurrect on the next hydration.
   const persisted = await deleteConversationsByUserFromDb(userId, cutoff);
   if (!persisted) throw new Error(`deleteConversationsOlderThan: DB delete failed for ${userId}`);
   for (const id of ids) s.conversations.delete(id);
@@ -250,8 +250,8 @@ export async function deleteAllConversations(userId: string): Promise<number> {
   for (const [id, conv] of s.conversations) {
     if (conv.userId === userId) ids.push(id);
   }
-  // P1-2: DB first - a silent DB failure used to leave the account's
-  // conversations behind to resurrect after the next hydration.
+  // DB first: a silent failure would leave the deleted account's conversations
+  // behind to resurrect on the next hydration.
   const persisted = await deleteConversationsByUserFromDb(userId);
   if (!persisted) throw new Error(`deleteAllConversations: DB delete failed for ${userId}`);
   for (const id of ids) s.conversations.delete(id);

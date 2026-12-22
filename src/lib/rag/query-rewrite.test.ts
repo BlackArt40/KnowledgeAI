@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/query-rewrite (pure parse + env-gated fallback paths).
+// Unit tests: rag/query-rewrite (pure parse + env-gated fallback paths).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { parseQueryLines, rewriteQuery, __test } from "./query-rewrite";
 import { chatComplete, isLLMEnabled } from "@/lib/llm/provider";
@@ -73,7 +73,7 @@ describe("rewriteQuery with LLM (mocked)", () => {
     await expect(rewriteQuery("检索优化")).resolves.toEqual(["检索优化"]);
   });
 
-  it("缓存键含模型身份（C2）：同模型命中缓存，换模型重新调用 LLM", async () => {
+  it("缓存键含模型身份：同模型命中缓存，换模型重新调用 LLM", async () => {
     vi.stubEnv("QUERY_REWRITE_ENABLED", "true");
     vi.stubEnv("OPENAI_API_KEY", "sk-test");
     vi.stubEnv("CHAT_MODEL", "model-a");

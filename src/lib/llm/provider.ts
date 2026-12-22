@@ -1,8 +1,7 @@
 // ---------------------------------------------------------------------------
 // LLM Provider - OpenAI-compatible chat + embeddings via the Vercel AI SDK
-// (`ai` + `@ai-sdk/openai`; replaced the raw fetch/SSE client in 2026-08,
-// P7-5). Graceful fallback to local implementations when no provider is
-// configured.
+// (`ai` + `@ai-sdk/openai`). Graceful fallback to local implementations when
+// no provider is configured.
 //
 // Resolution order:
 //   1. User-configured model in models store (enabled)  ← runtime config
@@ -19,7 +18,7 @@ import { traceBegin, traceEnd } from "@/lib/obs/trace";
 import { log, redactText } from "@/lib/obs/log";
 import type { ChatMessage, ChatOptions } from "./types";
 
-// P7-4: map ChatMessage (with optional base64 images) to the AI SDK message
+// Map ChatMessage (with optional base64 images) to the AI SDK message
 // format - a user message with images becomes a content array of text +
 // image parts (vision models only when a real LLM is configured). The SDK
 // converts the data-URL to the provider's wire format.
@@ -82,7 +81,7 @@ async function resolveChatConfig(): Promise<ResolvedConfig | null> {
       const { getActiveModelForUser } = await import("@/lib/models/store");
       const active = getActiveModelForUser(userId);
       if (active && active.enabled) {
-        // F1 defense-in-depth: the write paths (create/update/test/fetch-list)
+        // Defense-in-depth: the write paths (create/update/test/fetch-list)
         // validate baseUrl with a full DNS check, but a row persisted before
         // that guard existed is never re-validated. A DNS-free precheck here
         // rejects the cheap high-signal cases (non-http(s), cloud metadata,
@@ -281,7 +280,7 @@ export async function* chatStream(
       temperature: opts?.temperature ?? 0.3,
       maxOutputTokens: opts?.maxTokens,
       allowSystemInMessages: true,
-      // M-10: abort the upstream fetch when the client disconnects (SSE).
+      // Abort the upstream fetch when the client disconnects (SSE).
       abortSignal: opts?.signal,
       // The SDK reports provider failures (APICallError with statusCode /
       // responseBody) through onError and then closes the text stream; keeping

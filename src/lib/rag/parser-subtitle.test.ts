@@ -1,4 +1,4 @@
-// P7-4 unit tests: subtitle (.srt/.vtt) parsing - timestamps/tags stripped.
+// Unit tests: subtitle (.srt/.vtt) parsing - timestamps/tags stripped.
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 // parser.ts pulls in ocr (tesseract) + vision (canvas) lazily - only the

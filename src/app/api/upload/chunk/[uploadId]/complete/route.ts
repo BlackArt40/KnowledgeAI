@@ -41,7 +41,7 @@ async function handlePOST(_req: Request, { params }: Params) {
     return apiForbidden("无编辑权限");
   }
 
-  // F8: re-validate the type at assembly time. The init route already checked
+  // Re-validate the type at assembly time. The init route already checked
   // it, but this is the point where bytes become an indexed document - a
   // session created before the whitelist existed (or a tampered session) must
   // not slip through. size=0 skips the size check on purpose: the chunked tier

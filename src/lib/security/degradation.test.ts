@@ -1,4 +1,4 @@
-// P0 (batch 1): degradation matrix — documented semantics for a dependency
+// Degradation matrix — documented semantics for a dependency
 // going away. Only the paths that are NOT already covered elsewhere live here;
 // the rest stay with their owners:
 //   - Redis / JWT revocation fallback  -> src/lib/auth/jti-shared.test.ts

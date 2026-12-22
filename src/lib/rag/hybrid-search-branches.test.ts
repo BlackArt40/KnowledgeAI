@@ -1,4 +1,4 @@
-// P0 (batch 1): hybrid-search branches the in-memory integration test cannot
+// Hybrid-search branches the in-memory integration test cannot
 // reach — createdAfter filtering (via the KB store), the vector-empty /
 // BM25-empty shortcuts, and the docFilter ∩ createdAfter intersection.
 import { describe, it, expect, vi, beforeEach } from "vitest";

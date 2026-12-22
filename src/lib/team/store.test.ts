@@ -1,4 +1,4 @@
-// P6-3 unit tests: team/store (members / roles / KB access inheritance).
+// Unit tests: team/store (members / roles / KB access inheritance).
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   getTeam,
@@ -6,6 +6,7 @@ import {
   listMembers,
   getMember,
   findMemberByEmail,
+  findMemberByUserId,
   inviteMember,
   updateMemberRole,
   removeMember,
@@ -19,7 +20,7 @@ import {
   canEditKb,
   canAccessKb,
 } from "./store";
-import { seed as seedUsers, findUserByEmail } from "@/lib/auth/store";
+import { seed as seedUsers, findUserByEmail, setUserRole } from "@/lib/auth/store";
 
 const OWNER_ID = "usr_owner";
 /** Default tenant used by the seed data (`ws_default`). */
@@ -69,10 +70,26 @@ describe("team + members", () => {
     expect(findMemberByEmail("nobody@knowledgeai.dev")).toBeUndefined();
   });
 
+  it("findMemberByUserId joins roster rows to accounts; workspace scoping uses userIds", () => {
+    const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
+    expect(findMemberByUserId(viewer.id)?.email).toBe("viewer@knowledgeai.dev");
+    expect(listMembers().find((m) => m.userId === viewer.id)?.id).toBeTruthy();
+    expect(listMembers("ws_default").map((m) => m.email)).toContain("viewer@knowledgeai.dev");
+    expect(listMembers("ws_other")).toEqual([]);
+  });
+
   it("updateMemberRole mirrors the role onto the account (live authority)", () => {
     const m = listMembers().find((x) => x.email === "viewer@knowledgeai.dev")!;
     updateMemberRole(m.id, "editor");
     expect(findUserByEmail("viewer@knowledgeai.dev")?.role).toBe("editor");
+  });
+
+  it("live account role is authoritative: member projection follows User.role", async () => {
+    const m = findMemberByEmail("viewer@knowledgeai.dev")!;
+    await setUserRole("viewer@knowledgeai.dev", "editor");
+    expect(getMember(m.id)?.role).toBe("editor");
+    expect(listMembers().find((x) => x.id === m.id)?.role).toBe("editor");
+    await setUserRole("viewer@knowledgeai.dev", "viewer");
   });
 
   it("removeMember demotes the account so a removed admin loses authority", async () => {
@@ -89,7 +106,7 @@ describe("KB access", () => {
     expect(getKbAccess("kb_seed4", "运维手册")).toBe("edit");
     expect(getKbAccess("kb_seed6", "HR 政策")).toBe("private");
     expect(getKbAccess("kb_new", "产品文档")).toBe("view");
-    // P2-1: no implicit runtime matching by KB name — an unknown id is "view"
+    // No implicit runtime matching by KB name — an unknown id is "view"
     // even when its display name matches a seeded KB.
     expect(getKbAccess("kb_unknown", "财务报告")).toBe("view");
   });
@@ -121,25 +138,25 @@ describe("KB access", () => {
     expect(canEditKb("kb_new", "产品文档", viewer.id, OWNER_ID, inWs())).toBe(false);
   });
 
-  it("per-KB member roles override KB access (P4-2)", () => {
+  it("per-KB member roles override KB access", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
     // grant viewer edit on a private KB -> can view AND edit
-    setKbMemberRole("kb_seed3", viewer.email, "editor");
-    expect(getKbMemberRole("kb_seed3", viewer.email)).toBe("editor");
+    setKbMemberRole("kb_seed3", viewer.id, "editor");
+    expect(getKbMemberRole("kb_seed3", viewer.id)).toBe("editor");
     expect(canViewKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(true);
     expect(canEditKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(true);
-    expect(listKbMemberRoles("kb_seed3")).toHaveProperty(viewer.email);
+    expect(listKbMemberRoles("kb_seed3")).toHaveProperty(viewer.id);
     // revoke -> private again
-    setKbMemberRole("kb_seed3", viewer.email, null);
+    setKbMemberRole("kb_seed3", viewer.id, null);
     expect(canViewKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, inWs())).toBe(false);
   });
 });
 
-// D3 / F11 regression: the tenant boundary must hold even for the KB owner.
+// Regression: the tenant boundary must hold even for the KB owner.
 // The old signature made the workspace ids optional and only enforced the
 // check when BOTH were supplied - any call site that forgot one (the
 // single-document GET did) silently disabled isolation.
-describe("tenant boundary (D3/F11)", () => {
+describe("tenant boundary", () => {
   it("denies cross-workspace view even to the KB owner", () => {
     expect(canViewKb("kb_seed4", "运维手册", OWNER_ID, OWNER_ID, {
       callerWorkspaceId: WS_OTHER,
@@ -156,7 +173,7 @@ describe("tenant boundary (D3/F11)", () => {
 
   it("denies cross-workspace view even with an explicit per-KB editor role", () => {
     const viewer = findUserByEmail("viewer@knowledgeai.dev")!;
-    setKbMemberRole("kb_seed3", viewer.email, "editor");
+    setKbMemberRole("kb_seed3", viewer.id, "editor");
     expect(canViewKb("kb_seed3", "财务报告", viewer.id, OWNER_ID, {
       callerWorkspaceId: WS_OTHER,
       kbWorkspaceId: WS,

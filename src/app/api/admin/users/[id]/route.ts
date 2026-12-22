@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { deleteUserDeep, setUserStatus } from "@/lib/admin/store";
 import { getUserById } from "@/lib/auth/store";
-import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
+import { authorize } from "@/lib/auth/guard";
 import { outranks } from "@/lib/auth/policy";
 import { recordAudit } from "@/lib/security/audit";
 import { UserStatusRequest } from "@kai/shared/contracts/admin";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 export const PATCH = withRoute("PATCH /api/admin/users/[id]", handlePATCH);
 async function handlePATCH(req: Request, { params }: Params) {
-  const guard = await requireRole(req, ["owner", "admin"]);
+  const guard = await authorize(req, { minRole: "admin" });
   if (guard.error) return guard.error;
   const { id } = await params;
   const parsed = await parseBody(req, UserStatusRequest);
@@ -50,7 +50,7 @@ async function handlePATCH(req: Request, { params }: Params) {
  */
 export const DELETE = withRoute("DELETE /api/admin/users/[id]", handleDELETE);
 async function handleDELETE(req: Request, { params }: Params) {
-  const guard = await requireRole(req, ["owner"]);
+  const guard = await authorize(req, { minRole: "owner" });
   if (guard.error) return guard.error;
   const { id } = await params;
 
@@ -67,7 +67,7 @@ async function handleDELETE(req: Request, { params }: Params) {
   try {
     ok = await deleteUserDeep(target.id);
   } catch (err) {
-    // P1-2：KB 库删除失败会中断 deleteUserDeep（用户行保留），返回 5xx 可重试。
+    // KB 库删除失败会中断 deleteUserDeep（用户行保留），返回 5xx 可重试。
     log.error({ err, userId: target.id }, "[admin] deleteUserDeep failed");
     return apiInternalError("删除失败，请稍后重试");
   }

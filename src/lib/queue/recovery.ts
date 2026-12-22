@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Queue recovery (P1) - MemoryQueue has no persistence: a process restart
+// Queue recovery - MemoryQueue has no persistence: a process restart
 // loses every queued/active job, leaving DB rows stuck in queued/processing
 // forever. On boot, re-enqueue those rows. BullMQ owns its own job state and
 // handles stalled jobs, so this is a no-op when REDIS_URL is configured.

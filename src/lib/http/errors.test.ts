@@ -1,4 +1,4 @@
-// P1-4 契约：错误响应统一带 code + 保留中文 error 兜底 + 透传 extra 字段。
+// 契约：错误响应统一带 code + 保留中文 error 兜底 + 透传 extra 字段。
 import { describe, expect, it } from "vitest";
 import {
   apiBadRequest,

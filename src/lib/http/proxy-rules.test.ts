@@ -1,4 +1,4 @@
-// P0-1 回归：免限流规则必须是"精确路径 / 边界安全前缀 + 方法过滤"，
+// 回归：免限流规则必须是"精确路径 / 边界安全前缀 + 方法过滤"，
 // 不能像旧实现那样让整个子树（含写接口）绕过 proxy 限流；健康探针独立短路。
 import { describe, expect, it } from "vitest";
 import { isHealthProbePath, isRateLimitExempt, resolveTraceId } from "./proxy-rules";

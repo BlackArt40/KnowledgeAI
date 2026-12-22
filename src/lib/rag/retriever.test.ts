@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/retriever (full in-memory pipeline, demo mode).
+// Unit tests: rag/retriever (full in-memory pipeline, demo mode).
 import { describe, it, expect, beforeAll } from "vitest";
 import { indexDocument } from "./indexer";
 import { retrieve } from "./retriever";

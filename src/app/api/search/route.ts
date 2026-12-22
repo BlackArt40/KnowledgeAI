@@ -1,22 +1,23 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import { listAllKbs, listDocuments, canViewDoc } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
 import { listAllConversations } from "@/lib/chat/store";
 import { listTasks } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
+import { atLeastRole } from "@/lib/auth/policy";
 import { getUserById } from "@/lib/auth/store";
-import { withApiTrace } from "@/lib/obs/trace";
 import { apiUnauthorized } from "@/lib/http/errors";
 import type { Role } from "@/lib/team/types";
 
 export const dynamic = "force-dynamic";
 
 // ---------------------------------------------------------------------------
-// P5-2: global search over all core entities for the Cmd+K panel.
+// Global search over all core entities for the Cmd+K panel.
 //
 // Single endpoint: memory stores are Maps, so an O(n) toLowerCase().includes
 // scan of the current workspace's entities is sub-millisecond. Everything is
-// scoped to the request user's workspace (P4-3 tenant isolation) + document
+// Scoped to the request user's workspace (tenant isolation) + document
 // / KB visibility, and settings entries are filtered by role. The response
 // carries `elapsedMs` (server-side time) so the <100ms acceptance criterion
 // can be asserted.
@@ -27,7 +28,7 @@ interface SettingItem {
   label: string;
   keywords: string; // space-separated search keywords
   href: string;
-  roles?: Role[]; // undefined = all roles
+  minRole?: Role; // undefined = all roles
 }
 
 // Settings sections (deep-link via /settings?tab=) + top-level page entries.
@@ -40,13 +41,13 @@ const SETTING_ITEMS: SettingItem[] = [
   { id: "privacy-data", label: "数据与隐私设置", keywords: "隐私 数据 保留期 存储", href: "/settings?tab=privacy" },
   { id: "privacy-gdpr", label: "GDPR 数据权利", keywords: "GDPR 导出 删除 数据权利 隐私", href: "/settings?tab=privacy" },
   { id: "model-llm", label: "AI 模型设置", keywords: "模型 LLM OpenAI DeepSeek Moonshot Ollama 硅基流动", href: "/settings?tab=model" },
-  // P5-5: appearance / theme deep-link.
+  // Appearance / theme deep-link.
   { id: "appearance-theme", label: "外观与主题", keywords: "外观 主题 暗色 亮色 高对比度 品牌色 无障碍", href: "/settings?tab=appearance" },
   { id: "page-team", label: "团队管理", keywords: "团队 成员 邀请 协作", href: "/team" },
-  { id: "page-usage", label: "用量统计", keywords: "用量 统计 配额 存储", href: "/usage", roles: ["owner", "admin", "editor"] },
-  { id: "page-apikeys", label: "API 密钥", keywords: "API 密钥 key token 密钥", href: "/api-keys", roles: ["owner", "admin", "editor"] },
-  { id: "page-billing", label: "订阅计费", keywords: "订阅 计费 套餐 支付 账单 升级", href: "/billing", roles: ["owner", "admin"] },
-  { id: "page-admin", label: "管理后台", keywords: "后台 管理 用户 系统 配置", href: "/admin", roles: ["owner", "admin"] },
+  { id: "page-usage", label: "用量统计", keywords: "用量 统计 配额 存储", href: "/usage", minRole: "editor" },
+  { id: "page-apikeys", label: "API 密钥", keywords: "API 密钥 key token 密钥", href: "/api-keys", minRole: "editor" },
+  { id: "page-billing", label: "订阅计费", keywords: "订阅 计费 套餐 支付 账单 升级", href: "/billing", minRole: "admin" },
+  { id: "page-admin", label: "管理后台", keywords: "后台 管理 用户 系统 配置", href: "/admin", minRole: "admin" },
 ];
 
 function matches(q: string, text: string): boolean {
@@ -125,7 +126,7 @@ async function handleSearch(req: Request) {
       });
     }
 
-    // ── conversations (workspace-scoped, P4-3) ──────────────────────────
+    // ── conversations (workspace-scoped) ──────────────────────────
     results.conversations = sortScored(
       listAllConversations(u.id, u.workspaceId).filter(
         (c) => c.workspaceId === u.workspaceId && matches(q, c.title)
@@ -147,7 +148,7 @@ async function handleSearch(req: Request) {
 
     // ── settings & page entries (role-filtered) ─────────────────────────
     for (const item of SETTING_ITEMS) {
-      if (item.roles && !item.roles.includes(u.role as Role)) continue;
+      if (item.minRole && !atLeastRole(u.role as Role, item.minRole)) continue;
       if (matches(q, item.label) || item.keywords.split(" ").some((k) => k && matches(q, k))) {
         results.settings.push({ id: item.id, label: item.label, href: item.href });
       }
@@ -157,7 +158,5 @@ async function handleSearch(req: Request) {
   return NextResponse.json({ query: q, elapsedMs: Date.now() - start, results });
 }
 
-// P6-1: request tracing + SLI metrics (api span + status-aware record).
-export async function GET(req: Request) {
-  return withApiTrace(req, "api /api/search", () => handleSearch(req));
-}
+// Request tracing + SLI metrics (api span + status-aware record).
+export const GET = withRoute("api /api/search", handleSearch);

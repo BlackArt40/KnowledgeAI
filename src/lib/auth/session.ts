@@ -1,12 +1,10 @@
 // ---------------------------------------------------------------------------
 // Auth — JWT session utilities via jose (HS256, Web Crypto underneath).
-// jose is the de-facto standard JWT library (already in the dependency tree
-// through Auth.js v5); replaced the hand-rolled HMAC JWT in 2026-08 (P7-5).
+// jose is already in the dependency tree through Auth.js v5.
 //
-// There is no legacy-format branch here: the old implementation was already
-// HS256 with the same AUTH_SECRET, so its tokens are ordinary JWTs and jose
-// verifies them unchanged (wire-compat is asserted in session.test.ts). Any
-// token that is not a standard HS256 JWT is rejected by the signature check.
+// Tokens are standard HS256 JWTs signed with AUTH_SECRET (wire-compat is
+// asserted in session.test.ts). Any token that is not a standard HS256 JWT
+// is rejected by the signature check.
 // ---------------------------------------------------------------------------
 
 import { SignJWT, jwtVerify, base64url } from "jose";
@@ -18,7 +16,7 @@ import { isJtiRevoked, rememberRevokedJti, sharedIsJtiRevoked } from "@/lib/jti-
 export { revokeJti } from "@/lib/jti-blacklist";
 export { isJtiRevoked };
 
-// P0-2: production refuses to start without AUTH_SECRET - never fall back to
+// Production refuses to start without AUTH_SECRET - never fall back to
 // a hardcoded signing key in prod (would let anyone forge sessions).
 const SECRET = getAuthSecret("dev-secret-change-in-production");
 const secretKey = new TextEncoder().encode(SECRET);
@@ -32,7 +30,7 @@ export interface AuthUser {
 
 /** Create a signed JWT for a user. `opts.jti` (default: random UUID) lets
  *  callers tie the token to an active session record so revoking that session
- *  (settings -> 注销设备) also invalidates the token (P1-3). */
+ *  (settings -> 注销设备) also invalidates the token. */
 export async function createToken(
   user: AuthUser,
   expiresInSeconds = 7 * 86400,
@@ -100,7 +98,7 @@ export async function verifyPreAuthToken(token: string): Promise<PreAuthPayload 
   }
 }
 
-// ── P1-3 / F5: JWT revocation (jti blacklist) ─────────────────────────────
+// ── JWT revocation (jti blacklist) ─────────────────────────────
 //
 // Every token carries a `jti` tied to its session id; revoking a session adds
 // the jti to the blacklist (local Map + optional shared Redis mirror) and
@@ -126,11 +124,11 @@ export async function verifyTokenClaims(
     if (typeof payload.id !== "string" || typeof payload.email !== "string" || typeof payload.role !== "string") {
       return null;
     }
-    // P1-3: a revoked jti (session terminated from settings) invalidates the
+    // A revoked jti (session terminated from settings) invalidates the
     // token even though its signature + expiry are still valid.
     if (typeof payload.jti === "string") {
       if (isJtiRevoked(payload.jti)) return null;
-      // F5: a revocation made on another instance only lives in the shared
+      // A revocation made on another instance only lives in the shared
       // store - check it on a local miss and warm the local Map so later
       // requests (and a Redis flap) keep rejecting it.
       if (await sharedIsJtiRevoked(payload.jti)) {
@@ -175,7 +173,7 @@ export async function hashPassword(password: string): Promise<string> {
   return `pbkdf2$100000$${base64url.encode(salt)}$${base64url.encode(new Uint8Array(hash))}`;
 }
 
-/** Constant-time byte comparison (F10).
+/** Constant-time byte comparison.
  *
  *  Password/PBKDF2 verification used `===` on the encoded strings, which
  *  short-circuits on the first differing character and leaks how many leading
@@ -209,7 +207,7 @@ export async function verifyPassword(password: string, stored: string): Promise<
     key,
     256
   );
-  // F10: compare the raw derived bytes in constant time (was `===` on the
+  // Compare the raw derived bytes in constant time (was `===` on the
   // base64url strings).
   return timingSafeEqualBytes(new Uint8Array(hash), new Uint8Array(base64url.decode(parts[3])));
 }

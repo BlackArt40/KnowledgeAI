@@ -1,4 +1,4 @@
-// F5: validateApiKeyShared - memory fast path + throttled DB sweep so keys
+// ValidateApiKeyShared - memory fast path + throttled DB sweep so keys
 // created on other instances validate here without a restart.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createHash } from "node:crypto";
@@ -42,7 +42,7 @@ afterEach(() => {
   (globalThis as Record<string, unknown>).__KAI_APIKEY_STORE__ = undefined;
 });
 
-describe("validateApiKeyShared (F5)", () => {
+describe("validateApiKeyShared", () => {
   it("picks up a key created on another instance via a DB sweep", async () => {
     const findMany = vi.fn(async () => [activeRow(KEY_HASH)]);
     vi.mocked(getDb).mockResolvedValue({ apiKey: { findMany } } as never);

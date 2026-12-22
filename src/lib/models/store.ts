@@ -172,8 +172,7 @@ export function createModel(
     createdAt: Date.now(),
   };
   userModels(userId).set(m.id, m);
-  // P1: create/update used to be memory-only while hydrateModelConfigs() read
-  // DB rows - every restart dropped the user's provider config and API key.
+  // Write-through so the user's provider config and API key survive restarts.
   void persistModelConfig(m);
   return m;
 }
@@ -217,7 +216,7 @@ export function updateModel(
   return m;
 }
 
-/** Delete a model config. P1-2: DB first; throws on failure so the model stays
+/** Delete a model config. DB first; throws on failure so the model stays
  *  in memory (retryable) instead of resurrecting after restart. */
 export async function deleteModel(userId: string, id: string): Promise<boolean> {
   const models = userModels(userId);

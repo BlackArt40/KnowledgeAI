@@ -60,7 +60,7 @@ export async function deleteDocFile(kbId: string, docId: string, filename: strin
 }
 
 /**
- * 清理知识库的本地临时上传目录（P1-1：删除知识库时的文件清理也收口到存储
+ * 清理知识库的本地临时上传目录（删除知识库时的文件清理也收口到存储
  * 抽象，业务模块不再直接 `fs.rm(.uploads/<kbId>)`）。
  * S3 模式文档对象由 deleteDocFile 逐个删除；对象前缀下的分片残留不在本函数
  * 职责内（见 ADR 阶段 2 的清理边界）。containment 检查防越界删除。
@@ -81,7 +81,7 @@ const ALLOWED_EXTENSIONS = new Set([
   ".xls", ".xlsx",
   ".html", ".htm",
   ".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp",
-  // P7-4: 视频字幕文件
+  // 视频字幕文件
   ".srt", ".vtt",
 ]);
 

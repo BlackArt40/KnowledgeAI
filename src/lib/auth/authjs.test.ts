@@ -1,4 +1,4 @@
-// P0 (batch 1): Auth.js v5 engine config — env-gated providers, issuer
+// Auth.js v5 engine config — env-gated providers, issuer
 // overrides, GitHub profile fallbacks, and the two callbacks the bridge relies
 // on (jwt carries the provider identity; redirect keeps the flow in-app).
 //

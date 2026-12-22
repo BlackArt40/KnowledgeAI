@@ -63,12 +63,12 @@ function emptyUsage(): Usage {
 }
 
 // Derive a default subscription from the caller's effective workspace plan.
-// 2026-11-30: 改用工作区套餐 —— 套餐自 P4-3 起属于 Workspace（`setWorkspacePlan`），
+// 改用工作区套餐 —— 套餐自 起属于 Workspace（`setWorkspacePlan`），
 // users.plan 列已随 migration `20261130120000_drop_user_plan` 删除。口径与
 // admin/store.effectivePlan 和 /api/auth/me 一致。
 function defaultSubscription(userId: string): Subscription {
   const user = getUserById(userId);
-  const plan = (user ? resolveWorkspace(user.id, user.email)?.plan : undefined) ?? "free";
+  const plan = (user ? resolveWorkspace(user.id)?.plan : undefined) ?? "free";
   const planDef = getPlan(plan);
   return {
     plan,
@@ -150,7 +150,7 @@ export function recordQa(userId: string, workspaceId?: string): void {
   const u = getUsage(userId);
   u.qaUsed += 1;
   u.apiCalls += 1;
-  // P1: per-user counters must survive restarts (billing page / admin totals).
+  // Per-user counters must survive restarts (billing page / admin totals).
   void bumpUserUsage(userId, "qa");
   const today = dayLabel(0);
   let pt = u.trend[u.trend.length - 1];
@@ -161,18 +161,18 @@ export function recordQa(userId: string, workspaceId?: string): void {
   }
   pt.qa += 1;
   pt.api += 1;
-  // P4-3: also meter per-workspace (tenant) usage.
+  // Also meter per-workspace (tenant) usage.
   if (workspaceId) {
     const w = getWorkspaceUsage(workspaceId);
     w.qaUsed += 1;
-    // P1: quota counters were memory-only (restart reset every workspace).
+    // Quota counters were memory-only (restart reset every workspace).
     void bumpWorkspaceUsage(workspaceId, "qa");
-    // P7-1: fire the usage.alert webhook once per workspace+limit crossing.
+    // Fire the usage.alert webhook once per workspace+limit crossing.
     void maybeEmitUsageAlert(workspaceId);
   }
 }
 
-// ── P7-1: usage.alert webhook ─────────────────────────────────────────────
+// ── usage.alert webhook ─────────────────────────────────────────────
 // Fire once per (workspace, plan limit) crossing so subscribers aren't spammed
 // on every request after the threshold. The workspace plan's qaLimit (null =
 // unlimited) gates the alert; demo mode defaults to free (100 QA / month).
@@ -215,7 +215,7 @@ async function maybeEmitUsageAlert(workspaceId: string): Promise<void> {
   }
 }
 
-// ── P4-3: workspace (tenant) usage ─────────────────────────────────────────
+// ── workspace (tenant) usage ─────────────────────────────────────────
 
 export interface WorkspaceUsage {
   workspaceId: string;
@@ -242,7 +242,7 @@ export function getWorkspaceUsage(workspaceId: string): WorkspaceUsage {
   return u;
 }
 
-/** Meter an agent task for a workspace (P4-3). */
+/** Meter an agent task for a workspace. */
 export function recordAgentTask(workspaceId: string, userId?: string): void {
   getWorkspaceUsage(workspaceId).agentTasks += 1;
   void bumpWorkspaceUsage(workspaceId, "agent");
@@ -273,7 +273,7 @@ export function hydrateUserUsage(
   u.trend = trend;
 }
 
-/** Meter storage for a workspace (P4-3). */
+/** Meter storage for a workspace. */
 export function recordWorkspaceStorage(workspaceId: string, bytes: number): void {
   getWorkspaceUsage(workspaceId).storageBytes = Math.max(0, bytes);
 }
@@ -307,7 +307,7 @@ export function payOrder(orderId: string, userId: string): { order: Order; succe
   const s = store();
   const order = s.orders.get(orderId);
   if (!order || order.userId !== userId) return { order: {} as Order, success: false };
-  // M-11: idempotency - a Stripe webhook retry (or a double simulate-pay)
+  // Idempotency - a Stripe webhook retry (or a double simulate-pay)
   // must not re-charge / re-write the subscription a second time.
   if (order.status === "paid") return { order, success: true };
   order.status = "paid";
@@ -371,7 +371,7 @@ export function payOrder(orderId: string, userId: string): { order: Order; succe
 }
 
 /** Delete all billing data for a user (account deletion).
- *  P1-2: DB first; throws on failure so callers abort before dropping memory. */
+ *  DB first; throws on failure so callers abort before dropping memory. */
 export async function deleteBillingData(userId: string): Promise<void> {
   const persisted = await deleteBillingDataFromDb(userId);
   if (persisted === false) throw new Error(`deleteBillingData: DB delete failed for ${userId}`);

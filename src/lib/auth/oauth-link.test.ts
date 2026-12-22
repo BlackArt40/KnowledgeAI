@@ -1,4 +1,4 @@
-// P3-2 unit tests: OAuth link management (upsert / link / unlink).
+// Unit tests: OAuth link management (upsert / link / unlink).
 import { describe, it, expect, beforeEach } from "vitest";
 import {
   upsertOauthUser,

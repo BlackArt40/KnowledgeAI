@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/indexer (doc -> chunks -> vector + BM25 + parent map).
+// Unit tests: rag/indexer (doc -> chunks -> vector + BM25 + parent map).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { indexDocument, getParentText } from "./indexer";
 import { search } from "./vector-index";

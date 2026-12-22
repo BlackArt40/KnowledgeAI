@@ -11,7 +11,7 @@ import { createTask, saveTask, getTask } from "@/lib/agent/store";
 import { recordAgentTask } from "@/lib/billing/store";
 import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
-import { getRequestUser } from "@/lib/auth/guard";
+import { getRequestUser, type RequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
 import { runWithUser } from "@/lib/models/context";
 import { enqueue, subscribeAgentEvents, QueueBackpressureError } from "@/lib/queue";
@@ -38,9 +38,9 @@ function streamTimeoutMs(): number {
 /** POST /api/agent/run -> text/event-stream (JWT sessions and API keys alike). */
 export async function handleAgentRun(
   req: Request,
-  opts?: { allowApiKey?: boolean }
+  opts?: { allowApiKey?: boolean; user?: RequestUser }
 ): Promise<Response> {
-  const authUser = await getRequestUser(req, { allowApiKey: opts?.allowApiKey === true });
+  const authUser = opts?.user ?? (await getRequestUser(req, { allowApiKey: opts?.allowApiKey === true }));
   if (!authUser) return apiUnauthorized();
   // RBAC: agent.run is editor+ (viewer is read-only and must not trigger
   // expensive multi-step LLM pipelines).
@@ -48,7 +48,7 @@ export async function handleAgentRun(
     return apiForbidden("权限不足：只读角色不能发起调研");
   }
 
-  // P1-2: agent runs enqueue expensive multi-step LLM tasks. The proxy skips
+  // Agent runs enqueue expensive multi-step LLM tasks. The proxy skips
   // /api/agent/run (SSE), so enforce a dedicated per-user quota here before
   // any task is created or charged - otherwise any logged-in user could
   // trigger unlimited cost DoS. Checked after auth, before body parsing /
@@ -60,7 +60,7 @@ export async function handleAgentRun(
   if (!parsed.ok) return parsed.response;
   const body = parsed.data;
 
-  // M-2: any team member with KB view permission (same workspace) can run an
+  // Any team member with KB view permission (same workspace) can run an
   // Agent against a shared KB - the old owner-only check blocked members from
   // using Agent on shared knowledge bases.
   const kb = body.kbId ? getKb(body.kbId) : undefined;
@@ -89,7 +89,7 @@ export async function handleAgentRun(
         // attach the listener).
         let unsubscribe: (() => void) | null = null;
 
-        // P4-3: 只有真正进了队列的任务才计配额 —— 背压/入队失败时用户并没有
+        // 只有真正进了队列的任务才计配额 —— 背压/入队失败时用户并没有
         // 消耗算力，之前在建 task 后就 +1，等于让被拒绝的请求也扣一次额度。
         let queued = false;
         try {
@@ -111,8 +111,8 @@ export async function handleAgentRun(
 
           sse.send({ type: "init", taskId: task.id });
 
-          // P6-1: forward the request's traceId so the queue stage continues
-          // the same trace. P1-6: forward the UI locale (kai-locale cookie) so
+          // Forward the request's traceId so the queue stage continues
+          // The same trace. forward the UI locale (kai-locale cookie) so
           // the worker names agents / formats dates in the user's language.
           const locale = readRequestCookie(req, "kai-locale");
           await enqueue("agent-run", {
@@ -125,7 +125,7 @@ export async function handleAgentRun(
         } catch (err) {
           log.error({ err }, "[agent/run] stream error");
           reportError(err, { source: "/api/agent/run", context: `task ${task.id}` });
-          // X5/X6: distinguish queue backpressure from a real failure so the
+          // Distinguish queue backpressure from a real failure so the
           // client knows it can simply retry in a moment.
           sse.send({
             type: "error",
@@ -162,7 +162,7 @@ export async function handleAgentRun(
   );
 }
 
-/** P6-1: the trace id assigned by the proxy (or minted by withApiTrace). */
+/** The trace id assigned by the proxy (or minted by withApiTrace). */
 function traceIdOf(req: Request): string | undefined {
   return req.headers.get("x-trace-id") ?? req.headers.get("x-middleware-request-x-trace-id") ?? undefined;
 }

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Image description (P7-4) - used by:
+// Image description - used by:
 //   - parseImage: transcribes the image so scanned documents / screenshots are
 //     fully searchable (a short caption would drop most of the text)
 //   - chat multimodal: supplies the image text so the answer can reference it

@@ -1,4 +1,4 @@
-// P3-2: Auth.js v5 (next-auth) module augmentation - the bridge route reads
+// Auth.js v5 (next-auth) module augmentation - the bridge route reads
 // the OAuth provider identity (provider + providerAccountId) off the Auth.js
 // session to resolve/link the local account. DefaultSession/DefaultJWT keep
 // the standard fields; only the two OAuth claims are added.

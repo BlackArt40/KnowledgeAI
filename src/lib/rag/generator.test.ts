@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/generator (extractive demo-mode answer composition).
+// Unit tests: rag/generator (extractive demo-mode answer composition).
 import { describe, it, expect } from "vitest";
 import { generate } from "./generator";
 import type { RetrievedChunk } from "./types";

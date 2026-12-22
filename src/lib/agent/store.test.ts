@@ -177,7 +177,7 @@ describe("删除", () => {
     expect(persist.deleteByUser).toHaveBeenCalledWith(userId);
   });
 
-  it("DB 删除失败时抛错且保留内存任务（P1-2）", async () => {
+  it("DB 删除失败时抛错且保留内存任务", async () => {
     const task = makeTask(newUser());
     persist.deleteOne.mockResolvedValueOnce(false);
     await expect(deleteTask(task.id)).rejects.toThrow(/DB delete failed/);

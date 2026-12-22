@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// GraphRAG hybrid retrieval (P7-3).
+// GraphRAG hybrid retrieval.
 //
 // Augments the vector/BM25 retrieval with knowledge-graph evidence:
 //   1. extract query entities (pattern NER - cheap, deterministic)

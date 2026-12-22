@@ -16,11 +16,11 @@ import type { UsagePoint } from "@kai/shared/billing/types";
 import { log } from "@/lib/obs/log";
 
 
-// P1-9: coalesce concurrent first-request calls (the proxy fires
+// Coalesce concurrent first-request calls (the proxy fires
 // ensureHydrated() fire-and-forget on every request) into a single in-flight
 // hydration promise - the old code ran hydrateFromDb() N times in parallel,
-// duplicating rows in the in-memory stores. Reset on settle so a FAILED
-// hydration (see P1-10) retries on the next request.
+// duplicating rows in the in-memory stores. Reset on settle so a failed
+// hydration retries on the next request.
 
 /** Whether hydration has been completed. */
 export async function hydrateConversations(): Promise<number> {
@@ -46,7 +46,7 @@ export async function hydrateConversations(): Promise<number> {
         userId: c.userId,
         createdAt: c.createdAt.getTime(),
         updatedAt: c.updatedAt.getTime(),
-        // P5-3: hydrate the persisted P4-1/P4-3 fields (shared/workspaceId
+        // Hydrate the persisted fields (shared/workspaceId
         // used to be memory-only and were lost on restart) + archived/tags.
         shared: c.shared ?? undefined,
         workspaceId: c.workspaceId ?? "ws_default",
@@ -93,7 +93,7 @@ export async function hydrateModelConfigs(): Promise<number> {
         name: c.name,
         provider: c.provider,
         providerName: c.providerName,
-        // P3-4: model keys are stored encrypted in the DB (persistModelConfig);
+        // Model keys are stored encrypted in the DB (persistModelConfig);
         // decrypt back to plaintext in memory. Legacy plaintext rows pass
         // through unchanged via decryptFromString's plaintext fallback.
         apiKey: decryptFromString(c.apiKey),
@@ -115,7 +115,7 @@ export async function hydrateModelConfigs(): Promise<number> {
   }
 }
 
-/** Hydrate the P3-4 security audit trail (newest first, chain verified). */
+/** Hydrate the security audit trail (newest first, chain verified). */
 
 export async function hydrateAudit(): Promise<number> {
   const db = await getDb();
@@ -196,7 +196,7 @@ export async function hydrateNotifications(): Promise<number> {
     for (const list of store.notificationsByUser.values()) {
       (list as { createdAt: number }[]).sort((a, b) => b.createdAt - a.createdAt).splice(50);
     }
-    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store，见 hydrate.ts）。
+    // 拆环：动态 import 领域 store（db 不再静态依赖领域 store，见 hydrate.ts）。
     const { markNotificationsHydrated } = await import("@/lib/notifications/store");
     markNotificationsHydrated();
     return count;
@@ -214,7 +214,7 @@ export async function hydrateUsage(): Promise<number> {
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
   try {
-    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
+    // 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
     const { hydrateUserUsage, hydrateWorkspaceUsage } = await import("@/lib/billing/store");
     const rows = await db.usageDaily.findMany({ where: { day: { gte: monthStart } } });
     const totals = new Map<string, { qa: number; agent: number }>();

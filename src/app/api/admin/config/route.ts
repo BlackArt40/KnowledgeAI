@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getConfig, updateConfig } from "@/lib/admin/store";
 import { getProviderStatus, getEnabledCount } from "@/lib/providers/status";
-import { requireRoleJwt as requireRole } from "@/lib/auth/guard";
+import { authorize } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { SystemConfigRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const GET = withRoute("GET /api/admin/config", handleGET);
 async function handleGET(req: Request) {
-  const guard = await requireRole(req, ["owner", "admin"]);
+  const guard = await authorize(req, { minRole: "admin" });
   if (guard.error) return guard.error;
   const cfg = getConfig();
   return NextResponse.json({
@@ -26,7 +26,7 @@ async function handleGET(req: Request) {
 
 export const PATCH = withRoute("PATCH /api/admin/config", handlePATCH);
 async function handlePATCH(req: Request) {
-  const guard = await requireRole(req, ["owner", "admin"]);
+  const guard = await authorize(req, { minRole: "admin" });
   if (guard.error) return guard.error;
   const parsed = await parseBody(req, SystemConfigRequest);
   if (!parsed.ok) return parsed.response;

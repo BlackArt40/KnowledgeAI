@@ -1,4 +1,4 @@
-// F5: shared (cross-instance) jti revocation store - Redis mirror + the
+// Shared (cross-instance) jti revocation store - Redis mirror + the
 // degradation contract that /api/health/ready surfaces.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
@@ -29,7 +29,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-describe("shared jti revocation store (F5)", () => {
+describe("shared jti revocation store", () => {
   it("writes revocations with the 8-day TTL under the namespaced key", async () => {
     const set = vi.fn(async () => "OK");
     __setJtiRedisForTest(fakeClient({ set }));

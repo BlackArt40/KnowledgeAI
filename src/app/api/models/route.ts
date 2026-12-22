@@ -32,7 +32,7 @@ async function handlePOST(req: Request) {
   const preset = body.provider ? getProvider(body.provider) : undefined;
   const baseUrl = body.baseUrl ?? preset?.baseUrl ?? "";
 
-  // F1: the baseUrl is an outbound request target - reject private / loopback
+  // The baseUrl is an outbound request target - reject private / loopback
   // / link-local / cloud-metadata hosts before persisting it.
   if (baseUrl.trim()) {
     try {

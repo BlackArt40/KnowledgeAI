@@ -1,5 +1,4 @@
-// P5-4: i18n core backed by i18next (v26) - replaced the hand-rolled
-// dotted-key resolver in 2026-08 (P7-5). Message packs (zh-CN.json / en.json)
+// I18n core backed by i18next (v26). Message packs (zh-CN.json / en.json)
 // are loaded as i18next resources verbatim; keys keep the dotted-path
 // convention and {var} interpolation (configured via custom prefix/suffix).
 // Missing keys fall back to the key itself so gaps are visible during

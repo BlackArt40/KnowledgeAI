@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Theme engine (P5-5): three-mode theme (system / light / dark) + high
+// Theme engine: three-mode theme (system / light / dark) + high
 // contrast + transition animation.
 //
 // Storage keys (shared with the pre-hydration inline script in layout.tsx):

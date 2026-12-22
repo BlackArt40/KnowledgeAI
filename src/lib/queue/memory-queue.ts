@@ -32,7 +32,7 @@ interface Job {
 
 const MAX_ATTEMPTS = 3;
 const BASE_BACKOFF_MS = 2000;
-// M-4: bound the jobs map - terminal jobs (and their payloads, which can be
+// Bound the jobs map - terminal jobs (and their payloads, which can be
 // large, e.g. uploaded doc buffers) used to live for the process lifetime.
 const MAX_JOBS = 100;
 
@@ -52,7 +52,7 @@ export class MemoryQueue implements JobQueue {
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
 
   async enqueue(type: JobType, payload: Record<string, unknown>): Promise<string> {
-    // P1: duplicate enqueue (double click / reconnect / retry) reuses the
+    // Duplicate enqueue (double click / reconnect / retry) reuses the
     // live job instead of running the same task twice. Checked before
     // backpressure so a duplicate at the cap isn't rejected.
     const payloadId = typeof payload.taskId === "string"
@@ -68,7 +68,7 @@ export class MemoryQueue implements JobQueue {
       }
     }
 
-    // X5/X6 backpressure: refuse new work once the backlog hits the cap so an
+    // Backpressure: refuse new work once the backlog hits the cap so an
     // unbounded queue can't grow the process into an OOM kill.
     const maxDepth = queueMaxDepth();
     const depth = this.pendingDepth();
@@ -243,7 +243,7 @@ export class MemoryQueue implements JobQueue {
   }
 
   /**
-   * M-4: drop the oldest terminal jobs once the map exceeds MAX_JOBS so job
+   * Drop the oldest terminal jobs once the map exceeds MAX_JOBS so job
    * payloads don't stay resident for the process lifetime. Queued/active jobs
    * are never touched.
    */
@@ -254,7 +254,7 @@ export class MemoryQueue implements JobQueue {
       .filter((j) => j.status === "completed" || j.status === "failed")
       .sort((a, b) => b.createdAt - a.createdAt);
     const excess = this.jobs.size - MAX_JOBS;
-    // P1: slice(excess) deleted everything except the newest `excess` jobs -
+    // Slice(excess) deleted everything except the newest `excess` jobs -
     // far more than intended and including recent history. Keep the newest,
     // drop the oldest `excess` terminal jobs.
     for (const j of terminal.slice(-excess)) {

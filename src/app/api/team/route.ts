@@ -22,8 +22,8 @@ async function handleGET(req: Request) {
 
   const canManage = can(u.role, "member.manage");
   const team = getTeam();
-  // P1（2026-11-19 审查）：成员列表必须按租户裁剪，否则任何登录用户都能读到
-  // 全部工作区成员的邮箱与角色。sharedKbs 早在 M-12 已按工作区过滤，此处是对
+  // 成员列表必须按租户裁剪，否则任何登录用户都能读到
+  // 全部工作区成员的邮箱与角色。sharedKbs 早在 已按工作区过滤，此处是对
   // 同一端点的补齐。
   const members = listMembers(u.workspaceId);
   const stats = {
@@ -34,7 +34,7 @@ async function handleGET(req: Request) {
   };
   // Show ALL team KBs: the user's own KBs plus KBs shared by other
   // members (access != "private"). Private KBs are only visible to their owner.
-  // M-12: scope to the caller's workspace - without it, a multi-tenant deploy
+  // Scope to the caller's workspace - without it, a multi-tenant deploy
   // leaked every workspace's KB names through this endpoint.
   const sharedKbs = listAllKbs(u.workspaceId)
     .filter((kb) => {
@@ -46,6 +46,11 @@ async function handleGET(req: Request) {
     .map((kb) => {
       const owner = getUserById(kb.ownerId);
       const roles = listKbMemberRoles(kb.id);
+      const rolesByEmail: Record<string, string> = {};
+      for (const [uid, role] of Object.entries(roles)) {
+        const account = getUserById(uid);
+        if (account) rolesByEmail[account.email] = role;
+      }
       const isOwner = kb.ownerId === u.id;
       return {
         kbId: kb.id,
@@ -54,10 +59,10 @@ async function handleGET(req: Request) {
         docs: listDocuments(kb.id).length,
         ownerName: owner?.name ?? "未知",
         isOwner,
-        // P4-2: per-member role overrides. Only managers and the KB owner may
+        // Per-member role overrides. Only managers and the KB owner may
         // see the email -> role map; everyone else gets the count so the row
         // can still say "N 位成员可编辑" without leaking team-wide grants.
-        memberRoles: canManage || isOwner ? roles : {},
+        memberRoles: canManage || isOwner ? rolesByEmail : {},
         memberRoleCount: Object.keys(roles).length,
       };
     });
@@ -70,7 +75,7 @@ async function handleGET(req: Request) {
     sharedKbs,
     audit,
     // UI single source of truth: the same matrix the API enforces, so the
-    // team page never hardcodes ["owner","admin"] again.
+    // team page renders this server-side matrix instead of hardcoded roles.
     permissions: ROLE_PERMS[u.role],
     matrix: ROLE_PERMS,
   });

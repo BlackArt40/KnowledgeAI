@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/chunker (pure text splitting).
+// Unit tests: rag/chunker (pure text splitting).
 import { describe, it, expect } from "vitest";
 import { smartChunk, chunkText, __test } from "./chunker";
 

@@ -19,20 +19,20 @@ export interface PrismaUser {
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
-  /** P5-4: preferred UI language ("zh-CN" | "en"). */
+  /** Preferred UI language ("zh-CN" | "en"). */
   locale?: string | null;
-  /** P3-2: social login links, JSON map provider -> providerAccountId. */
+  /** Social login links, JSON map provider -> providerAccountId. */
   oauthLinks?: Record<string, string> | null;
-  /** P8: password reset state (SHA-256 hash + expiry). */
+  /** Password reset state (SHA-256 hash + expiry). */
   passwordResetTokenHash?: string | null;
   passwordResetExpires?: Date | null;
-  /** P8: email verification state. */
+  /** Email verification state. */
   emailVerifiedAt?: Date | null;
   verificationTokenHash?: string | null;
   verificationExpires?: Date | null;
 }
 
-/** P0: one row per user - 2FA / sessions / login history / privacy state. */
+/** One row per user - 2FA / sessions / login history / privacy state. */
 export interface PrismaUserSecurity {
   userId: string;
   twoFactor: unknown;
@@ -65,11 +65,11 @@ export interface PrismaDoc {
   content: string | null;
   url: string | null;
   chunks: number;
-  /** P4-2: document-level access override; null = inherit the KB. */
+  /** Document-level access override; null = inherit the KB. */
   access: string | null;
-  /** 2026-11-28: 向量缺失标记（旧行由 SQL 默认值 false 覆盖）。 */
+  /** 向量缺失标记（旧行由 SQL 默认值 false 覆盖）。 */
   vectorMissing?: boolean;
-  /** P3: optimistic-concurrency counter + last editor. */
+  /** Optimistic-concurrency counter + last editor. */
   version?: number;
   editedBy?: string | null;
   uploadedAt: Date;
@@ -81,7 +81,7 @@ export interface PrismaConversation {
   kbId: string;
   userId: string;
   title: string;
-  /** P5-3: persisted P4-1/P4-3 fields + archive/tags. */
+  /** Persisted fields + archive/tags. */
   shared?: boolean | null;
   workspaceId?: string | null;
   archived?: boolean | null;
@@ -97,7 +97,7 @@ export interface PrismaMessage {
   content: string;
   citations: unknown;
   createdAt: Date;
-  /** P5-3: like/dislike feedback. */
+  /** Like/dislike feedback. */
   feedback?: string | null;
   feedbackNote?: string | null;
   feedbackAt?: Date | null;
@@ -119,7 +119,7 @@ export interface PrismaAgentTask {
   shareConfig: Record<string, unknown> | null;
   versions: unknown[] | null;
   comments: unknown[] | null;
-  /** P2-1/P4-3: workflow config + tenant (worker cross-process hydration). */
+  /** Workflow config + tenant (worker cross-process hydration). */
   agents?: string[] | null;
   maxSteps?: number | null;
   template?: string | null;
@@ -185,14 +185,14 @@ export interface PrismaLoginEvent {
   createdAt: Date;
 }
 
-// P5-5: workspace row (tenant + brand color persistence).
+// Workspace row (tenant + brand color persistence).
 export interface PrismaWorkspace {
   id: string;
   name: string;
   plan: string;
   ownerId: string;
   brandColor: string;
-  /** D2: member emails persisted so membership survives restarts. */
+  /** Member emails persisted so membership survives restarts. */
   members?: string[] | null;
   createdAt: Date;
   updatedAt: Date;
@@ -239,7 +239,7 @@ export interface PrismaTeamInviteReservation {
   createdAt?: Date;
 }
 
-/** P3-4: append-only, hash-chained security audit row. */
+/** Append-only, hash-chained security audit row. */
 export interface PrismaSecurityAudit {
   id: string;
   actorId: string | null;

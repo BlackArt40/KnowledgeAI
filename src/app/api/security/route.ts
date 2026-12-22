@@ -12,11 +12,11 @@ async function handleGET(req: Request) {
   // in-memory store was reset (e.g. dev server restart).
   ensureCurrentSession(u.id, clientInfoFromRequest(req));
   // Run data-retention cleanup: delete conversations and login history
-  // older than the user's configured retention period. P1-2: DB delete is
+  // Older than the user's configured retention period. DB delete is
   // awaited; a failure must not break the settings read (retry next time).
   await runRetentionCleanup(u.id).catch(() => {});
   return NextResponse.json({ ...getSecurity(u.id), twoFactorRequired: is2FARequiredForRole(u.role) });
 }
 
-// P1-7: route-level tracing (was one of the untraced routes).
+// Route-level tracing + SLI metrics.
 export const GET = withRoute("GET /api/security", handleGET);

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Browser structured logger (P6-2): pino/browser for client-side console
+// Browser structured logger: pino/browser for client-side console
 // output (JSON-shaped objects instead of ad-hoc console.error calls).
 //
 // pino/browser has no `redact` support, so client call sites must not pass

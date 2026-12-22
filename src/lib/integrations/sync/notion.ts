@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Notion sync connector (P7-2) - import database pages into a knowledge base.
+// Notion sync connector - import database pages into a knowledge base.
 //
 // Talks to the Notion API v1 (env-gated: NOTION_TOKEN; endpoint override
 // NOTION_API_URL for acceptance tests / proxies). Blocks are converted to

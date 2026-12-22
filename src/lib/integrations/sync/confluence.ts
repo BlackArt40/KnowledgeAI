@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Confluence sync connector (P7-2) - import a space's pages into a knowledge
+// Confluence sync connector - import a space's pages into a knowledge
 // base via the Confluence Cloud REST API.
 //
 // Env-gated: CONFLUENCE_BASE_URL + CONFLUENCE_EMAIL + CONFLUENCE_TOKEN

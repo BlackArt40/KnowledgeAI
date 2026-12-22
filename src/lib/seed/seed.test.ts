@@ -1,4 +1,4 @@
-// P2-1: seed data is centralized under src/lib/seed (pure data modules) and
+// Seed data is centralized under src/lib/seed (pure data modules) and
 // demo seeds only run when no database is configured.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,7 +26,7 @@ beforeEach(() => {
   for (const k of globals) delete (globalThis as Record<string, unknown>)[k];
 });
 
-describe("demo seed data (P2-1)", () => {
+describe("demo seed data", () => {
   it("users / KB access / team records are single-sourced and internally consistent", () => {
     expect(DEMO_USERS.map((u) => u.id)).toEqual(["usr_owner", "usr_admin", "usr_editor", "usr_viewer"]);
     expect(DEMO_PASSWORD).toBe("password123");

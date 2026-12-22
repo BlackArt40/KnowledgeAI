@@ -1,4 +1,4 @@
-// P1-1: S3-mode delete fallback — deleteDocFile swallows backend failures so
+// S3-mode delete fallback — deleteDocFile swallows backend failures so
 // cleanup paths stay idempotent even when the object is already gone.
 import { describe, expect, it, vi } from "vitest";
 

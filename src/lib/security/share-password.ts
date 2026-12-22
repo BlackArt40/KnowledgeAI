@@ -1,15 +1,14 @@
 // ---------------------------------------------------------------------------
-// Share-password hashing (L-2) - PBKDF2 with a per-share random salt.
+// Share-password hashing - PBKDF2 with a per-share random salt.
 //
 // Report / document / KB share links protect their optional password with a
 // per-share random salt + 100k-iteration PBKDF2 (same primitive as user
 // passwords). Stored format: `pbkdf2-sha256$<iters>$<salt>$<hash>`.
 //
-// 2026-11-28 re-review: the legacy unsalted-SHA-256 branch was removed. Share
-// links live in an in-memory Map (no Prisma model, no persist/hydrate), and
-// every write path has produced the PBKDF2 format for a long time - a legacy
-// SHA-256 value could never exist in the store, so the branch was unreachable.
-// A stored value without the PBKDF2 prefix is now simply "wrong password".
+// Every write path stores the PBKDF2 format (`pbkdf2-sha256$...`); a stored
+// value without that prefix is always treated as "wrong password".
+// Share links live in an in-memory Map (no Prisma model, no persist/hydrate),
+// so they do not survive a restart.
 // ---------------------------------------------------------------------------
 
 import crypto from "crypto";

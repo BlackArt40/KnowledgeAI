@@ -1,8 +1,8 @@
 // ---------------------------------------------------------------------------
-// API-key scope enforcement for the public API surface (P7-1).
+// API-key scope enforcement for the public API surface.
 //
 // ApiKey.scopes are stored at creation time (see SCOPES in apikeys/types.ts).
-// 2026-11-27: the /api/v1/* prefix was merged into /api/*, so the documented
+// The /api/v1/* prefix was merged into /api/*, so the documented
 // public routes enforce scopes directly:
 //   - requests authenticated with an API key (Bearer kai_sk_...) must carry
 //     the scope required by the route, otherwise 403;
@@ -22,19 +22,14 @@ export interface ScopeCheck {
 }
 
 /**
- * Enforce `scope` for API-key callers of a public route.
- * JWT callers are never rejected here (routes apply their own RBAC checks).
+ * Validate an API-key secret and (when `scope` is given) require that scope.
+ * Shared by `requireApiKeyScope` (public routes) and `resolveAuth`/`authorize`
+ * in `src/lib/auth/guard.ts`.
  */
-export async function requireApiKeyScope(req: Request, scope: string): Promise<ScopeCheck> {
-  const authHeader = req.headers.get("authorization");
-  const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
-  if (!bearerToken || !bearerToken.startsWith("kai_sk_")) {
-    return { key: null, error: null };
-  }
-
-  // F5: shared validation (memory fast path + throttled DB fallback) so a key
+export async function authenticateApiKey(secret: string, scope?: string): Promise<ScopeCheck> {
+  // Shared validation (memory fast path + throttled DB fallback) so a key
   // created on another instance validates here without a restart.
-  const key = await validateApiKeyShared(bearerToken);
+  const key = await validateApiKeyShared(secret);
   if (!key) {
     return {
       key: null,
@@ -44,7 +39,7 @@ export async function requireApiKeyScope(req: Request, scope: string): Promise<S
       ),
     };
   }
-  if (!key.scopes.includes(scope)) {
+  if (scope && !key.scopes.includes(scope)) {
     return {
       key: null,
       error: Response.json(
@@ -54,4 +49,17 @@ export async function requireApiKeyScope(req: Request, scope: string): Promise<S
     };
   }
   return { key, error: null };
+}
+
+/**
+ * Enforce `scope` for API-key callers of a public route.
+ * JWT callers are never rejected here (routes apply their own RBAC checks).
+ */
+export async function requireApiKeyScope(req: Request, scope: string): Promise<ScopeCheck> {
+  const authHeader = req.headers.get("authorization");
+  const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  if (!bearerToken || !bearerToken.startsWith("kai_sk_")) {
+    return { key: null, error: null };
+  }
+  return authenticateApiKey(bearerToken, scope);
 }

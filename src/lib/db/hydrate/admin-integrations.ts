@@ -14,11 +14,11 @@ import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/obs/log";
 
 
-// P1-9: coalesce concurrent first-request calls (the proxy fires
+// Coalesce concurrent first-request calls (the proxy fires
 // ensureHydrated() fire-and-forget on every request) into a single in-flight
 // hydration promise - the old code ran hydrateFromDb() N times in parallel,
-// duplicating rows in the in-memory stores. Reset on settle so a FAILED
-// hydration (see P1-10) retries on the next request.
+// duplicating rows in the in-memory stores. Reset on settle so a failed
+// hydration retries on the next request.
 
 /** Whether hydration has been completed. */
 export async function hydrateWebhookSubscriptions(): Promise<number> {
@@ -77,12 +77,12 @@ export async function hydrateSystemConfig(): Promise<boolean> {
     return true;
   } catch (err) {
     log.error({ err }, "[db] hydrateSystemConfig error");
-    // P1-10: propagate - a transient failure must retry on the next request.
+    // Propagate - a transient failure must retry on the next request.
     throw err;
   }
 }
 
-// ── P7-2: Bot integration hydration ───────────────────────────────────────
+// ── Bot integration hydration ───────────────────────────────────────
 
 /**
  * Merge DB bot rows into __KAI_BOT_STORE__ so bindings survive restarts.
@@ -121,7 +121,7 @@ export async function hydrateBotIntegrations(): Promise<number> {
   }
 }
 
-// ── P7-3: Knowledge-graph hydration ───────────────────────────────────────
+// ── Knowledge-graph hydration ───────────────────────────────────────
 
 /**
  * Merge DB graph rows into __KAI_GRAPH_STORE__ so extracted entities and
@@ -189,7 +189,7 @@ export async function hydrateApiKeys(): Promise<number> {
   if (!store) return 0;
   try {
     const rows = await db.apiKey.findMany({ orderBy: { createdAt: "desc" } });
-    // P1-3 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
+    // 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
     const { mergeApiKeyRow } = await import("@/lib/apikeys/store");
     for (const r of rows) mergeApiKeyRow(r);
     return store.keys.length;

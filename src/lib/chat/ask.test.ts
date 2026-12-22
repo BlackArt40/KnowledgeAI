@@ -24,6 +24,7 @@ vi.mock("@/lib/db/persist", async (importOriginal) => {
 });
 
 import { handleChatRequest } from "./ask";
+import { askOnce } from "./ask-once";
 import { listConversations, createConversation, addMessage, setConversationShared, getConversation } from "./store";
 import { createKb, addDocument, setDocumentAccess } from "@/lib/kb/store";
 import { findUserByEmail, seed as seedUsers } from "@/lib/auth/store";
@@ -130,7 +131,7 @@ describe("handleChatRequest failure paths", () => {
   });
 });
 
-describe("shared conversation permission boundary (C3)", () => {
+describe("shared conversation permission boundary", () => {
   it("非 owner 对共享会话触发 regenerate 返回 403，且不删除他人回答", async () => {
     const kb = createKb({ name: "共享越权测试", desc: "" }, "usr_owner");
     const conv = createConversation(kb.id, "共享会话", "usr_owner", "ws_default");
@@ -186,7 +187,7 @@ describe("shared conversation permission boundary (C3)", () => {
   });
 });
 
-describe("retrieval honours document visibility (P0-2)", () => {
+describe("retrieval honours document visibility", () => {
   it("drops private-doc and missing-doc chunks for non-owners, keeps visible ones", async () => {
     const kb = createKb({ name: "文档权限测试", desc: "" }, "usr_owner");
     const pub = addDocument({
@@ -245,7 +246,7 @@ describe("retrieval honours document visibility (P0-2)", () => {
   });
 });
 
-describe("regenerate persistence guard (P1-2)", () => {
+describe("regenerate persistence guard", () => {
   it("returns 503 and keeps the old answer when DB delete fails", async () => {
     const kb = createKb({ name: "重答持久化失败测试", desc: "" }, "usr_owner");
     const conv = createConversation(kb.id, "conv", "usr_owner", "ws_default");
@@ -325,5 +326,32 @@ describe("follow-up suggestions vs. the `done` frame", () => {
     expect(mocks.suggestFollowUps).toHaveBeenCalledTimes(1);
     expect((mocks.suggestFollowUps.mock.calls as unknown as [string, string, unknown[]][])[0][1]).toBe("简短回答。");
     expect(body).toContain('"followUps":["追问B"]');
+  });
+});
+
+describe("askOnce - direct in-process pipeline", () => {
+  async function ownerUser() {
+    const row = findUserByEmail("owner@knowledgeai.dev");
+    if (!row) throw new Error("seed user missing");
+    return { id: row.id, email: row.email, name: row.name, role: row.role, workspaceId: "ws_default" };
+  }
+
+  it("collects streamed tokens without constructing an HTTP Request/Response", async () => {
+    mocks.generateStream.mockImplementation(async function* () {
+      yield { type: "token" as const, text: "直接回答。" };
+      return { text: "直接回答。", citations: [] };
+    });
+    const { kbId } = await harness();
+    const result = await askOnce(await ownerUser(), kbId, "问题");
+    expect(result.error).toBeNull();
+    expect(result.answer).toBe("直接回答。");
+    expect(mocks.recordQa).toHaveBeenCalledTimes(1);
+  });
+
+  it("maps pre-stream rejections to an error message without an HTTP route", async () => {
+    const result = await askOnce(await ownerUser(), "kb_missing", "问题");
+    expect(result.answer).toBe("");
+    expect(result.error).toBe("知识库不存在");
+    expect(mocks.generateStream).not.toHaveBeenCalled();
   });
 });

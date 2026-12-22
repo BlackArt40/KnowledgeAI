@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/parser (text/markdown/csv/html + pdf/docx/xlsx mocks).
+// Unit tests: rag/parser (text/markdown/csv/html + pdf/docx/xlsx mocks).
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { parseDocument } from "./parser";
 

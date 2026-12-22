@@ -21,11 +21,11 @@ async function handlePOST(req: Request) {
   // Re-check the workspace seat budget at accept time: invitations do not
   // reserve a seat, so a plan downgrade or concurrent invites must not oversell.
   const ws = getWorkspace(invite.workspaceId);
-  if (ws && !ws.members.includes(invite.email)) {
+  if (ws && !ws.memberIds.includes(u.id)) {
     const seats = getPlan(ws.plan).seats;
-    if (seats !== null && ws.members.length >= seats) {
+    if (seats !== null && ws.memberIds.length >= seats) {
       return NextResponse.json(
-        { error: `当前套餐席位已满（${ws.members.length}/${seats}），请联系管理员升级`, code: "seats_full" },
+        { error: `当前套餐席位已满（${ws.memberIds.length}/${seats}），请联系管理员升级`, code: "seats_full" },
         { status: 409 }
       );
     }
@@ -37,13 +37,13 @@ async function handlePOST(req: Request) {
   if (!existing) {
     return apiNotFound("邀请对应的成员记录不存在，请让管理员重新邀请");
   }
-  const member = activateMemberByEmail(invite.email, existing.role, u.name);
+  const member = await activateMemberByEmail(invite.email, existing.role, u.name);
   if (!member) {
     return apiNotFound("邀请对应的成员记录不存在，请让管理员重新邀请");
   }
   releaseInviteSeat(invite.workspaceId, invite.email);
   // Joining the workspace is what makes the team's KBs visible; a deleted
   // workspace just leaves the team membership in place.
-  await addWorkspaceMember(invite.workspaceId, invite.email);
+  await addWorkspaceMember(invite.workspaceId, u.id);
   return NextResponse.json({ ok: true, member });
 }

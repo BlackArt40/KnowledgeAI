@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// OAuth link management (P3-2) - maps provider identities (Google / GitHub)
+// OAuth link management - maps provider identities (Google / GitHub)
 // to local user accounts.
 //
 // Responsibilities:
@@ -82,7 +82,7 @@ export async function upsertOauthUser(
     profile.providerUserId
   );
   if ("error" in created) return { error: created.error };
-  // F4: an OAuth-created account is a self-registered account - it gets its
+  // An OAuth-created account is a self-registered account - it gets its
   // own tenant instead of silently reading the default organization's KBs.
   ensurePersonalWorkspace({
     ownerId: created.id,

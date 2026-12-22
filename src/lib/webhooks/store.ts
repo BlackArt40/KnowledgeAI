@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
-// Webhook subscription store (P7-1).
+// Webhook subscription store.
 //
 // In-memory store on globalThis (source of truth for reads) with write-through
 // persistence (persistWebhookSubscription / deleteWebhookSubscriptionFromDb).
-// Follows the P0-4 triad pattern: store.ts -> persist.ts -> hydrate.ts ->
+// Follows the triad pattern: store.ts -> persist.ts -> hydrate.ts ->
 // prisma/schema.prisma.
 // ---------------------------------------------------------------------------
 
@@ -84,7 +84,7 @@ export function updateWebhookSubscription(
   return next;
 }
 
-/** Delete a webhook subscription. P1-2: DB first; throws on failure so the
+/** Delete a webhook subscription. DB first; throws on failure so the
  *  subscription stays in memory (retryable) instead of resurrecting on restart. */
 export async function deleteWebhookSubscription(id: string): Promise<boolean> {
   const s = store();
@@ -172,7 +172,7 @@ export function auditWebhook(
 
 /** Emit an event to every matching ACTIVE subscription in a workspace.
  *  Returns the number of delivery jobs enqueued (0 when nothing matches).
- *  X5/X6: a per-subscription enqueue failure (e.g. queue backpressure) is
+ *  A per-subscription enqueue failure (e.g. queue backpressure) is
  *  logged and skipped - the caller's business flow must not fail because the
  *  queue is full. */
 export async function emitWebhookEvent(

@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Error reporting (P6-1): in-memory error ring + zero-dependency Sentry
+// Error reporting: in-memory error ring + zero-dependency Sentry
 // ingestion via the standard Envelope protocol.
 //
 // When `SENTRY_DSN` is set, every reportError posts a real envelope to

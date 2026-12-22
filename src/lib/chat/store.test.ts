@@ -1,4 +1,4 @@
-// Batch 2 (P1): conversation store — title derivation, feedback bookkeeping,
+// Conversation store — title derivation, feedback bookkeeping,
 // regenerate semantics and the retention/account-deletion counters. These are
 // the states the chat SSE path and the admin views read back.
 import { beforeEach, describe, expect, it, vi } from "vitest";

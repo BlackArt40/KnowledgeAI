@@ -1,4 +1,4 @@
-// P0 (batch 1): authorization matrix — every route is exercised with the same
+// Authorization matrix — every route is exercised with the same
 // five actors (anon / viewer / editor / owner / other-tenant) so a permission
 // regression shows up as a table row, not as a manual audit.
 //
@@ -72,7 +72,6 @@ beforeEach(() => {
   const foreign = createWorkspace({
     name: "外部租户",
     ownerId: "usr_admin",
-    ownerEmail: "admin@knowledgeai.dev",
     ownerName: "李芳（Admin）",
   });
   foreignWorkspaceId = foreign.id;

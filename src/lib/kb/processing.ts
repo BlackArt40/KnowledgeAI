@@ -1,11 +1,10 @@
 // ---------------------------------------------------------------------------
-// Document processing pipeline (P1-1 split from kb/store.ts).
+// Document processing pipeline (split from kb/store.ts).
 //
 // startProcessing dispatches the doc to the background job queue so the upload
 // request returns immediately. The queue handler (src/lib/queue/handlers.ts)
 // calls processDocInQueue() which runs the real parse -> chunk -> index
-// pipeline with progress updates. Replaces the old in-request setTimeout
-// simulator that blocked the request thread.
+// pipeline with progress updates.
 // ---------------------------------------------------------------------------
 import type { KnowledgeBase, KbDocument, DocStatus } from "./types";
 import { getKbStore, type KbStoreState } from "./state";
@@ -19,8 +18,8 @@ import { log } from "@/lib/obs/log";
 
 export function startProcessing(docId: string) {
   void import("@/lib/queue")
-    // P6-1: forward the request's trace id (when the upload ran under a
-    // traced route) so the background doc-process stage continues the trace.
+    // Forward the request's trace id (when the upload ran under a traced route)
+    // So the background doc-process stage continues the trace.
     .then(async ({ enqueue }) => {
       const { currentTraceCtx } = await import("@/lib/obs/context");
       const traceId = currentTraceCtx()?.traceId;
@@ -28,7 +27,7 @@ export function startProcessing(docId: string) {
     })
     .catch((e) => {
       log.error({ err: e }, "[kb] failed to enqueue doc-process");
-      // X5/X6: tell backpressure apart from a real enqueue failure so the doc
+      // Tell backpressure apart from a real enqueue failure so the doc
       // error is actionable ("retry later" vs "queue failed").
       markDocFailed(
         docId,
@@ -50,7 +49,7 @@ export function markDocFailed(docId: string, error: string): void {
   void persistDoc(doc);
 }
 
-/** 写入阶段状态：内存 + 写穿（跨进程可见）+ SSE 广播（P4-1）。 */
+/** 写入阶段状态：内存 + 写穿（跨进程可见）+ SSE 广播。 */
 function writeStage(
   store: KbStoreState,
   docId: string,
@@ -67,7 +66,7 @@ function writeStage(
   // Cross-process: persist every stage so a separate worker's progress is
   // visible to the web process (which reloads non-terminal states on read).
   void persistDoc(d);
-  // P4-1: broadcast doc progress so viewers see processing live.
+  // Broadcast doc progress so viewers see processing live.
   publish(`kb:${d.kbId}`, {
     type: "doc_status",
     kbId: d.kbId,
@@ -79,7 +78,7 @@ function writeStage(
 
 /**
  * 解析阶段：补齐正文（对象存储 / 本地卷 + 真实解析器）。
- * M-3: 上传路由只落盘并入队，文本抽取全部在队列里做，避免阻塞请求线程。
+ * 上传路由只落盘并入队，文本抽取全部在队列里做，避免阻塞请求线程。
  * NOTE: with a separate BullMQ worker process, .uploads must be a shared
  * volume (docker-compose mounts it into both web and worker services).
  */
@@ -117,14 +116,14 @@ async function indexReadyDoc(
   d.vectorMissing = !outcome?.vectorIndexed && outcome?.skipped !== "empty";
   store.docs.set(docId, d);
   void persistDoc(d);
-  // P7-3: knowledge-graph extraction (entities + relations) for GraphRAG
+  // Knowledge-graph extraction (entities + relations) for GraphRAG
   // and the graph visualization. Fire-and-forget - graph is auxiliary.
-  // P1-3: loaded lazily so the KB module does not statically depend on the
+  // Loaded lazily so the KB module does not statically depend on the
   // kg module (breaks the kg -> db -> ... -> kb -> kg cycle).
   void import("@/lib/kg/store")
     .then(({ indexDocGraph }) => indexDocGraph(kb.id, d.id, d.content ?? ""))
     .catch((e) => log.warn({ err: e }, "[kb] graph index error"));
-  // P7-1: notify webhook subscribers when a document becomes queryable.
+  // Notify webhook subscribers when a document becomes queryable.
   const { emitWebhookEvent } = await import("@/lib/webhooks/store");
   void emitWebhookEvent(kb.workspaceId, "kb.ready", {
     kbId: kb.id,

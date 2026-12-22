@@ -24,7 +24,7 @@ import { isHealthProbePath, isRateLimitExempt, resolveTraceId } from "@/lib/http
 //   - REDIS_URL set    -> Redis sliding window (multi-instance)
 //   - REDIS_URL absent -> in-memory sliding window (single-instance, demo)
 //
-// P3-3 tiered rate limiting - one dimension per request:
+// Tiered rate limiting - one dimension per request:
 //   - anonymous (no/invalid credentials)  -> ip:<ip>       @ anon limit
 //   - authenticated (JWT cookie/Bearer)   -> user:<userId> @ base limit
 //   - API key (Bearer kai_sk_...)         -> apikey:<keyId> @ key limit
@@ -34,9 +34,8 @@ import { isHealthProbePath, isRateLimitExempt, resolveTraceId } from "@/lib/http
 // Skipped for SSE streams, webhooks, and frequently-polled endpoints.
 // ---------------------------------------------------------------------------
 
-// 免限流规则在 src/lib/http/proxy-rules.ts：精确路径 / 边界安全前缀 + 方法过滤
-// （旧实现用 startsWith 前缀，整个 /api/notifications、/api/chat、
-// /api/integrations/bot 子树连写接口一起绕过了限流 —— 2026-12-16 P0-1）。
+// 免限流规则在 src/lib/http/proxy-rules.ts：精确路径 / 边界安全前缀 + 方法过滤。
+// 不要用 startsWith 前缀放行整棵子树——写接口会被一起绕过。
 // 健康探针（/api/health*）在 hydrate / 限流之前短路（见下文）。
 
 interface Tier {
@@ -50,7 +49,7 @@ interface Tier {
 // first hydration, in which case the request is treated as anonymous.
 async function tierOf(req: NextRequest): Promise<Tier> {
   const limits = getRateLimitLimits();
-  // P2: leftmost XFF is client-controlled; trust the nearest proxy's hop.
+  // Leftmost XFF is client-controlled; trust the nearest proxy's hop.
   const ip = clientIpFromHeaders(req.headers);
 
   const cookieToken = readCookie(req.headers.get("cookie"), "kai-token");
@@ -76,10 +75,10 @@ async function tierOf(req: NextRequest): Promise<Tier> {
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
 
-  // P6-1: trace id - propagate an incoming one or mint a fresh id, and make it
+  // Trace id - propagate an incoming one or mint a fresh id, and make it
   // visible to the downstream route (request headers) + the client (response
   // header). Route-level `withApiTrace` records the spans + SLIs under it.
-  // P0-1: only a well-formed client id is reused (8-64 chars [A-Za-z0-9._-]);
+  // Only a well-formed client id is reused (8-64 chars [A-Za-z0-9._-]);
   // anything else is regenerated so clients cannot inject arbitrary strings
   // into structured logs / forge trace ids.
   const traceId = resolveTraceId(req.headers.get("x-trace-id"), () => crypto.randomUUID());
@@ -89,14 +88,14 @@ export async function proxy(req: NextRequest) {
   const base = { "x-trace-id": traceId };
   const origin = req.headers.get("origin");
 
-  // P7-2 / L-1: CORS for the public API surface. The public API authenticates
+  // CORS for the public API surface. The public API authenticates
   // with headers (Bearer kai_sk_... / JWT), so it can be called cross-origin by
   // the embedded widget + the Chrome extension. Browser sessions additionally
   // carry the httpOnly kai-token cookie (see the tier resolution above). Handle
   // preflight + attach headers to the (possibly modified) response below.
-  // L-1: instead of echoing any Origin (cache-poisoning risk via a CDN),
+  // Instead of echoing any Origin (cache-poisoning risk via a CDN),
   // only reflect Origins on an explicit allowlist (CORS_ALLOWED_ORIGINS).
-  // F17: with the allowlist unset, reflection is a dev/demo convenience only -
+  // With the allowlist unset, reflection is a dev/demo convenience only -
   // a production process with no allowlist now sends NO
   // Access-Control-Allow-Origin at all. Vary: Origin is always sent so caches
   // key by it (see corsHeaders).
@@ -109,7 +108,7 @@ export async function proxy(req: NextRequest) {
 
   const withCors = origin ? { ...base, ...corsHeaders(origin) } : base;
 
-  // P0-1 (2026-12-16 review): health probes short-circuit BEFORE the cleanup
+  // Health probes short-circuit BEFORE the cleanup
   // timer, DB hydration and rate limiting. /api/health promises 200 "as long
   // as the process is alive" - awaiting hydration here let a slow/unreachable
   // DB stall liveness probes and trigger restart loops. Readiness / db checks
@@ -122,19 +121,18 @@ export async function proxy(req: NextRequest) {
   // Start periodic cleanup timer (idempotent, auto-starts on first request)
   startCleanupTimer();
 
-  // P1: await hydration before serving the request. Fire-and-forget let the
+  // Await hydration before serving the request. Fire-and-forget let the
   // first requests after a restart read empty stores (and race writes against
   // the rows being loaded). It is a one-time cost; later calls return at once.
   // config.matcher limits this proxy to /api/* - no other path reaches here.
   await ensureHydrated();
 
-  // L-9: the old `if (!pathname.startsWith("/api/")) return next()` branch was
-  // dead code - config.matcher already limits this proxy to /api/*. Removed.
+  // config.matcher limits this proxy to /api/* only.
 
-  // P0-1: rate-limit exemptions live in @/lib/http/proxy-rules (exact paths /
+  // Rate-limit exemptions live in @/lib/http/proxy-rules (exact paths /
   // boundary-safe prefixes + method filters; /events suffix for SSE streams,
-  // which enforce their own tier in-route). Prefix matching on the old
-  // SKIP_PATHS exempted whole subtrees, write endpoints included.
+  // which enforce their own tier in-route). Never widen this to prefix match
+  // on whole subtrees: write endpoints must stay rate-limited.
   if (isRateLimitExempt(pathname, req.method)) {
     return NextResponse.next({ request: { headers: requestHeaders }, headers: withCors });
   }
@@ -142,7 +140,7 @@ export async function proxy(req: NextRequest) {
   const tier = await tierOf(req);
   const result = await rateLimit(tier.key, tier.limit);
 
-  // P6-2: one structured request line per rate-limited API call (lightweight
+  // One structured request line per rate-limited API call (lightweight
   // JSON over console via log-edge.ts; Proxy runs on Node.js runtime - the
   // helper stays zero-dependency so it cannot assume Node-only globals).
   // Exempt routes (proxy-rules) skip

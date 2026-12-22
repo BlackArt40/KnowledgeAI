@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 //   3. Otherwise              -> { user, token } (session issued)
 export const POST = withRoute("POST /api/auth/login", handlePOST);
 async function handlePOST(req: Request) {
-  // P0: hydration is otherwise fire-and-forget (proxy). If the first request
+  // Hydration is otherwise fire-and-forget (proxy). If the first request
   // after a restart is a login, 2FA state may not be loaded yet and the check
   // below would be skipped - await it before making any auth decision.
   await ensureHydrated();
@@ -35,7 +35,7 @@ async function handlePOST(req: Request) {
 
   const user = await verifyCredentials(email, password);
   if (!user) {
-    // P3-4: failed password attempts are sensitive - audit them (no user id
+    // Failed password attempts are sensitive - audit them (no user id
     // exists yet, so the attempted email is recorded as the actor).
     recordAudit({
       actorId: null,
@@ -45,7 +45,7 @@ async function handlePOST(req: Request) {
       detail: "密码错误",
       ip: info.ip,
     });
-    // L-10: surface the lockout so the client can tell the user to wait
+    // Surface the lockout so the client can tell the user to wait
     // instead of retrying (which would just extend the lock window).
     if (isAccountLocked(email)) {
       return apiError(429, "account_locked", "账户已被暂时锁定，请 15 分钟后重试", { locked: true });
@@ -76,7 +76,7 @@ async function handlePOST(req: Request) {
         message: "请输入两步验证码",
       });
     }
-    // P0: a stolen password must not allow unlimited TOTP guessing. The
+    // A stolen password must not allow unlimited TOTP guessing. The
     // lockout is enforced inside verify2FALogin (5 fails / 15 min); check it
     // up front so a locked user gets an explicit 429 instead of a generic 401.
     if (is2FAVerificationLocked(user.id)) {
@@ -117,7 +117,7 @@ async function handlePOST(req: Request) {
   }
 
   // Record this real login: an active session + a login-history entry.
-  // P1-3: sessions[0].id doubles as the JWT's jti - revoking the session
+  // Sessions[0].id doubles as the JWT's jti - revoking the session
   // from settings invalidates the 7-day token immediately.
   const sessions = addSession(user.id, info);
   recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: true });

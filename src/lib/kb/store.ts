@@ -1,14 +1,14 @@
 // ---------------------------------------------------------------------------
 // In-memory KB store (demo, persisted on globalThis for dev HMR).
 //
-// P1-1 split: state/meta/seed/processing live in sibling modules
-// (state.ts / meta.ts / seed.ts / processing.ts); this file keeps the public
-// CRUD + OCC + document permission surface and re-exports the moved symbols so
-// existing callers (`@/lib/kb/store`) keep working unchanged.
+// Split: state/meta/seed/processing live in sibling modules
+// (state.ts / meta.ts / seed.ts / processing.ts); delete orchestration lives in
+// ./lifecycle.ts. This file owns the in-memory CRUD + OCC + document permission
+// surface; mutations go through commitKb()/commitDoc() so memory, write-through
+// persistence and SSE events stay in lockstep.
 // ---------------------------------------------------------------------------
 import type { KnowledgeBase, KbDocument, KbSettings } from "./types";
-import { clearDoc as vsClearDoc, clearKb as vsClearKb } from "@/lib/rag/vector-index";
-import { persistKb, persistDoc, persistDocs, deleteKbFromDb, deleteDocFromDb } from "@/lib/db/persist";
+import { persistKb, persistDoc, persistDocs } from "@/lib/db/persist";
 import { publish } from "@/lib/realtime/bus";
 import { getKbAccessFacts } from "@/lib/team/store";
 import { decideDocAccess } from "@/lib/auth/policy";
@@ -27,6 +27,43 @@ export { docTypeFromName, isTextLike, MAX_DOC_CONTENT } from "./meta";
 export { markDocFailed, processDocInQueue } from "./processing";
 
 // ---------------------------------------------------------------------------
+// Write-through helpers: every mutation must update memory, persist, and
+// publish its SSE event through one of these (never hand-roll the 3 steps).
+// ---------------------------------------------------------------------------
+function commitKb(kb: KnowledgeBase, event?: Record<string, unknown>): void {
+  getKbStore().kbs.set(kb.id, kb);
+  void persistKb(kb);
+  if (event) publish(`kb:${kb.id}`, event);
+}
+
+function commitDoc(doc: KbDocument, event?: Record<string, unknown>): void {
+  getKbStore().docs.set(doc.id, doc);
+  void persistDoc(doc);
+  if (event) publish(`kb:${doc.kbId}`, event);
+}
+
+/** Remove a KB + its documents from memory (caller already deleted DB + vectors). */
+export function removeKbFromMemory(id: string): KnowledgeBase | null {
+  const store = getKbStore();
+  const kb = store.kbs.get(id);
+  if (!kb) return null;
+  for (const doc of [...store.docs.values()]) {
+    if (doc.kbId === id) store.docs.delete(doc.id);
+  }
+  store.kbs.delete(id);
+  return kb;
+}
+
+/** Remove one document from memory (caller already deleted DB + vectors). */
+export function removeDocumentFromMemory(docId: string): KbDocument | null {
+  const store = getKbStore();
+  const doc = store.docs.get(docId);
+  if (!doc) return null;
+  store.docs.delete(docId);
+  return doc;
+}
+
+// ---------------------------------------------------------------------------
 // Public API
 // ---------------------------------------------------------------------------
 export function listKbs(ownerId?: string): KnowledgeBase[] {
@@ -37,7 +74,7 @@ export function listKbs(ownerId?: string): KnowledgeBase[] {
 }
 
 /** List ALL knowledge bases regardless of owner (for team-level features).
- *  P4-3: pass a workspaceId to scope to one tenant. */
+ *  Pass a workspaceId to scope to one tenant. */
 export function listAllKbs(workspaceId?: string): KnowledgeBase[] {
   seedKbStore();
   const all = Array.from(getKbStore().kbs.values());
@@ -79,20 +116,19 @@ export function createKb(
     version: 1,
     workspaceId,
   };
-  getKbStore().kbs.set(kb.id, kb);
-  void persistKb(kb);
+  commitKb(kb);
   return kb;
 }
 
 /**
- * Update KB settings with optimistic concurrency (P4-1): pass `baseVersion`
+ * Update KB settings with optimistic concurrency: pass `baseVersion`
  * (the version the client last saw); if the KB has moved on, returns
  * `{ conflict: true }` instead of silently overwriting. On success the
  * version is bumped and a `settings` event is broadcast on `kb:<id>`.
  */
-export function updateKbSettings(
+export function updateKb(
   id: string,
-  settings: Partial<KbSettings>,
+  patch: Partial<KbSettings> & { name?: string; desc?: string },
   opts?: { baseVersion?: number; actor?: string }
 ): { kb: KnowledgeBase; conflict: boolean } | undefined {
   seedKbStore();
@@ -101,12 +137,13 @@ export function updateKbSettings(
   if (opts?.baseVersion !== undefined && kb.version !== opts.baseVersion) {
     return { kb, conflict: true };
   }
+  const { name, desc, ...settings } = patch;
+  if (name !== undefined) kb.name = name;
+  if (desc !== undefined) kb.desc = desc;
   kb.settings = { ...kb.settings, ...settings };
   kb.version = (kb.version ?? 1) + 1;
   kb.updatedAt = Date.now();
-  getKbStore().kbs.set(id, kb);
-  void persistKb(kb);
-  publish(`kb:${id}`, {
+  commitKb(kb, {
     type: "settings",
     kbId: id,
     settings: kb.settings,
@@ -114,47 +151,6 @@ export function updateKbSettings(
     actor: opts?.actor ?? null,
   });
   return { kb, conflict: false };
-}
-
-export async function deleteKb(id: string): Promise<boolean> {
-  seedKbStore();
-  const store = getKbStore();
-  const kb = store.kbs.get(id);
-  if (!kb) return false;
-  const docs = [...store.docs.values()].filter((d) => d.kbId === id);
-  // P1-2（2026-12-17）：DB 是恢复副本，删除必须先落库并等待结果——失败直接抛错
-  // 由路由返回 5xx，不先删内存（旧实现 `void deleteKbFromDb` 失败只记日志，
-  // 重启后 KB 以空壳"复活"而文档/向量/文件已删）。P2025 视为成功，重试幂等。
-  const persisted = await deleteKbFromDb(id);
-  if (!persisted) throw new Error(`deleteKb: DB delete failed for ${id}`);
-  await vsClearKb(id);
-  for (const doc of docs) store.docs.delete(doc.id);
-  // P7-3: drop the KB's knowledge graph (entities + relations).
-  // P1-3: lazy on purpose — see the indexDocGraph note in processing.ts.
-  void import("@/lib/kg/store")
-    .then(({ clearKbGraph }) => clearKbGraph(id))
-    .catch((e) => log.warn({ err: e }, "[kb] graph clear error"));
-  // 阶段 2（删库流程）：逐个删除文档文件（S3 对象或本地文件）并清理 KB 本地
-  // 上传目录，再经 index-cleanup 清理检索索引（含远端）。文件清理统一走
-  // storage 抽象（P1-1：不再在业务模块里直接 fs.rm(.uploads/<kbId>)）。
-  void import("@/lib/storage")
-    .then(async ({ deleteDocFile, deleteKbUploads }) => {
-      await Promise.allSettled(docs.map((d) => deleteDocFile(id, d.id, d.name)));
-      await deleteKbUploads(id);
-    })
-    .catch((e) => log.warn({ err: e }, "[kb] kb file delete failed"));
-  void import("@/lib/queue")
-    .then(({ enqueue }) =>
-      enqueue("index-cleanup", {
-        kbId: id,
-        // 阶段 3：删除路径强制租户过滤（KB 对象已取出，删除内存后仍可取值）
-        workspaceId: kb.workspaceId,
-      })
-    )
-    .catch((e) => log.warn({ err: e }, "[kb] index-cleanup enqueue failed"));
-  const ok = store.kbs.delete(id);
-  if (ok) publish(`kb:${id}`, { type: "deleted", kbId: id });
-  return ok;
 }
 
 // Sum of all document sizes across every KB (bytes). Web links (size -1) are
@@ -184,14 +180,14 @@ export function getDocument(docId: string): KbDocument | undefined {
   return getKbStore().docs.get(docId);
 }
 
-// ── P4-2: document-level permission checks ────────────────────────────────
+// ── document-level permission checks ────────────────────────────────
 // Inheritance chain: doc.access (override) -> KB access -> default by name.
 // Owner always has full access; a document set to "private" is visible only
-// to the owner. P1-3: precedence rules live in `@/lib/auth/policy`; these
+// To the owner. precedence rules live in `@/lib/auth/policy`; these
 // functions only resolve the store facts (per-KB role + shared access).
 
 /** Can the user VIEW a document? Delegates to `decideDocAccess`.
- *  P1-1: pass the caller's workspaceId to enforce the tenant boundary. */
+ *  Pass the caller's workspaceId to enforce the tenant boundary. */
 export function canViewDoc(
   kb: KnowledgeBase,
   doc: KbDocument,
@@ -209,7 +205,7 @@ export function canViewDoc(
 
 /** Can the user EDIT a document? Delegates to `decideDocAccess`
  *  (owner always; private docs owner-only; a doc-level "edit" grants edit;
- *  otherwise inherits KB-level edit). P1-1: pass the caller's workspaceId. */
+ *  Otherwise inherits KB-level edit). pass the caller's workspaceId. */
 export function canEditDoc(
   kb: KnowledgeBase,
   doc: KbDocument,
@@ -230,7 +226,7 @@ export type DocSaveResult =
   | { ok: false; code: "not_found" | "conflict"; currentVersion?: number };
 
 /**
- * P3: save an edited body with optimistic concurrency.
+ * Save an edited body with optimistic concurrency.
  *
  * `baseVersion` is the version the client last saw; a mismatch means another
  * member saved in between, so we return a conflict instead of overwriting.
@@ -256,26 +252,27 @@ export function saveDocumentContent(
   doc.version = current + 1;
   doc.editedBy = actor;
   doc.updatedAt = Date.now();
-  store.docs.set(docId, doc);
-  void persistDoc(doc);
   // Collab snapshots pass silent: the Yjs `doc_yjs` events already told clients
   // about the edit, and a `doc_updated` frame would pop the "reload" banner on
   // the editor that made the change.
-  if (!opts?.silent) {
-    publish(`kb:${doc.kbId}`, {
-      type: "doc_updated",
-      kbId: doc.kbId,
-      docId,
-      name: doc.name,
-      version: doc.version,
-      editedBy: actor,
-      updatedAt: doc.updatedAt,
-    });
-  }
+  commitDoc(
+    doc,
+    opts?.silent
+      ? undefined
+      : {
+          type: "doc_updated",
+          kbId: doc.kbId,
+          docId,
+          name: doc.name,
+          version: doc.version,
+          editedBy: actor,
+          updatedAt: doc.updatedAt,
+        }
+  );
   return { ok: true, doc };
 }
 
-/** Set a document's access override (P4-2). `undefined` clears it (inherit). */
+/** Set a document's access override. `undefined` clears it (inherit). */
 export function setDocumentAccess(docId: string, access: DocAccess | null): KbDocument | undefined {
   seedKbStore();
   const store = getKbStore();
@@ -283,9 +280,7 @@ export function setDocumentAccess(docId: string, access: DocAccess | null): KbDo
   if (!doc) return undefined;
   if (access === null) delete doc.access;
   else doc.access = access;
-  store.docs.set(docId, doc);
-  void persistDoc(doc);
-  publish(`kb:${doc.kbId}`, { type: "doc_access", kbId: doc.kbId, docId, access: doc.access ?? null });
+  commitDoc(doc, { type: "doc_access", kbId: doc.kbId, docId, access: doc.access ?? null });
   return doc;
 }
 
@@ -295,7 +290,7 @@ export function addDocument(input: {
   size: number;
   url?: string;
   content?: string;
-  /** M-3: skip the auto-enqueue so the caller can persist the file to disk
+  /** Skip the auto-enqueue so the caller can persist the file to disk
    *  FIRST (avoiding a parse race), then enqueue doc-process explicitly. */
   skipEnqueue?: boolean;
 }): KbDocument {
@@ -316,52 +311,18 @@ export function addDocument(input: {
     content: input.content,
     uploadedAt: Date.now(),
   };
-  store.docs.set(doc.id, doc);
-  void persistDoc(doc);
-  if (kb) {
-    kb.updatedAt = Date.now();
-    store.kbs.set(kb.id, kb);
-  }
-  // P4-1: broadcast the new document (without its extracted content).
-  publish(`kb:${input.kbId}`, {
+  // Broadcast the new document (without its extracted content).
+  commitDoc(doc, {
     type: "docs",
     kbId: input.kbId,
     doc: { id: doc.id, kbId: doc.kbId, name: doc.name, type: doc.type, size: doc.size, status: doc.status, progress: doc.progress, uploadedAt: doc.uploadedAt },
   });
+  if (kb) {
+    kb.updatedAt = Date.now();
+    store.kbs.set(kb.id, kb);
+  }
   if (!input.skipEnqueue) startProcessing(doc.id);
   return doc;
-}
-
-export async function deleteDocument(docId: string): Promise<boolean> {
-  seedKbStore();
-  const store = getKbStore();
-  const doc = store.docs.get(docId);
-  if (!doc) return false;
-  // P1-2：先删库再删内存；失败抛错（路由返回 5xx），不留下重启后复活的文档行。
-  const persisted = await deleteDocFromDb(docId);
-  if (!persisted) throw new Error(`deleteDocument: DB delete failed for ${docId}`);
-  await vsClearDoc(doc.kbId, docId);
-  const ok = store.docs.delete(docId);
-  if (ok) {
-    publish(`kb:${doc.kbId}`, { type: "doc_deleted", kbId: doc.kbId, docId });
-    // 阶段 2（删库流程）：业务侧删除文件（S3 对象或本地文件），
-    // 并经 index-cleanup 队列清理检索索引（单体模式为进程内向量库——
-    // 重复清除无害）。失败随队列重试/死信。
-    void import("@/lib/storage")
-      .then(({ deleteDocFile }) => deleteDocFile(doc.kbId, docId, doc.name))
-      .catch((e) => log.warn({ err: e }, "[kb] doc file delete failed"));
-    void import("@/lib/queue")
-      .then(({ enqueue }) =>
-        enqueue("index-cleanup", {
-          kbId: doc.kbId,
-          docId,
-          // 阶段 3：删除路径强制租户过滤 —— workspaceId 随载荷传给远端
-          workspaceId: getKb(doc.kbId)?.workspaceId,
-        })
-      )
-      .catch((e) => log.warn({ err: e }, "[kb] index-cleanup enqueue failed"));
-  }
-  return ok;
 }
 
 /**

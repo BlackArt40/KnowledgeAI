@@ -18,7 +18,7 @@ export interface JobResult {
 
 export type JobHandler = (payload: Record<string, unknown>) => Promise<JobResult>;
 
-// ── X5/X6: queue backpressure ─────────────────────────────────────────────
+// ── queue backpressure ─────────────────────────────────────────────
 //
 // The queues had no depth cap - an unbounded backlog could grow until the
 // process was OOM-killed. enqueue() now refuses new work once a queue's
@@ -38,7 +38,7 @@ export function queueMaxDepth(): number {
 /** Thrown by enqueue() when a queue's backlog is at (or above) the cap.
  *  Callers map it to a retryable 503-style response, or skip best-effort
  *  work (webhooks) rather than failing the user's request.
- *  P1-3: class lives in `@/lib/queue-errors`; re-exported here so existing
+ *  Class lives in `@/lib/queue-errors`; re-exported here so existing
  *  imports (`./interface`, `@/lib/queue`) keep working. */
 export { QueueBackpressureError } from "@/lib/queue-errors";
 

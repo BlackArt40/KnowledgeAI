@@ -6,8 +6,8 @@ import { apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
-// P5-3: GET /api/chat/feedback - recent like/dislike feedback across the
-// caller's conversations (workspace-scoped, P4-3), newest first. The feedback
+// GET /api/chat/feedback - recent like/dislike feedback across the
+// Caller's conversations (workspace-scoped), newest first. The feedback
 // itself is what the RAG retrieval loop consumes (down-weighting disliked
 // citations); this endpoint makes the data queryable (e.g. review / tuning).
 export const GET = withRoute("GET /api/chat/feedback", handleGET);

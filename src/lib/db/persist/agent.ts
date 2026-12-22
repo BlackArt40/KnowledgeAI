@@ -77,9 +77,9 @@ export async function persistTask(task: {
   }
 }
 
-/** M-8: delete an agent task row (deleteTask() used to only drop the
+/** Delete an agent task row (deleteTask used to only drop the
  *  in-memory entry, so deleted tasks resurrected after a restart).
- *  P1-2: returns false on failure so deleteTask() can abort before removing
+ *  Returns false on failure so deleteTask can abort before removing
  *  the in-memory row; DB disabled / P2025 (already absent) count as success. */
 export async function deleteAgentTaskFromDb(taskId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;
@@ -96,7 +96,7 @@ export async function deleteAgentTaskFromDb(taskId: string): Promise<boolean> {
 }
 
 /** Delete all tasks for a user (account deletion). Returns false on failure
- *  (P1-2: callers abort account deletion before touching memory). */
+ *  (callers abort account deletion before touching memory). */
 export async function deleteAgentTasksByUserFromDb(userId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;
   const db = await getDb();

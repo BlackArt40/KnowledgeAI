@@ -5,7 +5,9 @@ import {
   getKbAccess,
   setKbMemberRole,
   listKbMemberRoles,
+  findMemberByUserId,
 } from "@/lib/team/store";
+import { findUserByEmail } from "@/lib/auth/store";
 import { getKb } from "@/lib/kb/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { can } from "@/lib/team/rbac";
@@ -29,7 +31,7 @@ const ACCESS_LABEL: Record<KbAccess, string> = {
 // PATCH /api/team/kb-access
 // Body forms:
 //   { kbId, access }              -> shared access level (view/edit/private)
-//   { kbId, email, role }         -> per-member role override (P4-2:
+//   { kbId, email, role } -> per-member role override (
 //                                     "editor" | "viewer" | null to clear)
 // Who may call: team Owner/Admin (member.manage) OR the KB's owner. The KB
 // owner is the authority for their own library - they must not need a global
@@ -44,7 +46,7 @@ async function handlePATCH(req: Request) {
   const body = parsed.data;
   const kb = getKb(body.kbId);
   if (!kb) return apiNotFound("知识库不存在");
-  // P4-3: tenant boundary. The KB comes from a caller-supplied id, so this
+  // Tenant boundary. The KB comes from a caller-supplied id, so this
   // route must scope exactly like /api/knowledge-base/[id] (canViewKb /
   // canEditKb already deny the cross-workspace read). Without it an admin of
   // another workspace could rewrite kbAccess on a KB they cannot even read:
@@ -58,7 +60,7 @@ async function handlePATCH(req: Request) {
     return apiForbidden("权限不足：仅 Owner/Admin 或知识库所有者可调整共享权限");
   }
 
-  // Per-member role override (P4-2) - only the KB owner may set member roles.
+  // Per-member role override - only the KB owner may set member roles.
   // Team managers can change the shared access level, but delegating access to
   // a specific person stays with the library's owner.
   if (body.email !== undefined) {
@@ -66,14 +68,15 @@ async function handlePATCH(req: Request) {
       return apiForbidden("仅知识库所有者可设置成员权限");
     }
     const email = body.email.trim().toLowerCase();
-    if (!findMemberByEmail(email)) {
+    const account = findUserByEmail(email);
+    if (!account || !(findMemberByUserId(account.id) ?? findMemberByEmail(email))) {
       return apiNotFound("该邮箱不是团队成员");
     }
     if (body.role !== "editor" && body.role !== "viewer" && body.role !== null) {
       return apiBadRequest("role 必须是 editor / viewer / null");
     }
-    const prev = listKbMemberRoles(kb.id)[email] ?? null;
-    setKbMemberRole(kb.id, email, body.role);
+    const prev = listKbMemberRoles(kb.id)[account.id] ?? null;
+    setKbMemberRole(kb.id, account.id, body.role);
     recordAudit({
       actorId: u.id,
       actor: u.name,

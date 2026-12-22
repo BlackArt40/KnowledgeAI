@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
-// Document share links (P4-2): time-limited public access to a single
+// Document share links: time-limited public access to a single
 // document. Mirrors the Agent report share pattern (src/lib/agent/store.ts
 // ShareConfig): expiry / password / view limit, 410/401/403 error codes.
 // One active link per document; revoking removes it entirely.
+// EPHEMERAL (memory-only): no Prisma model/persist - links vanish on restart
+// (see src/lib/db/store-registry.ts).
 // ---------------------------------------------------------------------------
 
 import crypto from "crypto";
@@ -15,7 +17,7 @@ export interface DocShare {
   createdBy: string;
   createdAt: number;
   expiresAt?: number;   // epoch ms; undefined = never expires
-  passwordHash?: string; // L-2: PBKDF2+salt (see share-password.ts); undefined = no password
+  passwordHash?: string; // PBKDF2+salt (see share-password.ts); undefined = no password
   maxViews?: number;    // undefined = unlimited
   views: number;
 }
@@ -32,7 +34,7 @@ function genToken(): string {
   return "sh_" + crypto.randomBytes(12).toString("hex");
 }
 
-// L-2: hash/verify moved to src/lib/security/share-password.ts (PBKDF2+salt).
+// Hash/verify moved to src/lib/security/share-password.ts (PBKDF2+salt).
 // Re-exported so existing call sites keep their imports.
 export { hashSharePassword, verifySharePassword };
 

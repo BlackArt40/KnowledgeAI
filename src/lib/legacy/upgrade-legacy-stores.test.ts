@@ -1,4 +1,4 @@
-// P2-2: centralized legacy store upgrades (shape guards + row field backfills).
+// Centralized legacy store upgrades (shape guards + row field backfills).
 import { afterEach, describe, expect, it } from "vitest";
 import { upgradeLegacyStores } from "./upgrade-legacy-stores";
 
@@ -12,7 +12,7 @@ afterEach(() => {
   for (const k of keys) delete g[k];
 });
 
-describe("upgradeLegacyStores (P2-2)", () => {
+describe("upgradeLegacyStores", () => {
   it("backfills legacy KnowledgeBase rows (ownerId/version/workspaceId)", () => {
     const oldRow: Record<string, unknown> = { id: "kb_old", name: "旧库" };
     const complete: Record<string, unknown> = { id: "kb_new", ownerId: "usr_admin", version: 3, workspaceId: "ws_x" };
@@ -22,7 +22,7 @@ describe("upgradeLegacyStores (P2-2)", () => {
     expect(complete).toMatchObject({ ownerId: "usr_admin", version: 3, workspaceId: "ws_x" });
   });
 
-  it("adds missing team kbMemberRoles map (P4-2)", () => {
+  it("adds missing team kbMemberRoles map", () => {
     g.__KAI_TEAM_STORE__ = { team: {}, members: new Map(), audit: [], kbAccess: new Map(), seeded: true };
     upgradeLegacyStores();
     const team = g.__KAI_TEAM_STORE__ as { kbMemberRoles: unknown };

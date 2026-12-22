@@ -1,13 +1,23 @@
 // ---------------------------------------------------------------------------
-// API route auth guard - role-based access control for server-side routes.
+// API route auth + authorization entry points.
+//
+// Credential parsing and live-account resolution live here (and only here):
+//   - resolveAuth()  parses kai-token cookie / Bearer JWT / Bearer kai_sk_ API key,
+//                    resolves the live user + workspace, and returns a discriminated
+//                    result (or the 401/403 Response to return).
+//   - authorize()    adds the standard route gates (API-key scope, capability,
+//                    minimum role tier) on top of resolveAuth().
+//   - getRequestUser() / getRequestIdentity() are thin era-compatible wrappers
+//                    for routes that only need the authenticated identity.
 // ---------------------------------------------------------------------------
-
 import { verifyToken } from "@/lib/auth/session";
-import { validateApiKey } from "@/lib/apikeys/store";
-import { getUserById } from "@/lib/auth/store";
+import { authenticateApiKey } from "@/lib/apikeys/scopes";
+import { getUserById, type User } from "@/lib/auth/store";
 import { resolveWorkspace } from "@/lib/workspace/store";
 import { readRequestCookie } from "@/lib/http/cookies";
 import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
+import { atLeastRole, can, type Permission } from "@/lib/auth/policy";
+import type { ApiKey } from "@/lib/apikeys/types";
 import type { Role } from "@/lib/team/types";
 
 /** Authenticated user resolved from a request. */
@@ -16,7 +26,7 @@ export interface RequestUser {
   email: string;
   name: string;
   role: Role;
-  /** P4-3: the tenant (workspace) this request operates in - resolved from
+  /** The tenant (workspace) this request operates in - resolved from
    *  the `kai-workspace` cookie, validated against workspace membership. */
   workspaceId: string;
 }
@@ -29,57 +39,58 @@ export interface RequestIdentity extends Omit<RequestUser, "workspaceId"> {
 }
 
 /**
- * Shared RequestUser constructor (P7-2): builds a RequestUser from a store
- * User + optional workspace cookie. Used by the session path, the API-key
- * path AND the bot-integration path - one decision, three call sites, so
- * workspace resolution rules can't drift between them.
+ * Shared RequestUser constructor: builds a RequestUser from a store
+ * User + optional workspace cookie. Used by the API-key path and the
+ * bot-integration path, so workspace resolution rules can't drift.
  *
  * Returns null when the account belongs to no tenant at all: a request must
- * never be served on the shared default tenant's behalf (P1, review 2026-11-19).
+ * never be served on the shared default tenant's behalf.
  */
 export function requestUserFromUser(
   user: { id: string; email: string; name: string; role: Role },
   workspaceCookie: string | null = null
 ): RequestUser | null {
-  const workspace = resolveWorkspace(user.id, user.email, workspaceCookie);
+  const workspace = resolveWorkspace(user.id, workspaceCookie);
   if (!workspace) return null;
+  return toRequestUser(user, workspace.id);
+}
+
+function toRequestUser(
+  user: Pick<User, "id" | "email" | "name" | "role">,
+  workspaceId: string
+): RequestUser {
   return {
     id: user.id,
     email: user.email,
     name: user.name,
     role: user.role,
-    workspaceId: workspace.id,
+    workspaceId,
   };
 }
 
-/** Extract + verify the authenticated user from a Request (cookie or Bearer).
- *  Returns the user (id/email/name/role/workspaceId) or null if not
- *  authenticated. The workspace comes from the `kai-workspace` cookie; an
- *  unknown / non-member workspace is ignored, and an account that belongs to no
- *  workspace at all is rejected (null) rather than served on the shared tenant.
- *  `opts.allowApiKey` (default false): only routes with an explicit API-key
- *  contract may opt in. Legacy/internal routes stay session-only, so a
- *  low-scope key cannot reach account, team, security or admin actions. */
-export async function getRequestUser(
-  req: Request,
-  opts?: { allowApiKey?: boolean }
-): Promise<RequestUser | null> {
+interface Credentials {
+  cookieToken: string | null;
+  bearerToken: string | null;
+}
+
+function readCredentials(req: Request): Credentials {
   const cookieToken = readRequestCookie(req, "kai-token");
   const authHeader = req.headers.get("authorization");
   const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
+  return { cookieToken, bearerToken };
+}
 
-  // If the Bearer token looks like an API key (kai_sk_...), validate it as such
-  // and resolve the key owner's identity.
-  if (opts?.allowApiKey === true && bearerToken && bearerToken.startsWith("kai_sk_")) {
-    const apiKey = validateApiKey(bearerToken);
-    if (!apiKey) return null;
-    const owner = getUserById(apiKey.userId);
-    if (!owner || owner.status !== "active") return null;
-    return requestUserFromUser(owner, readRequestCookie(req, "kai-workspace"));
-  }
+interface SessionResolution {
+  user: User;
+  workspaceId: string | null;
+}
 
+/** Verify a session JWT (cookie or Bearer) and resolve the live account.
+ *  Never accepts API keys: a `kai_sk_` token is not a JWT. */
+async function resolveSession(req: Request): Promise<SessionResolution | null> {
+  const { cookieToken, bearerToken } = readCredentials(req);
   const token = cookieToken || bearerToken;
-  if (!token) return null;
+  if (!token || token.startsWith("kai_sk_")) return null;
   const payload = await verifyToken(token);
   if (!payload) return null;
   // Resolve the live account instead of trusting the token's role/status
@@ -88,92 +99,122 @@ export async function getRequestUser(
   // the store lookup is reliable here.
   const current = getUserById(payload.id);
   if (!current || current.status !== "active") return null;
-  return requestUserFromUser(current, readRequestCookie(req, "kai-workspace"));
+  const workspace = resolveWorkspace(current.id, readRequestCookie(req, "kai-workspace"));
+  return { user: current, workspaceId: workspace?.id ?? null };
 }
 
-/** JWT-session-only variant for internal routes (P1-6). */
-function getRequestUserJwtOnly(req: Request): Promise<RequestUser | null> {
-  return getRequestUser(req, { allowApiKey: false });
+export interface ResolveAuthOptions {
+  /** Only routes with an explicit API-key contract may opt in. */
+  allowApiKey?: boolean;
+  /** Required scope for API-key callers (JWT sessions pass through). */
+  apiKeyScope?: string;
 }
 
-/** Identity without a tenant: verified session + live account, no workspace.
- *
- *  For routes that legitimately run BEFORE the caller belongs to a tenant -
- *  accepting/rejecting an invite is the canonical case (the account is created
- *  by registration and only joins the workspace through this very call). Since
- *  `getRequestUser` now fails closed when no tenant resolves, those routes must
- *  not use it. This variant is identity-only: never use it to read tenant data.
+export interface ResolvedAuth {
+  kind: "session" | "apikey";
+  user: RequestUser;
+  apiKey: ApiKey | null;
+}
+
+export type ResolveAuthResult =
+  | { ok: true; auth: ResolvedAuth }
+  | { ok: false; error: Response };
+
+/**
+ * Single credential-resolution path for API routes.
+ * - No/malformed/inactive credentials -> `{ ok: false, error: 401/403 Response }`.
+ * - A `kai_sk_` Bearer token is only accepted when `allowApiKey` is true;
+ *   otherwise it is not a JWT and resolves to 401.
+ * - Accounts that belong to no workspace at all are rejected (401) rather
+ *   than served on the shared tenant.
  */
-export async function getRequestIdentity(req: Request): Promise<RequestIdentity | null> {
-  const cookieToken = readRequestCookie(req, "kai-token");
-  const authHeader = req.headers.get("authorization");
-  const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7) : null;
-  const token = cookieToken || bearerToken;
-  if (!token) return null;
-  const payload = await verifyToken(token);
-  if (!payload) return null;
-  const current = getUserById(payload.id);
-  if (!current || current.status !== "active") return null;
-  const ws = resolveWorkspace(current.id, current.email, readRequestCookie(req, "kai-workspace"));
+export async function resolveAuth(
+  req: Request,
+  opts: ResolveAuthOptions = {}
+): Promise<ResolveAuthResult> {
+  const { bearerToken } = readCredentials(req);
+  const keyBearer = bearerToken?.startsWith("kai_sk_") ? bearerToken : null;
+
+  if (opts.allowApiKey === true && keyBearer) {
+    const checked = await authenticateApiKey(keyBearer, opts.apiKeyScope);
+    if (checked.error || !checked.key) {
+      return { ok: false, error: checked.error ?? apiUnauthorized() };
+    }
+    const owner = getUserById(checked.key.userId);
+    if (!owner || owner.status !== "active") return { ok: false, error: apiUnauthorized() };
+    const workspace = resolveWorkspace(owner.id, readRequestCookie(req, "kai-workspace"));
+    if (!workspace) return { ok: false, error: apiUnauthorized() };
+    return {
+      ok: true,
+      auth: { kind: "apikey", user: toRequestUser(owner, workspace.id), apiKey: checked.key },
+    };
+  }
+
+  const session = await resolveSession(req);
+  if (!session || !session.workspaceId) return { ok: false, error: apiUnauthorized() };
   return {
-    id: current.id,
-    email: current.email,
-    name: current.name,
-    role: current.role,
-    workspaceId: ws?.id ?? null,
+    ok: true,
+    auth: { kind: "session", user: toRequestUser(session.user, session.workspaceId), apiKey: null },
   };
 }
 
-/** Require one of the given roles for an API route.
- *  Usage:
- *    const guard = await requireRole(req, ["owner", "admin"]);
- *    if (guard.error) return guard.error;
- *    // guard.user is authorized
- */
-export async function requireRole(
+/** Thin wrapper: authenticated user or null (legacy call sites). */
+export async function getRequestUser(
   req: Request,
-  roles: Role[]
-): Promise<
-  { user: RequestUser; error: null } | { user: null; error: Response }
-> {
-  const u = await getRequestUser(req);
-  if (!u) {
-    return {
-      user: null,
-      error: apiUnauthorized(),
-    };
-  }
-  if (!roles.includes(u.role)) {
-    return {
-      user: null,
-      error: apiForbidden(),
-    };
-  }
-  return { user: u, error: null };
+  opts: ResolveAuthOptions = {}
+): Promise<RequestUser | null> {
+  const resolved = await resolveAuth(req, opts);
+  return resolved.ok ? resolved.auth.user : null;
 }
 
-/** P1-6: role gate for internal / legacy routes that must NEVER accept API
- *  keys - only a real JWT session (cookie/Bearer JWT) satisfies it. An API
- *  key authenticates as its owner, so an admin-owned key with kb:read scope
- *  would otherwise pass requireRole and reach /api/admin/*. */
-export async function requireRoleJwt(
+/** Identity without requiring a tenant: verified session + live account.
+ *  For routes that legitimately run BEFORE the caller belongs to a tenant
+ *  (accepting/rejecting an invite, first-workspace creation). Never use it to
+ *  read tenant data. */
+export async function getRequestIdentity(req: Request): Promise<RequestIdentity | null> {
+  const session = await resolveSession(req);
+  if (!session) return null;
+  return {
+    id: session.user.id,
+    email: session.user.email,
+    name: session.user.name,
+    role: session.user.role,
+    workspaceId: session.workspaceId,
+  };
+}
+
+export interface AuthorizeOptions extends ResolveAuthOptions {
+  /** Capability gate from the role matrix (`src/lib/auth/policy.ts`). */
+  permission?: Permission;
+  /** Minimum role tier (e.g. "admin" allows owner + admin). */
+  minRole?: Role;
+}
+
+export type AuthorizeResult =
+  | { user: RequestUser; apiKey: ApiKey | null; error: null }
+  | { user: null; apiKey: null; error: Response };
+
+/**
+ * Authorize an API route: resolve credentials, enforce API-key scope, then
+ * require the capability / minimum role tier. Route handlers should use this
+ * instead of inlining role arrays or role comparisons.
+ */
+export async function authorize(
   req: Request,
-  roles: Role[]
-): Promise<
-  { user: RequestUser; error: null } | { user: null; error: Response }
-> {
-  const u = await getRequestUserJwtOnly(req);
-  if (!u) {
-    return {
-      user: null,
-      error: apiUnauthorized(),
-    };
+  opts: AuthorizeOptions = {}
+): Promise<AuthorizeResult> {
+  const resolved = await resolveAuth(req, {
+    allowApiKey: opts.allowApiKey,
+    apiKeyScope: opts.apiKeyScope,
+  });
+  if (!resolved.ok) return { user: null, apiKey: null, error: resolved.error };
+
+  const { user, apiKey } = resolved.auth;
+  if (opts.permission && !can(user.role, opts.permission)) {
+    return { user: null, apiKey: null, error: apiForbidden() };
   }
-  if (!roles.includes(u.role)) {
-    return {
-      user: null,
-      error: apiForbidden(),
-    };
+  if (opts.minRole && !atLeastRole(user.role, opts.minRole)) {
+    return { user: null, apiKey: null, error: apiForbidden() };
   }
-  return { user: u, error: null };
+  return { user, apiKey, error: null };
 }

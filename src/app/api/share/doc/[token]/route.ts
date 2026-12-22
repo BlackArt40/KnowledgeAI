@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ token: string }> };
 
-// GET /api/share/doc/[token] - PUBLIC access to a shared document (P4-2).
+// GET /api/share/doc/[token] - PUBLIC access to a shared document.
 // No authentication: the share token itself is the credential. Error codes
 // follow the Agent share convention: 410 expired / 401 need password /
 // 403 view limit exhausted / 404 unknown or revoked.
@@ -18,7 +18,7 @@ async function handleGET(req: Request, { params }: Params) {
   const rl = await publicShareRateLimit(clientIpFromHeaders(req.headers));
   if (!rl.allowed) return rateLimitResponse(rl, "share");
   const { token } = await params;
-  // P2: prefer the header (query strings leak into access logs / Referer).
+  // Prefer the header (query strings leak into access logs / Referer).
   // Query is kept for backwards compatibility with already-shared links.
   const password =
     req.headers.get("x-share-password") ??

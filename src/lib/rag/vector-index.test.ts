@@ -1,4 +1,4 @@
-// P6-3 unit tests: rag/vector-index (public API over the memory backend).
+// Unit tests: rag/vector-index (public API over the memory backend).
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import { indexChunks, clearDoc, clearKb, search, chunkCount, getKbEmbeddingSpace } from "./vector-index";
 import { embed } from "@/lib/llm/embeddings";

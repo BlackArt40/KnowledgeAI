@@ -1,4 +1,4 @@
-// P2 regression: new API keys must be stored one-way (sha256$) and expire;
+// Regression: new API keys must be stored one-way (sha256$) and expire;
 // legacy AES-encrypted rows must keep validating during the migration window.
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,7 +19,7 @@ beforeEach(() => {
   g.__KAI_APIKEY_STORE__ = undefined;
 });
 
-describe("API key hashing + expiry (P2)", () => {
+describe("API key hashing + expiry", () => {
   it("stores only sha256$ and still validates the plaintext", () => {
     const key = createKey("test", ["kb:read"], "usr_1", null);
 

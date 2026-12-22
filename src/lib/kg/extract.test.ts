@@ -1,4 +1,4 @@
-// P7-3 unit tests: entity extraction (pattern NER) - deterministic demo path.
+// Unit tests: entity extraction (pattern NER) - deterministic demo path.
 import { describe, it, expect } from "vitest";
 import { extractEntities, extractRelations, aggregateMentions } from "./extract";
 

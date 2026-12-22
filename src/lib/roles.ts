@@ -1,4 +1,4 @@
-// P7-5: RBAC primitives (role type + display labels), extracted from
+// RBAC primitives (role type + display labels), extracted from
 // team/types so the auth module no longer depends on team (breaks the
 // auth <-> team module cycle). team/types re-exports Role for compatibility.
 export type Role = "owner" | "admin" | "editor" | "viewer";

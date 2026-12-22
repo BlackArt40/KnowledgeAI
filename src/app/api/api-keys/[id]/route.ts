@@ -40,7 +40,7 @@ async function handleDELETE(req: Request, { params }: Params) {
   try {
     ok = await deleteKey(id, u.id);
   } catch {
-    // P1-2：DB 删除失败时密钥仍在内存，返回 5xx 可重试。
+    // DB 删除失败时密钥仍在内存，返回 5xx 可重试。
     return apiInternalError("删除失败，请稍后重试");
   }
   if (!ok) return apiNotFound("密钥不存在");

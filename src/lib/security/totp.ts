@@ -1,10 +1,9 @@
 // ---------------------------------------------------------------------------
 // TOTP (Time-Based One-Time Password) - RFC 6238 via otplib v13.
 //
-// otplib is the standard TOTP/HOTP library (RFC 6238/4226) - replaced the
-// hand-rolled HMAC implementation in 2026-08 (P7-5). Compatible with Google
-// Authenticator, Microsoft Authenticator, 1Password, Authy, and any standard
-// TOTP app. otplib's epoch is in SECONDS (not ms).
+// otplib is the standard TOTP/HOTP library (RFC 6238/4226). Compatible with
+// Google Authenticator, Microsoft Authenticator, 1Password, Authy, and any
+// standard TOTP app. otplib's epoch is in SECONDS (not ms).
 // ---------------------------------------------------------------------------
 
 import { generateSecret as otplibSecret, generateSync, generateURI } from "otplib";

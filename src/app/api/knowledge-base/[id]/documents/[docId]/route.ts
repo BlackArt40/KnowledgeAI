@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getKb, getDocument, deleteDocument, canViewDoc, canEditDoc, setDocumentAccess } from "@/lib/kb/store";
+import { getKb, getDocument, canViewDoc, canEditDoc, setDocumentAccess } from "@/lib/kb/store";
+import { deleteDocument } from "@/lib/kb/lifecycle";
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { notifyKbOwner } from "@/lib/team/notify";
@@ -18,8 +19,8 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string; docId: string }> };
 
-// P4-2: document-level permission checks on top of the KB checks (P3-4).
-// D4: the workspace boundary is passed for EVERY verb - a GET that omitted it
+// Document-level permission checks on top of the KB checks.
+// The workspace boundary is passed for EVERY verb - a GET that omitted it
 // let a user from another tenant read the doc metadata AND content.
 async function loadDoc(req: Request, docId: string) {
   const u = await getRequestUser(req);
@@ -43,7 +44,7 @@ async function handleGET(req: Request, { params }: Params) {
 }
 
 // PATCH /api/knowledge-base/[id]/documents/[docId] — set document-level access
-// { access: "view" | "edit" | "private" | null } (P4-2, edit permission).
+// { access: "view" | "edit" | "private" | null } (edit permission).
 // null clears the override (inherit KB access). Audited via doc.access_change.
 export const PATCH = withRoute("PATCH /api/knowledge-base/[id]/documents/[docId]", handlePATCH);
 async function handlePATCH(req: Request, { params }: Params) {
@@ -89,7 +90,7 @@ async function handleDELETE(req: Request, { params }: Params) {
   try {
     ok = await deleteDocument(docId);
   } catch (err) {
-    // P1-2：DB 删除失败时内存未动，明确返回 5xx 让客户端重试（幂等）。
+    // DB 删除失败时内存未动，明确返回 5xx 让客户端重试（幂等）。
     log.error({ err, docId }, "[kb] deleteDocument failed");
     return apiInternalError("删除失败，请稍后重试");
   }

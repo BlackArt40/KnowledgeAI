@@ -1,4 +1,4 @@
-// P0 regression: /api/models/fetch-list used to validate the original baseUrl
+// Regression: /api/models/fetch-list used to validate the original baseUrl
 // but then fetch it with the default redirect:"follow", so a public host could
 // 302 the server into the cloud metadata service. It also echoed the first
 // 200 chars of non-2xx bodies back to the caller.

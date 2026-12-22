@@ -1,25 +1,23 @@
-// P7-2: Notion sync - import a database's pages into a knowledge base.
+import { withRoute } from "@/lib/http/route";
+// Notion sync - import a database's pages into a knowledge base.
 // POST /api/integrations/sync/notion  { kbId, databaseId, token? }
 // Auth: login session or API key with kb:write. Token resolution: body
 // token wins, else NOTION_TOKEN env. 400 when neither is configured.
 import { NextResponse } from "next/server";
 import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
-import { getRequestUser } from "@/lib/auth/guard";
-import { requireApiKeyScope } from "@/lib/apikeys/scopes";
+import { authorize } from "@/lib/auth/guard";
 import { syncNotionToKb } from "@/lib/integrations/sync";
 import { isNotionConfigured } from "@/lib/integrations/sync/notion";
-import { withApiTrace } from "@/lib/obs/trace";
 import { NotionSyncRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
-import { apiBadRequest, apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiBadRequest, apiError, apiForbidden, apiNotFound } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
 async function handlePOST(req: Request) {
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  const scope = await requireApiKeyScope(req, "kb:write");
-  if (scope.error) return scope.error;
+  const auth = await authorize(req, { allowApiKey: true, apiKeyScope: "kb:write" });
+  if (auth.error) return auth.error;
+  const u = auth.user;
 
   const parsed = await parseBody(req, NotionSyncRequest);
   if (!parsed.ok) return parsed.response;
@@ -43,6 +41,4 @@ async function handlePOST(req: Request) {
   }
 }
 
-export async function POST(req: Request) {
-  return withApiTrace(req, "api /api/integrations/sync/notion POST", () => handlePOST(req));
-}
+export const POST = withRoute("api /api/integrations/sync/notion POST", handlePOST);

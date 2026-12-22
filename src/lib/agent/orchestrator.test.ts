@@ -2,7 +2,7 @@
 // 失败路径、禁用节点，以及 DAG 元数据。之前 orchestrator.ts（197 行）0% 覆盖。
 //
 // 依赖全部 mock：检索器、外部搜索、embedding、LLM、通知、KB store、版本快照。
-// 进度动画是 setTimeout 链，用 fake timers + runAllTimersAsync 压缩掉 4.2 秒等待。
+// 进度动画默认 pace=0（无 setTimeout）；fake timers 仅用于兼容显式注入节奏的场景。
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgentTask } from "@kai/shared/agent/types";
@@ -97,7 +97,7 @@ function makeTask(patch: Partial<AgentTask> = {}): AgentTask {
   };
 }
 
-/** 跑一次 runTask，把 4.2s 的进度动画用 fake timers 压掉。 */
+/** 跑一次 runTask（默认无进度延时；保留 fake timers 以兼容注入节奏的用例）。 */
 async function run(patch: Partial<AgentTask> = {}, opts: { locale?: string } = {}) {
   const events: AgentEvent[] = [];
   const task = makeTask(patch);

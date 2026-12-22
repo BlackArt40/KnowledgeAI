@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// SSRF protection (P0-4 / P1-4) - outbound URL safety for user-controlled
+// SSRF protection - outbound URL safety for user-controlled
 // fetch targets (web-link uploads, webhook delivery).
 //
 // Attack: a user submits `http://169.254.169.254/...` (cloud metadata),
@@ -127,10 +127,8 @@ export function isBlockedIp(ip: string): boolean {
  * True when the current process may talk to private / loopback targets.
  *
  * Fail-closed: requires the explicit `SSRF_ALLOW_PRIVATE_HOSTS=true` opt-in
- * AND a NODE_ENV that is explicitly a local one. F6 (2026-09-30) hardened this
- * from `NODE_ENV !== "production"` - an unset or misspelled NODE_ENV used to
- * open the hatch on a production box. A process that is not clearly
- * development/test is treated as production now.
+ * AND a NODE_ENV that is explicitly `development` or `test`. Any unset,
+ * misspelled or production environment is treated as production.
  */
 export function privateTargetsAllowed(): boolean {
   const env = process.env.NODE_ENV;
@@ -139,7 +137,7 @@ export function privateTargetsAllowed(): boolean {
 }
 
 export async function resolveSafeUrl(rawUrl: string): Promise<URL> {
-  // F6: the relaxation is a deployment policy decided HERE, from the
+  // The relaxation is a deployment policy decided HERE, from the
   // environment only - not something a call site can switch off. The previous
   // `{ allowPrivate: true }` argument sat on user-reachable business paths
   // (webhook create/update/delivery), where one misconfigured NODE_ENV turned
@@ -181,13 +179,14 @@ export async function resolveSafeUrl(rawUrl: string): Promise<URL> {
   return u;
 }
 
-// ── Model baseUrl (F1, 2026-09-30) ─────────────────────────────────────────
+// ── Model baseUrl ──────────────────────────────────────────────────────
 //
 // A user-supplied LLM `baseUrl` is an outbound request target the server
 // fetches (`POST {baseUrl}/chat/completions`, `GET {baseUrl}/models`) on every
-// chat turn. It used to bypass `resolveSafeUrl` entirely, so any signed-in
-// user could point it at the cloud metadata service or an internal host and
-// read the first 200 characters of the response back out of the error message.
+// chat turn. It MUST pass `resolveSafeUrl` before request: otherwise any
+// signed-in user can point it at the cloud metadata service or an internal
+// host and read the first 200 characters of the response out of the error
+// message.
 //
 // Cloud metadata (169.254.0.0/16) is blocked UNCONDITIONALLY - no LLM endpoint
 // ever lives there, and it is the single highest-value SSRF target.

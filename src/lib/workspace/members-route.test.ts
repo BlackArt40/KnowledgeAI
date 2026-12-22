@@ -9,7 +9,7 @@ import {
   DELETE as membersDELETE,
 } from "@/app/api/workspaces/members/route";
 import { createToken } from "@/lib/auth/session";
-import { seed as seedUsers } from "@/lib/auth/store";
+import { createUser, seed as seedUsers } from "@/lib/auth/store";
 import { getDefaultWorkspace, createWorkspace } from "@/lib/workspace/store";
 import { getMember, inviteMember } from "@/lib/team/store";
 import type { Role } from "@/lib/roles";
@@ -61,7 +61,7 @@ describe("/api/workspaces/members", () => {
     await expect(asEditor!.json()).resolves.toMatchObject({ canManage: false });
 
     // 非成员工作区不可见
-    const other = createWorkspace({ name: "另一个工作区", ownerId: "usr_admin", ownerEmail: "admin@knowledgeai.dev", ownerName: "李芳" });
+    const other = createWorkspace({ name: "另一个工作区", ownerId: "usr_admin", ownerName: "李芳" });
     const forbidden = await membersGET(getRequest(editor, `?workspaceId=${other.id}`));
     expect(forbidden!.status).toBe(403);
   });
@@ -82,7 +82,9 @@ describe("/api/workspaces/members", () => {
     const pendingAdd = await membersPOST(jsonRequest(owner, "POST", { email: invited.email }));
     expect(pendingAdd!.status).toBe(400);
 
-    // 激活后可加入
+    // 激活并可加入（工作区成员按账号 userId 关联，因此需要注册账号）
+    const pendingUser = await createUser("待加入", "pending@test.local", "password123", "viewer");
+    if ("error" in pendingUser) throw new Error(pendingUser.error);
     getMember(invited.id)!.status = "active";
     const added = await membersPOST(jsonRequest(owner, "POST", { email: invited.email }));
     expect(added!.status).toBe(201);
@@ -103,6 +105,6 @@ describe("/api/workspaces/members", () => {
 
     const missing = await membersDELETE(deleteRequest(owner, invited.email));
     expect(missing!.status).toBe(404);
-    expect(ws.members.includes(invited.email)).toBe(false);
+    expect(ws.memberIds.includes(pendingUser.id)).toBe(false);
   });
 });

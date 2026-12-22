@@ -1,4 +1,4 @@
-// C1 回归（2026-12-11 不变量审计）：冷启动后 hydrate 只恢复文档行，检索索引
+// 回归（2026-12-11 不变量审计）：冷启动后 hydrate 只恢复文档行，检索索引
 // （__KAI_BM25__ / __KAI_VS__）原本静默归零——rebuildDocIndex 必须按正文重建
 // BM25（恒定），向量仅在 memory 后端 + 本地 embedding（免费）时重建。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -43,7 +43,7 @@ afterEach(() => {
   clearBM25Kb("kb-rebuild");
 });
 
-describe("rebuildDocIndex（C1：冷启动索引重建）", () => {
+describe("rebuildDocIndex（冷启动索引重建）", () => {
   it("本地 embedding：BM25 与向量索引都被重建且空间记录恢复", async () => {
     const r = await rebuildDocIndex(doc("d1", "量子计算的纠错码原理与表面码"), SETTINGS);
     expect(r.chunks).toBeGreaterThan(0);

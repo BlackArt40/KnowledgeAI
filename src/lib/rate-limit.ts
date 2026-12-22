@@ -2,7 +2,7 @@
 // Distributed Rate Limiter - rate-limiter-flexible with a Redis store and an
 // in-memory fallback.
 //
-// 2026-11-27: the hand-written ZSET sliding-window Lua + memory bucket map was
+// The hand-written ZSET sliding-window Lua + memory bucket map was
 // replaced by `rate-limiter-flexible` (mature, maintained). The public API of
 // this module is unchanged: callers still get {allowed, limit, remaining,
 // resetAt, count} and the same tier helpers / 429 body / dashboard stats.
@@ -14,8 +14,8 @@
 // the current window, not from a nominal start time.
 //
 // Features kept:
-//   - Tiered limits (P3-3): anonymous IP / user / API key / KB / integration
-//   - F9: a Redis failure falls back to per-instance memory buckets and is
+//   - Tiered limits: anonymous IP / user / API key / KB / integration
+//   - a Redis failure falls back to per-instance memory buckets and is
 //     surfaced (warn log + counters on /api/health/ready)
 //   - Stats ring buffer + live view for the admin rate-limit dashboard
 // ---------------------------------------------------------------------------
@@ -30,11 +30,11 @@ const ANON_LIMIT = parseInt(process.env.RATE_LIMIT_ANON_PER_MIN || "20", 10);
 const KEY_LIMIT = parseInt(process.env.RATE_LIMIT_KEY_PER_MIN || "500", 10);
 const KB_LIMIT = parseInt(process.env.RATE_LIMIT_KB_PER_MIN || "60", 10);
 const INTEGRATION_LIMIT = parseInt(process.env.RATE_LIMIT_INTEGRATION_PER_MIN || "120", 10);
-// P1-2: agent runs spawn expensive multi-step LLM tasks (searcher/analyzer/
+// Agent runs spawn expensive multi-step LLM tasks (searcher/analyzer/
 // writer). The proxy skips /api/agent/run (SSE), so a dedicated in-route
 // quota is the only guard against cost DoS. Deliberately low vs the API tier.
 const AGENT_LIMIT = parseInt(process.env.RATE_LIMIT_AGENT_PER_MIN || "10", 10);
-// P8: unauthenticated endpoints that trigger an outbound email on behalf of
+// Unauthenticated endpoints that trigger an outbound email on behalf of
 // an arbitrary address (forgot-password, verify-email/resend). Keyed per
 // email+endpoint in-route (the proxy can't read bodies); low so a single
 // address can't be mail-bombed through them.
@@ -49,7 +49,7 @@ export interface RateLimitResult {
 }
 
 /** All tier limits - single source of truth for proxy / routes / admin panel.
- *  The user tier (base) is M-5: admin SystemConfig.rateLimitPerMin wins when
+ *  The user tier (base) is admin SystemConfig.rateLimitPerMin wins when
  *  present (DB-backed, runtime changes take effect without a restart); the
  *  env default is the fallback when the admin store is not hydrated yet.
  *  Next.js 16 Proxy always runs on the Node.js runtime, so it can read the
@@ -112,7 +112,7 @@ async function getRedisClient(): Promise<unknown | null> {
     const client = new Redis(process.env.REDIS_URL, {
       maxRetriesPerRequest: 1,
       lazyConnect: true,
-      // L-6: unbounded retries with a capped backoff - a Redis that boots after
+      // Unbounded retries with a capped backoff - a Redis that boots after
       // the app must self-heal. Requests never wait on them: the limiter
       // rejects while the client is not ready and we fall back to memory.
       retryStrategy: (times) => Math.min(times * 500, 5000),
@@ -184,7 +184,7 @@ async function consume(
   }
 }
 
-// ── F9: degradation visibility ───────────────────────────────────────────
+// ── degradation visibility ───────────────────────────────────────────
 //
 // A fallback to the memory limiter is a real availability/security event, not
 // a normal path. It is surfaced three ways: a throttled warn log, a counter on
@@ -340,7 +340,7 @@ export function rateLimitStats(): { live: RateLimitStat[]; recent: RateLimitStat
  * Check rate limit for a key (IP / user ID / API key / KB id).
  * Uses the Redis store when available, falls back to memory.
  *
- * F9: when REDIS_URL is configured and Redis cannot answer, the fallback to
+ * When REDIS_URL is configured and Redis cannot answer, the fallback to
  * per-instance memory buckets is recorded as a degradation (warn log +
  * counters exposed on /api/health/ready) instead of happening silently.
  */
@@ -375,13 +375,13 @@ export async function rateLimit(
   return result;
 }
 
-/** Per-KB tier (P3-3). Called from routes that know the kbId - the proxy
+/** Per-KB tier. Called from routes that know the kbId - the proxy
  *  can't read bodies/path params, so KB-tier checks live in route handlers. */
 export function kbRateLimit(kbId: string, limit: number = KB_LIMIT): Promise<RateLimitResult> {
   return rateLimit(`kb:${kbId}`, limit);
 }
 
-/** Per-integration tier (P7-2). Third-party integrations (bot bindings,
+/** Per-integration tier. Third-party integrations (bot bindings,
  *  widget embeds) authenticate with their own token and are rate-limited
  *  independently from the owning user's quota. Enforced in-route because the
  *  token lives in the path/body, which the proxy can't see. */
@@ -392,7 +392,7 @@ export function integrationRateLimit(
   return rateLimit(`integration:${integrationId}`, limit);
 }
 
-/** Per-user agent-run tier (P1-2). Agent runs are expensive LLM pipelines;
+/** Per-user agent-run tier. Agent runs are expensive LLM pipelines;
  *  enforced in-route because /api/agent/run is an SSE stream the proxy skips. */
 export function agentRateLimit(
   userId: string,
@@ -413,7 +413,7 @@ export function publicShareRateLimit(
   return rateLimit(`share:${ip}`, limit);
 }
 
-/** Per-email tier for unauthenticated mail-triggering auth endpoints (P8):
+/** Per-email tier for unauthenticated mail-triggering auth endpoints:
  *  forgot-password and verify-email/resend both send an email to an
  *  address supplied in the request body, so the proxy's IP dimension alone
  *  can't stop distributed mail-bombing of one inbox. Keyed endpoint+email. */

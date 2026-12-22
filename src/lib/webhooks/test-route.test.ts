@@ -5,15 +5,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const M = vi.hoisted(() => ({
-  getRequestUser: vi.fn(),
-  requireApiKeyScope: vi.fn(),
+  authorize: vi.fn(),
   getWebhookSubscription: vi.fn(),
   auditWebhook: vi.fn(),
   enqueue: vi.fn(),
 }));
 
-vi.mock("@/lib/auth/guard", () => ({ getRequestUser: M.getRequestUser }));
-vi.mock("@/lib/apikeys/scopes", () => ({ requireApiKeyScope: M.requireApiKeyScope }));
+vi.mock("@/lib/auth/guard", () => ({ authorize: M.authorize }));
 vi.mock("@/lib/webhooks/store", () => ({
   getWebhookSubscription: M.getWebhookSubscription,
   auditWebhook: M.auditWebhook,
@@ -30,34 +28,38 @@ function req(): Request {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  M.requireApiKeyScope.mockResolvedValue({ key: null, error: null });
   M.getWebhookSubscription.mockReturnValue({
     id: "whk_1",
     workspaceId: "ws_default",
     active: true,
   });
   M.enqueue.mockResolvedValue(undefined);
-  M.getRequestUser.mockResolvedValue({
-    id: "usr_1",
-    email: "u@example.dev",
-    name: "User",
-    role: "editor",
-    workspaceId: "ws_default",
+  M.authorize.mockResolvedValue({
+    user: {
+      id: "usr_1",
+      email: "u@example.dev",
+      name: "User",
+      role: "editor",
+      workspaceId: "ws_default",
+    },
+    apiKey: null,
+    error: null,
   });
 });
 
 describe("POST /api/webhooks/[id]/test 角色校验", () => {
+  const authOptions = { allowApiKey: true, apiKeyScope: "webhooks:write", minRole: "editor" };
+
   it("viewer 不能触发测试投递", async () => {
-    M.getRequestUser.mockResolvedValue({
-      id: "usr_viewer",
-      email: "v@example.dev",
-      name: "Viewer",
-      role: "viewer",
-      workspaceId: "ws_default",
+    M.authorize.mockResolvedValue({
+      user: null,
+      apiKey: null,
+      error: Response.json({ error: "权限不足" }, { status: 403 }),
     });
 
     const res = await POST(req(), ctx);
     expect(res.status).toBe(403);
+    expect(M.authorize).toHaveBeenCalledWith(expect.any(Request), authOptions);
     expect(M.enqueue).not.toHaveBeenCalled();
     expect(M.auditWebhook).not.toHaveBeenCalled();
   });
@@ -65,6 +67,7 @@ describe("POST /api/webhooks/[id]/test 角色校验", () => {
   it("editor 可触发测试投递", async () => {
     const res = await POST(req(), ctx);
     expect(res.status).toBe(200);
+    expect(M.authorize).toHaveBeenCalledWith(expect.any(Request), authOptions);
     expect(M.enqueue).toHaveBeenCalledWith("webhook-deliver", expect.objectContaining({ subscriptionId: "whk_1" }));
   });
 });

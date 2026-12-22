@@ -1,18 +1,11 @@
+import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
-import {
-  getKb,
-  listDocuments,
-  resetDocsForReindex,
-  markDocFailed,
-} from "@/lib/kb/store";
-import { canAccessKb } from "@/lib/team/store";
-import { getRequestUser } from "@/lib/auth/guard";
+import { listDocuments, resetDocsForReindex, markDocFailed } from "@/lib/kb/store";
+import { loadKb } from "@/lib/kb/route-access";
 import { enqueueBulk } from "@/lib/queue";
 import { recordAudit } from "@/lib/security/audit";
-import { withApiTrace } from "@/lib/obs/trace";
 import { clearKb } from "@/lib/rag/vector-index";
 import { log } from "@/lib/obs/log";
-import { apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -27,17 +20,10 @@ const PROCESSING = ["queued", "parsing", "chunking", "vectorizing"];
 // 已在处理中的文档跳过（避免重复任务），没有正文的文档跳过并在响应里计数。
 async function handlePOST(req: Request, { params }: Params) {
   const { id } = await params;
-  const u = await getRequestUser(req);
-  if (!u) return apiUnauthorized();
-
-  const kb = getKb(id);
-  if (!kb) return apiNotFound("知识库不存在");
-  if (kb.workspaceId && u.workspaceId && kb.workspaceId !== u.workspaceId) {
-    return apiForbidden("无权访问");
-  }
-  if (!canAccessKb(u, kb, "edit")) {
-    return apiForbidden("无编辑权限");
-  }
+  const r = await loadKb(req, id, { mode: "edit", rateLimit: false });
+  if (!r.ok) return r.error;
+  const u = r.user;
+  const kb = r.kb;
 
   const docs = listDocuments(id);
   const eligible = docs.filter(
@@ -78,6 +64,4 @@ async function handlePOST(req: Request, { params }: Params) {
   return NextResponse.json({ queued, skipped, failed, total: docs.length });
 }
 
-export async function POST(req: Request, ctx: Params) {
-  return withApiTrace(req, "api /api/knowledge-base/[id]/reindex", () => handlePOST(req, ctx));
-}
+export const POST = withRoute("api /api/knowledge-base/[id]/reindex", handlePOST);

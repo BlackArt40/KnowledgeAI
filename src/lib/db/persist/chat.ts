@@ -51,7 +51,7 @@ export async function persistConversation(conv: {
       userId: conv.userId || "unknown",
       title: conv.title,
       updatedAt: new Date(conv.updatedAt),
-      // P5-3: persist the P4-1/P4-3 fields that used to be memory-only
+      // Persist the fields that used to be memory-only
       // (shared/workspaceId were lost on restart; archived/tags are new).
       shared: conv.shared ?? false,
       workspaceId: conv.workspaceId ?? "ws_default",
@@ -63,17 +63,15 @@ export async function persistConversation(conv: {
       update: data,
       create: { id: conv.id, ...data, createdAt: new Date(conv.createdAt) },
     });
-    // L-5: messages are persisted individually by persistMessage() (called from
-    // addMessage) so concurrent Q&A never loses history. The old "write only
-    // the last message here" path raced: two concurrent addMessage calls each
-    // saw the OTHER's message as messages[last] and wrote that, dropping their
-    // own. persistConversation now only upserts the conversation row itself.
+    // Messages are persisted individually by persistMessage() (called from
+    // AddMessage) so concurrent Q&A never loses history. persistConversation
+    // Only upserts the conversation row itself.
   } catch (err) {
     log.error({ err }, "[db] persistConversation error");
   }
 }
 
-/** L-5: persist a single message (upsert by id). Called from addMessage so
+/** Persist a single message (upsert by id). Called from addMessage so
  *  concurrent Q&A each persist their own message without racing on the
  *  "last message" slot. */
 
@@ -112,7 +110,7 @@ export async function persistMessage(
   );
 }
 
-/** Persist feedback on a single message (P5-3). Upserts by message id so
+/** Persist feedback on a single message. Upserts by message id so
  *  feedback on historical answers survives restarts. */
 
 
@@ -149,7 +147,7 @@ export async function persistMessageFeedback(
   );
 }
 
-/** Delete a conversation from DB (P1-2). Returns false when the delete could
+/** Delete a conversation from DB. Returns false when the delete could
  *  not be applied so callers can abort instead of leaving the row behind to
  *  resurrect on the next hydration. DB disabled / P2025 count as success. */
 export async function deleteConversationFromDb(convId: string): Promise<boolean> {
@@ -168,7 +166,7 @@ export async function deleteConversationFromDb(convId: string): Promise<boolean>
 
 /** Delete a user's conversations (all, or only those older than `cutoff`).
  *  Messages are removed by the Conversation -> Message cascade.
- *  Returns false when the delete could not be applied (P1-2: callers keep the
+ *  Returns false when the delete could not be applied (callers keep the
  *  in-memory rows and surface a retryable error instead of letting the rows
  *  resurrect after the next hydration). */
 export async function deleteConversationsByUserFromDb(userId: string, cutoff?: number): Promise<boolean> {
@@ -187,9 +185,9 @@ export async function deleteConversationsByUserFromDb(userId: string, cutoff?: n
   }
 }
 
-/** Delete a single message from DB (P5-3 regenerate replaces the old answer).
+/** Delete a single message from DB (regenerate replaces the old answer).
  *  Returns false when the delete could not be applied so regenerate can abort
- *  instead of leaving the old answer in the DB to resurrect (P1-2). P2025
+ *  Instead of leaving the old answer in the DB to resurrect. P2025
  *  (already absent) counts as success. */
 export async function deleteMessageFromDb(messageId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;

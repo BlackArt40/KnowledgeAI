@@ -1,32 +1,27 @@
-// P7-2: versioned content-document endpoint - create a KB document directly
+import { withRoute } from "@/lib/http/route";
+// Versioned content-document endpoint - create a KB document directly
 // from text (no multipart). Used by the VS Code extension (workspace sync)
 // and the Notion/Confluence import connectors. Scope: kb:write.
 import { NextResponse } from "next/server";
-import { getKb, addDocument, listDocuments } from "@/lib/kb/store";
-import { canAccessKb } from "@/lib/team/store";
-import { getRequestUser } from "@/lib/auth/guard";
-import { requireApiKeyScope } from "@/lib/apikeys/scopes";
-import { withApiTrace } from "@/lib/obs/trace";
+import { addDocument, listDocuments } from "@/lib/kb/store";
+import { loadKb } from "@/lib/kb/route-access";
+import { authorize } from "@/lib/auth/guard";
 import { CreateDocumentRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
-import { apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiError } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 const MAX_CONTENT_CHARS = 2 * 1024 * 1024; // mirror the multipart text cap
 
 async function handlePOST(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const u = await getRequestUser(req, { allowApiKey: true });
-  if (!u) return apiUnauthorized();
-  const scope = await requireApiKeyScope(req, "kb:write");
-  if (scope.error) return scope.error;
+  const auth = await authorize(req, { allowApiKey: true, apiKeyScope: "kb:write" });
+  if (auth.error) return auth.error;
+  const u = auth.user;
 
   const { id } = await params;
-  const kb = getKb(id);
-  if (!kb) return apiNotFound("知识库不存在");
-  if (!canAccessKb(u, kb, "edit")) {
-    return apiForbidden("无编辑权限");
-  }
+  const r = await loadKb(req, id, { user: u, mode: "edit", rateLimit: false });
+  if (!r.ok) return r.error;
 
   const parsed = await parseBody(req, CreateDocumentRequest);
   if (!parsed.ok) return parsed.response;
@@ -44,6 +39,4 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
   return NextResponse.json({ doc }, { status: 201 });
 }
 
-export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
-  return withApiTrace(req, "api /api/knowledge-base/[id]/documents POST", () => handlePOST(req, ctx));
-}
+export const POST = withRoute("api /api/knowledge-base/[id]/documents POST", handlePOST);

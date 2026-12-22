@@ -48,7 +48,7 @@ const mocks = vi.hoisted(() => {
           data: data as MockJob["data"],
           returnvalue: undefined,
           updateProgress: vi.fn(),
-          // F16: state lives on the job (BullMQ has no queue.getJobState).
+          // State lives on the job (BullMQ has no queue.getJobState).
           getState: vi.fn(async () => queue.states.get(jobId) ?? "waiting"),
         };
         void jobName;
@@ -239,7 +239,7 @@ describe("BullMQQueue dual-queue topology", () => {
     for (const queueInstance of mocks.queues) expect(queueInstance.close).toHaveBeenCalledOnce();
   });
 
-  it("rejects enqueue once the backlog reaches QUEUE_MAX_DEPTH (X5/X6 backpressure)", async () => {
+  it("rejects enqueue once the backlog reaches QUEUE_MAX_DEPTH (backpressure)", async () => {
     vi.stubEnv("QUEUE_MAX_DEPTH", "5");
     const queue = new BullMQQueue("redis://:secret@localhost:6380");
     await queue.enqueue("doc-process", { docId: "seed" });

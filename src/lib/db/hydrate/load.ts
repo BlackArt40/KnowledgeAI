@@ -1,12 +1,14 @@
 // ---------------------------------------------------------------------------
-// Hydration - loads data from PostgreSQL into in-memory stores on startup.
+// Single-entity reload from PostgreSQL ("load", NOT boot bootstrap).
 //
-// This enables a "write-through cache" pattern:
-//   - On boot: hydrate memory stores from DB (data survives restarts)
-//   - On write: persist mutations to DB (see persist.ts)
-//   - On read: always use fast in-memory stores (no async needed)
+// Three loading concepts in this folder:
+//   - hydrateFromDb() / ensureHydrated()  (./hydrate.ts)     boot: bulk load
+//   - load*FromDb()                       (this file)        cross-process stale
+//                                                            read fallback
+//   - refreshDocsWithBackoff()            (./refresh.ts)    poll-time reload of
+//                                                            in-flight docs
 //
-// When DB is not configured, hydration is a no-op (stores use seed data).
+// When DB is not configured, all are no-ops and stores use seed data.
 // ---------------------------------------------------------------------------
 
 import { getDb } from "../prisma";

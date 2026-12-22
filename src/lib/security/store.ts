@@ -326,7 +326,7 @@ export function revokeSession(userId: string, id: string): Session[] {
   const st = stateFor(userId);
   const removed = st.sessions.find((x) => x.id === id);
   st.sessions = st.sessions.filter((x) => x.id !== id);
-  // P1-3: the session id doubles as the JWT's jti - blacklist it so the
+  // The session id doubles as the JWT's jti - blacklist it so the
   // 7-day token is invalidated immediately (previously it stayed valid).
   if (removed) revokeJti(removed.id);
   save(userId, st);
@@ -338,7 +338,7 @@ export function revokeAllSessions(userId: string): Session[] {
   const st = stateFor(userId);
   const removed = st.sessions.filter((x) => !x.current);
   st.sessions = st.sessions.filter((x) => x.current);
-  // P1-3: blacklist every revoked session's jti (keeps the current one live).
+  // Blacklist every revoked session's jti (keeps the current one live).
   for (const s of removed) revokeJti(s.id);
   save(userId, st);
   return st.sessions;
@@ -374,7 +374,7 @@ export async function runRetentionCleanup(userId: string): Promise<{
   const st = stateFor(userId);
   const days = st.privacy.dataRetentionDays;
   const cutoff = Date.now() - days * 86400000;
-  // P1-3 拆环：chat/store 对 security 无反向依赖但经 kb/rag 可回到 security，
+  // 拆环：chat/store 对 security 无反向依赖但经 kb/rag 可回到 security，
   // 改为动态 import 去掉 security → chat 静态边（调用点在 async 函数内）。
   const { deleteConversationsOlderThan } = await import("@/lib/chat/store");
   const deletedConversations = await deleteConversationsOlderThan(userId, cutoff);
@@ -383,12 +383,12 @@ export async function runRetentionCleanup(userId: string): Promise<{
 }
 
 /** Delete all security data for a user (account deletion).
- *  P1-2: DB row goes first; throws on failure so the caller aborts the account
+ *  DB row goes first; throws on failure so the caller aborts the account
  *  deletion instead of leaving security PII to resurrect after restart. */
 export async function deleteSecurityData(userId: string): Promise<void> {
   const persisted = await deleteSecurityStateFromDb(userId);
   if (persisted === false) throw new Error(`deleteSecurityData: DB delete failed for ${userId}`);
-  // 先吊销该用户全部会话的 jti（拉黑进 P1-3 黑名单），再删状态——否则被删
+  // 先吊销该用户全部会话的 jti（拉黑进 黑名单），再删状态——否则被删
   // 账号已签发的 7 天 JWT 在 token 校验里仍然有效，会以幽灵身份继续通过鉴权
   // （自助删号 DELETE /api/auth/me 与管理端删号共用本入口）。
   const st = store().byUser.get(userId);

@@ -1,4 +1,4 @@
-// P6-3 unit tests: billing/provider (demo mock path, zero network;
+// Unit tests: billing/provider (demo mock path, zero network;
 // real-Stripe paths run against a mocked `stripe` module).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { isPaymentEnabled, paymentLabel, createCheckoutSession, verifyWebhook } from "./provider";

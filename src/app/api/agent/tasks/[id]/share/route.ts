@@ -31,7 +31,7 @@ async function loadOwned(req: Request, id: string) {
   if (!u) return { error: apiUnauthorized() };
   const task = getTask(id);
   if (!task) return { error: apiNotFound("任务不存在") };
-  // P4-3: owner, or any member of the task's workspace.
+  // Owner, or any member of the task's workspace.
   if (!canAccessTask(task, u))
     return { error: apiForbidden("无权访问") };
   return { task, u };

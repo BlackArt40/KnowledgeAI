@@ -9,8 +9,8 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 
 // POST /api/billing/checkout/[id] → simulate payment
-// P4-3: a successful payment also upgrades the current workspace's plan.
-// P1-11: this endpoint is the MOCK simulator - it must never be reachable
+// A successful payment also upgrades the current workspace's plan.
+// This endpoint is the MOCK simulator - it must never be reachable
 // when a real payment gateway is configured. With Stripe, payment success is
 // only ever confirmed by the signed webhook (/api/billing/webhook); leaving
 // this open would let any logged-in user 0-pay self-upgrade to enterprise.

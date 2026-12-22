@@ -12,7 +12,7 @@ import { withRoute } from "@/lib/http/route";
 import { apiUnauthorized } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";
 
-// GET /api/usage - usage meters for the CURRENT WORKSPACE (P4-3 tenant):
+// GET /api/usage - usage meters for the CURRENT WORKSPACE (tenant):
 // per-workspace QA / agent counts + real storage & KB figures, with quotas
 // derived from the workspace plan. Per-user meters remain available through
 // the billing API.

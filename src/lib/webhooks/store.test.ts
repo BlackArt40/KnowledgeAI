@@ -1,4 +1,4 @@
-// P7-1 unit tests: webhook subscription store (CRUD + signing + delivery).
+// Unit tests: webhook subscription store (CRUD + signing + delivery).
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const { enqueueCalls } = vi.hoisted(() => ({ enqueueCalls: [] as unknown[][] }));

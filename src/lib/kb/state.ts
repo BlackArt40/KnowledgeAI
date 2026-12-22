@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
-// In-memory KB store state (P1-1 split).
+// In-memory KB store state (split).
 //
 // Structured to be swapped for PostgreSQL/Prisma + pgvector; persisted on
-// globalThis so dev HMR keeps a single instance. P2-2: legacy field backfills
-// (ownerId/version P4-1, workspaceId P4-3) live in
+// GlobalThis so dev HMR keeps a single instance. legacy field backfills
+// (ownerId/version workspaceId) live in
 // `@/lib/legacy/upgrade-legacy-stores` and run from the centralized
 // upgradeLegacyStores() entry point.
 // ---------------------------------------------------------------------------
@@ -21,7 +21,7 @@ const g = globalThis as unknown as { __KAI_KB_STORE__?: KbStoreState };
 
 export function getKbStore(): KbStoreState {
   if (!g.__KAI_KB_STORE__) g.__KAI_KB_STORE__ = createEmptyKbStore();
-  // P2-2: all legacy row backfills (ownerId/version/workspaceId + store shape
+  // All legacy row backfills (ownerId/version/workspaceId + store shape
   // upgrades) live in the single upgradeLegacyStores() entry point.
   upgradeLegacyStores();
   return g.__KAI_KB_STORE__;

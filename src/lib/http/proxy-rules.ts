@@ -1,9 +1,9 @@
 // ---------------------------------------------------------------------------
 // Proxy 层路由规则（纯函数，单测见 proxy-rules.test.ts）。
 //
-// 2026-12-16 审查 P0-1：旧实现用 `pathname.startsWith(p)` 前缀匹配 SKIP_PATHS，
-// 导致 /api/notifications、/api/chat、/api/integrations/bot 的整个子树（含
-// POST/PATCH 写接口）都绕过了全局限流。这里改成显式规则：
+// 免限流规则必须是显式清单，不能用 startsWith 前缀匹配整棵子树（否则
+// /api/notifications、/api/chat、/api/integrations/bot 的 POST/PATCH 写接口
+// 都会被一起放行）：
 //   - 精确路径：不做子路径匹配；
 //   - 目录前缀：以 `/` 结尾，只匹配该目录本身及其后代（边界安全）；
 //   - 方法过滤：豁免只对声明的方法生效（例如 /api/notifications 仅 GET 免限流）。
