@@ -147,7 +147,7 @@ prisma/                 # 数据库 schema + 迁移 + 种子
 scripts/                # 运维脚本（deploy / 清理 / 迁移 / CI 检查）
 ├── smoke/              # 验收 smoke 套件（run-all.ts 分组调度，CI 的 smoke / smoke-infra 两个 job）
 └── tools/              # 本地工具（swagger-ui 静态资源拷贝 / vue dist 复制到 public / OpenAPI JSON 生成）
-tests/                  # 旧集成/性能脚本（需 dev server；迁移计划见工程上手指南）
+tests/                  # 旧集成/性能脚本（需 dev server；见工程上手指南测试矩阵）
 e2e/                    # 根 Playwright 主流程套件（双 webServer）
 sdk/                    # 三语言官方 SDK（JavaScript / Python / Go）
 integrations/           # 集成产品（Chrome 扩展 / VS Code 扩展 / Embeddable Widget）
@@ -211,7 +211,7 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 | 集成 / 性能 / 端到端 | `tests/*/*-test.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e` | 独立 Node 脚本需 dev/preview 或生产服务；Playwright 用例由配置自动拉起服务 |
 | 验收 smoke | `scripts/smoke/test-*.ts`、`scripts/smoke/test-*.mjs` | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`（分组 + 前置条件），`lib` 组无需 server |
 
-按改动类型选**最小必跑**（完整版与 smoke 退役候选见[工程上手指南](docs/architecture/engineering-guide.md)）：
+按改动类型选**最小必跑**（完整版见[工程上手指南](docs/architecture/engineering-guide.md)）：
 
 | 你改了什么 | 最小必跑 |
 | --- | --- |
