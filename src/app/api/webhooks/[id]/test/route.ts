@@ -3,7 +3,7 @@ import { getRequestUser } from "@/lib/auth/guard";
 import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import { getWebhookSubscription, auditWebhook } from "@/lib/webhooks/store";
 import { withApiTrace } from "@/lib/obs/trace";
-import { apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,11 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ id: string }> }
   if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
   if (!u) return apiUnauthorized();
+  // P1-8: VIEWER must not trigger webhook deliveries - JWT sessions bypass
+  // requireApiKeyScope and were previously let through unchecked.
+  if (!["owner", "admin", "editor"].includes(u.role)) {
+    return apiForbidden();
+  }
   const { id } = await ctx.params;
 
   const sub = getWebhookSubscription(id);

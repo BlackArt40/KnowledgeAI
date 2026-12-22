@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRequestUser } from "@/lib/auth/guard";
+import { requireApiKeyScope } from "@/lib/apikeys/scopes";
 import {
   getBotBinding,
   updateBotBinding,
@@ -9,14 +10,20 @@ import {
 import { withApiTrace } from "@/lib/obs/trace";
 import { UpdateBotRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
-import { apiBadRequest, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 // PATCH /api/integrations/bot/[id] - rename / enable-disable a binding
 async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const scope = await requireApiKeyScope(req, "kb:write");
+  if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
   if (!u) return apiUnauthorized();
+  // 与 POST /api/integrations/bot 同口径：viewer（及只读 scope 的 key）不能管理机器人。
+  if (!["owner", "admin", "editor"].includes(u.role)) {
+    return apiForbidden();
+  }
   const { id } = await ctx.params;
 
   const bot = getBotBinding(id);
@@ -34,8 +41,13 @@ async function handlePATCH(req: Request, ctx: { params: Promise<{ id: string }> 
 
 // DELETE /api/integrations/bot/[id]
 async function handleDELETE(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const scope = await requireApiKeyScope(req, "kb:write");
+  if (scope.error) return scope.error;
   const u = await getRequestUser(req, { allowApiKey: true });
   if (!u) return apiUnauthorized();
+  if (!["owner", "admin", "editor"].includes(u.role)) {
+    return apiForbidden();
+  }
   const { id } = await ctx.params;
 
   const bot = getBotBinding(id);

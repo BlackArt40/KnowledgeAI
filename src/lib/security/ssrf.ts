@@ -42,6 +42,59 @@ function isPrivateIpv4(ip: string): boolean {
   return false;
 }
 
+/** Parse an IPv6 literal into 8 16-bit groups. Supports "::" compression and
+ *  a dotted-IPv4 tail. Returns null for malformed input. */
+function parseIpv6Groups(ip: string): number[] | null {
+  let s = ip.toLowerCase();
+  let v4Tail: number[] | null = null;
+  const dotted = s.match(/(\d+\.\d+\.\d+\.\d+)$/);
+  if (dotted) {
+    const parts = dotted[1].split(".").map(Number);
+    if (parts.length !== 4 || parts.some((p) => Number.isNaN(p) || p < 0 || p > 255)) return null;
+    v4Tail = [(parts[0] << 8) | parts[1], (parts[2] << 8) | parts[3]];
+    s = s.slice(0, -dotted[1].length).replace(/:$/, "");
+  }
+  const parse = (part: string): number[] | null => {
+    if (!part) return [];
+    const groups: number[] = [];
+    for (const g of part.split(":")) {
+      if (!/^[0-9a-f]{1,4}$/.test(g)) return null;
+      groups.push(parseInt(g, 16));
+    }
+    return groups;
+  };
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  if (halves.length === 1) {
+    const groups = parse(halves[0]);
+    if (!groups) return null;
+    const full = v4Tail ? [...groups, ...v4Tail] : groups;
+    return full.length === 8 ? full : null;
+  }
+  const left = parse(halves[0]);
+  const rightBase = parse(halves[1]);
+  if (!left || !rightBase) return null;
+  const right = v4Tail ? [...rightBase, ...v4Tail] : rightBase;
+  if (left.length + right.length > 7) return null;
+  const zeros = 8 - left.length - right.length;
+  return [...left, ...Array(zeros).fill(0), ...right];
+}
+
+/** IPv4 address embedded in an IPv4-mapped (`::ffff:a.b.c.d`) or
+ *  IPv4-compatible (`::a.b.c.d`) IPv6 address, or null. WHATWG URL rewrites
+ *  `[::ffff:127.0.0.1]` to `[::ffff:7f00:1]`, so hex groups must be handled
+ *  as well as the dotted form. */
+function embeddedIpv4FromIpv6(ip: string): string | null {
+  const groups = parseIpv6Groups(ip);
+  if (!groups) return null;
+  const mapped = groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
+  const compatible = groups.slice(0, 6).every((g) => g === 0);
+  if (!mapped && !compatible) return null;
+  const hi = groups[6];
+  const lo = groups[7];
+  return `${hi >> 8}.${hi & 0xff}.${lo >> 8}.${lo & 0xff}`;
+}
+
 function isPrivateIpv6(ip: string): boolean {
   const lower = ip.toLowerCase();
   if (lower === "::" || lower === "::1") return true; // unspecified / loopback
@@ -49,10 +102,8 @@ function isPrivateIpv6(ip: string): boolean {
   if (lower.startsWith("fc") || lower.startsWith("fd")) return true; // ULA fc00::/7
   if (lower.startsWith("ff")) return true; // multicast
   if (lower.startsWith("2001:db8")) return true; // documentation range
-  if (lower.includes("::ffff:")) {
-    const m = lower.match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (m) return isPrivateIpv4(m[1]); // IPv4-mapped IPv6
-  }
+  const v4 = embeddedIpv4FromIpv6(lower);
+  if (v4) return isPrivateIpv4(v4); // IPv4-mapped / compatible IPv6
   return false;
 }
 
@@ -152,9 +203,10 @@ export function isCloudMetadataIp(ip: string): boolean {
   const v6 = ip.includes(":");
   const host = v6 ? ip.split("%")[0] : ip;
   if (v6) {
-    // IPv4-mapped IPv6 (::ffff:169.254.x.x) and the IPv6 link-local range.
-    const m = host.toLowerCase().match(/::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (m) return isCloudMetadataIp(m[1]);
+    // IPv4-mapped IPv6 (dotted or WHATWG-normalized hex form) and the IPv6
+    // link-local range.
+    const embedded = embeddedIpv4FromIpv6(host);
+    if (embedded) return isCloudMetadataIp(embedded);
     return host.toLowerCase().startsWith("fe80:");
   }
   const parts = host.split(".").map(Number);

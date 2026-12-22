@@ -46,13 +46,20 @@ describe("isBlockedIp", () => {
       "fd12:3456::1",
       "ff02::1",
       "::ffff:10.0.0.1", // IPv4-mapped IPv6
+      "::ffff:7f00:1", // IPv4-mapped IPv6 (WHATWG URL hex normalization of 127.0.0.1)
+      "::ffff:a9fe:a9fe", // IPv4-mapped IPv6 (hex form of 169.254.169.254)
+      "::ffff:c0a8:101", // IPv4-mapped IPv6 (hex form of 192.168.1.1)
+      "0:0:0:0:0:ffff:7f00:1", // fully expanded mapped loopback
     ]) {
       expect(isBlockedIp(ip), ip).toBe(true);
     }
   });
 
   it("allows public addresses", () => {
-    for (const ip of ["8.8.8.8", "1.1.1.1", "172.32.0.1", "100.128.0.1", "2001:4860:4860::8888"]) {
+    for (const ip of [
+      "8.8.8.8", "1.1.1.1", "172.32.0.1", "100.128.0.1", "2001:4860:4860::8888",
+      "::ffff:808:808", // IPv4-mapped IPv6 (hex form of 8.8.8.8)
+    ]) {
       expect(isBlockedIp(ip), ip).toBe(false);
     }
   });
@@ -68,6 +75,7 @@ describe("isCloudMetadataIp", () => {
     expect(isCloudMetadataIp("169.254.169.254")).toBe(true);
     expect(isCloudMetadataIp("169.254.0.1")).toBe(true);
     expect(isCloudMetadataIp("::ffff:169.254.169.254")).toBe(true);
+    expect(isCloudMetadataIp("::ffff:a9fe:a9fe")).toBe(true); // WHATWG-normalized hex form
     expect(isCloudMetadataIp("fe80::1")).toBe(true);
   });
 
@@ -75,6 +83,7 @@ describe("isCloudMetadataIp", () => {
     expect(isCloudMetadataIp("10.0.0.1")).toBe(false);
     expect(isCloudMetadataIp("169.253.1.1")).toBe(false);
     expect(isCloudMetadataIp("8.8.8.8")).toBe(false);
+    expect(isCloudMetadataIp("::ffff:808:808")).toBe(false);
   });
 });
 
@@ -86,6 +95,9 @@ describe("resolveSafeUrl (webhook / fetch guard)", () => {
   it("rejects private IP literals by default", async () => {
     await expect(resolveSafeUrl("http://127.0.0.1:9999/hook")).rejects.toThrow("内网/回环");
     await expect(resolveSafeUrl("http://169.254.169.254/latest/meta-data")).rejects.toThrow("内网/回环");
+    // WHATWG URL normalizes [::ffff:127.0.0.1] -> [::ffff:7f00:1]
+    await expect(resolveSafeUrl("http://[::ffff:127.0.0.1]:9999/hook")).rejects.toThrow("内网/回环");
+    await expect(resolveSafeUrl("http://[::ffff:169.254.169.254]/latest/meta-data")).rejects.toThrow("内网/回环");
   });
 
   it("rejects a hostname that resolves to a private address", async () => {
@@ -139,6 +151,11 @@ describe("resolveSafeModelBaseUrl (F1)", () => {
 
   it("rejects loopback by default", async () => {
     await expect(resolveSafeModelBaseUrl("http://127.0.0.1:11434/v1")).rejects.toThrow("内网/回环");
+    await expect(resolveSafeModelBaseUrl("http://[::ffff:127.0.0.1]:11434/v1")).rejects.toThrow("内网/回环");
+  });
+
+  it("rejects hex-normalized IPv4-mapped metadata", async () => {
+    await expect(resolveSafeModelBaseUrl("http://[::ffff:169.254.169.254]/v1")).rejects.toThrow("云元数据");
   });
 
   it("rejects a hostname resolving to a private address", async () => {
@@ -173,6 +190,8 @@ describe("modelBaseUrlPrecheck (hot read path)", () => {
     expect(modelBaseUrlPrecheck("file:///etc/passwd").ok).toBe(false);
     expect(modelBaseUrlPrecheck("http://169.254.169.254/v1").ok).toBe(false);
     expect(modelBaseUrlPrecheck("http://127.0.0.1:11434/v1").ok).toBe(false);
+    expect(modelBaseUrlPrecheck("http://[::ffff:127.0.0.1]:11434/v1").ok).toBe(false);
+    expect(modelBaseUrlPrecheck("http://[::ffff:169.254.169.254]/v1").ok).toBe(false);
     expect(lookup).not.toHaveBeenCalled();
   });
 

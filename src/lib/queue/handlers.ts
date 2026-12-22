@@ -261,7 +261,7 @@ const emailSendHandler: JobHandler = async (payload) => {
   // Unconfigured transport: nothing to retry. (The routes only enqueue when
   // the transport is configured, but a worker may boot before env lands.)
   if (!isEmailEnabled()) {
-    log.warn({ to }, "[queue] email-send skipped: mailer not configured");
+    log.warn({ kind }, "[queue] email-send skipped: mailer not configured");
     return { ok: true, data: { skipped: "no-mailer" } };
   }
 
@@ -276,21 +276,21 @@ const emailSendHandler: JobHandler = async (payload) => {
   try {
     const r = await runWithTraceId(payload.traceId as string | undefined, `email-send:${kind}`, attempt);
     if (r.ok) {
-      log.info({ to, kind, code: r.code }, "[queue] email-send ok");
+      log.info({ kind, code: r.code }, "[queue] email-send ok");
       return { ok: true };
     }
     if (r.retryable) {
       // Transient: the queue retries with backoff up to maxAttempts.
-      log.warn({ to, kind, err: redactText(r.reason) }, "[queue] email-send transient failure, will retry");
+      log.warn({ kind, err: redactText(r.reason) }, "[queue] email-send transient failure, will retry");
       return { ok: false, error: r.reason };
     }
     // Permanent (e.g. 4xx): report and dead-letter without retrying.
-    log.error({ to, kind, err: redactText(r.reason) }, "[queue] email-send permanent failure");
-    reportError(new Error(r.reason), { source: "queue", context: `email-send ${to}` });
+    log.error({ kind, err: redactText(r.reason) }, "[queue] email-send permanent failure");
+    reportError(new Error(r.reason), { source: "queue", context: `email-send:${kind}` });
     return { ok: true, data: { skipped: "non-retryable" } };
   } catch (err) {
-    log.error({ to, kind, err }, "[queue] email-send unexpected error");
-    reportError(err, { source: "queue", context: `email-send ${to}` });
+    log.error({ kind, err }, "[queue] email-send unexpected error");
+    reportError(err, { source: "queue", context: `email-send:${kind}` });
     return { ok: false, error: err instanceof Error ? err.message : "Unknown error" };
   }
 };

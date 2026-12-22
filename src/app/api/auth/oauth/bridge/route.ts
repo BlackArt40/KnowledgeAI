@@ -30,11 +30,20 @@ import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
 
-/** Validate the `cb` redirect target - only same-origin relative paths. */
+/** Validate the `cb` redirect target - only same-origin relative paths.
+ *  Rejects backslashes (WHATWG URL treats `/\evil.com` as protocol-relative
+ *  for http/https) and re-checks the resolved origin as defense in depth. */
 function safeCallback(req: Request, fallback: string): string {
-  const cb = new URL(req.url).searchParams.get("cb");
-  if (cb && cb.startsWith("/") && !cb.startsWith("//")) return cb;
-  return fallback;
+  const reqUrl = new URL(req.url);
+  const cb = reqUrl.searchParams.get("cb");
+  if (!cb || !cb.startsWith("/") || cb.startsWith("//") || cb.includes("\\")) return fallback;
+  try {
+    const resolved = new URL(cb, reqUrl);
+    if (resolved.origin !== reqUrl.origin) return fallback;
+    return `${resolved.pathname}${resolved.search}${resolved.hash}`;
+  } catch {
+    return fallback;
+  }
 }
 
 export const GET = withRoute("GET /api/auth/oauth/bridge", handleGET);

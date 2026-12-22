@@ -422,6 +422,9 @@ describe("email-send", () => {
     expect(res).toEqual({ ok: true });
     expect(M.findUserByEmail).toHaveBeenCalledWith("user@example.com");
     expect(M.sendResetEmail).toHaveBeenCalledWith(base.to, base.url, "en");
+    // PII：收件人邮箱不得进入结构化日志
+    expect(M.log.info).toHaveBeenCalledWith({ kind: "reset", code: 200 }, "[queue] email-send ok");
+    expect(JSON.stringify(M.log.info.mock.calls)).not.toContain("user@example.com");
   });
 
   it("验证邮件走另一套模板", async () => {
@@ -444,7 +447,9 @@ describe("email-send", () => {
     M.sendResetEmail.mockResolvedValue({ ok: false, retryable: false, reason: "收件人被拒绝" });
 
     expect(await handler("email-send")(base)).toEqual({ ok: true, data: { skipped: "non-retryable" } });
-    expect(M.reportError).toHaveBeenCalled();
+    expect(M.reportError).toHaveBeenCalledWith(expect.any(Error), { source: "queue", context: "email-send:reset" });
+    expect(JSON.stringify(M.log.error.mock.calls)).not.toContain("user@example.com");
+    expect(JSON.stringify(M.reportError.mock.calls)).not.toContain("user@example.com");
   });
 
   it("发送抛异常时返回失败并上报", async () => {
@@ -453,7 +458,8 @@ describe("email-send", () => {
     expect(await handler("email-send")(base)).toEqual({ ok: false, error: "smtp 崩了" });
     expect(M.reportError).toHaveBeenCalledWith(expect.any(Error), {
       source: "queue",
-      context: "email-send user@example.com",
+      context: "email-send:reset",
     });
+    expect(JSON.stringify(M.log.error.mock.calls)).not.toContain("user@example.com");
   });
 });
