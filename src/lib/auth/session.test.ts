@@ -146,6 +146,14 @@ describe("pre-auth tokens", () => {
     const bad = token.slice(0, -2) + "xx";
     expect(await verifyPreAuthToken(bad)).toBeNull();
   });
+
+  it("issues a 3-part JWT carrying the user id and rejects a session token", async () => {
+    const pre = await createPreAuthToken(user);
+    expect(pre.split(".")).toHaveLength(3);
+    expect(await verifyPreAuthToken(pre)).toMatchObject({ id: user.id, purpose: "2fa-enroll" });
+    const session = await createToken(user);
+    expect(await verifyPreAuthToken(session)).toBeNull();
+  });
 });
 
 describe("password hashing", () => {

@@ -6,7 +6,7 @@
 //     local receiver (simulating the Sentry endpoint); 429 is treated as OK
 //   - without SENTRY_DSN nothing is sent
 //   - reportError records to the in-memory ring and forwards (DSN-gated)
-// Pure-lib test (test-2fa pattern) - no dev server needed.
+// Pure-lib test - no dev server needed.
 // Run: npx tsx scripts/smoke/test-sentry.ts
 
 import { createServer } from "node:http";

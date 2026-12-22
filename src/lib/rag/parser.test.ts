@@ -67,6 +67,17 @@ describe("parseDocument", () => {
     expect(out!.text).toContain("正文内容");
   });
 
+  it("removes script content and decodes entities while stripping tags", async () => {
+    const html = "<html><head><title>Doc Title</title></head><body><h1>Hello World Heading</h1><p>This is paragraph text with &amp; ampersand and &lt;b&gt;bold&lt;/b&gt; content here.</p><script>bad()</script></body></html>";
+    const out = await parseDocument(Buffer.from(html, "utf-8"), "x.html", "web");
+    expect(out).not.toBeNull();
+    expect(out!.title).toBe("Doc Title");
+    expect(out!.text).toContain("Hello World Heading");
+    expect(out!.text).toContain("& ampersand and <b>bold</b>");
+    expect(out!.text).not.toContain("bad()");
+    expect(out!.text).not.toContain("<h1>");
+  });
+
   it("returns null for empty html body", async () => {
     const out = await parseDocument(Buffer.from("<html><body></body></html>"), "empty.html", "web");
     expect(out).toBeNull();
