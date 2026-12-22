@@ -79,4 +79,4 @@ async function onFilesChosen(e: Event) {
   </div>
 </template>
 
-<style scoped src="./kb-detail.css"></style>
+<style scoped src="../../views/kb-detail.css"></style>

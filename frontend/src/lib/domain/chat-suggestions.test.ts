@@ -1,4 +1,4 @@
-// P1-5 unit tests: chat-suggestions (pure helpers extracted from ChatView.vue).
+// Unit tests: chat-suggestions (pure helpers extracted from ChatView.vue).
 import { describe, expect, it } from "vitest";
 import { brandFromHost, docTopic, kbSuggestions, type ChatTFunc } from "./chat-suggestions";
 

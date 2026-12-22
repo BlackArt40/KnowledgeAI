@@ -1,4 +1,4 @@
-// 团队（P3-3 RBAC + P4-2 KB 成员角色）：GET /api/team 聚合、邀请、
+// 团队（RBAC + KB 成员角色）：GET /api/team 聚合、邀请、
 // 成员角色变更/移除、KB 共享权限与成员级授权。
 // permissions/matrix 由后端 RBAC 返回，前端不再硬编码角色判断。
 import { apiUrl, request } from "./client";

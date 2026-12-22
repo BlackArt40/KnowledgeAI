@@ -1,4 +1,4 @@
-// 开发者门户的数据加载 + Webhook CRUD + 用量分桶（P1-5：从 DeveloperView.vue
+// 开发者门户的数据加载 + Webhook CRUD + 用量分桶（从 DeveloperView.vue
 // 拆出的 composable）。四个 tab 共用：快速开始（静态）/ Webhook / 用量 / 集成。
 import { computed, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";
@@ -27,7 +27,7 @@ export function useDeveloperView() {
   const whEvents = ref<CreateWebhookInput["events"]>(["kb.ready"]);
   const creating = ref(false);
   const error = ref("");
-  /** 页面级写操作失败提示（P1-4：启停/删除/测试/加载失败不再静默） */
+  /** 页面级写操作失败提示（启停/删除/测试/加载失败不再静默） */
   const actionError = ref("");
 
   async function load() {

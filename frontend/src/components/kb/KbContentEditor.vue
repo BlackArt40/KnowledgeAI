@@ -13,7 +13,7 @@ const { t } = useTranslation();
 const props = defineProps<{ kbId: string; canEdit: boolean }>();
 const emit = defineEmits<{ saved: [] }>();
 
-// ── 正文编辑（P3）：乐观并发 + 只读角色禁止保存 ──────────────────────────
+// ── 正文编辑：乐观并发 + 只读角色禁止保存 ──────────────────────────
 const editorOpen = ref(false);
 const editorDoc = ref<KbDoc | null>(null);
 const editorText = ref("");
@@ -134,7 +134,7 @@ defineExpose({ open, applyYjs, notifyRemote });
 </script>
 
 <template>
-  <!-- 正文编辑（P3）：Markdown 编辑 + 预览，乐观并发 -->
+  <!-- 正文编辑：Markdown 编辑 + 预览，乐观并发 -->
   <el-drawer
     v-model="editorOpen"
     size="60%"
@@ -231,4 +231,4 @@ defineExpose({ open, applyYjs, notifyRemote });
   </el-drawer>
 </template>
 
-<style scoped src="./kb-detail.css"></style>
+<style scoped src="../../views/kb-detail.css"></style>

@@ -37,7 +37,7 @@ export const useThemeStore = defineStore("theme", {
       applyHighContrast(on);
       this.highContrast = on;
     },
-    /** V2 工作台接入 workspace.brandColor 后由设置页调用（P4-3 契约不变）。 */
+    /** V2 工作台接入 workspace.brandColor 后由设置页调用（契约不变）。 */
     setBrandColor(id: string) {
       if (!isValidBrandColor(id)) return;
       applyBrandColor(id);

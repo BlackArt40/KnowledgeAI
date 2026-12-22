@@ -1,4 +1,4 @@
-// 可观测看板的数据加载 + 15s 自动刷新 + 派生（P1-5：从 MonitoringView.vue 拆出的
+// 可观测看板的数据加载 + 15s 自动刷新 + 派生（从 MonitoringView.vue 拆出的
 // composable）。仅页面可见时刷新（后台标签页不打接口）；追踪展开时按需拉 span 树。
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";

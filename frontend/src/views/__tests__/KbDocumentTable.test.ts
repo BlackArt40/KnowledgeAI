@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 2026-11-28: 文档表要暴露「向量缺失」——跨 embedding 空间（或向量后端故障）时
+// 文档表要暴露「向量缺失」——跨 embedding 空间（或向量后端故障）时
 // 切片与 BM25 已写入、向量写入被跳过，检索退化为纯关键词。这一状态只在 UI 上
 // 以徽标呈现，语义容易被后续重构丢掉，因此单独断言。
 import { describe, it, expect, vi } from "vitest";
@@ -9,7 +9,7 @@ vi.mock("i18next-vue", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-import KbDocumentTable from "../KbDocumentTable.vue";
+import KbDocumentTable from "../../components/kb/KbDocumentTable.vue";
 import type { KbDoc } from "@/api/kb";
 
 function doc(over: Partial<KbDoc> = {}): KbDoc {

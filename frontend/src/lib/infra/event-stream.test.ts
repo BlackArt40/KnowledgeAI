@@ -50,7 +50,7 @@ describe("subscribeEvents", () => {
     handle.stop();
   });
 
-  it("stop() 之后不再把帧派发给消费者", async () => {
+  it("stop 之后不再把帧派发给消费者", async () => {
     const sink: { push: ((chunk: string) => void) | null } = { push: null };
     const body = new ReadableStream<Uint8Array>({
       start(controller) {

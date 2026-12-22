@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 报告版本历史 + diff 面板（P1-5：从 AgentView.vue 拆出的子组件；样式在全局
+// 报告版本历史 + diff 面板（从 AgentView.vue 拆出的子组件；样式在全局
 // `@/styles/agent-view.css`，类名保持不变）。版本列表 + 选中版本与当前正文的
 // 行级 diff；恢复权限由父级 `canEdit` 控制，实际操作通过 `restore` 事件交回父级
 // （父级负责 API 调用与任务刷新）。

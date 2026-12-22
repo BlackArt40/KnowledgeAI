@@ -77,7 +77,7 @@ export async function enroll2fa(
 }
 
 /**
- * 已配置的 OAuth 提供方（P3-2，Auth.js GET /api/auth/providers）。
+ * 已配置的 OAuth 提供方（Auth.js GET /api/auth/providers）。
  * 模块级缓存：登录页每次加载都探测会撞匿名 IP 限流（20/min，2026-12-12 模拟实测 429），
  * 而提供方配置在一次页面会话内不变。失败时清缓存允许重试。
  */

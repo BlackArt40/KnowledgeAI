@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 全局搜索（P5-2，Cmd+K）：单请求五类实体 + tab 过滤 + 250ms 防抖 + 键盘
+// 全局搜索（Cmd+K）：单请求五类实体 + tab 过滤 + 250ms 防抖 + 键盘
 // 导航（↑↓/Enter/Esc）+ 最近搜索（kai-recent-search，最多 8 条去重）。
 // 深链接契约与 Next 版逐字一致（未迁移路由整页跳转）。
 import { computed, ref, watch } from "vue";

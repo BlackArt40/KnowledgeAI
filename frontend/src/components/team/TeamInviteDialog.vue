@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 团队邀请对话框（P1-5：从 TeamView.vue 拆出的子组件）。
+// 团队邀请对话框（从 TeamView.vue 拆出的子组件）。
 import { useTranslation } from "i18next-vue";
 
 defineProps<{

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Agent 调研页：模板 + 图标/子组件装配；数据与交互逻辑在 ./useAgentView。
+// Agent 调研页：模板 + 图标/子组件装配；数据与交互逻辑在 ./agent/useAgentView。
 import {
   MagicStick,
   EditPen,
@@ -17,7 +17,7 @@ import AgentShareDialog from "@/components/agent/AgentShareDialog.vue";
 import AgentSideColumn from "@/components/agent/AgentSideColumn.vue";
 import AgentVersionsPanel from "@/components/agent/AgentVersionsPanel.vue";
 import AgentCommentsPanel from "@/components/agent/AgentCommentsPanel.vue";
-import { useAgentView } from "./useAgentView";
+import { useAgentView } from "./agent/useAgentView";
 
 const {
   t, kbs, kbId, topic, format, depth, template, enabledAgents, running, task, history,

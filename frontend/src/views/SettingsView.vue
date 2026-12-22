@@ -64,7 +64,7 @@ async function refreshUser() {
   const u = await fetchCurrentUser().catch(() => null);
   if (u) {
     me.value = u as typeof me.value;
-    // 姓名输入框初值跟随当前账号（此前仅在保存后回填，进页面永远是空的）
+    // 姓名输入框初值跟随当前账号，进页面即回填
     if (!profileName.value) profileName.value = u.name ?? "";
     oauthLinks.value = (u as { oauthLinks?: Record<string, string> }).oauthLinks ?? {};
   }
@@ -133,7 +133,7 @@ async function setLocale(v: string) {
 // ── 通知偏好 ─────────────────────────────────────────────────────────────
 const notifPrefs = ref<NotifPrefs | null>(null);
 const savingNotif = ref<string | null>(null);
-/** 写操作失败提示（P1-4：通知偏好保存失败不再静默，回滚乐观值） */
+/** 写操作失败提示（通知偏好保存失败不再静默，回滚乐观值） */
 const actionError = ref<string | null>(null);
 
 async function refreshNotifPrefs() {

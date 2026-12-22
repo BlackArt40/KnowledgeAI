@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 群机器人管理卡片（P1-5：从 IntegrationsPanel.vue 拆出的子组件）。
+// 群机器人管理卡片（从 IntegrationsPanel.vue 拆出的子组件）。
 import { useTranslation } from "i18next-vue";
 import { Plus, Delete, MagicStick, Check, CopyDocument } from "@element-plus/icons-vue";
 import type { BotBinding } from "@/api/developer";

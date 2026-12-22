@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 监控页「追踪 + 错误环」两张卡（P1-5：从 MonitoringView 拆出，纯展示；
+// 监控页「追踪 + 错误环」两张卡（从 MonitoringView 拆出，纯展示；
 // 展开状态、span 拉取与格式化由父级 useMonitoringView 持有并传入）。
 import { useTranslation } from "i18next-vue";
 import { WarningFilled, List, ArrowDown, Clock } from "@element-plus/icons-vue";

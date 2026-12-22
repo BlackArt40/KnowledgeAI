@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 文档同步卡片（Notion / Confluence；P1-5：从 IntegrationsPanel.vue 拆出的子组件）。
+// 文档同步卡片（Notion / Confluence；从 IntegrationsPanel.vue 拆出的子组件）。
 import { useTranslation } from "i18next-vue";
 import { RefreshRight, Download, Loading } from "@element-plus/icons-vue";
 

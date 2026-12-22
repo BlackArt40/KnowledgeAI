@@ -5,7 +5,7 @@
 //  - 需要与服务端共用同一份解析逻辑（`data: {json}\n\n`，`: ping` 注释帧自动跳过）
 //  - 需要 401 统一跳登录（与 api/client.ts 一致）
 //
-// 三条消费方（P4-1 实时能力，V6 后由 Vue 承载）：
+// 三条消费方（实时能力，V6 后由 Vue 承载）：
 //  - /api/knowledge-base/[id]/events  KB 变更（settings/docs/doc_status/doc_deleted/doc_access/deleted）
 //  - /api/team/presence/events        在线状态（presence: 全量在线列表）
 //  - /api/chat/conversations/[id]/events 共享会话新消息（message）

@@ -39,7 +39,7 @@ async function remove() {
     open.value = false;
     emit("deleted");
   } catch (e) {
-    // 删除失败保留弹窗并提示（P1-4：不再静默）
+    // 删除失败保留弹窗并提示（不再静默）
     settingsMsg.value = errorMessage(e, t("common.requestFailed"));
   }
 }
@@ -94,4 +94,4 @@ defineExpose({ show });
   </el-dialog>
 </template>
 
-<style scoped src="./kb-detail.css"></style>
+<style scoped src="../../views/kb-detail.css"></style>

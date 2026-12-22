@@ -2,13 +2,13 @@
 // 管理后台：八张统计卡 + 收入趋势 + 用户列表（搜索/封禁·解封/删除）+ 系统配置
 // （模型/上传限制/注册/维护模式/2FA 角色矩阵）+ KB 监控表 + 速率限制看板 +
 // Provider 状态 + 安全审计（链完整性/action·actor 过滤）。owner/admin（AppShell
-// routeGuard 兜底）。P1-5：数据加载与写操作在 ./useAdminView；写失败显示 actionError。
+// RouteGuard 兜底）。数据加载与写操作在 ./admin/useAdminView；写失败显示 actionError。
 import { Coin, Odometer, RefreshRight, CreditCard } from "@element-plus/icons-vue";
 import type { SystemConfig } from "@/api/admin";
-import { useAdminView } from "./useAdminView";
-import AdminUsersCard from "./AdminUsersCard.vue";
-import AdminConfigCard from "./AdminConfigCard.vue";
-import AdminAuditCard from "./AdminAuditCard.vue";
+import { useAdminView } from "./admin/useAdminView";
+import AdminUsersCard from "@/components/admin/AdminUsersCard.vue";
+import AdminConfigCard from "@/components/admin/AdminConfigCard.vue";
+import AdminAuditCard from "@/components/admin/AdminAuditCard.vue";
 
 const {
   t, formatMoney, formatRelative, overview, kbs, config, providers, ratelimit, audit,

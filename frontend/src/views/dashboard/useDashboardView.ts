@@ -1,4 +1,4 @@
-// 工作台的数据加载 + 派生（P1-5：从 DashboardView.vue 拆出的 composable）。
+// 工作台的数据加载 + 派生（从 DashboardView.vue 拆出的 composable）。
 // 5 个 API 并发拉取（契约冻结）：/api/auth/me、/api/knowledge-base、/api/usage、
 // /api/chat/conversations?limit=5、/api/agent/tasks；任一项失败按空值兜底。
 import { computed, onMounted, ref } from "vue";

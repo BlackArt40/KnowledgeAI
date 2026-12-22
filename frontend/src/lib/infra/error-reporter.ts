@@ -1,4 +1,4 @@
-// 客户端错误上报（P6-1 在 Vue 侧的实现；Next 页面层的 error-reporter.tsx 已退役）。
+// 客户端错误上报（在 Vue 侧的实现；Next 页面层的 error-reporter.tsx 已退役）。
 //
 // 三个来源统一进 `POST /api/obs/report`（服务端写入错误环 + SENTRY_DSN 门控转发，
 // 匿名设计——错误是遥测数据，不是用户数据）：

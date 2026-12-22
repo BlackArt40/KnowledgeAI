@@ -11,12 +11,12 @@ import {
   reindexDoc, reindexKb,
   type Kb, type KbDoc, type KbStats,
 } from "@/api/kb";
-import KbContentEditor from "@/views/KbContentEditor.vue";
-import KbDocumentTable from "@/views/KbDocumentTable.vue";
-import KbUploadPanel from "@/views/KbUploadPanel.vue";
+import KbContentEditor from "@/components/kb/KbContentEditor.vue";
+import KbDocumentTable from "@/components/kb/KbDocumentTable.vue";
+import KbUploadPanel from "@/components/kb/KbUploadPanel.vue";
 import { ApiError, errorMessage } from "@/api/client";
-import KbSettingsDialog from "@/views/KbSettingsDialog.vue";
-import KbShareDialog from "@/views/KbShareDialog.vue";
+import KbSettingsDialog from "@/components/kb/KbSettingsDialog.vue";
+import KbShareDialog from "@/components/kb/KbShareDialog.vue";
 import { subscribeEvents } from "@/lib/infra/event-stream";
 import { applyKbEvent, type LiveKbViewer } from "@/lib/domain/kb-events";
 import { kbAvatarBackground } from "@/lib/ui/kb-color";
@@ -88,7 +88,7 @@ function schedulePoll() {
 
 onMounted(() => {
   void refresh();
-  // P4-1：KB 变更流——成员上传/删除文档、处理进度、设置变更、删库都实时推送。
+  // KB 变更流——成员上传/删除文档、处理进度、设置变更、删库都实时推送。
   // 轮询（schedulePoll）保留为兜底：SSE 断开时页面仍然能推进。
   kbEvents = subscribeEvents(`/api/knowledge-base/${encodeURIComponent(kbId)}/events`, {
     onEvent: onKbEvent,
@@ -114,7 +114,7 @@ async function removeDoc(doc: KbDoc) {
     await deleteDoc(kbId, doc.id);
     await refresh();
   } catch (e) {
-    // 删除失败复用文档区消息条提示（P1-4：不再静默）
+    // 删除失败复用文档区消息条提示（不再静默）
     reindexMsg.value = e instanceof ApiError && e.message ? e.message : t("page.document-list.reindexFailed");
   }
 }
@@ -169,7 +169,7 @@ const hasProcessing = computed(() =>
   docs.value.some((d) => ["queued", "parsing", "chunking", "vectorizing"].includes(d.status))
 );
 
-// ── 实时变更（P4-1，/api/knowledge-base/[id]/events）─────────────────────
+// ── 实时变更（/api/knowledge-base/[id]/events）─────────────────────
 let kbEvents: { stop: () => void } | null = null;
 /** 流已连上才展示「实时同步」提示（断开/重连中不再误导用户） */
 const kbLive = ref(false);

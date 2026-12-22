@@ -1,4 +1,4 @@
-// 实时演示台的场景状态 + 时间轴（P1-5：从 KnowledgeConsole.vue 拆出的 composable）。
+// 实时演示台的场景状态 + 时间轴（从 KnowledgeConsole.vue 拆出的 composable）。
 // 纯展示，无 API 调用；文案 key 复用登录后页面（page.hero / page.dashboard /
 // page.chat / page.agent / page.app-shell）。rootEl 由 SFC 传入（模板 ref 留在
 // 组件里，避免 maybe-ref 绑定歧义）。

@@ -61,7 +61,7 @@ export async function request<T = unknown>(path: string, opts: RequestOptions = 
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const err = data as { error?: string; code?: string } | null;
-    // P1-4：按 code / 状态本地化（英文界面不再展示服务端中文 error）；
+    // 按 code / 状态本地化（英文界面不再展示服务端中文 error）；
     // ApiError.code 保留原始机器码供调用方分支判断（如 needPassword）。
     const message =
       localizeApiError({ status: res.status, code: err?.code, message: err?.error }) ?? err?.error;

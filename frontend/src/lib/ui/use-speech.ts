@@ -1,4 +1,4 @@
-// P7-4 → V8：语音输入/朗读 composables —— 包装 @shared/voice/{stt,tts}
+// → V8：语音输入/朗读 composables —— 包装 @shared/voice/{stt,tts}
 // （框架无关可注入纯封装，单源零拷贝复用），等价退役的 Next hooks
 // （src/hooks/use-speech-*.ts）。不支持的浏览器（headless/无 Web Speech）
 // supported=false，控件按设计隐藏；locale 在 start/speak 调用时实时读取

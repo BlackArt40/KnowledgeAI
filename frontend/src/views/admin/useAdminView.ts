@@ -1,4 +1,4 @@
-// 管理后台的数据加载 + 写操作动作（P1-5：从 AdminView.vue 拆出的 composable）。
+// 管理后台的数据加载 + 写操作动作（从 AdminView.vue 拆出的 composable）。
 // 各接口在 refresh() 里独立容错（Promise.allSettled）：拿得到的先渲染，
 // 概览 + 配置齐了才算就绪；写操作失败统一进 actionError 横幅（不静默吞错）。
 import { computed, onMounted, ref } from "vue";
@@ -33,7 +33,7 @@ export function useAdminView() {
   const search = ref("");
   const savingCfg = ref(false);
   const loadFailed = ref(false);
-  /** 写操作失败横幅（P1-4：不再吞错只刷新，用户能看到失败原因并重试） */
+  /** 写操作失败横幅（不再吞错只刷新，用户能看到失败原因并重试） */
   const actionError = ref<string | null>(null);
   function reportActionError(e: unknown) {
     actionError.value = errorMessage(e, t("common.requestFailed"));

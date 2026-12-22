@@ -2,7 +2,7 @@
 // 智能问答：SSE 流式对话（事件 sources/token/done 冻结）、markdown+引用 chips、
 // 反馈/regenerate、归档/标签/共享、联网搜索、图片附件、导出 MD、空态示例问
 // （按 KB 文档推导，规则在 lib/chat-suggestions）、追问建议、KB 推荐、深链接
-// ?kb=&conv=。P1-5：数据/交互逻辑在 ./useChatView；模板 ref 与 Delete 图标留此。
+// ?kb=&conv=。页面编排在 ./chat/useChatView（会话数据 + 消息流的两个子 composable）；模板 ref 与 Delete 图标留此。
 import { ref } from "vue";
 import { Delete } from "@element-plus/icons-vue";
 import ConversationSidebar from "@/components/chat/ConversationSidebar.vue";
@@ -12,7 +12,7 @@ import ChatEmptyState from "@/components/chat/ChatEmptyState.vue";
 import ChatComposer from "@/components/chat/ChatComposer.vue";
 import ChatMessages from "@/components/chat/ChatMessages.vue";
 import ChatTagDialog from "@/components/chat/ChatTagDialog.vue";
-import { useChatView } from "./useChatView";
+import { useChatView } from "./chat/useChatView";
 import "@/styles/chat-view.css";
 
 const scrollRef = ref<HTMLDivElement | null>(null);

@@ -2,11 +2,11 @@
 // 开发者门户（V5）：四 tab——快速开始（JS/Python/Go SDK 示例 + /docs 链接）、
 // Webhook 管理（订阅 CRUD/测试/投递记录）、用量统计（24h 按小时分桶调用图 +
 // 端点分布）、集成（IntegrationsPanel）。owner/admin/editor（routeGuard 兜底）。
-// P1-5：数据加载/写操作在 ./useDeveloperView。
+// 数据加载/写操作在 ./developer/useDeveloperView。
 import { Document, Promotion, TrendCharts, Setting, Plus, Delete } from "@element-plus/icons-vue";
 import UsageChart from "@/components/UsageChart.vue";
 import IntegrationsPanel from "@/components/developer/IntegrationsPanel.vue";
-import { EVENTS, useDeveloperView } from "./useDeveloperView";
+import { EVENTS, useDeveloperView } from "./developer/useDeveloperView";
 
 const {
   t, tab, loading, webhooks, deliveries, logs, createOpen, whName, whUrl, whSecret,

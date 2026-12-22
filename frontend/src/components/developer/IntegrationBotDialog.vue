@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 新建机器人对话框（P1-5：从 IntegrationsPanel.vue 拆出的子组件；scoped 样式随 teleport 生效）。
+// 新建机器人对话框（从 IntegrationsPanel.vue 拆出的子组件；scoped 样式随 teleport 生效）。
 import { useTranslation } from "i18next-vue";
 import type { CreateBotInput } from "@kai/shared/contracts/integrations";
 

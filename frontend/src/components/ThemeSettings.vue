@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 外观 tab（P5-5）：主题三模式 + 高对比度（本地 kai-theme/kai-hc）+
+// 外观 tab：主题三模式 + 高对比度（本地 kai-theme/kai-hc）+
 // 工作区品牌色（owner-only，PATCH /api/workspaces 持久化）。共享主题引擎。
 import { onMounted, ref } from "vue";
 import { useTranslation } from "i18next-vue";

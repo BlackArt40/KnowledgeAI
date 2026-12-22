@@ -1,4 +1,4 @@
-// 全局搜索（P5-2，Cmd+K）：一次请求返回五类实体，tab 客户端过滤。
+// 全局搜索（Cmd+K）：一次请求返回五类实体，tab 客户端过滤。
 // 深链接契约：kb/doc → /knowledge-base/{id}；conv → /chat?kb=&conv=；
 // task → /agent?task=；setting → settings.href（服务端给定）。
 import { api } from "./client";

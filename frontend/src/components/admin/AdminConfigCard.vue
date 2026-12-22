@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 管理后台系统配置卡（P1-5：从 AdminView.vue 拆出的子组件）。
+// 管理后台系统配置卡（从 AdminView.vue 拆出的子组件）。
 import { useTranslation } from "i18next-vue";
 import { Setting } from "@element-plus/icons-vue";
 import type { SystemConfig } from "@/api/admin";

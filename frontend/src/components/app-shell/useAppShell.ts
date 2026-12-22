@@ -1,4 +1,4 @@
-// AppShell 的壳逻辑（P1-5：从 AppShell.vue 拆出的 composable）：
+// AppShell 的壳逻辑（从 AppShell.vue 拆出的 composable）：
 // 角色导航、路由守卫、在线状态、通知轮询/SSE、语言切换与用户菜单。
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
@@ -64,7 +64,7 @@ export function useAppShell() {
         { labelKey: "page.app-shell.developer", href: "/developer", icon: Notebook, roles: ["owner", "admin", "editor"] },
         { labelKey: "page.app-shell.settings", href: "/settings", icon: Setting },
         { labelKey: "page.app-shell.admin", href: "/admin", icon: CircleCheck, roles: ["owner", "admin"] },
-        // P6-1 可观测看板（owner/admin）
+        // 可观测看板（owner/admin）
         { labelKey: "page.app-shell.monitoring", href: "/admin/monitoring", icon: TrendCharts, roles: ["owner", "admin"] },
       ],
     },
@@ -112,7 +112,7 @@ export function useAppShell() {
   const notifs = ref<Notification[]>([]);
   const unread = ref(0);
 
-  // P4-1 在线状态：长连接挂在壳上（打开流即在线），事件推全量在线列表
+  // 在线状态：长连接挂在壳上（打开流即在线），事件推全量在线列表
   const { online: onlineUsers, start: presenceStart, stop: presenceStop } = usePresence();
   const onlineCount = computed(() => onlineUsers.value.length);
   const onlineNames = computed(() =>

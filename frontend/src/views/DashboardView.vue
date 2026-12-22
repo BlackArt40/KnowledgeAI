@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // 工作台（V2）：4 统计卡 + 用量趋势 + Agent 任务（角色可见）+ 最近问答。
-// 5 个 API 并发拉取（契约冻结）。P1-5：数据/派生在 ./useDashboardView。
+// 5 个 API 并发拉取（契约冻结）。数据/派生在 ./dashboard/useDashboardView。
 import { ArrowRight, Check, Loading, Plus } from "@element-plus/icons-vue";
 import UsageChart from "@/components/UsageChart.vue";
-import { useDashboardView } from "./useDashboardView";
+import { useDashboardView } from "./dashboard/useDashboardView";
 
 const {
   t, loading, user, tasks, stats, planLabel, canSeeAgent, trend, chartData, chartLabels,

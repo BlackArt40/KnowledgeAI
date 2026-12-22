@@ -18,7 +18,7 @@ const router = useRouter();
 const data = ref<BillingData | null>(null);
 const loading = ref(true);
 const canceling = ref(false);
-/** 写操作失败提示（P1-4：取消/恢复订阅失败不再静默） */
+/** 写操作失败提示（取消/恢复订阅失败不再静默） */
 const actionError = ref<string | null>(null);
 
 async function fetchAll() {

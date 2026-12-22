@@ -1,5 +1,5 @@
 // 知识库 API（V3，契约与 /api/knowledge-base* 冻结一致）。
-// P2-4：响应 DTO 由 packages/shared/src/contracts/responses.ts 的 zod schema
+// 响应 DTO 由 packages/shared/src/contracts/responses.ts 的 zod schema
 // 统一推断并在 API 边界 parse（不再手写带 [key:string]:unknown 的接口）。
 import type { z } from "zod";
 import type {
@@ -38,7 +38,7 @@ export type {
   KbRecommendation,
 } from "@kai/shared/contracts/responses";
 
-/** P3 Phase 2: Yjs bootstrap (full update + state vector) for collab editing. */
+/** Phase 2: Yjs bootstrap (full update + state vector) for collab editing. */
 export function fetchCollabState(
   kbId: string,
   docId: string
@@ -48,7 +48,7 @@ export function fetchCollabState(
   );
 }
 
-/** P3 Phase 2: submit one Yjs update to the authoritative document state. */
+/** Phase 2: submit one Yjs update to the authoritative document state. */
 export function postCollabUpdate(
   kbId: string,
   docId: string,
@@ -61,7 +61,7 @@ export function postCollabUpdate(
   );
 }
 
-/** P3: save an edited body. A stale baseVersion → ApiError 409 version_conflict. */
+/** Save an edited body. A stale baseVersion → ApiError 409 version_conflict. */
 export async function saveDocContent(
   kbId: string,
   docId: string,

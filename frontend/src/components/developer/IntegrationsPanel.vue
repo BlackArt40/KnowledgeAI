@@ -33,7 +33,7 @@ const botPlatform = ref<CreateBotInput["platform"]>("slack");
 const botKb = ref("");
 const botToken = ref<{ token: string; id: string } | null>(null);
 const error = ref("");
-/** 页面级写操作失败提示（P1-4：启停/删除机器人、加载失败不再静默） */
+/** 页面级写操作失败提示（启停/删除机器人、加载失败不再静默） */
 const actionError = ref("");
 
 const syncKb = ref("");
