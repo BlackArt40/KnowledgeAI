@@ -47,7 +47,7 @@ function collectFiles(dir, out = []) {
   return out;
 }
 
-/** Strip comments so they never match (mirrors test-i18n-coverage). */
+/** Strip comments so they never match. */
 function stripComments(src) {
   return src
     .replace(/\/\*[\s\S]*?\*\//g, "")

@@ -98,6 +98,10 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      # 导出卫生：新增「全仓零引用」的导出（含仅文件内使用的 export）直接失败。
+      - name: Dead export check
+        run: pnpm check:dead-exports
+
       # 依赖漏洞审计（2026-10-08 dependency audit）：critical 阻断，high 及以下
       # 仅报告。存量修复记录与残留豁免见
       # deliverables/software-company/dependency-remediation-2026-10-08.md。

@@ -83,6 +83,18 @@ describe("parseDocument", () => {
     expect(out).toBeNull();
   });
 
+  it("parses an image via the description path when OCR is unavailable", async () => {
+    vi.stubEnv("OCR_ENABLED", "false");
+    // valid 1x1 png so @napi-rs/canvas can read dimensions
+    const png = Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64"
+    );
+    const out = await parseDocument(png, "photo.png", "image");
+    expect(out).not.toBeNull();
+    expect(out!.text.length).toBeGreaterThan(0);
+  });
+
   it("routes unknown types by extension", async () => {
     const out = await parseDocument(Buffer.from("扩展名解析正文"), "data.md", "other");
     expect(out!.text).toContain("扩展名解析正文");
