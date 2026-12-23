@@ -18,7 +18,7 @@
 //   node scripts/local/dead-exports.mjs                 # 人类可读报告
 //   node scripts/local/dead-exports.mjs --all           # 展开「仅测试引用」逐条列表
 //   node scripts/local/dead-exports.mjs --include-types # 连类型导出一起扫
-//   node scripts/local/dead-exports.mjs --strict        # 有「可删」时退出码 1
+//   node scripts/local/dead-exports.mjs --strict        # 有「可删」或「可收回 export」时退出码 1
 //   node scripts/local/dead-exports.mjs --json          # 机器可读（配合 --strict）
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, extname, join, relative } from "node:path";
@@ -179,9 +179,11 @@ if (JSON_OUT) {
   console.log("提示：删除前先看一眼符号是否被动态引用（字符串拼接的模块路径不在本脚本覆盖范围内）。");
 }
 
-if (STRICT && buckets.deletable.length > 0) {
+if (STRICT && (buckets.deletable.length > 0 || buckets.narrowable.length > 0)) {
   if (!JSON_OUT) {
-    console.error(`\n--strict：存在 ${buckets.deletable.length} 个可删除符号，退出码 1`);
+    console.error(
+      `\n--strict：存在 ${buckets.deletable.length} 个可删除 / ${buckets.narrowable.length} 个可收回 export 符号，退出码 1`
+    );
   }
   process.exit(1);
 }
