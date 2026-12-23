@@ -2,7 +2,7 @@
 // Domain persistence implementation; re-exported by ../persist.ts.
 
 import { getDb, isDbEnabled } from "../prisma";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 /** Persist (upsert) a webhook subscription. */
 export async function persistWebhookSubscription(sub: {

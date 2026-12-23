@@ -1,7 +1,7 @@
 // Hydration entrypoint/state machine; domain loaders live in ./hydrate/*.
 import { getDb, isDbEnabled } from "./prisma";
-import { log } from "@/lib/obs/log";
-import { recordHydrate } from "@/lib/obs/metrics";
+import { log } from "@/lib/observability/log";
+import { recordHydrate } from "@/lib/observability/metrics";
 import {
   createEmptyAdminStore, createEmptyAgentStore, createEmptyApiKeyStore,
   createEmptyAuthStore, createEmptyBillingStore, createEmptyChatStore,

@@ -11,7 +11,7 @@
 
 import { getDb } from "../prisma";
 import { getGlobalSlot } from "../global-slot";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 
 // Coalesce concurrent first-request calls (the proxy fires
@@ -190,7 +190,7 @@ export async function hydrateApiKeys(): Promise<number> {
   try {
     const rows = await db.apiKey.findMany({ orderBy: { createdAt: "desc" } });
     // 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
-    const { mergeApiKeyRow } = await import("@/lib/apikeys/store");
+    const { mergeApiKeyRow } = await import("@/lib/api-keys/store");
     for (const r of rows) mergeApiKeyRow(r);
     return store.keys.length;
   } catch (err) {

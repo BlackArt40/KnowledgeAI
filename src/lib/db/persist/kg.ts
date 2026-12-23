@@ -3,7 +3,7 @@
 
 import { getDb, isDbEnabled } from "../prisma";
 import { bestEffort } from "./core";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 /** Persist (upsert) a knowledge-graph entity. */
 export async function persistEntity(entity: {

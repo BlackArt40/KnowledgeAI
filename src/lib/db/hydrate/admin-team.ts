@@ -11,7 +11,7 @@
 
 import { getDb } from "../prisma";
 import { getGlobalSlot } from "../global-slot";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 
 // Coalesce concurrent first-request calls (the proxy fires

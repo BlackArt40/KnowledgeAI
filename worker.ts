@@ -19,7 +19,7 @@
 
 import { startQueue, stopQueue, isQueueExternal } from "@/lib/queue";
 import { recoverInterruptedJobs } from "@/lib/queue/recovery";
-import { log } from "./src/lib/obs/log";
+import { log } from "./src/lib/observability/log";
 
 async function main() {
   // P0-2 fail-fast, same rationale as instrumentation-node.ts: the worker

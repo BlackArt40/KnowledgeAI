@@ -14,7 +14,7 @@ const LIB_DIR = fileURLToPath(new URL(".", import.meta.url));
 /**
  * 基线为空（2026-12-18 完成）：静态 import 图已无任何模块环。
  *
- * 拆环记录：2026-12-08 为 17 模块 SCC → 2026-12-18 首批拆出 kg/admin/agent/queue
+ * 拆环记录：2026-12-08 为 17 模块 SCC → 2026-12-18 首批拆出 knowledge-graph/admin/agent/queue
  * 剩 13 模块 → 本批去掉最后两类回边后归零：
  *   - db → 领域 store：db/hydrate/* 的 5 个水合辅助调用
  *     （hydrateSecurityState / markNotificationsHydrated / hydrateUserUsage +
@@ -24,7 +24,7 @@ const LIB_DIR = fileURLToPath(new URL(".", import.meta.url));
  *   - security → auth / chat：jti 黑名单抽到独立顶层模块 lib/jti-blacklist.ts
  *     （auth/session.ts 与 auth/jti-shared.ts 仅兼容再导出）；
  *     runRetentionCleanup 里对 chat/store 的调用改为动态 import。
- * 此后 12 个领域模块的相对边为 DAG（chat → kb/rag/billing/team/auth/models/apikeys → … → db）。
+ * 此后 12 个领域模块的相对边为 DAG（chat → kb/rag/billing/team/auth/models/api-keys → … → db）。
  * 基线为空 = 禁止新增任何环；需要跨层调用时请用动态 import() / 依赖注入，
  * 不要扩充这个集合。
  */
@@ -150,7 +150,7 @@ describe("module dependency guard", () => {
     // 基线为空已能拦住重引入的环；这条用例直接锁住本批拆环的回边，
     // 报错信息比"某个模块进入 SCC"更具体。
     const domainModules = [
-      "team", "security", "auth", "notifications", "billing", "apikeys",
+      "team", "security", "auth", "notifications", "billing", "api-keys",
       "chat", "kb", "rag", "llm", "models", "workspace",
     ];
     expect([...(graph.get("db") ?? [])].filter((m) => domainModules.includes(m))).toEqual([]);

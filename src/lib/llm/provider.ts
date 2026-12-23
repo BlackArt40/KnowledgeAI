@@ -13,9 +13,9 @@ import { generateText, streamText, embed, embedMany, type ModelMessage } from "a
 import { createOpenAI } from "@ai-sdk/openai";
 import { embed as localEmbed, cosine } from "@/lib/llm/embeddings";
 import { getCurrentUserId } from "@/lib/models/context";
-import { recordLlm } from "@/lib/obs/metrics";
-import { traceBegin, traceEnd } from "@/lib/obs/trace";
-import { log, redactText } from "@/lib/obs/log";
+import { recordLlm } from "@/lib/observability/metrics";
+import { traceBegin, traceEnd } from "@/lib/observability/trace";
+import { log, redactText } from "@/lib/observability/log";
 import type { ChatMessage, ChatOptions } from "./types";
 
 // Map ChatMessage (with optional base64 images) to the AI SDK message

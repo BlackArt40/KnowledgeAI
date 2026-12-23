@@ -5,7 +5,7 @@ import { persistSecurityState, deleteSecurityStateFromDb } from "@/lib/db/persis
 import { revokeJti } from "@/lib/jti-blacklist";
 import { getConfig } from "@/lib/config/store";
 import { uid } from "@/lib/ids";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { createEmptySecurityStore } from "@/lib/db/store-factories";
 import { seedSecurityState, createInitialSecurityState, blankTwoFactor } from "@/lib/seed/security";
 import { upgradeLegacyStores } from "@/lib/legacy/upgrade-legacy-stores";

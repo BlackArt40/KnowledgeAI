@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { listKeys, createKey } from "@/lib/apikeys/store";
-import { SCOPES } from "@/lib/apikeys/types";
+import { listKeys, createKey } from "@/lib/api-keys/store";
+import { SCOPES } from "@/lib/api-keys/types";
 import { getRequestUser } from "@/lib/auth/guard";
 import { CreateApiKeyRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";

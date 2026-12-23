@@ -34,7 +34,7 @@
 // ---------------------------------------------------------------------------
 
 import { getDb, isDbEnabled } from "@/lib/db/prisma";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import type { VectorStore, SearchResult } from "./vector-index-interface";
 
 // Prisma client shape for raw queries (avoids importing @prisma/client types)

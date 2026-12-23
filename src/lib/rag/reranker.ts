@@ -12,7 +12,7 @@
 // ---------------------------------------------------------------------------
 
 import { chatComplete, isLLMEnabled, llmLabel } from "@/lib/llm/provider";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import type { RetrievedChunk } from "./types";
 
 function rerankEnabled(): boolean {

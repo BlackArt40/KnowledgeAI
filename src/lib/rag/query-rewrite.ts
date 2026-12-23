@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import { chatComplete, isLLMEnabled, llmLabel } from "@/lib/llm/provider";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 function rewriteEnabled(): boolean {
   return process.env.QUERY_REWRITE_ENABLED !== "false";

@@ -14,7 +14,7 @@
 
 
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 /**
  * Best-effort persistence helper. Deletes are idempotent, so a P2025 ("row not

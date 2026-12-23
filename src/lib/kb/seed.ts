@@ -13,7 +13,7 @@ import { startProcessing } from "./processing";
 import { indexDocument } from "@/lib/rag/indexer";
 import { DEFAULT_WORKSPACE_ID } from "@/lib/workspace/store";
 import { uid } from "@/lib/ids";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { isDbEnabled } from "@/lib/db/prisma";
 
 export function seedKbStore(): void {

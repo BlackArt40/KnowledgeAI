@@ -10,7 +10,7 @@ import { isDbEnabled } from "@/lib/db/prisma";
 import { isExternalEnabled, externalLabel } from "@/lib/external";
 import { isEmailEnabled } from "@/lib/email";
 import { getRateLimitLimits, isDistributedRateLimit } from "@/lib/rate-limit";
-import { getLogLevel, isLokiEnabled, lokiUrl } from "@/lib/obs/log";
+import { getLogLevel, isLokiEnabled, lokiUrl } from "@/lib/observability/log";
 
 export interface ProviderStatus {
   id: string;

@@ -9,7 +9,7 @@
 
 import { startQueue, stopQueue } from "@/lib/queue";
 import { recoverInterruptedJobs } from "@/lib/queue/recovery";
-import { log } from "./src/lib/obs/log";
+import { log } from "./src/lib/observability/log";
 
 // P0-2 fail-fast: getAuthSecret() skips its throw during `next build`, so
 // production boot must assert the secret here - before any queue job can

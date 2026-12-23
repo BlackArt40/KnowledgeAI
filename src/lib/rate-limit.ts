@@ -21,7 +21,7 @@
 // ---------------------------------------------------------------------------
 
 import { RateLimiterMemory, RateLimiterRedis, RateLimiterRes } from "rate-limiter-flexible";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 const WINDOW_MS = 60_000;
 const WINDOW_SECONDS = 60;

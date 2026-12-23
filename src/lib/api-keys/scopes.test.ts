@@ -5,7 +5,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const validateApiKey = vi.fn();
-vi.mock("@/lib/apikeys/store", () => ({
+vi.mock("@/lib/api-keys/store", () => ({
   validateApiKey: (secret: string) => validateApiKey(secret),
   // Scopes.ts validates via the shared variant (memory fast path +
   // throttled DB fallback) - same underlying mock so the matrix is unchanged.
@@ -13,7 +13,7 @@ vi.mock("@/lib/apikeys/store", () => ({
 }));
 
 import { requireApiKeyScope } from "./scopes";
-import type { ApiKey } from "@/lib/apikeys/types";
+import type { ApiKey } from "@/lib/api-keys/types";
 
 const g = globalThis as unknown as { __KAI_APIKEY_STORE__?: unknown };
 

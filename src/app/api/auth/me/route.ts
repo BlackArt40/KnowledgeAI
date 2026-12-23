@@ -26,7 +26,7 @@ import {
   apiNotFound,
   apiUnauthorized,
 } from "@/lib/http/errors";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { UpdateProfileRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
 export const dynamic = "force-dynamic";

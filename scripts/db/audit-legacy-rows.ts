@@ -10,7 +10,7 @@
 //
 // 已退役且不再扫描（2026-11-30，均实测 0 行）：
 //   - `auth/store.ts` 旧无盐 SHA-256 密码分支
-//   - `apikeys/store.ts` 旧 AES-GCM / 明文 Key 分支
+//   - `api-keys/store.ts` 旧 AES-GCM / 明文 Key 分支
 //   - `pnpm db:baseline`（Flyway→Prisma）：唯一带 `flyway_schema_history` 的
 //     主机已下线
 //

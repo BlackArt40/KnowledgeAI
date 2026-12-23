@@ -7,7 +7,7 @@ import { getConfig } from "@/lib/admin/store";
 import { notify } from "@/lib/notifications/store";
 import { validateFile, saveDocFile } from "@/lib/storage";
 import { fetchUrlContent } from "@/lib/rag/fetcher";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { ImportUrlRequest } from "@kai/shared/contracts/kb";
 import { parseBody } from "@/lib/http/body";
 import { apiBadRequest, apiError } from "@/lib/http/errors";

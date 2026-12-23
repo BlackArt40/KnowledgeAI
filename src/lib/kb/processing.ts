@@ -14,14 +14,14 @@ import { persistDoc } from "@/lib/db/persist";
 import { publish } from "@/lib/realtime/bus";
 import { indexDocument } from "@/lib/rag/indexer";
 import { QueueBackpressureError } from "@/lib/queue-errors";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export function startProcessing(docId: string) {
   void import("@/lib/queue")
     // Forward the request's trace id (when the upload ran under a traced route)
     // So the background doc-process stage continues the trace.
     .then(async ({ enqueue }) => {
-      const { currentTraceCtx } = await import("@/lib/obs/context");
+      const { currentTraceCtx } = await import("@/lib/observability/context");
       const traceId = currentTraceCtx()?.traceId;
       await enqueue("doc-process", traceId ? { docId, traceId } : { docId });
     })
@@ -120,7 +120,7 @@ async function indexReadyDoc(
   // and the graph visualization. Fire-and-forget - graph is auxiliary.
   // Loaded lazily so the KB module does not statically depend on the
   // kg module (breaks the kg -> db -> ... -> kb -> kg cycle).
-  void import("@/lib/kg/store")
+  void import("@/lib/knowledge-graph/store")
     .then(({ indexDocGraph }) => indexDocGraph(kb.id, d.id, d.content ?? ""))
     .catch((e) => log.warn({ err: e }, "[kb] graph index error"));
   // Notify webhook subscribers when a document becomes queryable.

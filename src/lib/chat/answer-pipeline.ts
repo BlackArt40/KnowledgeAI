@@ -35,8 +35,8 @@ import { recordQa } from "@/lib/billing/store";
 import { canAccessKb } from "@/lib/team/store";
 import { classifyChatError, type ChatErrorCode } from "@/lib/chat/errors";
 import type { RequestUser } from "@/lib/auth/guard";
-import { reportError } from "@/lib/obs/errors";
-import { log } from "@/lib/obs/log";
+import { reportError } from "@/lib/observability/errors";
+import { log } from "@/lib/observability/log";
 
 /** 追问提示词只取回答前这么多字（与 conversation-context 的 llmFollowUps 对齐）。 */
 const FOLLOW_UP_PREVIEW_CHARS = 500;
@@ -238,7 +238,7 @@ async function* generateAnswerEvents(ctx: AnswerContext): AsyncGenerator<AnswerE
     // GraphRAG - entity expansion re-ranks semantically related chunks.
     if (kb.settings.graphRag !== false) {
       try {
-        const { graphRankChunks } = await import("@/lib/kg/graph-rag");
+        const { graphRankChunks } = await import("@/lib/knowledge-graph/graph-rag");
         chunks = graphRankChunks(ctx.kbId, query, chunks).chunks;
       } catch (err) {
         log.warn({ err }, "[chat] graphRag skipped");

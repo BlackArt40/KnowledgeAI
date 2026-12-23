@@ -16,8 +16,8 @@ import { BotMessageRequest } from "@kai/shared/contracts/integrations";
 import { parseBody } from "@/lib/http/body";
 import { integrationRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { withRoute } from "@/lib/http/route";
-import type { ApiTraceHandle } from "@/lib/obs/trace";
-import { log } from "@/lib/obs/log";
+import type { ApiTraceHandle } from "@/lib/observability/trace";
+import { log } from "@/lib/observability/log";
 import { apiInternalError, apiUnauthorized } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { POST } from "@/app/api/api-keys/route";
-import { createKey, listKeys } from "@/lib/apikeys/store";
+import { createKey, listKeys } from "@/lib/api-keys/store";
 
 describe("POST /api/api-keys", () => {
   beforeEach(() => {

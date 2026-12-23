@@ -13,7 +13,7 @@ import { MemoryVectorStore } from "./vector-index-memory";
 import { PgVectorStore } from "./vector-index-pgvector";
 import { clearBM25Doc, clearBM25Kb } from "./bm25";
 import type { VectorStore } from "./vector-index-interface";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 let _instance: VectorStore | null = null;
 

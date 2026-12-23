@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import type { JobQueue, JobHandler } from "./interface";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 // ── Document Processing Handler ──────────────────────────────────────────
 //
@@ -22,9 +22,9 @@ const docProcessHandler: JobHandler = async (payload) => {
   if (!docId) return { ok: false, error: "Missing docId" };
 
   const { getDocument, processDocInQueue } = await import("@/lib/kb/store");
-  const { runWithTraceId } = await import("@/lib/obs/trace");
-  const { recordDoc } = await import("@/lib/obs/metrics");
-  const { reportError } = await import("@/lib/obs/errors");
+  const { runWithTraceId } = await import("@/lib/observability/trace");
+  const { recordDoc } = await import("@/lib/observability/metrics");
+  const { reportError } = await import("@/lib/observability/errors");
   // Cross-process: a separate worker's store is a boot-time snapshot - reload
   // rows the web process created after boot from the DB.
   const { loadDocFromDb } = await import("@/lib/db/hydrate");
@@ -84,9 +84,9 @@ const agentRunHandler: JobHandler = async (payload) => {
   // or even await boundaries of a fresh call stack.
   const { runWithUser } = await import("@/lib/models/context");
   // Tracing + SLI metrics for the background stage.
-  const { runWithTraceId } = await import("@/lib/obs/trace");
-  const { recordAgent } = await import("@/lib/obs/metrics");
-  const { reportError } = await import("@/lib/obs/errors");
+  const { runWithTraceId } = await import("@/lib/observability/trace");
+  const { recordAgent } = await import("@/lib/observability/metrics");
+  const { reportError } = await import("@/lib/observability/errors");
 
   const start = Date.now();
   let failed = false;
@@ -253,10 +253,10 @@ const emailSendHandler: JobHandler = async (payload) => {
   const kind = payload.kind === "verify" ? "verify" : "reset";
   if (!to || !url) return { ok: true, data: { skipped: "missing-params" } };
 
-  const { log, redactText } = await import("@/lib/obs/log");
+  const { log, redactText } = await import("@/lib/observability/log");
   const { isEmailEnabled, sendResetEmail, sendVerificationEmail } = await import("@/lib/email");
-  const { runWithTraceId } = await import("@/lib/obs/trace");
-  const { reportError } = await import("@/lib/obs/errors");
+  const { runWithTraceId } = await import("@/lib/observability/trace");
+  const { reportError } = await import("@/lib/observability/errors");
 
   // Unconfigured transport: nothing to retry. (The routes only enqueue when
   // the transport is configured, but a worker may boot before env lands.)

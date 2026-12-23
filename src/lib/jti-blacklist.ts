@@ -12,7 +12,7 @@
 // auth/session.ts 与 auth/jti-shared.ts 保留兼容再导出，既有调用方与测试不变。
 // ---------------------------------------------------------------------------
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 declare global {
   var __KAI_REVOKED_JTI__: Map<string, number> | undefined;

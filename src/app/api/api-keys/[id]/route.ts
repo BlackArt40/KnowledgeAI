@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { toggleKey, deleteKey, listKeys } from "@/lib/apikeys/store";
+import { toggleKey, deleteKey, listKeys } from "@/lib/api-keys/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
 import { ApiKeyStatusRequest } from "@kai/shared/contracts/admin";

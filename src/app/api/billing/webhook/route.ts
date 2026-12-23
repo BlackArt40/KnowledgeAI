@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { verifyWebhook } from "@/lib/billing/provider";
 import { payOrder, getOrder } from "@/lib/billing/store";
 import { loadOrderFromDb } from "@/lib/db/hydrate";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 import { apiBadRequest } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";

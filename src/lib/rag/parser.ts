@@ -18,7 +18,7 @@ import zlib from "zlib";
 import type { DocType } from "@/lib/kb/types";
 import { isScannedPdf, ocrScannedPdf } from "./ocr";
 import { describeImage } from "./vision";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export interface ParsedDocument {
   text: string;

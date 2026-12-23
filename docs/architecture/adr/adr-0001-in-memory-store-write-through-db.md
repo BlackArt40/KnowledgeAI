@@ -31,7 +31,7 @@ related:
 - 保留无 `DATABASE_URL` 时的完整演示模式（内存运行，重启重置）；
 - 读请求需要极低延迟（前端会话、KB 列表等高频读取）；
 - 写入不能阻塞请求线程；
-- 现有 11 个领域 store(auth / kb / chat / billing / agent / apikeys / models / notifications / security / team / admin)结构稳定，不希望大规模重写。
+- 现有 11 个领域 store(auth / kb / chat / billing / agent / api-keys / models / notifications / security / team / admin)结构稳定，不希望大规模重写。
 
 ## 决策
 

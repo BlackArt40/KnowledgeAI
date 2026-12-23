@@ -11,7 +11,7 @@ import { getDocument, getKb, listDocuments, removeDocumentFromMemory, removeKbFr
 import { clearDoc as vsClearDoc, clearKb as vsClearKb } from "@/lib/rag/vector-index";
 import { deleteKbFromDb, deleteDocFromDb } from "@/lib/db/persist";
 import { publish } from "@/lib/realtime/bus";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export async function deleteKb(id: string): Promise<boolean> {
   const kb = getKb(id);
@@ -28,7 +28,7 @@ export async function deleteKb(id: string): Promise<boolean> {
   publish(`kb:${id}`, { type: "deleted", kbId: id });
 
   // Background cleanup: knowledge graph, files, and remote/local index cleanup.
-  void import("@/lib/kg/store")
+  void import("@/lib/knowledge-graph/store")
     .then(({ clearKbGraph }) => clearKbGraph(id))
     .catch((e) => log.warn({ err: e }, "[kb] graph clear error"));
   void import("@/lib/storage")

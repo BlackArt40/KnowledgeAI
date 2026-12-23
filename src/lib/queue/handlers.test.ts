@@ -36,15 +36,15 @@ const M = vi.hoisted(() => ({
   log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
-vi.mock("@/lib/obs/log", () => ({
+vi.mock("@/lib/observability/log", () => ({
   log: M.log,
   // email-send 会动态 import 它做脱敏，缺了会直接抛 "No redactText export"
   redactText: (s: string) => s,
 }));
 vi.mock("@/lib/kb/store", () => ({ getDocument: M.getDocument, processDocInQueue: M.processDocInQueue }));
-vi.mock("@/lib/obs/trace", () => ({ runWithTraceId: M.runWithTraceId }));
-vi.mock("@/lib/obs/metrics", () => ({ recordDoc: M.recordDoc, recordAgent: M.recordAgent }));
-vi.mock("@/lib/obs/errors", () => ({ reportError: M.reportError }));
+vi.mock("@/lib/observability/trace", () => ({ runWithTraceId: M.runWithTraceId }));
+vi.mock("@/lib/observability/metrics", () => ({ recordDoc: M.recordDoc, recordAgent: M.recordAgent }));
+vi.mock("@/lib/observability/errors", () => ({ reportError: M.reportError }));
 vi.mock("@/lib/db/hydrate", () => ({
   loadDocFromDb: M.loadDocFromDb,
   loadTaskFromDb: M.loadTaskFromDb,

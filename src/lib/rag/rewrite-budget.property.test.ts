@@ -23,7 +23,7 @@ vi.mock("./reranker", () => ({
 }));
 vi.mock("./hybrid-search", () => ({ hybridSearch: mocks.hybridSearch }));
 vi.mock("./indexer", () => ({ getParentText: vi.fn(() => null) }));
-vi.mock("@/lib/obs/metrics", () => ({ recordRag: vi.fn() }));
+vi.mock("@/lib/observability/metrics", () => ({ recordRag: vi.fn() }));
 
 import { retrieve } from "./retriever";
 import type { RetrievedChunk } from "./types";

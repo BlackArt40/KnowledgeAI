@@ -5,7 +5,7 @@ import { loadKb } from "@/lib/kb/route-access";
 import { enqueueBulk } from "@/lib/queue";
 import { recordAudit } from "@/lib/security/audit";
 import { clearKb } from "@/lib/rag/vector-index";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export const dynamic = "force-dynamic";
 

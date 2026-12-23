@@ -2,7 +2,7 @@
 // Domain persistence implementation; re-exported by ../persist.ts.
 
 import { getDb, isDbEnabled } from "../prisma";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 /** Persist the singleton SystemConfig row (id=1). */
 export async function persistSystemConfig(config: {

@@ -1,7 +1,7 @@
 import { authorize } from "@/lib/auth/guard";
-import { getMetricsSnapshot } from "@/lib/obs/metrics";
-import { listErrors } from "@/lib/obs/errors";
-import { listTraces } from "@/lib/obs/trace";
+import { getMetricsSnapshot } from "@/lib/observability/metrics";
+import { listErrors } from "@/lib/observability/errors";
+import { listTraces } from "@/lib/observability/trace";
 import { getQueueStats } from "@/lib/queue";
 import { getStoreFootprint } from "@/lib/db/footprint";
 import { withRoute } from "@/lib/http/route";

@@ -12,7 +12,7 @@ import { getDb, isDbEnabled } from "@/lib/db/prisma";
 import { validateApiKey, validateApiKeyShared, __resetApiKeySweepForTest } from "./store";
 
 const PLAINTEXT = "kai_sk_shared_read_path_test_secret";
-// 与 apikeys/store.ts 的 hashSecret 同格式（旧的 AES 密文格式已于 2026-11-30 退役）
+// 与 api-keys/store.ts 的 hashSecret 同格式（旧的 AES 密文格式已于 2026-11-30 退役）
 const KEY_HASH = "sha256$" + createHash("sha256").update(PLAINTEXT, "utf-8").digest("hex");
 
 function activeRow(keyHash: string) {

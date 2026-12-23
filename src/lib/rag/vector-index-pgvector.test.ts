@@ -16,7 +16,7 @@ vi.mock("@/lib/db/prisma", () => ({
   }),
 }));
 
-vi.mock("@/lib/obs/log", () => ({
+vi.mock("@/lib/observability/log", () => ({
   log: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 

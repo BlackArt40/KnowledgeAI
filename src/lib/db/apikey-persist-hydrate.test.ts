@@ -16,7 +16,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createHash } from "node:crypto";
 import { persistApiKey } from "./persist";
 import { hydrateFromDb } from "./hydrate";
-import { validateApiKey } from "@/lib/apikeys/store";
+import { validateApiKey } from "@/lib/api-keys/store";
 
 vi.mock("@/lib/db/prisma", () => ({
   getDb: vi.fn(),

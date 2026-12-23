@@ -1,5 +1,5 @@
 import { authorize } from "@/lib/auth/guard";
-import { recentLogs } from "@/lib/obs/log";
+import { recentLogs } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // GET /api/admin/logs - recent structured log lines.
 // Query params: ?level=warn (filter by minimum level), ?requestId=<id>
 // (correlate one request's lines), ?limit=<n> (default 200, max 500).
-// Backed by the in-memory ring in src/lib/obs/log.ts (same process as the
+// Backed by the in-memory ring in src/lib/observability/log.ts (same process as the
 // API server; Edge proxy lines land on stdout, not here).
 export const GET = withRoute("GET /api/admin/logs", handleGET);
 async function handleGET(req: Request) {

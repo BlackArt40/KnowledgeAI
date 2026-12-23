@@ -21,8 +21,8 @@
 import { isDbEnabled, getDb } from "@/lib/db/prisma";
 import { listUsers } from "@/lib/auth/store";
 import { notify } from "@/lib/notifications/store";
-import { log } from "@/lib/obs/log";
-import { reportError } from "@/lib/obs/errors";
+import { log } from "@/lib/observability/log";
+import { reportError } from "@/lib/observability/errors";
 
 export type DepName = "db" | "redis" | "llm";
 export type DepStatusValue = "ok" | "degraded" | "skipped";

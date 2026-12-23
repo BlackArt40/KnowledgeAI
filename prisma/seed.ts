@@ -16,7 +16,7 @@
 // subscriptions, and a team - matching the in-memory demo data.
 // ---------------------------------------------------------------------------
 
-import { log } from "../src/lib/obs/log";
+import { log } from "../src/lib/observability/log";
 // PBKDF2（与 src/lib/auth/session.ts 同格式），不再写旧的无盐 SHA-256：
 // 否则每个刚 seed 完的库都带着 4 条 legacy 行，`pnpm db:audit-legacy` 的
 // 「0 行即可删除旧分支」判据永远达不到。

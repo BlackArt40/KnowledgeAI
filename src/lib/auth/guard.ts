@@ -11,13 +11,13 @@
 //                    for routes that only need the authenticated identity.
 // ---------------------------------------------------------------------------
 import { verifyToken } from "@/lib/auth/session";
-import { authenticateApiKey } from "@/lib/apikeys/scopes";
+import { authenticateApiKey } from "@/lib/api-keys/scopes";
 import { getUserById, type User } from "@/lib/auth/store";
 import { resolveWorkspace } from "@/lib/workspace/store";
 import { readRequestCookie } from "@/lib/http/cookies";
 import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 import { atLeastRole, can, type Permission } from "@/lib/auth/policy";
-import type { ApiKey } from "@/lib/apikeys/types";
+import type { ApiKey } from "@/lib/api-keys/types";
 import type { Role } from "@/lib/team/types";
 
 /** Authenticated user resolved from a request. */

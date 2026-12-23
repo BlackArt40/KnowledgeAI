@@ -15,7 +15,7 @@ import {
 import { classifyChatError } from "@/lib/chat/errors";
 import type { ChatRequestOptions } from "@/lib/chat/ask";
 import type { RequestUser } from "@/lib/auth/guard";
-import type { ApiTraceHandle } from "@/lib/obs/trace";
+import type { ApiTraceHandle } from "@/lib/observability/trace";
 
 export interface AskOnceResult {
   answer: string;

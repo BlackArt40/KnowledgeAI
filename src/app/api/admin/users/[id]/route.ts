@@ -6,7 +6,7 @@ import { outranks } from "@/lib/auth/policy";
 import { recordAudit } from "@/lib/security/audit";
 import { UserStatusRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound } from "@/lib/http/errors";
 export const dynamic = "force-dynamic";

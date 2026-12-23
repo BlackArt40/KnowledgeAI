@@ -4,7 +4,7 @@ import { getUserById } from "@/lib/auth/store";
 import { resolveWorkspace, getDefaultWorkspace } from "@/lib/workspace/store";
 import { persistInvoice, persistOrder, persistSubscription, deleteBillingDataFromDb, bumpWorkspaceUsage, bumpUserUsage } from "@/lib/db/persist";
 import { uid } from "@/lib/ids";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { createEmptyBillingStore } from "@/lib/db/store-factories";
 import { applyDemoBillingSeed } from "@/lib/seed/billing";
 import { isDbEnabled } from "@/lib/db/prisma";

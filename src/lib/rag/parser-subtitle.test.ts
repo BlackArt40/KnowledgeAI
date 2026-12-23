@@ -5,7 +5,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 // subtitle path is exercised here, so mock the heavy deps.
 vi.mock("./ocr", () => ({ ocrImage: async () => null }));
 vi.mock("./vision", () => ({ describeImage: async () => null }));
-vi.mock("@/lib/obs/log", () => ({ log: { warn: () => {}, error: () => {}, info: () => {} } }));
+vi.mock("@/lib/observability/log", () => ({ log: { warn: () => {}, error: () => {}, info: () => {} } }));
 
 import { parseDocument } from "./parser";
 
