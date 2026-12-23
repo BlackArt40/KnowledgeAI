@@ -39,23 +39,14 @@ const infra = (id: string, extra: Partial<SmokeEntry> = {}): SmokeEntry => ({ id
 
 export const SMOKE_MANIFEST: SmokeEntry[] = [
   // ── lib: no server ───────────────────────────────────────────────────
-  // 已退役（2026-12-22）：test-2fa / test-chunker / test-conversation /
-  // test-hybrid-search / test-strip-html / test-fallback 的断言已并入
-  // src/lib/** 单测（security/totp+qr+store、rag/{chunker,conversation-context,
-  // hybrid-search,reranker,query-rewrite,retriever,parser}、auth/kb/admin store）；
-  // test-is-scanned 的纯函数判定迁至 rag/ocr.test.ts。
-  lib("test-agent-graph"),
-  // V6：test-chat-markdown 退役——原脚本 SSR 渲染的 React ChatMarkdown 组件
-  // 已随 Next 页面层删除；等价断言迁移为 frontend/src/lib/markdown.test.ts
-  //（frontend 包 vitest，CI frontend job 执行）。
-  lib("test-cleanup"),
-  lib("test-external-sources"),
-  lib("test-i18n-coverage", { note: "fails the build on residual hardcoded Chinese in src/app + src/components" }),
-  lib("test-logging-sink"),
+  // lib 组只保留 test-parser（真实 tesseract/.tessdata + 各格式解析验收）。
+  // 其他 lib smoke 已全部退役并把断言迁入 src/lib/** 与 packages/shared/** 单测：
+  //   第一批（2026-12-22）：test-2fa / test-chunker / test-conversation /
+  //   test-hybrid-search / test-strip-html / test-fallback / test-is-scanned；
+  //   第二批（2026-12-22）：test-agent-graph / test-cleanup / test-external-sources /
+  //   test-i18n-coverage / test-logging-sink / test-routing / test-sentry / verify-imports。
+  // 映射明细见 docs/architecture/engineering-guide.md §4。
   lib("test-parser", { note: "self-skips the OCR assertions when .tessdata/ packs are absent" }),
-  lib("test-routing", { note: "self-skips the OCR assertion when .tessdata/ packs are absent" }),
-  lib("test-sentry"),
-  lib("verify-imports"),
 
   // ── http: live server (demo mode) ────────────────────────────────────
   // Order matters: scripts with side effects on the shared in-memory store
