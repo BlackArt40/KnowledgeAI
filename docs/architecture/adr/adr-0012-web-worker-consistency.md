@@ -69,7 +69,7 @@ ADR-0011 的多副本条件没有覆盖这种既有的双进程情形，需要�
        成功再改内存）→ 个人工作区（`deleteWorkspacesOwnedBy` 逐个先删库）→ 用户行
        （`deleteUser` 先 `deleteUserFromDb`）；`DELETE /api/auth/me` 与
        `DELETE /api/admin/users/[id]` 同口径，整链任一失败返回 5xx、用户行保留。
-   - **仍允许 fire-and-forget 的删除**：知识图谱实体/关系（`kg/store`，可由文档
+   - **仍允许 fire-and-forget 的删除**：知识图谱实体/关系（`knowledge-graph/store`，可由文档
      重建）、邀请席位预留（`invite-seats`，派生的配额账本）以及所有**非删除**的
      write-through 写穿（`persistTask` / `persistConversation` / `persistUser` 等）。
 2. **跨进程读允许陈旧，但回源责任必须显式**：

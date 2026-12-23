@@ -51,7 +51,7 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 | `src/lib/chat/` `src/lib/agent/` | 问答管线（`answer-pipeline.ts` 与 HTTP 无关；`ask.ts` 只做认证/SSE 适配；`ask-once.ts` 直接消费事件流）、Agent 工作流（`workflow.ts` 建图/检索/引用）、报告（`report.ts`）与任务编排（`orchestrator.ts`）/导出 | `chat/answer-pipeline.ts` `chat/ask.ts` `agent/orchestrator.ts` |
 | `src/lib/team/` `src/lib/workspace/` | 团队资料与活动、租户与成员/套餐 | `team/store.ts` `workspace/store.ts` |
 | `src/lib/security/` `src/lib/audit*` | 2FA/会话/隐私、防篡改安全审计、SSRF/CORS | `security/audit.ts` `security/ssrf.ts` |
-| `src/lib/queue/` `src/lib/realtime/` `src/lib/obs/` | 后台任务、SSE 事件总线/在线状态、日志/指标/追踪 | `queue/index.ts` `realtime/bus.ts` `obs/trace.ts` |
+| `src/lib/queue/` `src/lib/realtime/` `src/lib/observability/` | 后台任务、SSE 事件总线/在线状态、日志/指标/追踪 | `queue/index.ts` `realtime/bus.ts` `observability/trace.ts` |
 | `frontend/src/` | `views/` 路由页、`components/<domain>/` 复用组件、`api/` 类型化客户端、`lib/{domain,ui,infra}` 分层、`stores/` Pinia | `router/index.ts` `main.ts` |
 | `packages/shared/src/` | 前后端同构单源：请求契约(zod)、错误码、i18n、SSE、主题、格式化 | `contracts/*` `sse.ts` `errors.ts` |
 
@@ -60,6 +60,7 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 - **API**：一律用 `withRoute("METHOD /api/...", handler)` 包裹（唯一包装器，内含 trace/SLI；需要 trace 句柄时用 handler 第三参 `(req, ctx, trace)`）。身份与权限统一走 `authorize(req, { allowApiKey?, apiKeyScope?, permission?, minRole? })` 或 `resolveAuth`，**禁止**在路由内联角色数组、`requireRole` 或 `requireApiKeyScope`（`route-auth-guard.test.ts` 静态守卫）；能力名来自 `src/lib/auth/policy.ts`。知识库路由用 `loadKb(req, id, { mode?: "view"|"edit", rateLimit?, user? })` 统一 401/404/403/租户边界/限流。请求体用 `parseBody(req, Schema)` 校验，schema 放 `packages/shared/src/contracts/*` 并用 `z.strictObject` 显式声明字段；错误用 `src/lib/http/errors.ts` 构造 `{ error, code }`，错误码登记在 `packages/shared/src/errors.ts`。
 - **前端**：UI 文案必须走 `t()`（i18n key 在 `packages/shared/src/i18n/messages/{zh-CN,en}.json`，两边对齐）；全局状态优先 Pinia（目前仅 theme），页面局部状态放 `views/` 下 `use*View.ts`；`frontend/src/lib/` 分 `domain/`（业务纯逻辑/状态）、`ui/`（展示）、`infra/`（运行时）；`unplugin` 会自动导入 `vue`/`vue-router`/`pinia` API 与 Element Plus 组件，见 `frontend/vite.config.ts`。
 - **术语对照**：`知识库 = KB`（API 路径冻结为 `/api/knowledge-base`）；`文档 = doc`（库内单篇）；`工作区 = workspace`（租户，成员按 userId）；`团队 = team`（成员名册/审计/KB ACL，不是租户）；`成员身份 = userId`（内部唯一键；邮箱仅用于邀请占位与 API 边界兼容）；`安全审计 = security audit`（HMAC 链）≠ `团队活动 audit`（团队动态）；`store` 指内存仓储模块，不等同于 DB 表。
+- **目录命名**：源码目录统一小写 kebab-case，优先完整语义单词（`api-keys/`、`knowledge-graph/`、`observability/`、`performance/`），避免 `apikeys` / `kg` / `obs` / `perf` 这类缩写；已登记术语（`kb` / `rag` / `llm`）保留。框架与契约固定目录（`src/app/api/**` 路由段、`[id]` 动态段、`prisma/migrations/**`、`__tests__`）不改名。
 - **SSE 事件名冻结**：chat `sources/token/done/error`；agent `init/step/done/error/end`；KB 变更流契约见 `frontend/src/lib/domain/kb-events.ts` 顶部。不要重命名。
 - **演示模式**：未配置外部依赖时自动回退本地实现（无 `DATABASE_URL` 即纯内存 + 种子数据）。Provider 开关与状态聚合见 `src/lib/providers/status.ts`。
 - **问答与 Agent 管线**：问答从 `startAnswer(input)` 返回 `AnswerEvent` 流（`sources/token/done/error`），HTTP 层只做认证/解析/SSE 序列化；Agent 步骤动画默认不等待，需要演示节奏时设 `AGENT_PROGRESS_PACE_MS` 或传 `progressPaceMs`。
@@ -82,7 +83,7 @@ Vue (frontend/src, :5173 dev / public/ in prod)
   `test-strip-html`（↔ `rag/parser.test.ts`）、`test-fallback`（↔ `auth/kb/admin` store 的 demo 内存模式单测）、`test-is-scanned`（↔ `rag/ocr.test.ts`）。
 - 第二批：`test-agent-graph`（↔ `agent/graph.test.ts` + `shared/agent/templates.test.ts`）、`test-cleanup`（↔ `storage/cleanup.test.ts`）、
   `test-external-sources`（↔ `external/provider.test.ts` + `providers/status.test.ts`）、`test-i18n-coverage`（↔ `shared/i18n/messages/ui-coverage.test.ts`）、
-  `test-logging-sink`（↔ `obs/log.test.ts` + `obs/redact.test.ts`）、`test-sentry`（↔ `obs/errors.test.ts`）、
+  `test-logging-sink`（↔ `observability/log.test.ts` + `observability/redact.test.ts`）、`test-sentry`（↔ `observability/errors.test.ts`）、
   `test-routing`（↔ `kb/meta.test.ts` + `rag/parser.test.ts` + `rag/ocr.test.ts`）、`verify-imports`（↔ `rag/imports.test.ts`）。
 - `test-parser` 保留为真实 tesseract / `.tessdata` 与各格式（PDF/XLSX/DOCX/OCR）的集成验收；OCR 分支逻辑已由 `rag/ocr.test.ts` 的 mock 单测覆盖。
 - 审计结论：其余 `http` / `ui` / `limits` / `infra` smoke 需要真实服务、CDP 浏览器、真库或 S3 等外部依赖，属集成级验收，暂未发现可与单测/e2e 等价替代的脚本，全部保留。
