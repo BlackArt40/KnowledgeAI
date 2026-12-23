@@ -11,7 +11,7 @@
 // agent-bus-redis.ts) can be added for multi-instance broadcast.
 // ---------------------------------------------------------------------------
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 type Listener = (event: unknown) => void;
 type Bus = Map<string, Set<Listener>>;

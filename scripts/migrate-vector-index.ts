@@ -22,7 +22,7 @@
 import { chunkText } from "../src/lib/rag/chunker";
 import { embed as localEmbed } from "../src/lib/llm/embeddings";
 import type { VectorStore } from "../src/lib/rag/vector-index-interface";
-import { log } from "../src/lib/obs/log";
+import { log } from "../src/lib/observability/log";
 
 // ── Embedding helper (LLM if configured, else local hash) ────────────────
 

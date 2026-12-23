@@ -5,7 +5,7 @@
 
 import type { ExternalResult, SourceConfig } from "./types";
 import { qualityScore, deduplicateResults } from "./types";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 // ── Source config (env-gated) ────────────────────────────────────────────
 export function getSourceConfig(): SourceConfig {

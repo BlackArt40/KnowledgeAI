@@ -13,7 +13,7 @@ import { getDb } from "../prisma";
 import { getGlobalSlot, setGlobalSlot } from "../global-slot";
 import { decryptFromString } from "@/lib/crypto";
 import type { UsagePoint } from "@kai/shared/billing/types";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 
 // Coalesce concurrent first-request calls (the proxy fires

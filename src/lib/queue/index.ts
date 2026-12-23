@@ -24,7 +24,7 @@ import type {
 import { MemoryQueue } from "./memory-queue";
 import { BullMQQueue } from "./bullmq-queue";
 import type { AgentEvent } from "@/lib/agent/orchestrator";
-import { log, redactText } from "@/lib/obs/log";
+import { log, redactText } from "@/lib/observability/log";
 
 /** Re-exported so routes can distinguish backpressure from other enqueue
  *  failures and answer with a retryable 503 (`err instanceof ...`). */

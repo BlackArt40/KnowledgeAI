@@ -18,7 +18,7 @@ import type {
   JobResult,
   QueueStats,
 } from "./interface";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 // BullMQ types (dynamic import - lazily loaded when REDIS_URL is set)
 interface BullMQJobType {

@@ -10,7 +10,7 @@
 // links - a pragmatic subset) so pages index like regular documents.
 // ---------------------------------------------------------------------------
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export const MAX_PAGES = 20;
 

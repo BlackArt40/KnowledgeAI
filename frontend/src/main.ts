@@ -7,7 +7,7 @@ import App from "./App.vue";
 import { router } from "./router";
 import { initLocale } from "./lib/infra/i18n";
 import { getI18nInstance } from "@kai/shared/i18n/translate";
-import { clientLog } from "@kai/shared/obs/log-browser";
+import { clientLog } from "@kai/shared/observability/log-browser";
 import { registerSw } from "./pwa/sw-register";
 import { installGlobalErrorReporter, reportClientError } from "./lib/infra/error-reporter";
 

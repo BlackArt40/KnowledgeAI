@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import fs from "node:fs";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 const MIN_CHARS_PER_PAGE = 20;
 const MIN_CHARS_NO_PAGE_INFO = 50;

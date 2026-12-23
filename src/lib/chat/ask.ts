@@ -19,9 +19,9 @@ import { apiError } from "@/lib/http/errors";
 import { resolveAuth, type RequestUser } from "@/lib/auth/guard";
 import { runWithUser } from "@/lib/models/context";
 import { createSseResponse } from "@/lib/sse-produce";
-import { logCall } from "@/lib/apikeys/store";
-import type { ApiKey } from "@/lib/apikeys/types";
-import type { ApiTraceHandle } from "@/lib/obs/trace";
+import { logCall } from "@/lib/api-keys/store";
+import type { ApiKey } from "@/lib/api-keys/types";
+import type { ApiTraceHandle } from "@/lib/observability/trace";
 import { ChatRequestError, startAnswer } from "@/lib/chat/answer-pipeline";
 
 export type ChatRequestBody = AskInput;

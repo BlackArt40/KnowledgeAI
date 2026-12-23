@@ -18,7 +18,7 @@ import {
   markDocFailed,
 } from "@/lib/kb/store";
 import { enqueue } from "@/lib/queue";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import type { KbDocument } from "@/lib/kb/types";
 
 /** Debounce window: keystrokes are coalesced before snapshotting/reindexing. */

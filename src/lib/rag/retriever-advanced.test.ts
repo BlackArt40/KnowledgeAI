@@ -22,7 +22,7 @@ vi.mock("./hybrid-search", () => ({
 vi.mock("./indexer", () => ({
   getParentText: vi.fn(() => null),
 }));
-vi.mock("@/lib/obs/metrics", () => ({
+vi.mock("@/lib/observability/metrics", () => ({
   recordRag: vi.fn(),
 }));
 
@@ -30,7 +30,7 @@ import { retrieve } from "./retriever";
 import { hybridSearch } from "./hybrid-search";
 import { rewriteQuery } from "./query-rewrite";
 import { getParentText } from "./indexer";
-import { recordRag } from "@/lib/obs/metrics";
+import { recordRag } from "@/lib/observability/metrics";
 
 function chunk(docId: string, chunkIndex = 0): RetrievedChunk {
   return { docId, docName: `${docId}.md`, chunkIndex, text: `${docId}#${chunkIndex}`, score: 0.1 };

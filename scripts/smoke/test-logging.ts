@@ -2,7 +2,7 @@
 // Acceptance verification (HTTP + static scan): structured logging.
 //   - static scan: ZERO console.* remains in server-side code (src/lib,
 //     src/app/api, proxy, instrumentation, worker, seed, root scripts) -
-//     the only allowed file is src/lib/obs/log-edge.ts (Edge runtime)
+//     the only allowed file is src/lib/observability/log-edge.ts (Edge runtime)
 //   - GET /api/admin/logs exposes the recent-log ring (owner 200,
 //     editor 403, anonymous 401)
 //   - every entry is JSON-structured (ts / level string / msg)
@@ -35,14 +35,14 @@ const SCAN_FILES = [
   "scripts/generate-pwa-icons.ts",
 ];
 // The ONLY files allowed to call console.* (Edge-safe log-edge.ts).
-const ALLOWED_CONSOLE_FILES = new Set(["src/lib/obs/log-edge.ts"]);
+const ALLOWED_CONSOLE_FILES = new Set(["src/lib/observability/log-edge.ts"]);
 
 function collectFiles(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     if (name.startsWith(".")) continue;
     if (statSync(p).isDirectory()) out = collectFiles(p, out);
-    else if (/\.(ts|tsx)$/.test(name) && !p.includes("src/lib/obs/")) out.push(p);
+    else if (/\.(ts|tsx)$/.test(name) && !p.includes("src/lib/observability/")) out.push(p);
   }
   return out;
 }
@@ -100,10 +100,10 @@ async function main() {
     const stripped = stripComments(readFileSync(f, "utf8"));
     if (pattern.test(stripped)) offenders.push(f.replace(join(ROOT, "") + "/", ""));
   }
-  check("静态扫描: 服务端零 console.*（唯一允许 src/lib/obs/log-edge.ts）",
+  check("静态扫描: 服务端零 console.*（唯一允许 src/lib/observability/log-edge.ts）",
     offenders.length === 0, `残留: ${offenders.join(", ")}`);
   // log-edge.ts 本身必须是唯一的 console 出口（注释提及 pino 是说明文字，先剥离）
-  const edgeSrc = stripComments(readFileSync(join(ROOT, "src/lib/obs/log-edge.ts"), "utf8"));
+  const edgeSrc = stripComments(readFileSync(join(ROOT, "src/lib/observability/log-edge.ts"), "utf8"));
   check("log-edge.ts 不 import pino / node 模块（Edge 安全）",
     !edgeSrc.includes("pino") && !edgeSrc.includes("node:"),
     edgeSrc.includes("pino") ? "含 pino import" : edgeSrc.includes("node:") ? "含 node: import" : "");

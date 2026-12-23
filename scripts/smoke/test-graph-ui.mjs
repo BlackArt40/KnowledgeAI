@@ -177,7 +177,7 @@ async function main() {
       return hint ? /\\d+/.test(hint.textContent) && hint.textContent.includes('edges') : false;
     })()`);
     check("graph page: stats line rendered", stats === true);
-    // V7: 边坐标锚定断言——@shared/kg/layout 输出边端点是 label，组件已统一
+    // V7: 边坐标锚定断言——@shared/knowledge-graph/layout 输出边端点是 label，组件已统一
     // 换算到 id 空间；修复前 find 恒失败导致所有线塌在 (0,0)。节点坐标被
     // layout clamp 在 [30, W-30]/[30, H-30]，合法边不可能全零。
     const anchored = await evalJs(`(() => {

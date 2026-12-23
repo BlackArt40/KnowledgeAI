@@ -16,7 +16,7 @@
 // behavior, no real data) but a one-time warning is emitted.
 // ---------------------------------------------------------------------------
 
-import { logEdge } from "@/lib/obs/log-edge";
+import { logEdge } from "@/lib/observability/log-edge";
 
 let warned = false;
 

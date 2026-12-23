@@ -12,7 +12,7 @@ import { createCanvas } from "@napi-rs/canvas";
 import type { SKRSContext2D } from "@napi-rs/canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { log } from "../src/lib/obs/log";
+import { log } from "../src/lib/observability/log";
 
 const OUT_DIR = join(process.cwd(), "public", "icons");
 

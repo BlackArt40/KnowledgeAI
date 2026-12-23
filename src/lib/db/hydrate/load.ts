@@ -15,8 +15,8 @@ import { getDb } from "../prisma";
 import { getGlobalSlot } from "../global-slot";
 import { hydrateKb, hydrateDoc, hydrateTask } from "./identity";
 
-import { log } from "@/lib/obs/log";
-import { recordStaleRead } from "@/lib/obs/metrics";
+import { log } from "@/lib/observability/log";
+import { recordStaleRead } from "@/lib/observability/metrics";
 
 
 export async function loadDocFromDb(docId: string): Promise<boolean> {

@@ -3,7 +3,7 @@ import type { ApiKey, CallLog, KeyStatus } from "./types";
 import { persistApiKey, deleteApiKeyFromDb } from "@/lib/db/persist";
 import { getDb, isDbEnabled } from "@/lib/db/prisma";
 import { uid, genSecret } from "@/lib/ids";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { createEmptyApiKeyStore } from "@/lib/db/store-factories";
 
 type Store = { keys: ApiKey[]; logs: CallLog[] };

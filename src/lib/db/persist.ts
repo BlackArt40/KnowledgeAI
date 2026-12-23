@@ -1,7 +1,7 @@
 // Persistence barrel: domain implementations live in ./persist/*.
 // `deleteUserFromDb` stays here because it spans every domain.
 import { getDb, isDbEnabled } from "./prisma";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export * from "./persist/identity";
 export * from "./persist/kb";

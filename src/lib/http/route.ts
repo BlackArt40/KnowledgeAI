@@ -10,7 +10,7 @@
 // `route-coverage.test.ts` ratchets traced-route coverage and forbids direct
 // `withApiTrace` usage inside `route.ts`.
 // ---------------------------------------------------------------------------
-import { withApiTrace, type ApiTraceHandle } from "@/lib/obs/trace";
+import { withApiTrace, type ApiTraceHandle } from "@/lib/observability/trace";
 
 /** Extract the handler's context parameter type (defaults to unknown when the
  *  handler declares no context, e.g. static routes). */

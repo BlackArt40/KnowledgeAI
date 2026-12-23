@@ -3,8 +3,8 @@
 // The old tests/performance suite prints numbers but never fails; this one
 // asserts thresholds so a slow path shows up in CI as a red check.
 //
-//   node scripts/perf/load.mjs                       # defaults: 20 conns, 10s
-//   node scripts/perf/load.mjs --duration 5 --sse 5
+//   node scripts/performance/load.mjs                       # defaults: 20 conns, 10s
+//   node scripts/performance/load.mjs --duration 5 --sse 5
 //
 // Two modes, deliberately separated:
 //

@@ -16,7 +16,7 @@
 //   S3_PUBLIC_URL - public CDN/base URL for read access (default: S3_ENDPOINT/S3_BUCKET)
 // ---------------------------------------------------------------------------
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export interface S3Config {
   endpoint: string;

@@ -2,7 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { authorize, getRequestUser, resolveAuth } from "./guard";
 import { createToken, type AuthUser } from "./session";
-import { createKey, deleteKey } from "@/lib/apikeys/store";
+import { createKey, deleteKey } from "@/lib/api-keys/store";
 
 const user: AuthUser = { id: "usr_owner", email: "owner@knowledgeai.dev", name: "Owner", role: "owner" };
 

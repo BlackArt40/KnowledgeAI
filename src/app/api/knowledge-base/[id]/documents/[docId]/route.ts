@@ -12,7 +12,7 @@ import {
   apiNotFound,
   apiUnauthorized,
 } from "@/lib/http/errors";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";

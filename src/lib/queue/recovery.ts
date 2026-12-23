@@ -7,7 +7,7 @@
 
 import { getDb, isDbEnabled } from "@/lib/db/prisma";
 import { enqueue, isQueueExternal } from "./index";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export async function recoverInterruptedJobs(): Promise<number> {
   if (isQueueExternal() || !isDbEnabled()) return 0;

@@ -11,7 +11,7 @@ import { addDocument, listDocuments } from "@/lib/kb/store";
 import type { KnowledgeBase } from "@/lib/kb/types";
 import type { RequestUser } from "@/lib/auth/guard";
 import { recordAudit } from "@/lib/security/audit";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { fetchNotionDatabase, notionToken } from "./notion";
 import { fetchConfluenceSpace } from "./confluence";
 

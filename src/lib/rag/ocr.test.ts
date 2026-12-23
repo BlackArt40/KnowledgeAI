@@ -12,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("node:fs", () => ({ default: { existsSync: mocks.existsSync } }));
-vi.mock("@/lib/obs/log", () => ({
+vi.mock("@/lib/observability/log", () => ({
   log: { warn: mocks.logWarn, info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
 vi.mock("tesseract.js", () => ({ createWorker: mocks.createWorker }));

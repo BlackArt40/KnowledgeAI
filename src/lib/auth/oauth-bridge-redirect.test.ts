@@ -34,7 +34,7 @@ vi.mock("@/lib/security/ua", () => ({
 }));
 vi.mock("@/lib/security/audit", () => ({ recordAudit: M.recordAudit }));
 vi.mock("@/lib/notifications/store", () => ({ notify: M.notify }));
-vi.mock("@/lib/obs/log", () => ({ log: M.log }));
+vi.mock("@/lib/observability/log", () => ({ log: M.log }));
 
 import { GET } from "@/app/api/auth/oauth/bridge/route";
 

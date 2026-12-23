@@ -15,9 +15,9 @@ import { getKbEmbeddingSpace } from "./vector-index";
 import { rewriteQuery } from "./query-rewrite";
 import { rerank } from "./reranker";
 import { getParentText } from "./indexer";
-import { recordRag } from "@/lib/obs/metrics";
-import { withSpan } from "@/lib/obs/trace";
-import { log } from "@/lib/obs/log";
+import { recordRag } from "@/lib/observability/metrics";
+import { withSpan } from "@/lib/observability/trace";
+import { log } from "@/lib/observability/log";
 import type { RetrievedChunk } from "./types";
 
 const MULTI_QUERY_RRF_K = 60;

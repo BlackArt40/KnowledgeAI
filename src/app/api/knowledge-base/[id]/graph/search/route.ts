@@ -1,7 +1,7 @@
 import { withRoute } from "@/lib/http/route";
 import { NextResponse } from "next/server";
 import { loadKb } from "@/lib/kb/route-access";
-import { searchEntities } from "@/lib/kg/store";
+import { searchEntities } from "@/lib/knowledge-graph/store";
 
 export const dynamic = "force-dynamic";
 

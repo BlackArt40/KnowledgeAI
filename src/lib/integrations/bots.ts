@@ -15,7 +15,7 @@
 import type { RequestUser } from "@/lib/auth/guard";
 import { persistBotIntegration, deleteBotIntegrationFromDb } from "@/lib/db/persist";
 import { recordAudit } from "@/lib/security/audit";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export type BotPlatform = "slack" | "feishu" | "dingtalk" | "test";
 

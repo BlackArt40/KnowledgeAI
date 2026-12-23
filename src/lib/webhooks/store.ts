@@ -11,7 +11,7 @@ import type { WebhookSubscription, WebhookEvent, DeliveryRecord, WebhookEventPay
 import { WEBHOOK_EVENTS } from "./types";
 import { persistWebhookSubscription, deleteWebhookSubscriptionFromDb } from "@/lib/db/persist";
 import { recordAudit } from "@/lib/security/audit";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { createEmptyWebhookStore } from "@/lib/db/store-factories";
 
 interface StoreShape {

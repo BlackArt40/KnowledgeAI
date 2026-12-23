@@ -1,6 +1,6 @@
 // ADR-0001 量化：水合耗时/行数与跨进程回源统计的纯函数测试。
 import { beforeEach, describe, expect, it } from "vitest";
-import { getMetricsSnapshot, recordHydrate, recordStaleRead, resetMetrics } from "@/lib/obs/metrics";
+import { getMetricsSnapshot, recordHydrate, recordStaleRead, resetMetrics } from "@/lib/observability/metrics";
 
 beforeEach(() => resetMetrics());
 

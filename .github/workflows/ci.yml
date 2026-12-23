@@ -275,7 +275,7 @@ jobs:
             echo "--- gate-server.log (tail 60) ---"; tail -60 /tmp/gate-server.log || true
             exit 1
           fi
-          node scripts/perf/load.mjs \
+          node scripts/performance/load.mjs \
             --base http://localhost:3100 \
             --p95-health 150 --p95-api 400 \
             --duration 10 --connections 10 --sse 5

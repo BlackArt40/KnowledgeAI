@@ -11,7 +11,7 @@
 // ---------------------------------------------------------------------------
 
 import type { AgentEvent } from "@/lib/agent/orchestrator";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 // Minimal ioredis surface we depend on (avoids importing types that may not
 // exist when ioredis isn't installed).

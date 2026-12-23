@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // API-key scope enforcement for the public API surface.
 //
-// ApiKey.scopes are stored at creation time (see SCOPES in apikeys/types.ts).
+// ApiKey.scopes are stored at creation time (see SCOPES in api-keys/types.ts).
 // The /api/v1/* prefix was merged into /api/*, so the documented
 // public routes enforce scopes directly:
 //   - requests authenticated with an API key (Bearer kai_sk_...) must carry
@@ -10,8 +10,8 @@
 //     are the key owner's own session and already carry full privileges.
 // ---------------------------------------------------------------------------
 
-import { validateApiKeyShared } from "@/lib/apikeys/store";
-import type { ApiKey } from "@/lib/apikeys/types";
+import { validateApiKeyShared } from "@/lib/api-keys/store";
+import type { ApiKey } from "@/lib/api-keys/types";
 
 export interface ScopeCheck {
   /** The validated API key when this request authenticated via an API key. */

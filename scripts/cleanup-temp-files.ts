@@ -8,7 +8,7 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import { log } from "../src/lib/obs/log";
+import { log } from "../src/lib/observability/log";
 
 async function main() {
   log.info("[cleanup] Starting temp file cleanup...");

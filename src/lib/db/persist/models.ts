@@ -3,7 +3,7 @@
 
 import { getDb, isDbEnabled } from "../prisma";
 import { encryptToString } from "@/lib/crypto";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 /** Persist a model config to DB. */
 export async function persistModelConfig(config: {

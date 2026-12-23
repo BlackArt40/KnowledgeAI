@@ -8,12 +8,12 @@
 import type { SystemConfig } from "@kai/shared/admin/types";
 import { defaultSystemConfig } from "@/lib/config/store";
 import type { AgentTask } from "@kai/shared/agent/types";
-import type { ApiKey, CallLog } from "@/lib/apikeys/types";
+import type { ApiKey, CallLog } from "@/lib/api-keys/types";
 import type { User } from "@/lib/auth/store";
 import type { Invoice, Order, Subscription, Usage } from "@kai/shared/billing/types";
 import type { Conversation } from "@/lib/chat/store";
 import type { KbDocument, KnowledgeBase } from "@/lib/kb/types";
-import type { GraphEntity, GraphRelation } from "@kai/shared/kg/types";
+import type { GraphEntity, GraphRelation } from "@kai/shared/knowledge-graph/types";
 import type { ModelConfig } from "@/lib/models/types";
 import type { Notification, NotificationPrefs } from "@/lib/notifications/types";
 import type { SecurityState } from "@/lib/security/types";

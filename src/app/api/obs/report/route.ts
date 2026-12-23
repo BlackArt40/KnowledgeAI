@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { reportError, buildSentryEvent } from "@/lib/obs/errors";
-import { sendToSentry } from "@/lib/obs/errors";
+import { reportError, buildSentryEvent } from "@/lib/observability/errors";
+import { sendToSentry } from "@/lib/observability/errors";
 import { ReportErrorRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
 import { withRoute } from "@/lib/http/route";

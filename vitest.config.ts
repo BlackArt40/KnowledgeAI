@@ -7,12 +7,12 @@
 // margin. CI stays green on the current state and can only move up; never lower
 // a number to make a build pass.
 //
-// P0 (auth / billing / team / workspace / apikeys / rag / obs-redact) is at its
+// P0 (auth / billing / team / workspace / api-keys / rag / observability-redact) is at its
 // ≥85 target. P1 (db / queue / agent / chat / kb / security / storage / upload /
 // collab / webhooks / realtime / llm / health / admin / notifications /
-// integrations / kg / models) sits on its baseline floor and is raised to ≥70
+// integrations / knowledge-graph / models) sits on its baseline floor and is raised to ≥70
 // on its measured baseline floor (a ratchet: raise as tests land, never lower).
-// P2 (external / email / voice / validation / openapi / obs) is statistics-only.
+// P2 (external / email / voice / validation / openapi / observability) is statistics-only.
 //
 // Tests for the isomorphic package live next to their source under
 // packages/shared/** and run here as well; coverage only counts src/lib.
@@ -53,7 +53,7 @@ export default defineConfig({
     // 线程里（模块注册表互相隔离），文件级并行不会互踩 globalThis 状态。
     // ⚠️ fileParallelism 只对本地开（73s → 21s）：CI 并行下 v8 跨 worker 合并
     // 会丢分支数据（PR #193 实测 webhooks/store.ts 84.61% → 71.79% 击穿 81%
-    // 子门禁，同一 commit 重跑即恢复；本地 3 轮仅 obs/metrics.ts 2 分支波动），
+    // 子门禁，同一 commit 重跑即恢复；本地 3 轮仅 observability/metrics.ts 2 分支波动），
     // 违反「覆盖率门禁必须确定性」约束，CI 串行回到 threads 串行的稳定口径。
     fileParallelism: !process.env.CI,
     // #169：pool 必须是 threads——forks 池下 v8 覆盖率要在进程之间合并，CI 上
@@ -93,13 +93,13 @@ export default defineConfig({
         "src/lib/billing/**": floor(88, 86, 92, 73),
         "src/lib/team/**": floor(96, 92, 96, 84),
         "src/lib/workspace/**": floor(95, 92, 86, 85),
-        "src/lib/apikeys/**": floor(96, 94, 98, 92),
+        "src/lib/api-keys/**": floor(96, 94, 98, 92),
         // 2026-12-22：ocr.ts 纳入统计（实测 91.02/89.12/94.48/80.03），
         // 按实测减 2 抬到 floor(89, 87, 92, 78)。
         "src/lib/rag/**": floor(89, 87, 92, 78),
         // PII in provider error bodies: redaction is a single 40-line module,
         // so it is held near-total instead of at the directory average.
-        "src/lib/obs/redact.ts": floor(98, 98, 98, 98),
+        "src/lib/observability/redact.ts": floor(98, 98, 98, 98),
 
         // ── P1: availability / data integrity (raised to 70 in batch 2) ───
         // 2026-12-22：单测实测 44.09/42.65/74.51/27.00，抬到 floor(42, 40, 72, 25)。
@@ -131,7 +131,7 @@ export default defineConfig({
         "src/lib/admin/**": floor(79, 73, 67, 49),
         "src/lib/notifications/**": floor(96, 90, 93, 69),
         "src/lib/integrations/**": floor(60, 57, 50, 51),
-        "src/lib/kg/**": floor(93, 90, 92, 79),
+        "src/lib/knowledge-graph/**": floor(93, 90, 92, 79),
         "src/lib/models/**": floor(96, 93, 98, 88),
         // 2026-12-09：provider.test.ts 覆盖四类搜索的映射/降级与抓取清洗后，
         // external/** 实测 96.61/95.48/100/79.65，按「实测减 2」设为
@@ -139,7 +139,7 @@ export default defineConfig({
         "src/lib/external/**": floor(94, 93, 98, 77),
 
         // ── P2: statistics only (no threshold) — email / theme / voice / i18n /
-        // marketing / validation / openapi / obs. They roll up into the global
+        // marketing / validation / openapi / observability. They roll up into the global
         // floor above.
 
         // Top-level helpers (rate-limit, config, crypto, secrets, sse, ...).

@@ -9,7 +9,7 @@
 // carry an internal origin, so the env var is the deployment override.
 // ---------------------------------------------------------------------------
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 /** Absolute URL for an auth action link (`/reset-password`, `/verify-email`). */
 export function authLink(req: Request, path: string, token: string): string {
@@ -26,7 +26,7 @@ export function authLink(req: Request, path: string, token: string): string {
 export function enqueueEmailSend(payload: { to: string; url: string; kind: "reset" | "verify" }): void {
   void import("@/lib/queue")
     .then(async ({ enqueue }) => {
-      const { currentTraceCtx } = await import("@/lib/obs/context");
+      const { currentTraceCtx } = await import("@/lib/observability/context");
       const traceId = currentTraceCtx()?.traceId;
       await enqueue("email-send", { ...payload, ...(traceId ? { traceId } : {}) });
     })

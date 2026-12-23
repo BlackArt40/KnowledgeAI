@@ -15,7 +15,7 @@ import type {
   JobResult,
   QueueStats,
 } from "./interface";
-import { log, redactText } from "@/lib/obs/log";
+import { log, redactText } from "@/lib/observability/log";
 
 interface Job {
   id: string;

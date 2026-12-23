@@ -25,7 +25,7 @@ import { addSession, recordLogin } from "@/lib/security/store";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { recordAudit } from "@/lib/security/audit";
 import { notify } from "@/lib/notifications/store";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";

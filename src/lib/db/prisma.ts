@@ -12,7 +12,7 @@
 import type { PrismaClient } from "./types";
 import { createPgAdapter } from "./adapter";
 import { withDbRetry } from "./retry";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 let _prisma: PrismaClient | null = null;
 

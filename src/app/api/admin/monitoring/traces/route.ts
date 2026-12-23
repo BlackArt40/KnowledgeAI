@@ -1,5 +1,5 @@
 import { authorize } from "@/lib/auth/guard";
-import { getTrace, listTraces } from "@/lib/obs/trace";
+import { getTrace, listTraces } from "@/lib/observability/trace";
 import { withRoute } from "@/lib/http/route";
 import { apiNotFound } from "@/lib/http/errors";
 

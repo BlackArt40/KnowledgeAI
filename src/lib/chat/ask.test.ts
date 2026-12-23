@@ -17,7 +17,7 @@ vi.mock("@/lib/rag/generator", () => ({ generateStream: mocks.generateStream }))
 vi.mock("@/lib/rag/retriever", () => ({ retrieve: mocks.retrieve }));
 vi.mock("@/lib/rag/conversation-context", () => ({ suggestFollowUps: mocks.suggestFollowUps }));
 vi.mock("@/lib/billing/store", () => ({ recordQa: mocks.recordQa }));
-vi.mock("@/lib/obs/errors", () => ({ reportError: mocks.reportError }));
+vi.mock("@/lib/observability/errors", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/db/persist", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/db/persist")>();
   return { ...actual, deleteMessageFromDb: mocks.deleteMessageFromDb };
@@ -29,7 +29,7 @@ import { listConversations, createConversation, addMessage, setConversationShare
 import { createKb, addDocument, setDocumentAccess } from "@/lib/kb/store";
 import { findUserByEmail, seed as seedUsers } from "@/lib/auth/store";
 import { createToken } from "@/lib/auth/session";
-import type { ApiTraceHandle } from "@/lib/obs/trace";
+import type { ApiTraceHandle } from "@/lib/observability/trace";
 
 const STORE_KEYS = [
   "__KAI_CHAT_STORE__",

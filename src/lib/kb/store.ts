@@ -15,7 +15,7 @@ import { decideDocAccess } from "@/lib/auth/policy";
 import { DEFAULT_WORKSPACE_ID } from "@/lib/workspace/store";
 import { uid } from "@/lib/ids";
 import type { DocAccess } from "@/lib/team/types";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 import { getKbStore } from "./state";
 import { DEFAULT_SETTINGS, docTypeFromName, MAX_DOC_CONTENT } from "./meta";
 import { seedKbStore } from "./seed";

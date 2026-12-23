@@ -10,7 +10,7 @@
 //   GET  /v1/blocks/{id}/children      -> block tree (recursive, 2 levels)
 // ---------------------------------------------------------------------------
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 const NOTION_VERSION = "2022-06-28";
 export const MAX_PAGES = 20;

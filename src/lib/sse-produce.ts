@@ -7,7 +7,7 @@
 // cleanup function.
 // ---------------------------------------------------------------------------
 
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 export interface SseProducer {
   /** Send `data: <json>\n\n`; returns false once the client is gone. */

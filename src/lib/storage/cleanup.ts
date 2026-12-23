@@ -17,7 +17,7 @@
 
 import { promises as fs } from "fs";
 import path from "path";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 const UPLOAD_DIR = path.join(process.cwd(), ".uploads");
 const CHUNKS_DIR = path.join(UPLOAD_DIR, ".chunks");

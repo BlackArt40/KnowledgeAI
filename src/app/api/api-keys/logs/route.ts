@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listLogs } from "@/lib/apikeys/store";
+import { listLogs } from "@/lib/api-keys/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { withRoute } from "@/lib/http/route";
 import { apiUnauthorized } from "@/lib/http/errors";

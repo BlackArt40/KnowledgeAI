@@ -1,8 +1,8 @@
 import { embed, cosine } from "@/lib/llm/embeddings";
 import { chatComplete, chatStream, isLLMEnabled } from "@/lib/llm/provider";
 import type { ChatImage, ChatMessage as LlmChatMessage } from "@/lib/llm/types";
-import { recordLlm } from "@/lib/obs/metrics";
-import { traceBegin, traceEnd } from "@/lib/obs/trace";
+import { recordLlm } from "@/lib/observability/metrics";
+import { traceBegin, traceEnd } from "@/lib/observability/trace";
 import type { RetrievedChunk, Citation, GenerationResult } from "./types";
 import type { ChatMessage } from "./conversation-context";
 import { buildContextualSystemPrompt } from "./conversation-context";

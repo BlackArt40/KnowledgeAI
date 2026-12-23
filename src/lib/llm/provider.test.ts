@@ -13,7 +13,7 @@ import {
   embeddingModel,
   llmLabel,
 } from "./provider";
-import { resetMetrics, getMetricsSnapshot } from "@/lib/obs/metrics";
+import { resetMetrics, getMetricsSnapshot } from "@/lib/observability/metrics";
 import type { ChatMessage } from "./types";
 
 vi.mock("ai", () => ({

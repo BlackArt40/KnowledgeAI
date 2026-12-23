@@ -17,12 +17,12 @@ vi.mock("@/lib/db/prisma", () => ({
   }),
 }));
 
-vi.mock("@/lib/obs/log", () => ({
+vi.mock("@/lib/observability/log", () => ({
   log: { error: vi.fn(), warn: vi.fn(), info: vi.fn(), debug: vi.fn() },
 }));
 
 import { persistMessage, persistDoc } from "./persist";
-import { log } from "@/lib/obs/log";
+import { log } from "@/lib/observability/log";
 
 const fk = () =>
   Object.assign(new Error("Foreign key constraint violated"), { code: "P2003" });

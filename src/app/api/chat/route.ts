@@ -1,7 +1,7 @@
 import { handleChatRequest } from "@/lib/chat/ask";
 import { authorize } from "@/lib/auth/guard";
 import { withRoute } from "@/lib/http/route";
-import type { ApiTraceHandle } from "@/lib/obs/trace";
+import type { ApiTraceHandle } from "@/lib/observability/trace";
 
 export const dynamic = "force-dynamic";
 

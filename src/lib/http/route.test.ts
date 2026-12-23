@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { withRoute } from "./route";
-import { getTrace } from "@/lib/obs/trace";
+import { getTrace } from "@/lib/observability/trace";
 
 describe("withRoute", () => {
   it("wraps the handler in an api trace and records the response status", async () => {

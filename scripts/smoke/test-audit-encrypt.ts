@@ -62,7 +62,7 @@ async function main() {
 
   // ── 1. API Key 加密存储（store 层 + HTTP） ────────────────────────────
   console.log("\n── 1. API Key 加密存储 ──");
-  const { createKey, validateApiKey, listKeys } = await import("../../src/lib/apikeys/store");
+  const { createKey, validateApiKey, listKeys } = await import("../../src/lib/api-keys/store");
   const created = createKey("p3-4-test", ["kb:read"], "usr_owner");
   const stored = listKeys("usr_owner").find((k) => k.id === created.id);
   // Legacy rows are AES-encrypted; new keys are sha256$ one-way hashes.
