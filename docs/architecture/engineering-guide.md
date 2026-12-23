@@ -68,20 +68,24 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 
 | 你改了什么 | 最小必跑 | 备注 |
 | --- | --- | --- |
-| 任意代码提交前 | `pnpm lint && npx tsc --noEmit` | 前端改动再加 `pnpm -C frontend lint && pnpm -C frontend typecheck` |
+| 任意代码提交前 | `pnpm lint && npx tsc --noEmit` | 前端改动再加 `pnpm -C frontend lint && pnpm -C frontend typecheck`；导出卫生跑 `pnpm check:dead-exports`（CI quality 同门禁） |
 | `src/lib/**` 业务逻辑 | 受影响文件的 vitest：`pnpm test:unit`（或 `npx vitest run <path>`） | 覆盖率按目录 ratchet，见 `vitest.config.ts` |
-| 前端组件 / composable / 文案 | `pnpm -C frontend test`；文案再跑 `npx tsx scripts/smoke/test-i18n-coverage.ts` | 组件测试与源码同级 |
-| API 路由 / 契约 / 权限 | 对应 `src/lib/**/*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时 `pnpm test:smoke`（lib 组）或起 `pnpm dev` 后跑相关 smoke 组 | 新 smoke 脚本必须登记到 `scripts/smoke/lib/manifest.ts` |
+| 前端组件 / composable / 文案 | `pnpm -C frontend test` 与 `pnpm test:unit`（含 i18n UI 覆盖守卫） | 组件测试与源码同级 |
+| API 路由 / 契约 / 权限 | 对应 `src/lib/**/*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时起 `pnpm dev` 后跑相关 smoke 组（`http`/`ui`/`limits`/`infra`） | 新 smoke 脚本必须登记到 `scripts/smoke/lib/manifest.ts` |
 | 落库字段 / 迁移 | `prisma migrate dev` 生成迁移；`pnpm verify:migrations`（需 `DATABASE_URL`）；`pnpm test:db` | 无库时 `test:db` 整体跳过 |
 | 页面主流程 / 权限 UI | `pnpm test:e2e`（根）与 `pnpm -C frontend test:e2e` | Playwright 会自动拉起服务 |
 | 限流 / Redis / 队列 / 存储 | 相应 smoke 分组：`npx tsx scripts/smoke/run-all.ts --group <http|limits|ui|infra>` | `limits` 组需单独跑；有状态的脚本在 manifest 里排最后 |
 
-**已退役的 lib smoke**（2026-12-22；断言已迁移/覆盖于对应单测）：
-`test-2fa`（↔ `security/{totp,qr,store}.test.ts` + `auth/session.test.ts`）、`test-chunker`（↔ `rag/chunker.test.ts`）、
-`test-conversation`（↔ `rag/conversation-context.test.ts`）、`test-hybrid-search`（↔ `rag/{hybrid-search,reranker,query-rewrite,retriever}.test.ts`）、
-`test-strip-html`（↔ `rag/parser.test.ts`）、`test-fallback`（↔ `auth/kb/admin` store 单测的 demo 内存模式）、
-`test-is-scanned`（↔ `rag/ocr.test.ts`）。
-`test-parser` 保留为真实 tesseract / `.tessdata` 环境验收（OCR 分支已由 `rag/ocr.test.ts` 的 mock 单测覆盖）。
+**已退役的 lib smoke**（2026-12-22；断言已迁移/覆盖于对应单测，lib 组现仅保留 `test-parser`）：
+- 第一批：`test-2fa`（↔ `security/{totp,qr,store}.test.ts` + `auth/session.test.ts`）、`test-chunker`（↔ `rag/chunker.test.ts`）、
+  `test-conversation`（↔ `rag/conversation-context.test.ts`）、`test-hybrid-search`（↔ `rag/{hybrid-search,reranker,query-rewrite,retriever}.test.ts`）、
+  `test-strip-html`（↔ `rag/parser.test.ts`）、`test-fallback`（↔ `auth/kb/admin` store 的 demo 内存模式单测）、`test-is-scanned`（↔ `rag/ocr.test.ts`）。
+- 第二批：`test-agent-graph`（↔ `agent/graph.test.ts` + `shared/agent/templates.test.ts`）、`test-cleanup`（↔ `storage/cleanup.test.ts`）、
+  `test-external-sources`（↔ `external/provider.test.ts` + `providers/status.test.ts`）、`test-i18n-coverage`（↔ `shared/i18n/messages/ui-coverage.test.ts`）、
+  `test-logging-sink`（↔ `obs/log.test.ts` + `obs/redact.test.ts`）、`test-sentry`（↔ `obs/errors.test.ts`）、
+  `test-routing`（↔ `kb/meta.test.ts` + `rag/parser.test.ts` + `rag/ocr.test.ts`）、`verify-imports`（↔ `rag/imports.test.ts`）。
+- `test-parser` 保留为真实 tesseract / `.tessdata` 与各格式（PDF/XLSX/DOCX/OCR）的集成验收；OCR 分支逻辑已由 `rag/ocr.test.ts` 的 mock 单测覆盖。
+- 审计结论：其余 `http` / `ui` / `limits` / `infra` smoke 需要真实服务、CDP 浏览器、真库或 S3 等外部依赖，属集成级验收，暂未发现可与单测/e2e 等价替代的脚本，全部保留。
 
 **暂缓项与覆盖边界**：
 - 变异测试（Stryker）登记为暂缓；触发条件：`auth` / `billing` 用例继续增长后仍出现漏出缺陷，再只对这两个目录接入。

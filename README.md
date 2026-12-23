@@ -194,9 +194,10 @@ pnpm dev
 
 ```bash
 pnpm lint && npx tsc --noEmit          # 后端 lint + 类型检查
+pnpm check:dead-exports                # 导出卫生（全仓零引用/仅文件内使用的导出会失败）
 pnpm -C frontend lint && pnpm -C frontend typecheck && pnpm -C frontend test
 pnpm test:unit                         # vitest + 按目录覆盖率 ratchet（见 vitest.config.ts）
-pnpm test:smoke                        # 验收 smoke 的 lib 组（其余分组见 tsx scripts/smoke/run-all.ts --help）
+pnpm test:smoke                        # 验收 smoke 的 lib 组（现仅 test-parser；其余分组见 tsx scripts/smoke/run-all.ts --help）
 pnpm test:db                           # 真库回归（需 DATABASE_URL，无库时整体 SKIP）
 pnpm verify:migrations                 # 空库重放迁移 + 破坏性语句扫描（需 DATABASE_URL）
 pnpm test:integration                  # 集成三套件（需先启动 pnpm dev + 前端 preview）
@@ -209,7 +210,7 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 | --- | --- | --- | --- |
 | 单元 / 组件测试 | `src/lib/**/*.test.ts`、`frontend/src/**/*.test.ts` | `pnpm test:unit`、`pnpm -C frontend test` | Vitest 同级放置，随源码一起类型检查与覆盖率 ratchet |
 | 集成 / 性能 / 端到端 | `tests/*/*-test.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e` | 独立 Node 脚本需 dev/preview 或生产服务；Playwright 用例由配置自动拉起服务 |
-| 验收 smoke | `scripts/smoke/test-*.ts`、`scripts/smoke/test-*.mjs` | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`（分组 + 前置条件），`lib` 组无需 server |
+| 验收 smoke | `scripts/smoke/test-*.ts`、`scripts/smoke/test-*.mjs` | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`（分组 + 前置条件）；`lib` 组现仅保留 `test-parser`（真实 OCR/格式验收），其余 lib smoke 已迁入单测 |
 
 按改动类型选**最小必跑**（完整版见[工程上手指南](docs/architecture/engineering-guide.md)）：
 
@@ -217,8 +218,8 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 | --- | --- |
 | 任意提交前 | `pnpm lint && npx tsc --noEmit`（前端改动加 `pnpm -C frontend lint && pnpm -C frontend typecheck`） |
 | `src/lib/**` 业务逻辑 | `pnpm test:unit`（或 `npx vitest run <path>`） |
-| 前端组件 / composable / 文案 | `pnpm -C frontend test`；文案加 `npx tsx scripts/smoke/test-i18n-coverage.ts` |
-| API 路由 / 契约 / 权限 | 对应 `*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时 `pnpm test:smoke` 或起 `pnpm dev` 后跑相关 smoke 组 |
+| 前端组件 / composable / 文案 | `pnpm -C frontend test` 与 `pnpm test:unit`（含 i18n UI 覆盖守卫） |
+| API 路由 / 契约 / 权限 | 对应 `*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时起 `pnpm dev` 后跑相关 smoke 组（`http`/`ui`/`limits`/`infra`） |
 | 落库字段 / 迁移 | `npx prisma migrate dev --name <desc>` → `pnpm verify:migrations` → `pnpm test:db`（需 `DATABASE_URL`） |
 | 页面主流程 | `pnpm test:e2e` 与 `pnpm -C frontend test:e2e` |
 | 限流 / Redis / 队列 / 存储 | `npx tsx scripts/smoke/run-all.ts --group <http\|limits\|ui\|infra>`（`limits` 需单独跑） |
