@@ -10,7 +10,6 @@
 // ---------------------------------------------------------------------------
 
 import type { PrismaClient } from "./types";
-import { createPgAdapter } from "./adapter";
 import { withDbRetry } from "./retry";
 import { log } from "@/lib/observability/log";
 
@@ -47,7 +46,12 @@ export async function getDb(): Promise<PrismaClient | null> {
   if (!process.env.DATABASE_URL) return null;
   if (_prisma) return _prisma;
   try {
-    const { PrismaClient } = await import("@prisma/client");
+    // 惰性加载 driver adapter：@prisma/adapter-pg / pg 只在配置 DATABASE_URL
+    // 时加载，避免演示模式（含 instrumentation 启动链路）白付 ~50ms 模块求值。
+    const [{ PrismaClient }, { createPgAdapter }] = await Promise.all([
+      import("@prisma/client"),
+      import("./adapter"),
+    ]);
     // Prisma 7：Client 必须由 driver adapter 提供连接（不再读 schema 的 url）。
     const adapter = createPgAdapter(process.env.DATABASE_URL);
     // 唯一一处必要的边界断言：@prisma/client 生成类型与本文件的结构化 shim

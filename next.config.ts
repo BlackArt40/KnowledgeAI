@@ -1,6 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // 本地启动：关闭 Next 16 每次 next dev 同步 AGENTS.md 托管块与升级提醒，
+  // 避免改写本地 AGENTS.md（且 agent 环境下升级提醒会中断首次启动）。
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+  },
   transpilePackages: ["@kai/shared"],
   output: "standalone",
   // 类型检查由 CI quality job 的 tsc --noEmit、frontend job 的 vue-tsc，以及
