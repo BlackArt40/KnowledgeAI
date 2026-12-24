@@ -48,10 +48,10 @@ const year = computed(() => new Date().getFullYear());
          landmark 里（axe region）。样式挂在 .form-panel 上，标签变化不影响布局。 -->
     <main class="form-panel">
       <div class="panel-top">
-        <a
-          href="/"
+        <router-link
+          to="/"
           class="mobile-home"
-        >{{ t("page.auth-layout.backToHome") }}</a>
+        >{{ t("page.auth-layout.backToHome") }}</router-link>
         <div class="spacer" />
         <ThemeToggle />
       </div>

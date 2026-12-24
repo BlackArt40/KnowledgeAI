@@ -22,7 +22,7 @@ const oauthProviders = ref<string[]>([]);
 onMounted(async () => {
   const user = await fetchCurrentUser();
   if (user) {
-    window.location.href = "/dashboard";
+    await router.replace("/dashboard");
     return;
   }
   oauthProviders.value = await fetchOAuthProviders();
@@ -39,7 +39,7 @@ async function handleSubmit() {
       const demoToken = data.demoVerifyUrl ? `&demoUrl=${encodeURIComponent(data.demoVerifyUrl)}` : "";
       await router.push(`/verify-email?email=${emailParam}${demoToken}`);
     } else {
-      window.location.href = "/dashboard";
+      await router.replace("/dashboard");
     }
   } catch (e) {
     error.value = e instanceof ApiError && e.message ? e.message : t("page.register.networkErrorPleaseRetry");

@@ -2,7 +2,7 @@
 // 邮箱验证页：URL ?token= 来自验证邮件（自动消费）；?email=&demoUrl= 来自注册跳转。
 // 重发 POST /api/auth/verify-email/resend，60s 倒计时。
 import { computed, onMounted, onUnmounted, ref } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import { Refresh, CircleCheckFilled } from "@element-plus/icons-vue";
 import { resendVerification, verifyEmail } from "@/api/auth";
@@ -10,6 +10,7 @@ import { ApiError } from "@/api/client";
 
 const { t } = useTranslation();
 const route = useRoute();
+const router = useRouter();
 
 const email = computed(() => String(route.query.email ?? "").trim());
 const demoUrl = computed(() => String(route.query.demoUrl ?? "").trim());
@@ -69,7 +70,7 @@ async function resend() {
 }
 
 function goDashboard() {
-  window.location.href = "/dashboard";
+  void router.replace("/dashboard");
 }
 </script>
 
