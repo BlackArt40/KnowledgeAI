@@ -1,9 +1,35 @@
 import { createRouter, createWebHistory } from "vue-router";
 
+/** 安全解析 hash 锚点：decode + 显式判空，避免缺失元素传入滚动逻辑。 */
+function hashTarget(hash: string): HTMLElement | null {
+  if (!hash.startsWith("#") || hash.length < 2) return null;
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return null;
+  }
+}
+
 // 全量路由已由 Vue 接管（V6 收官；网关 routes.conf 对齐）。
 // 布局约定：认证页用 AuthLayout 包裹；静态/分享页独立无壳。
 export const router = createRouter({
   history: createWebHistory(),
+  // 回退恢复原滚动位置；同页锚点（如 /#workflow）等两帧待异步视图/预渲染
+  // 挂载后再滚到对应区块，top 88 让开 sticky 顶栏；元素缺失则回顶不报错。
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) return savedPosition;
+    if (to.hash) {
+      return new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            const el = hashTarget(to.hash);
+            resolve(el ? { el, top: 88 } : { top: 0 });
+          });
+        });
+      });
+    }
+    return { top: 0 };
+  },
   routes: [
     {
       path: "/",

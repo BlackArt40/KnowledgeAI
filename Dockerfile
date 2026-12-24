@@ -12,6 +12,9 @@ COPY packages/shared/package.json ./packages/shared/package.json
 # postinstall (node scripts/tools/copy-swagger-ui.mjs) runs during install
 COPY scripts/tools/copy-swagger-ui.mjs ./scripts/tools/copy-swagger-ui.mjs
 RUN pnpm install --frozen-lockfile
+# Prisma 7 的 CLI 配置入口：migrate 服务基于 deps 阶段镜像运行
+# `prisma migrate deploy`，缺少该文件会报 datasource.url is required。
+COPY prisma.config.ts ./prisma.config.ts
 
 # ── 阶段 2：构建 ──
 FROM node:22-alpine AS builder
@@ -94,6 +97,13 @@ COPY --from=builder --chown=nextjs:nodejs /app/standalone-clean ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # The bundled worker.mjs lives at the repo root so its CWD matches server.js.
 COPY --from=builder --chown=nextjs:nodejs /app/worker.mjs ./worker.mjs
+# Next 16 standalone 输出把 @prisma/adapter-pg 的运行时文件 trace 进
+# node_modules/.pnpm，但未建顶层 node_modules/@prisma/adapter-pg 链接；worker.mjs
+# 以 external 方式 import 它，缺少顶层链接会 ERR_MODULE_NOT_FOUND 重启循环。
+RUN mkdir -p node_modules/@prisma && \
+    adapter_dir=$(find node_modules/.pnpm -maxdepth 1 -type d -name '@prisma+adapter-pg@*' | head -n 1) && \
+    test -n "$adapter_dir" && \
+    ln -s "../${adapter_dir#node_modules/}/node_modules/@prisma/adapter-pg" node_modules/@prisma/adapter-pg
 
 USER nextjs
 EXPOSE 3000

@@ -54,7 +54,7 @@ async function handleVerify() {
     if (data?.token) {
       sessionStorage.removeItem("kai-2fa-preauth");
       sessionStorage.removeItem("kai-2fa-email");
-      window.location.href = "/dashboard";
+      await router.replace("/dashboard");
     }
   } catch (e) {
     error.value = e instanceof ApiError && e.message ? e.message : t("page.2fa-enroll.networkErrorPleaseRetry");

@@ -36,6 +36,7 @@ onBeforeUnmount(() => {
 });
 
 const { t } = useTranslation();
+const props = withDefaults(defineProps<{ signedIn?: boolean }>(), { signedIn: false });
 </script>
 
 <template>
@@ -73,10 +74,10 @@ const { t } = useTranslation();
 
           <div class="ctas">
             <router-link
-              to="/register"
+              :to="props.signedIn ? '/dashboard' : '/register'"
               class="btn-primary"
             >
-              {{ t("page.hero.startForFree") }}
+              {{ props.signedIn ? t("page.navbar.goToWorkspace") : t("page.hero.startForFree") }}
               <el-icon :size="15">
                 <ArrowRight />
               </el-icon>

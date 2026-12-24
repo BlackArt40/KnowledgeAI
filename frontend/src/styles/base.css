@@ -47,6 +47,17 @@ body {
   outline-offset: 3px;
 }
 
+/* 主题切换（浅色 ↔ 深色）：整页在同一帧原子完成。mode.ts 在切换瞬间给
+   <html> 加 theme-no-transition，临时禁用各组件自带的 160/180/240ms
+   transition，避免框架先变、内部元素后变的不同步/重绘卡顿；两帧后自动移除。
+   不使用 View Transition 快照（整页截图会阻塞主线程 ~100ms，反而卡顿）。 */
+html.theme-no-transition,
+html.theme-no-transition *,
+html.theme-no-transition *::before,
+html.theme-no-transition *::after {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

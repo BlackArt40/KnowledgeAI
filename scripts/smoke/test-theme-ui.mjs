@@ -1,7 +1,8 @@
 // Acceptance verification in a real headless Chrome via CDP.
 //   - three theme modes: system (follows the OS preference, live) / light / dark,
 //     persisted in `kai-theme`, applied before hydration (no flash)
-//   - theme switch cross-fade (`theme-transition` class appears then clears)
+//   - theme switch is atomic (`theme-no-transition` guard disables per-element
+//     transitions during the same-frame class swap, then clears after paint)
 //   - high contrast mode: toggle + persistence (html.high-contrast + kai-hc)
 //     + computed styles pass WCAG AA (text >= 4.5:1, borders >= 3:1) in both
 //     light and dark
@@ -221,10 +222,19 @@ async function main() {
         item.click();
         return "clicked";
       })()`);
-    await pickMode("dark");
-    // the transition class is added synchronously by the click handler and
-    // removed ~500ms later - read it immediately, before the cross-fade ends
-    const transitioning = await evalJs(`document.documentElement.classList.contains("theme-transition")`);
+    // 同帧原子切换：点击回调同步加 theme-no-transition 并切换 .dark，两帧后移除。
+    // 点击与读取放在同一次 evaluate 里，避免 CDP 往返错过两帧窗口。
+    const darkSwitch = await evalJs(`(() => {
+      const items = [...document.querySelectorAll(".el-dropdown-menu__item")];
+      const item = items.find((b) => b.textContent.replace(/\\s+/g, "") === "dark");
+      if (!item) return { clicked: false };
+      item.click();
+      return {
+        clicked: true,
+        guard: document.documentElement.classList.contains("theme-no-transition"),
+        dark: document.documentElement.classList.contains("dark"),
+      };
+    })()`);
     await sleep(500);
     st = await evalJs(`(() => ({
       dark: document.documentElement.classList.contains("dark"),
@@ -232,10 +242,14 @@ async function main() {
     }))()`);
     check("dark: html.dark applied", st.dark === true, JSON.stringify(st));
     check("dark: kai-theme=dark persisted", st.stored === "dark", String(st.stored));
-    check("dark: theme-transition class present right after switch", transitioning === true, String(transitioning));
-    await sleep(900);
-    st = await evalJs(`document.documentElement.classList.contains("theme-transition")`);
-    check("dark: theme-transition cleared after the cross-fade", st === false, String(st));
+    check(
+      "dark: atomic switch guard + dark class applied synchronously",
+      darkSwitch.clicked === true && darkSwitch.guard === true && darkSwitch.dark === true,
+      JSON.stringify(darkSwitch)
+    );
+    await sleep(200);
+    st = await evalJs(`document.documentElement.classList.contains("theme-no-transition")`);
+    check("dark: theme-no-transition guard cleared after paint", st === false, String(st));
 
     // reload keeps the explicit dark mode (pre-hydration script in index.html)
     await send("Page.navigate", { url: `${BASE}/dashboard` });

@@ -32,8 +32,9 @@ const demoAccounts = [
 ];
 
 function goDashboard() {
-  // 整页跳转：让 Set-Cookie 落地后由 SPA/网关直接进入 Vue 工作台
-  window.location.href = "/dashboard";
+  // SPA 替换当前历史项：Cookie 已随登录响应写入，无需整页刷新；replace 避免
+  // /login 留在历史栈里，点「返回」又落到登录页被守卫弹回（循环闪屏）。
+  void router.replace("/dashboard");
 }
 
 function syncOnline() {

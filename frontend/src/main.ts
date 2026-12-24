@@ -45,4 +45,10 @@ app.config.errorHandler = (err, _instance, info) => {
 // PWA 注册（仅生产；dev 下缓存会与 HMR 抢新产物）
 registerSw();
 
-app.mount("#app");
+// 等首个路由（含懒加载视图 chunk）解析完成再挂载：否则预渲染的 home.html
+// 会先被空 router-view（<!---->）覆盖，等 HomeView chunk 到位才重新渲染，
+// 从认证页返回首页 / 浏览器回退时表现为闪屏、白屏。
+router.isReady().then(
+  () => app.mount("#app"),
+  () => app.mount("#app")
+);

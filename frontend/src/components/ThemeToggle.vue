@@ -20,7 +20,7 @@ function iconFor(mode: ThemeMode) {
 <template>
   <el-dropdown
     trigger="click"
-    @command="theme.setMode($event, { animate: true })"
+    @command="theme.setMode($event)"
   >
     <button
       class="theme-toggle"

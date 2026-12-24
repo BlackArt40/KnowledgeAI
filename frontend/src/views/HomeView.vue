@@ -35,7 +35,7 @@ onMounted(async () => {
   <div class="home">
     <MktNavbar :signed-in="signedIn" />
     <main class="main">
-      <MktHero />
+      <MktHero :signed-in="signedIn" />
 
       <!-- Features -->
       <section
@@ -266,11 +266,11 @@ onMounted(async () => {
                 </li>
               </ul>
               <router-link
-                to="/register"
+                :to="signedIn ? '/dashboard' : '/register'"
                 class="price-cta"
                 :class="{ primary: plan.featured }"
               >
-                {{ plan.cta }}
+                {{ signedIn && plan.id === 'free' ? t('page.navbar.goToWorkspace') : plan.cta }}
               </router-link>
             </div>
           </div>
@@ -291,15 +291,16 @@ onMounted(async () => {
             </p>
             <div class="cta-btns">
               <router-link
-                to="/register"
+                :to="signedIn ? '/dashboard' : '/register'"
                 class="btn-primary"
               >
-                {{ t("page.cta.createYourFreeKnowledgeBase") }}
+                {{ signedIn ? t("page.navbar.goToWorkspace") : t("page.cta.createYourFreeKnowledgeBase") }}
                 <el-icon :size="14">
                   <ArrowRight />
                 </el-icon>
               </router-link>
               <router-link
+                v-if="!signedIn"
                 to="/login"
                 class="btn-plain"
               >

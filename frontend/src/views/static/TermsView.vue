@@ -21,10 +21,10 @@ const sections = computed(() => [
     <header class="page-header">
       <div class="header-in">
         <AppLogo />
-        <a
-          href="/"
+        <router-link
+          to="/"
           class="back"
-        >{{ t("page.terms.backToHome") }}</a>
+        >{{ t("page.terms.backToHome") }}</router-link>
       </div>
     </header>
 
