@@ -1,8 +1,7 @@
 // ---------------------------------------------------------------------------
-// Theme engine: three-mode theme (system / light / dark) + high
-// contrast + transition animation.
+// Theme engine: three-mode theme (system / light / dark) + high contrast.
 //
-// Storage keys (shared with the pre-hydration inline script in layout.tsx):
+// Storage keys (shared with the pre-hydration inline script in index.html):
 //   - `kai-theme`  -> "system" | "light" | "dark"  (missing = system)
 //   - `kai-hc`     -> "1" when high contrast is on
 // The `.dark` / `.high-contrast` classes live on <html>; the brand color is
@@ -14,8 +13,9 @@ export type ThemeMode = "system" | "light" | "dark";
 
 const THEME_KEY = "kai-theme";
 const HC_KEY = "kai-hc";
-const TRANSITION_CLASS = "theme-transition";
-const TRANSITION_MS = 500;
+const NO_TRANSITION_CLASS = "theme-no-transition";
+
+let switchSeq = 0;
 
 export function getStoredTheme(): ThemeMode {
   if (typeof window === "undefined") return "system";
@@ -46,28 +46,40 @@ export function resolveMode(mode: ThemeMode): "light" | "dark" {
   return mode === "system" ? (systemPrefersDark() ? "dark" : "light") : mode;
 }
 
-/** Add/remove the `theme-transition` class so colors animate during a switch. */
-function beginThemeTransition(): void {
+/**
+ * 在同一帧内原子提交类切换：
+ * 1) 先加 theme-no-transition 禁用所有元素级 transition（否则 body/框架先变、
+ *    按钮/卡片各自 160/240ms 过渡，画面不同步且整页重绘卡顿）；
+ * 2) 同步切换类，整页一次样式计算 + 一次绘制完成（与切换语言一样即时）；
+ * 3) 两帧后恢复过渡（此时新配色已绘制，不会出现中间态）。
+ * 不用 View Transitions：整页快照本身会阻塞主线程 ~100ms，反而更卡。
+ */
+function commitClassAtomically(commit: () => void): void {
   const root = document.documentElement;
-  root.classList.add(TRANSITION_CLASS);
-  // One timer per switch; the class is purely cosmetic and can be dropped
-  // early if a second switch starts (the new classList.add is a no-op).
-  window.setTimeout(() => {
-    document.documentElement.classList.remove(TRANSITION_CLASS);
-  }, TRANSITION_MS);
+  root.classList.add(NO_TRANSITION_CLASS);
+  commit();
+  const seq = ++switchSeq;
+  const restore = () => {
+    if (seq !== switchSeq) return;
+    root.classList.remove(NO_TRANSITION_CLASS);
+  };
+  if (typeof window.requestAnimationFrame === "function") {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(restore);
+    });
+  } else {
+    window.setTimeout(restore, 32);
+  }
 }
 
-/**
- * Apply a theme mode to <html> and persist it. With `animate`, colors
- * cross-fade for a moment instead of snapping (respects prefers-reduced-motion
- * via CSS - see the transition rule in globals.css).
- */
-export function applyTheme(mode: ThemeMode, opts: { animate?: boolean; persist?: boolean } = {}): void {
+/** Apply a theme mode to <html> and persist it (atomic, no cross-fade). */
+export function applyTheme(mode: ThemeMode, opts: { persist?: boolean } = {}): void {
   if (typeof document === "undefined") return;
-  if (opts.animate) beginThemeTransition();
+  const root = document.documentElement;
   const dark = resolveMode(mode) === "dark";
-  document.documentElement.classList.toggle("dark", dark);
   if (opts.persist !== false) setStoredTheme(mode);
+  if (root.classList.contains("dark") === dark) return;
+  commitClassAtomically(() => root.classList.toggle("dark", dark));
 }
 
 /** High contrast mode: `html.high-contrast` + persisted flag. */
@@ -82,7 +94,7 @@ export function getHighContrast(): boolean {
 
 export function applyHighContrast(on: boolean, opts: { persist?: boolean } = {}): void {
   if (typeof document === "undefined") return;
-  document.documentElement.classList.toggle("high-contrast", on);
+  const root = document.documentElement;
   if (opts.persist !== false) {
     try {
       window.localStorage.setItem(HC_KEY, on ? "1" : "0");
@@ -90,6 +102,8 @@ export function applyHighContrast(on: boolean, opts: { persist?: boolean } = {})
       /* ignore */
     }
   }
+  if (root.classList.contains("high-contrast") === on) return;
+  commitClassAtomically(() => root.classList.toggle("high-contrast", on));
 }
 
 /** Subscribe to OS theme changes; only relevant while in "system" mode. */

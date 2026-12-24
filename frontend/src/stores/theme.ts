@@ -29,8 +29,8 @@ export const useThemeStore = defineStore("theme", {
     resolvedDark: (state) => resolveMode(state.mode) === "dark",
   },
   actions: {
-    setMode(mode: ThemeMode, opts: { animate?: boolean } = {}) {
-      applyTheme(mode, { animate: opts.animate });
+    setMode(mode: ThemeMode) {
+      applyTheme(mode);
       this.mode = mode;
     },
     setHighContrast(on: boolean) {

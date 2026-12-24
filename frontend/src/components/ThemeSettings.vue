@@ -42,7 +42,7 @@ onMounted(async () => {
 });
 
 function selectMode(m: ThemeMode) {
-  theme.setMode(m, { animate: true });
+  theme.setMode(m);
 }
 
 function toggleHc(on: boolean) {
