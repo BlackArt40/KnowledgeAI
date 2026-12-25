@@ -68,12 +68,16 @@ test("developer：四 tab 渲染 + 快速开始 SDK 示例", async ({ page }) =>
   await expect(page.locator(".integrations .card").first()).toBeVisible({ timeout: 15_000 });
 });
 
-test("docs：Swagger UI 容器加载（/api/openapi.json）", async ({ page }) => {
+test("docs：原生参考页渲染 + 可切换到 Swagger 调试台", async ({ page }) => {
   await page.goto("/docs");
-  await expect(page.locator("#kai-swagger-ui")).toBeVisible({ timeout: 20_000 });
-  // swagger-ui bundle 从 /vendor/swagger-ui 加载（e2e 中经 vite proxy 到 Next）
+  await expect(page.locator("[data-testid='api-reference-docs']")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".ep-card").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".ep-card")).toHaveCount(11);
   const resp = await page.request.get("/api/openapi.json");
   expect(resp.ok()).toBeTruthy();
+  // 切到 Swagger 调试台后才按需加载 bundle 并渲染容器
+  await page.locator("[data-testid='mode-swagger']").click();
+  await expect(page.locator("#kai-swagger-ui")).toBeVisible({ timeout: 20_000 });
 });
 
 test("home：营销首页渲染（未登录态导航 + Hero + 定价）", async ({ page }) => {
