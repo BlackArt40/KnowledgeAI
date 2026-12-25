@@ -52,6 +52,14 @@ async function main() {
   check("/ 含应用挂载点", home.body.includes('id="app"'));
   check("/ 含预渲染内容（不是空壳）", home.body.includes("<header"), `${home.body.length} vs shell ${shell.body.length}`);
   check("/ 与 SPA 壳不同", home.body !== shell.body);
+  // 防回归：HomeView 是懒加载路由，其 CSS 单独成 chunk；home.html 若漏掉该
+  // 样式链接，刷新 `/` 会先显示无样式裸 HTML 再跳样式（FOUC）。
+  const homeHead = home.body.slice(0, home.body.indexOf("</head>"));
+  check(
+    "/ 预渲染 head 预置 HomeView CSS（防无样式闪烁）",
+    /<link[^>]*rel="stylesheet"[^>]*href="\/assets\/HomeView-[^"]+\.css"/.test(homeHead) ||
+      /<link[^>]*href="\/assets\/HomeView-[^"]+\.css"[^>]*rel="stylesheet"/.test(homeHead),
+  );
 
   // 2. SPA fallback for app routes
   for (const path of ["/dashboard", "/knowledge-base?new=1"]) {
