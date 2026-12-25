@@ -141,7 +141,7 @@ export const router = createRouter({
     {
       path: "/docs",
       name: "docs",
-      // OpenAPI 文档（Swagger UI，独立无壳页，与 Next 版一致）
+      // OpenAPI 参考文档（原生简洁参考 + 可切换 Swagger 调试台，独立无壳页）
       component: () => import("@/views/DocsView.vue"),
     },
 
