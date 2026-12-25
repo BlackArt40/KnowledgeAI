@@ -4,11 +4,11 @@ description: 2026-11-21 起的单镜像拓扑、本地双端起服、数据/队�
 type: reference
 category: architecture
 level: L1
-version: 1.0.1
+version: 1.0.2
 authors:
   - tech-lead
 owner: 技术负责人
-reviewed_at: 2026-12-22
+reviewed_at: 2026-12-24
 review_interval: 90
 status: published
 applies_to: ">=1.4.0"
@@ -90,7 +90,7 @@ pnpm start                  # :3000，页面与 API 同源
   `src/lib/db/adapter.ts` 的 driver adapter 连接；连接串里的 `?schema=` 由 adapter 转成
   schema + `search_path`（原始 SQL 也生效）。
 - 历史 Flyway V1–V21 已删除。Flyway→Prisma 收编工具（`pnpm db:baseline`）已于 2026-11-30 退役：唯一带 `flyway_schema_history` 的主机确认下线，本机与远端都不再有 Flyway 时代的库（见 `docs/ops/migration-baseline.md`）。
-- `kb_chunks` 是 pgvector 运行时表，不在 Prisma schema；不要删除。
+- `kb_chunks`（小写蛇形列 `kb_id` 等）是 pgvector 运行期表，由 `vector-index-pgvector.ts` 的运行时 DDL 创建（`embedding vector` 列走 raw SQL），不在 Prisma 迁移里、不要删除。注意 Prisma schema 里另有一个历史遗留的 `model KbChunk`（默认映射驼峰 `"KbChunk"` 表，业务代码未调用 `prisma.kbChunk`），与运行期向量表 `kb_chunks` **不是同一张表**。
 
 ## 5. CI 与门禁
 
@@ -123,7 +123,7 @@ pnpm start                  # :3000，页面与 API 同源
 
 - `docs/architecture/adr/adr-0008/0009`：superseded（按 ADR 编号规则保留原编号）。
 - `docs/archive/**`：历史设计日志/路线图。
-- `deliverables/service-split/**`：拆分线阶段验收归档，仅作记录。
+- `deliverables/service-split/**`：现仅保留前端重写 V1～V8 验收归档（本地文件）；拆分线 stage 1～6 / G1-G10 / 整合矩阵验收记录已于 2026-12-24 清理，可在本地文档库 `.git/knowledge-docs` 历史中回溯。
 - `docs/ops/migration-baseline.md`：旧数据审计（`pnpm db:audit-legacy`）与演示订阅收敛口径；Flyway 收编流程已退役，不再是 schema 来源。
 
 ## 8. 可观测性栈与替换触发条件

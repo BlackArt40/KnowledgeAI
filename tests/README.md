@@ -14,7 +14,7 @@
 
 ## 运行
 
-先起两个服务。Next 只提供 `/api/*`，页面由 Vue 构建产物的 preview 承载。CI 与本地都应打**生产构建**：dev server 的按需编译会让首次请求不可比，延迟基线也会混进编译器：
+先起两个服务。此套件通过 `PAGE_BASE`（默认 `:4173`）检查 Vue 页面壳，因此除 `:3000` 的 Next 服务外，另起一个 Vite preview 承载页面（单镜像部署下 `:3000` 本身也服务页面）。CI 与本地都应打**生产构建**：dev server 的按需编译会让首次请求不可比，延迟基线也会混进编译器：
 
 ```bash
 pnpm build && pnpm start                                 # Next API，:3000（build 已含 frontend 构建）
@@ -50,5 +50,5 @@ node tests/performance/performance-test.mjs   # 约 1s（高限流档位）/ 约
 
 ## 注意
 
-- 脚本使用演示账号登录，并会创建知识库、订单等数据。本地限流默认档位较低，连续跑容易触发 429；需要时可按 `docs/ops/env-vars.md` 调高 `RATE_LIMIT_*`。
+- 脚本使用演示账号登录，并会创建知识库、订单等数据。本地限流默认档位较低，连续跑容易触发 429；需要时可按 `.env.example` 中的说明调高 `RATE_LIMIT_*`（本地完整文档站点另有 `docs/ops/env-vars.md`）。
 - 脚本用演示账号登录，只适用于本地或 CI 的一次性环境。

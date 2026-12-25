@@ -4,7 +4,7 @@
  * LOCAL-ONLY：产物写在 gitignore 的 docs/api/reference.md，CI 不再校验或使用；
  * 只在本机维护文档时手动运行，没有 package.json 入口。
  *
- * 用法：npx tsx scripts/tools/gen-api-reference.ts
+ * 用法：npx tsx scripts/local/gen-api-reference.ts
  *
  * 数据源：src/lib/openapi/spec.ts（公开 API 面的单一事实源；请求体 schema
  * 由 @kai/shared/contracts 的 zod 契约生成）。
@@ -90,7 +90,7 @@ related: [guide.md, errors.md, webhooks.md]
 
 # API 参考
 
-> **自动生成文档**：本文由 \`scripts/tools/gen-api-reference.ts\` 从 [OpenAPI 3.0.3 规范](../../src/lib/openapi/spec.ts)生成（首次生成 2026-08-20，复审更新 reviewed_at）。**禁止手写修改正文**；API 变更后运行 \`npx tsx scripts/tools/gen-api-reference.ts\` 重新生成。
+> **自动生成文档**：本文由 \`scripts/local/gen-api-reference.ts\` 从 [OpenAPI 3.0.3 规范](../../src/lib/openapi/spec.ts)生成（首次生成 2026-08-20，复审更新 reviewed_at）。**禁止手写修改正文**；API 变更后运行 \`npx tsx scripts/local/gen-api-reference.ts\` 重新生成。
 >
 > 交互式文档：启动服务后访问 \`/docs\`（Swagger UI）；原始规范：\`GET /api/openapi.json\`。
 > 使用指南（鉴权 / 限流 / 错误处理 / 调用示例）见 [API 使用指南](guide.md)。

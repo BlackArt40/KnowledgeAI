@@ -47,7 +47,7 @@ related:
 ## 后果
 
 - 删除 `services/`、拆分 compose、`k8s/split.yaml`、`deploy/nginx*`、切流/演练脚本与 `AI_*` 环境变量。
-- `ai-contract` 退役守卫已在分支保护更新后移除；当前 CI 为 8 个 job。
+- `ai-contract` 退役守卫已在分支保护更新后移除；当前 CI 为 7 个 job（`docs` job 已于 2026-11-28 随“文档不入库”策略移除）。
 - 生产若仍把 `/api` 指向 Java，必须先切回 Next；本 ADR 不代替实际流量切换。
-- 数据库若已有 `flyway_schema_history`，先备份再删除 Flyway；Prisma 仍是唯一后续迁移来源。
-- 历史验收记录保留在 `deliverables/service-split/`，不作为可执行方案。
+- Flyway 与 Flyway→Prisma 收编工具已于 2026-11-30 全部退役；Prisma 是唯一迁移来源（见 `current-state.md` §4）。
+- 拆分线 stage 1～6 验收记录已于 2026-12-24 从工作区清理（仅可从本地文档库 `.git/knowledge-docs` 历史回溯）；`deliverables/service-split/` 仅保留前端重写 V1～V8 验收记录，均不作为可执行方案。
