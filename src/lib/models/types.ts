@@ -10,6 +10,8 @@ export type ProviderId =
   | "ollama"
   | "siliconflow"
   | "moonshot"
+  | "qwen"
+  | "zhipu"
   | "custom";
 
 export interface ProviderPreset {

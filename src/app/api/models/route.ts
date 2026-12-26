@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { listModelsSafe, createModel, getProvider, PROVIDERS } from "@/lib/models/store";
+import { listModelsSafe, createModel, getProvider, sanitize, PROVIDERS } from "@/lib/models/store";
 import { getRequestUser } from "@/lib/auth/guard";
 import { resolveSafeModelBaseUrl } from "@/lib/security/ssrf";
 import { CreateModelRequest } from "@kai/shared/contracts/admin";
@@ -52,5 +52,6 @@ async function handlePOST(req: Request) {
   });
 
   if ("error" in result) return apiBadRequest(result.error);
-  return NextResponse.json({ model: result }, { status: 201 });
+  // 与 GET / PATCH 一致：永不向客户端回传明文 apiKey，仅返回掩码形状。
+  return NextResponse.json({ model: sanitize(result) }, { status: 201 });
 }

@@ -35,7 +35,7 @@ export type ApiKeyStatusInput = z.infer<typeof ApiKeyStatusRequest>;
 export const CreateModelRequest = z.object({
   name: z.string().optional(),
   provider: z
-    .enum(["openai", "deepseek", "ollama", "siliconflow", "moonshot", "custom"], "provider 非法")
+    .enum(["openai", "deepseek", "ollama", "siliconflow", "moonshot", "qwen", "zhipu", "custom"], "provider 非法")
     .optional(),
   apiKey: z.string().optional(),
   baseUrl: z.string().optional(),

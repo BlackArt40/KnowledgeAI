@@ -1,374 +1,331 @@
 <script setup lang="ts">
-// 模型配置（settings/models tab）：列表 + 启用开关 +
-// 测试 + 删除 + 新增对话框。GET /api/models / PATCH|DELETE /api/models/{id} /
-// POST /api/models/test|/api/models。apiKey 只显示掩码。
-import { computed, onMounted, ref } from "vue";
-import { useTranslation } from "i18next-vue";
-import {
-  fetchModels, patchModel, removeModel, testModel, createModel,
-  type ModelConfigSafe, type ProviderPreset,
-} from "@/api/models";
-import { errorMessage } from "@/api/client";
+// 模型配置（settings/models tab）优化版：
+// 预设预填 Base URL 与推荐模型、实时 URL 归一化预览、远程模型拉取点选（失败可手动降级）、
+// 保存前草稿测试、编辑留空保留密钥；修正原组件错贴的按钮/徽章 i18n 标签。
+import { useModelSettings } from "@/views/settings/useModelSettings";
+import ModelSettingsItem from "./ModelSettingsItem.vue";
 
-const { t } = useTranslation();
-
-const models = ref<ModelConfigSafe[]>([]);
-const providers = ref<ProviderPreset[]>([]);
-const loading = ref(true);
-const showAdd = ref(false);
-const testingId = ref<string | null>(null);
-const addError = ref<string | null>(null);
-const addBusy = ref(false);
-/** 列表级操作失败提示（启停/删除/测试/加载失败不再静默） */
-const actionError = ref<string | null>(null);
-
-const form = ref({
-  name: "", provider: "openai", apiKey: "", baseUrl: "",
-  chatModel: "", embeddingModel: "",
-});
-
-const currentProvider = computed(() => providers.value.find((p) => p.id === form.value.provider));
-
-onMounted(refresh);
-
-async function refresh() {
-  try {
-    const d = await fetchModels();
-    models.value = d.models ?? [];
-    providers.value = d.providers ?? [];
-  } catch (e) {
-    actionError.value = errorMessage(e, t("common.requestFailed"));
-  }
-  loading.value = false;
-}
-
-async function patch(id: string, body: Record<string, unknown>) {
-  actionError.value = null;
-  try {
-    await patchModel(id, body);
-  } catch (e) {
-    actionError.value = errorMessage(e, t("common.requestFailed"));
-  }
-  await refresh();
-}
-
-async function remove(id: string) {
-  actionError.value = null;
-  try {
-    await removeModel(id);
-  } catch (e) {
-    actionError.value = errorMessage(e, t("common.requestFailed"));
-  }
-  await refresh();
-}
-
-async function test(id: string) {
-  testingId.value = id;
-  actionError.value = null;
-  try {
-    await testModel(id);
-  } catch (e) {
-    actionError.value = errorMessage(e, t("common.requestFailed"));
-  }
-  await refresh();
-  testingId.value = null;
-}
-
-function onProviderChange() {
-  const p = currentProvider.value;
-  form.value.chatModel = p?.chatModels?.[0] ?? "";
-  form.value.embeddingModel = p?.embeddingModels?.[0] ?? "";
-}
-
-async function submitAdd() {
-  if (!form.value.name.trim() || !form.value.baseUrl.trim()) return;
-  addBusy.value = true;
-  addError.value = null;
-  try {
-    await createModel({
-      name: form.value.name.trim(),
-      provider: form.value.provider,
-      apiKey: form.value.apiKey || undefined,
-      baseUrl: form.value.baseUrl.trim(),
-      chatModel: form.value.chatModel,
-      embeddingModel: form.value.embeddingModel,
-    });
-    showAdd.value = false;
-    form.value = { name: "", provider: "openai", apiKey: "", baseUrl: "", chatModel: "", embeddingModel: "" };
-    await refresh();
-  } catch (e) {
-    addError.value = e instanceof Error && e.message ? e.message : t("page.settings.networkErrorPleaseRetry");
-  } finally {
-    addBusy.value = false;
-  }
-}
+const {
+  t, providers, models, loading, actionError, busyRowId, testingId, testResults,
+  showForm, editingId, editingMaskedKey, form, formError, addBusy,
+  fetchBusy, fetchSummary, fetchError, remoteModels, modelFilter, filteredRemoteModels,
+  draftTesting, draftTest, currentPreset, dialogTitle, previewChatUrl,
+  urlNoteTexts, isLocalhostUrl, namePlaceholder, chatOptions,
+  formatTestTime, openAdd, openEdit, onProviderChange, trimKey,
+  runDraftTest, fetchRemote, submit, toggleEnabled, setDefault, runSavedTest, remove,
+} = useModelSettings();
 </script>
 
 <template>
-  <div class="space">
+  <div class="ms-root">
     <p
       v-if="actionError"
-      class="err"
+      class="ms-alert"
       role="alert"
     >
       {{ actionError }}
     </p>
-    <div class="card">
-      <div class="card-head between">
+    <div class="ms-card">
+      <div class="ms-card-head">
         <h3>{{ t("page.model-settings.externalAiModels") }}</h3>
         <el-button
           size="small"
           type="primary"
-          @click="showAdd = true"
+          data-testid="model-add-open"
+          @click="openAdd"
         >
           + {{ t("page.model-settings.addModel") }}
         </el-button>
       </div>
-      <div class="card-body">
-        <p class="hint">
-          {{ t("page.model-settings.importOpenaiCompatibleModelsFromOpenai") }}
+      <p class="ms-intro">
+        {{ t("page.model-settings.importOpenaiCompatibleModelsFromOpenai") }}
+      </p>
+      <p class="ms-note">
+        {{ t("page.model-settings.embedSystemNote") }}
+      </p>
+      <div
+        v-if="loading"
+        class="ms-empty"
+      >
+        …
+      </div>
+      <div
+        v-else-if="models.length === 0"
+        class="ms-empty"
+      >
+        <p class="ms-empty-title">
+          {{ t("page.model-settings.emptyModelsTitle") }}
         </p>
-
-        <div
-          v-if="loading"
-          class="hint"
+        <p class="ms-empty-desc">
+          {{ t("page.model-settings.emptyModelsDesc") }}
+        </p>
+        <el-button
+          type="primary"
+          plain
+          @click="openAdd"
         >
-          …
-        </div>
-        <div
-          v-else-if="models.length === 0"
-          class="hint"
-        >
-          {{ t("page.model-settings.default") }}
-        </div>
-
-        <div
-          v-for="m in models"
-          :key="m.id"
-          class="model"
-        >
-          <div class="model-head">
-            <div class="model-title">
-              <span class="model-name">{{ m.name }}</span>
-              <span class="badge">{{ m.providerName }}</span>
-              <span
-                v-if="m.isDefault"
-                class="badge success"
-              >{{ t("page.model-settings.embedding") }}</span>
-              <span
-                v-if="!m.enabled"
-                class="badge"
-              >{{ t("page.model-settings.testConnection") }}</span>
-            </div>
-            <div class="model-actions">
-              <el-switch
-                :model-value="m.enabled"
-                inline-prompt
-                @update:model-value="(v: string | number | boolean) => patch(m.id, { enabled: !!v })"
+          + {{ t("page.model-settings.addExternalModel") }}
+        </el-button>
+      </div>
+      <ModelSettingsItem
+        v-for="m in models"
+        v-else
+        :key="m.id"
+        :m="m"
+        :busy="busyRowId === m.id"
+        :testing="testingId === m.id"
+        :feedback="testResults[m.id]"
+        :tested-at-text="formatTestTime(m.lastTestedAt)"
+        @toggle="toggleEnabled(m, $event)"
+        @test="runSavedTest(m)"
+        @default="setDefault(m)"
+        @edit="openEdit(m)"
+        @remove="remove(m.id)"
+      />
+    </div>
+    <el-dialog
+      v-model="showForm"
+      :title="dialogTitle"
+      width="660px"
+      class="ms-dialog"
+      data-testid="model-dialog"
+    >
+      <div class="ms-form">
+        <div class="f-field">
+          <span class="f-label">{{ t("page.model-settings.provider") }}</span>
+          <div class="f-inline">
+            <el-select
+              v-model="form.provider"
+              class="flex-1"
+              :disabled="Boolean(editingId)"
+              @change="onProviderChange"
+            >
+              <el-option
+                v-for="p in providers"
+                :key="p.id"
+                :label="p.name"
+                :value="p.id"
               />
-              <el-button
-                size="small"
-                :loading="testingId === m.id"
-                @click="test(m.id)"
-              >
-                {{ t("page.model-settings.setAsDefault") }}
-              </el-button>
-              <el-button
-                size="small"
-                type="danger"
-                plain
-                @click="remove(m.id)"
-              >
-                {{ t("common.delete") }}
-              </el-button>
-            </div>
-          </div>
-          <div class="model-meta">
-            <span>{{ m.chatModel }}</span>
-            <span v-if="m.embeddingModel"> · {{ m.embeddingModel }}</span>
-            <span class="mono">{{ m.baseUrl }}</span>
-            <span
-              v-if="m.hasKey"
-              class="mono"
-            >{{ m.apiKeyMasked }}</span>
+            </el-select>
+            <a
+              v-if="currentPreset?.docsUrl"
+              :href="currentPreset.docsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="doc-link"
+            >{{ t("page.model-settings.getApiKey") }} ↗</a>
           </div>
           <div
-            v-if="m.lastTestedAt"
-            class="model-meta"
+            v-if="currentPreset && (currentPreset.keyHint || currentPreset.chatModels.length)"
+            class="preset-box"
           >
-            <span :class="m.lastTestOk ? 'ok' : 'err'">
-              {{ m.lastTestOk ? t("page.model-settings.unsetDefault") : t("page.model-settings.addExternalModel") }}
-            </span>
+            <p
+              v-if="currentPreset.keyHint"
+              class="f-hint no-margin"
+            >
+              {{ currentPreset.keyHint }}
+            </p>
+            <div
+              v-if="currentPreset.chatModels.length"
+              class="chip-row"
+            >
+              <span class="f-hint">{{ t("page.model-settings.suggested") }}</span>
+              <button
+                v-for="cm in currentPreset.chatModels"
+                :key="cm"
+                type="button"
+                class="chip-btn"
+                :class="{ active: form.chatModel === cm }"
+                @click="form.chatModel = cm"
+              >
+                {{ cm }}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
-    </div>
-
-    <el-dialog
-      v-model="showAdd"
-      :title="t('page.model-settings.addModel')"
-      width="480px"
-    >
-      <div class="form">
-        <label class="field">
-          <span class="label">{{ t("page.model-settings.displayNameOptional") }}</span>
+        <div class="f-field">
+          <span class="f-label">{{ t("page.model-settings.displayNameOptional") }}</span>
           <el-input
             v-model="form.name"
-            :placeholder="currentProvider?.name"
-            required
+            :placeholder="namePlaceholder"
+            data-testid="model-name-input"
           />
-        </label>
-        <label class="field">
-          <span class="label">{{ t("page.model-settings.provider") }}</span>
-          <el-select
-            v-model="form.provider"
-            @change="onProviderChange"
-          >
-            <el-option
-              v-for="p in providers"
-              :key="p.id"
-              :value="p.id"
-              :label="p.name"
-            />
-          </el-select>
-        </label>
-        <label class="field">
-          <span class="label">{{ t("page.model-settings.apiKey") }}</span>
+          <p class="f-hint">
+            {{ t("page.model-settings.nameAutoHint") }}
+          </p>
+        </div>
+        <div class="f-field">
+          <span class="f-label">{{ t("page.model-settings.apiKey") }}</span>
           <el-input
             v-model="form.apiKey"
             type="password"
             show-password
-            :placeholder="t('page.model-settings.skOrProviderKey')"
+            autocomplete="off"
+            spellcheck="false"
+            class="api-key-input"
+            :placeholder="editingId && editingMaskedKey ? editingMaskedKey : (currentPreset?.keyPlaceholder || t('page.model-settings.skOrProviderKey'))"
+            @blur="trimKey"
           />
-        </label>
-        <label class="field">
-          <span class="label">{{ t("page.model-settings.baseUrl") }}</span>
+          <p
+            v-if="editingId && editingMaskedKey"
+            class="f-hint"
+          >
+            {{ t("page.model-settings.keepKeyHint") }}
+          </p>
+        </div>
+        <div class="f-field">
+          <span class="f-label">{{ t("page.model-settings.baseUrl") }}</span>
           <el-input
             v-model="form.baseUrl"
-            placeholder="https://api.example.com/v1"
-            required
+            :placeholder="currentPreset?.baseUrl || 'https://api.example.com/v1'"
+            class="base-url-input"
+            spellcheck="false"
           />
-        </label>
-        <label class="field">
-          <span class="label">{{ t("page.model-settings.chatModel") }}</span>
-          <el-input
+          <div
+            v-if="previewChatUrl"
+            class="url-preview"
+          >
+            <div class="pv-top">
+              <span class="pv-label">{{ t("page.model-settings.actualRequestPreview") }}</span>
+              <code class="pv-url">POST {{ previewChatUrl }}</code>
+            </div>
+            <div
+              v-if="urlNoteTexts.length"
+              class="pv-notes"
+            >
+              <span
+                v-for="(n, i) in urlNoteTexts"
+                :key="i"
+                class="pv-note"
+              >{{ n }}</span>
+            </div>
+          </div>
+          <p
+            v-if="isLocalhostUrl"
+            class="f-warn"
+          >
+            {{ t("page.model-settings.localhostSsrfHint") }}
+          </p>
+        </div>
+        <div class="f-field">
+          <span class="f-label">{{ t("page.model-settings.chatModel") }}</span>
+          <el-select
             v-model="form.chatModel"
-            :placeholder="currentProvider?.chatModels?.[0]"
-          />
-        </label>
-        <label class="field">
-          <span class="label">{{ t("page.model-settings.embeddingModel") }}</span>
-          <el-input
-            v-model="form.embeddingModel"
-            :placeholder="currentProvider?.embeddingModels?.[0]"
-          />
-        </label>
+            filterable
+            allow-create
+            default-first-option
+            clearable
+            class="full-w"
+            :placeholder="t('page.model-settings.enterOrFetchAModel')"
+          >
+            <el-option
+              v-for="opt in chatOptions"
+              :key="opt"
+              :label="opt"
+              :value="opt"
+            />
+          </el-select>
+          <div class="fetch-row">
+            <el-button
+              size="small"
+              :loading="fetchBusy"
+              data-testid="model-fetch-list"
+              @click="fetchRemote"
+            >
+              {{ fetchBusy ? t("page.model-settings.fetching") : t("page.model-settings.fetchAvailableModels") }}
+            </el-button>
+            <span
+              v-if="fetchSummary"
+              class="fetch-ok"
+              role="status"
+            >{{ fetchSummary }}</span>
+          </div>
+          <div
+            v-if="fetchError"
+            class="fetch-warn"
+            role="status"
+          >
+            <p class="no-margin">
+              {{ fetchError }}
+            </p>
+            <p class="no-margin mt4">
+              {{ t("page.model-settings.fetchFallbackHint") }}
+            </p>
+          </div>
+          <div
+            v-if="remoteModels.length"
+            class="remote-box"
+          >
+            <p class="f-hint">
+              {{ t("page.model-settings.quickPickHint") }}
+            </p>
+            <input
+              v-if="remoteModels.length > 10"
+              v-model="modelFilter"
+              type="text"
+              class="filter-input"
+              :placeholder="t('page.model-settings.filterModelsPlaceholder')"
+            >
+            <div class="remote-chips">
+              <button
+                v-for="rm in filteredRemoteModels"
+                :key="rm"
+                type="button"
+                class="chip-btn"
+                :class="{ active: form.chatModel === rm }"
+                @click="form.chatModel = rm"
+              >
+                {{ rm }}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="draft-box">
+          <div class="f-inline">
+            <el-button
+              :loading="draftTesting"
+              :disabled="!previewChatUrl"
+              data-testid="model-draft-test"
+              @click="runDraftTest"
+            >
+              {{ t("page.model-settings.testConnection") }}
+            </el-button>
+            <span class="f-hint">{{ t("page.model-settings.testDraftCostHint") }}</span>
+          </div>
+          <div
+            v-if="draftTest"
+            class="feedback-box"
+            :class="draftTest.ok ? 'ok-box' : 'err-box'"
+            role="status"
+            data-testid="model-draft-result"
+          >
+            {{ draftTest.text }}
+          </div>
+        </div>
         <p
-          v-if="addError"
-          class="err-text"
+          v-if="formError"
+          class="ms-alert"
+          role="alert"
+          data-testid="model-form-error"
         >
-          {{ addError }}
+          {{ formError }}
         </p>
       </div>
       <template #footer>
-        <el-button @click="showAdd = false">
+        <el-button @click="showForm = false">
           {{ t("common.cancel") }}
         </el-button>
         <el-button
           type="primary"
           :loading="addBusy"
-          @click="submitAdd"
+          data-testid="model-save"
+          @click="submit"
         >
-          {{ t("common.submit") }}
+          {{ t("common.save") }}
         </el-button>
       </template>
     </el-dialog>
   </div>
 </template>
 
-<style scoped>
-.space {
-  display: grid;
-  gap: 16px;
-}
-.card-head {
-  padding: 16px 20px 0;
-}
-.card-head h3 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-.hint { margin: 0 0 12px; }
-
-.model {
-  padding: 12px;
-  margin-bottom: 12px;
-  border: 1px solid hsl(var(--border));
-  border-radius: 10px;
-}
-.model:last-child {
-  margin-bottom: 0;
-}
-.model-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.model-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  flex-wrap: wrap;
-}
-.model-name {
-  font-size: 14px;
-  font-weight: 600;
-}
-.badge { padding: 2px 8px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); }
-
-.badge.success {
-  background: hsl(var(--success) / 0.12);
-  color: hsl(var(--success));
-}
-.model-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.model-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
-  flex-wrap: wrap;
-}
-.mono {
-  font-family: var(--font-mono);
-  word-break: break-all;
-}
-.ok {
-  color: hsl(var(--success));
-}
-.err,
-.err-text {
-  color: hsl(var(--destructive));
-}
-.form {
-  display: grid;
-  gap: 14px;
-}
-.field {
-  display: grid;
-  gap: 6px;
-}
-.label {
-  font-size: 13px;
-  font-weight: 500;
-}
-</style>
+<style scoped src="./model-settings.css"></style>
