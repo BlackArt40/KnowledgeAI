@@ -396,7 +396,7 @@ model ModelConfig {
   id             String    @id @default(cuid())
   userId         String
   name           String
-  provider       String // openai | deepseek | moonshot | siliconflow | ollama | custom
+  provider       String // openai | deepseek | moonshot | siliconflow | qwen | zhipu | ollama | custom
   providerName   String
   apiKey         String // 🔌 encrypt with AES-256-GCM in production
   baseUrl        String
