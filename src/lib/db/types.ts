@@ -485,7 +485,7 @@ export interface PrismaClient {
     deleteMany(opts: { where?: unknown }): Promise<unknown>;
   };
   securityAudit: {
-    findMany(opts?: { where?: unknown; orderBy?: unknown }): Promise<PrismaSecurityAudit[]>;
+    findMany(opts?: { where?: unknown; orderBy?: unknown; take?: number }): Promise<PrismaSecurityAudit[]>;
     create(opts: { data: unknown }): Promise<PrismaSecurityAudit>;
   };
   notification: {

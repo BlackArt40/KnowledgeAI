@@ -115,14 +115,23 @@ export async function hydrateModelConfigs(): Promise<number> {
   }
 }
 
-/** Hydrate the security audit trail (newest first, chain verified). */
+/** Hydrate the security audit trail (newest first, capped at AUDIT_MAX_ENTRIES). */
 
 export async function hydrateAudit(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
+  const parsedMax = parseInt(process.env.AUDIT_MAX_ENTRIES || "2000", 10);
+  const maxEntries = Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 2000;
   try {
-    const rows = await db.securityAudit.findMany({ orderBy: { createdAt: "desc" } });
-    const events = rows.map((r) => ({
+    // Fetch one extra row to tell whether DB holds more history beyond the
+    // in-memory cap. Without this cap a restart would load an unbounded table
+    // (and exceed the recordAudit() window).
+    const rows = await db.securityAudit.findMany({
+      orderBy: { createdAt: "desc" },
+      take: maxEntries + 1,
+    });
+    const truncated = rows.length > maxEntries;
+    const events = (truncated ? rows.slice(0, maxEntries) : rows).map((r) => ({
       id: r.id,
       actorId: r.actorId,
       actor: r.actor,
@@ -134,6 +143,11 @@ export async function hydrateAudit(): Promise<number> {
       hash: r.hash,
       createdAt: r.createdAt.getTime(),
     }));
+    // The oldest loaded entry may point at a predecessor outside the retained
+    // window (cap or retention). Rebuild the truncation flag from DB on every
+    // hydration (resetting stale true values) so verifyAuditChain() tolerates
+    // that boundary link after restart without masking HMAC tampering.
+    setGlobalSlot("__KAI_AUDIT_TRUNCATED__", truncated);
     // Seed the audit store directly (globalThis pattern, same as the other
     // hydrators) - this keeps db/ free of store-module imports. Chain
     // integrity is verified per-query by GET /api/admin/audit.
