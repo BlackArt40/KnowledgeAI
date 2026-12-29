@@ -201,7 +201,7 @@ export const GLOBAL_STORE_REGISTRY: readonly GlobalStoreEntry[] = [
   },
   {
     key: "__KAI_AUDIT_TRUNCATED__", persistence: "memory", owner: "src/lib/security/audit.ts",
-    domain: "security", note: "Flags that retention pruning trimmed the oldest audit entries (reporting only).",
+    domain: "security", note: "Flags that retention/cap pruning or the hydration window trimmed the oldest audit entries; rebuilt from DB by hydrateAudit.",
   },
 
   // ── process / runtime infrastructure (not user data) ─────────────────
