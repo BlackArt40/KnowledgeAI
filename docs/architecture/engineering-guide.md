@@ -46,7 +46,7 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 | 目录 | 职责 | 入口文件 |
 | --- | --- | --- |
 | `src/lib/db/` | Prisma 适配、水合状态机（`hydrate.ts`：启动全量）、单行回源（`hydrate/load.ts`）、轮询退避（`hydrate/refresh.ts`）、写穿（`persist/*` 按领域分文件）、全局状态注册表 | `prisma.ts` `hydrate.ts` `persist.ts` `store-registry.ts` |
-| `src/lib/auth/` `src/lib/roles.ts` | 会话 JWT、`resolveAuth`/`authorize` 统一鉴权入口、唯一授权策略 | `guard.ts` `policy.ts` `session.ts` |
+| `src/lib/auth/` `src/lib/roles.ts` | 会话 JWT（`kai-token` 为唯一用户会话；Auth.js JWE 仅作 OAuth 握手中转、bridge 用完即焚）、`resolveAuth`/`authorize` 统一鉴权入口、唯一授权策略 | `guard.ts` `policy.ts` `session.ts` |
 | `src/lib/kb/` `src/lib/rag/` | KB 内存 store（`store.ts`：CRUD/OCC/权限事实，写操作走 `commitKb/commitDoc`）、删除编排（`lifecycle.ts`）、解析/切片/索引/检索/生成 | `kb/store.ts` `kb/lifecycle.ts` `rag/retriever.ts` |
 | `src/lib/chat/` `src/lib/agent/` | 问答管线（`answer-pipeline.ts` 与 HTTP 无关；`ask.ts` 只做认证/SSE 适配；`ask-once.ts` 直接消费事件流）、Agent 工作流（`workflow.ts` 建图/检索/引用）、报告（`report.ts`）与任务编排（`orchestrator.ts`）/导出 | `chat/answer-pipeline.ts` `chat/ask.ts` `agent/orchestrator.ts` |
 | `src/lib/team/` `src/lib/workspace/` | 团队资料与活动、租户与成员/套餐 | `team/store.ts` `workspace/store.ts` |
