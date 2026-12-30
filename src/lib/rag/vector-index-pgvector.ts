@@ -33,15 +33,10 @@
 // pg_class entry / 23505), so DDL here tolerates those benign errors.
 // ---------------------------------------------------------------------------
 
+import type { PrismaClient } from "@prisma/client";
 import { getDb, isDbEnabled } from "@/lib/db/prisma";
 import { log } from "@/lib/observability/log";
 import type { VectorStore, SearchResult } from "./vector-index-interface";
-
-// Prisma client shape for raw queries (avoids importing @prisma/client types)
-interface PrismaClient {
-  $queryRawUnsafe<T = unknown>(sql: string, ...params: unknown[]): Promise<T[]>;
-  $executeRawUnsafe(sql: string, ...params: unknown[]): Promise<number>;
-}
 
 /** pgvector HNSW indexes support at most 2000 dimensions. */
 const HNSW_MAX_DIM = 2000;
@@ -188,7 +183,7 @@ interface PgChunkRow {
 export class PgVectorStore implements VectorStore {
   private async db(): Promise<PrismaClient | null> {
     if (!isDbEnabled()) return null;
-    return (await getDb()) as PrismaClient | null;
+    return getDb();
   }
 
   async indexChunks(
@@ -264,7 +259,7 @@ export class PgVectorStore implements VectorStore {
       await ensureSchema(db, queryVec.length);
 
       // Cosine distance via pgvector <=> operator (1 - cosine_similarity)
-      const rows = await db.$queryRawUnsafe<PgChunkRow>(
+      const rows = await db.$queryRawUnsafe<PgChunkRow[]>(
         `SELECT doc_id, doc_name, chunk_index, text,
                 1 - (embedding <=> $2::vector) AS similarity
          FROM kb_chunks
@@ -300,7 +295,7 @@ export class PgVectorStore implements VectorStore {
     const db = await this.db();
     if (!db) return 0;
     try {
-      const rows = await db.$queryRawUnsafe<{ count: number }>(
+      const rows = await db.$queryRawUnsafe<{ count: number }[]>(
         `SELECT COUNT(*)::int AS count FROM kb_chunks WHERE kb_id = $1`,
         kbId
       );

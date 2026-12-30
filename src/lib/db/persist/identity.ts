@@ -12,6 +12,7 @@
 // ---------------------------------------------------------------------------
 
 
+import type { Prisma, Role, UserStatus } from "@prisma/client";
 import { getDb, isDbEnabled } from "../prisma";
 import { encryptToString } from "@/lib/crypto";
 import { log } from "@/lib/observability/log";
@@ -54,8 +55,8 @@ export async function persistUser(user: {
       email: user.email,
       name: user.name,
       passwordHash: user.passwordHash,
-      role: user.role.toUpperCase(),
-      status: user.status.toUpperCase(),
+      role: user.role.toUpperCase() as Role,
+      status: user.status.toUpperCase() as UserStatus,
       // 不再写 users.plan（列已删除）。套餐只存在工作区上，
       // defaultSubscription 也改为读工作区套餐，所以重启不会再降级。
       // LastLoginAt was declared on the input but never written, so every
@@ -63,7 +64,8 @@ export async function persistUser(user: {
       lastLoginAt: user.lastLoginAt ? new Date(user.lastLoginAt) : null,
       locale: user.locale ?? "zh-CN",
       // OAuth links: JSONB column; null keeps rows backwards compatible.
-      oauthLinks: user.oauthLinks ?? null,
+      // Prisma 7 类型层拒绝 Json? 裸 null，保留原运行时 SQL NULL 写入值。
+      oauthLinks: (user.oauthLinks ?? null) as Prisma.InputJsonValue,
       // Only the token HASH is persisted; null after use/expiry.
       passwordResetTokenHash: user.passwordResetTokenHash ?? null,
       passwordResetExpires: user.passwordResetExpires
@@ -117,10 +119,10 @@ export async function persistSecurityState(userId: string, state: {
       pendingSecret: state.twoFactor.pendingSecret ? encryptToString(state.twoFactor.pendingSecret) : null,
     };
     const data = {
-      twoFactor: twoFactor as unknown,
-      sessions: state.sessions as unknown,
-      loginHistory: state.loginHistory as unknown,
-      privacy: state.privacy as unknown,
+      twoFactor: twoFactor as Prisma.InputJsonValue,
+      sessions: state.sessions as Prisma.InputJsonValue,
+      loginHistory: state.loginHistory as Prisma.InputJsonValue,
+      privacy: state.privacy as Prisma.InputJsonValue,
       updatedAt: new Date(),
     };
     await db.userSecurity.upsert({
