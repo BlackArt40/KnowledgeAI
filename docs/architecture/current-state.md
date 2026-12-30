@@ -75,7 +75,7 @@ pnpm start                  # :3000，页面与 API 同源
 | 队列 | 进程内队列，`QUEUE_CONSUMER=web` | `REDIS_URL` + BullMQ，独立 `worker` |
 | 向量 | 内存向量 + BM25 | `VECTOR_STORE=pgvector`；`kb_chunks` 由 `vector-index-pgvector.ts` 运行时创建 |
 | LLM | 本地抽取式回退 | `OPENAI_API_KEY` / `CHAT_MODEL` / `EMBEDDING_MODEL` |
-| 认证 | demo 账号 + 自签 `kai-token` | 同一套 `AUTH_SECRET`；NextAuth 仅作 OAuth 协议引擎 |
+| 认证 | demo 账号 + 自签 `kai-token` | 同一套 `AUTH_SECRET`；NextAuth 仅作 OAuth 协议引擎（Auth.js JWE 只是 10 分钟 OAuth 握手中转票据，bridge 所有终态跳转统一焚毁，浏览器用户会话只有 `kai-token`；`kai_sk_` API key 为机器调用凭证） |
 
 **内存是读真源，DB 是恢复副本**。多实例或 worker 写入后需要 `loadXxxFromDb()` 补拉；不要把内存 store
 当成跨进程共享状态。

@@ -7,7 +7,8 @@
 // Flow: login page button -> /api/auth/signin/{google,github}?callbackUrl=
 // /api/auth/oauth/bridge -> provider authorize -> Auth.js callback ->
 // redirect to this route -> resolve/link user -> kai-token cookie -> redirect
-// to the requested callback (default /dashboard).
+// to the requested callback (default /dashboard). Every terminal redirect
+// expires the Auth.js relay cookie so kai-token is the only browser session.
 //
 // 2FA note: OAuth provider MFA is trusted as the authentication factor, so
 // OAuth logins skip the app-level TOTP step (and the admin forced-enrollment
@@ -46,13 +47,24 @@ function safeCallback(req: Request, fallback: string): string {
   }
 }
 
+/** Redirect and burn the Auth.js relay session cookie (both plain and
+ *  `__Secure-` names, matching Auth.js's host-only + path=/ defaults). */
+function redirectClearingAuthJs(target: URL): NextResponse {
+  const res = NextResponse.redirect(target);
+  const base = { httpOnly: true, sameSite: "lax" as const, path: "/", maxAge: 0, expires: new Date(0) };
+  res.cookies.set("authjs.session-token", "", { ...base, secure: false });
+  res.cookies.set("__Secure-authjs.session-token", "", { ...base, secure: true });
+  return res;
+}
+
 export const GET = withRoute("GET /api/auth/oauth/bridge", handleGET);
 async function handleGET(req: Request) {
   // Read the Auth.js JWT (encrypted, carries the oauthProvider claims set by
   // the jwt callback) - this route is the post-dance redirect target, so the
-  // authjs.session-token cookie is present here. Secret must be explicit:
-  // getToken() env-inference requires AUTH_SECRET in the process env, which
-  // is not guaranteed (the app falls back to the dev secret otherwise).
+  // authjs.session-token cookie is present here. getToken() keeps its default
+  // secure-cookie inference (AUTH_URL https vs request origin). Secret must be
+  // explicit: getToken() env-inference requires AUTH_SECRET in the process env,
+  // which is not guaranteed (the app falls back to the dev secret otherwise).
   const authJsToken = await getToken({
     req,
     secret: getAuthSecret("dev-secret-change-in-production"),
@@ -71,14 +83,14 @@ async function handleGET(req: Request) {
 
   if (!profile || !profile.providerUserId || !profile.email) {
     log.warn({ requestId: info.ip }, "[oauth] bridge: missing session identity");
-    return NextResponse.redirect(login());
+    return redirectClearingAuthJs(login());
   }
 
   // ── Bind mode: existing kai-token session = linking from settings ───────
   const current = await getRequestUser(req);
   if (current) {
     const target = getUserById(current.id);
-    if (!target) return NextResponse.redirect(login());
+    if (!target) return redirectClearingAuthJs(login());
     const result = await linkOauthToUser(target, profile);
     if ("error" in result) {
       recordAudit({
@@ -89,7 +101,7 @@ async function handleGET(req: Request) {
         detail: result.error,
         ip: info.ip,
       });
-      return NextResponse.redirect(new URL(`/login?error=oauth_link_conflict`, req.url));
+      return redirectClearingAuthJs(new URL(`/login?error=oauth_link_conflict`, req.url));
     }
     recordAudit({
       actorId: target.id,
@@ -100,7 +112,7 @@ async function handleGET(req: Request) {
       ip: info.ip,
     });
     log.info({ provider: profile.provider }, "[oauth] provider linked to existing user");
-    return NextResponse.redirect(new URL(safeCallback(req, "/settings?tab=security"), req.url));
+    return redirectClearingAuthJs(new URL(safeCallback(req, "/settings?tab=security"), req.url));
   }
 
   // ── Login mode: resolve (existing link / email match / auto-create) ─────
@@ -114,7 +126,7 @@ async function handleGET(req: Request) {
       detail: result.error,
       ip: info.ip,
     });
-    return NextResponse.redirect(login());
+    return redirectClearingAuthJs(login());
   }
   const user = result.user;
   user.lastLoginAt = Date.now();
@@ -146,7 +158,7 @@ async function handleGET(req: Request) {
     role: user.role,
   }, 7 * 86400, { jti: sessions[0]?.id });
 
-  const res = NextResponse.redirect(new URL(safeCallback(req, "/dashboard"), req.url));
+  const res = redirectClearingAuthJs(new URL(safeCallback(req, "/dashboard"), req.url));
   res.cookies.set("kai-token", token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
