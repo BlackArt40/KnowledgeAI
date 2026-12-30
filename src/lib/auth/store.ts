@@ -49,7 +49,7 @@ import { DEMO_PASSWORD } from "@/lib/seed/users";
 export { DEMO_PASSWORD };
 
 /* 密码校验只认 PBKDF2（`pbkdf2$...`，auth/session.ts）。
- * 旧的无盐 SHA-256 分支已于 2026-11-30 退役：`pnpm db:audit-legacy` 实测
+ * 旧的无盐 SHA-256 分支已于 2026-11-30 退役：2026-12-01 一次性旧行审计实测
  * User.passwordHash 非 pbkdf2$ 的行数为 0，且 seed 与演示账号早已改写 PBKDF2。 */
 
 import { createEmptyAuthStore } from "@/lib/db/store-factories";

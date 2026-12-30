@@ -90,7 +90,7 @@ export async function getProviderStatus(): Promise<ProviderStatus[]> {
       id: "external",
       label: "外部数据源",
       enabled: isExternalEnabled(),
-      detail: isExternalEnabled() ? externalLabel() : "演示模式（模拟结果）",
+      detail: isExternalEnabled() ? externalLabel() : "未配置外部数据源",
       envVars: ["TAVILY_API_KEY", "SERPAPI_KEY", "BRAVE_SEARCH_KEY", "GITHUB_TOKEN"],
     },
   ];
