@@ -1,6 +1,6 @@
 // V4 前端 e2e：SSE 事件名契约断言（sources/token/done 与 init/step/done/error
 // 冻结不变）+ 对话流（深链接 ?kb= → 发问 → 回复 → 会话入列）+ Agent 调研流
-// （运行 → 报告 → ?task= 深链接）+ 账务（billing 渲染 → checkout 支付成功）。
+// （运行 → 报告 → ?task= 深链接）。
 // 用例自建自清（API 直建 KB/任务），顺序无关。
 import { expect, test, type Page } from "@playwright/test";
 

@@ -8,6 +8,35 @@ import UsageChart from "@/components/UsageChart.vue";
 import IntegrationsPanel from "@/components/developer/IntegrationsPanel.vue";
 import { EVENTS, useDeveloperView } from "./developer/useDeveloperView";
 
+const QUICK_SNIPPETS = [
+  {
+    label: "cURL",
+    code: `curl -N http://localhost:3000/api/chat \\
+  -H "Authorization: Bearer kai_sk_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{"kbId":"kb_xxx","query":"How do permissions work?"}'`,
+  },
+  {
+    label: "JavaScript (fetch)",
+    code: `const res = await fetch("http://localhost:3000/api/chat", {
+  method: "POST",
+  headers: { Authorization: "Bearer kai_sk_...", "Content-Type": "application/json" },
+  body: JSON.stringify({ kbId: "kb_xxx", query: "How do permissions work?" }),
+});
+console.log(await res.text());`,
+  },
+  {
+    label: "Python (requests)",
+    code: `import requests
+
+resp = requests.post("http://localhost:3000/api/chat",
+    headers={"Authorization": "Bearer kai_sk_..."},
+    json={"kbId": "kb_xxx", "query": "How do permissions work?"},
+    timeout=60)
+print(resp.text)`,
+  },
+];
+
 const {
   t, tab, loading, webhooks, deliveries, logs, createOpen, whName, whUrl, whSecret,
   whEvents, creating, error, actionError, submitCreate, toggleWebhook, removeWebhook,
@@ -49,43 +78,18 @@ const {
             >{{ t("page.developer.openApiDocs") }}</a>
           </p>
           <div class="body">
-            <div class="snippet">
+            <div
+              v-for="s in QUICK_SNIPPETS"
+              :key="s.label"
+              class="snippet"
+            >
               <p class="snippet-label">
-                cURL
+                {{ s.label }}
               </p>
-              <pre class="code">{{
-                `curl -N http://localhost:3000/api/chat \
-  -H "Authorization: Bearer kai_sk_..." \
-  -H "Content-Type: application/json" \
-  -d '{"kbId":"kb_xxx","query":"${t("page.developer.whatFormatsAreSupported")}"}'`
-              }}</pre>
-            </div>
-            <div class="snippet">
-              <p class="snippet-label">
-                JavaScript (fetch)
-              </p>
-              <pre class="code">{{
-                `const res = await fetch("http://localhost:3000/api/chat", {
-  method: "POST",
-  headers: { Authorization: "Bearer kai_sk_...", "Content-Type": "application/json" },
-  body: JSON.stringify({ kbId: "kb_xxx", query: "${t("page.developer.whatFormatsAreSupported")}" }),
-});
-console.log(await res.text());`
-              }}</pre>
-            </div>
-            <div class="snippet">
-              <p class="snippet-label">
-                Python (requests)
-              </p>
-              <pre class="code">{{
-                `import requests
-
-resp = requests.post("http://localhost:3000/api/chat",
-    headers={"Authorization": "Bearer kai_sk_..."},
-    json={"kbId": "kb_xxx", "query": "${t("page.developer.whatFormatsAreSupported")}"},
-    timeout=60)
-print(resp.text)`
-              }}</pre>
+              <pre
+                class="code"
+                tabindex="0"
+              >{{ s.code }}</pre>
             </div>
           </div>
         </div>

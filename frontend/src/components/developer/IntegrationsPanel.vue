@@ -82,7 +82,10 @@ const widgetSnippet = computed(
           </div>
         </div>
         <div class="snippet">
-          <pre class="code">{{ widgetSnippet }}</pre>
+          <pre
+            class="code"
+            tabindex="0"
+          >{{ widgetSnippet }}</pre>
           <el-button
             size="small"
             class="snippet-copy"
