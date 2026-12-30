@@ -182,10 +182,10 @@ jobs:
       - name: Build
         run: pnpm --filter kai-frontend build
 
-  # ── 集成测试：生产构建承载 API 接口套件 + 延迟门禁 ───────────────────
+  # ── 集成测试：生产构建承载 Vitest API 集成套件 + 延迟门禁 ─────────────
   # 全部打 `next start`（:3000 / :3100）。生产构建避免 dev server 按需编译拖慢
-  # 首请求并污染延迟基线。原 tests/functional 与 tests/performance 旧脚本已于
-  # 2026-12-30 退役（页面壳/交互由 Playwright 覆盖，延迟门禁由 load.mjs 承载）。
+  # 首请求并污染延迟基线。原 tests/api/api-test.mjs 已迁移为 tests/integration/*.test.ts
+  # （Vitest）；tests/functional 与 tests/performance 旧脚本亦已退役。
   integration:
     runs-on: ubuntu-latest
     env:
@@ -198,6 +198,8 @@ jobs:
       RATE_LIMIT_ANON_PER_MIN: "500"
       RATE_LIMIT_KEY_PER_MIN: "5000"
       RATE_LIMIT_KB_PER_MIN: "20000"
+      RATE_LIMIT_AGENT_PER_MIN: "500"
+      RATE_LIMIT_INTEGRATION_PER_MIN: "5000"
     steps:
       - uses: actions/checkout@v7
       - name: Setup pnpm
@@ -240,8 +242,8 @@ jobs:
             echo "--- prod-server.log (tail 60) ---"; tail -60 /tmp/prod-server.log || true
             exit 1
           fi
-      - name: API tests
-        run: node tests/api/api-test.mjs
+      - name: API integration tests (Vitest)
+        run: pnpm test:integration
       # 真实延迟门禁：另起 :3100 进程，避免与上面 API 套件共享 admin 限流/状态窗口。
       # next start 下同机实测 health 21ms / list 22ms（4 核 runner，10 并发），
       # 阈值取 150/400 留 7×/18× 余量。
@@ -424,6 +426,14 @@ jobs:
     # 与 smoke 同理：main 的 push 跳过，PR 阶段已全量验证；需要复验用
     # workflow_dispatch。required check 只对 PR 生效，跳过不影响合并。
     if: github.event_name != 'push'
+    env:
+      # next start（NODE_ENV=production）要求非占位 AUTH_SECRET；一次性 CI 哑值
+      AUTH_SECRET: "ci-e2e-production-auth-secret-7f3a9c2e81b54d0ab6c4e9f2d8a16350"
+      RATE_LIMIT_PER_MIN: "20000"
+      RATE_LIMIT_ANON_PER_MIN: "5000"
+      RATE_LIMIT_KB_PER_MIN: "20000"
+      RATE_LIMIT_KEY_PER_MIN: "5000"
+      RATE_LIMIT_AGENT_PER_MIN: "500"
     steps:
       - uses: actions/checkout@v7
       - name: Setup pnpm
@@ -463,15 +473,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends \
             fonts-liberation fonts-ipafont-gothic fonts-tlwg-loma-otf \
             fonts-unifont fonts-wqy-zenhei fonts-freefont-ttf
-      # V6：页面由 vite preview 承载——webServer[1] 的 command 内含构建；
-      # 此处显式构建一次以便构建错误在独立步骤暴露（含 SEO 预渲染）
-      - name: Build frontend (Vue dist + prerendered home)
-        run: pnpm --filter kai-frontend build
-      - name: E2E tests
+      # 生产单镜像：完整 pnpm build = Vue 构建 + prerender + copy-vue-dist 到 public/
+      # + next build。Playwright webServer 只拉起 `pnpm start`（next start :3000），
+      # 同一进程同时服务 Vue 页面与 /api/**，不再跑 vite preview / vite dev。
+      - name: Build production single image (Next + Vue dist)
+        run: pnpm build
+      # 根套件 webServer 在 CI 下 reuseExistingServer=false，结束时自动关闭 :3000
+      - name: E2E tests (production single image)
         run: pnpm test:e2e
-      # V7：frontend/e2e 并入 CI（31 用例：认证/工作台/知识库/聊天+Agent/管理端
-      # 门禁）——其 webServer 自动拉起 Next dev(:3000, 抬高限流) + vite dev(:5173)，
-      # 根 e2e 结束时已释放端口，无冲突
+      # frontend/e2e 同样打生产 next start(:3000)（CI 下不复用已有进程）：根 e2e
+      # 已串行退出并释放 :3000，前端套件再拉起自己的实例，无端口冲突。
       - name: Frontend E2E tests (Vue suite)
         run: pnpm --filter kai-frontend test:e2e
         # 视觉回归基线（frontend/e2e/visual.spec.ts-snapshots/*-linux.png）在

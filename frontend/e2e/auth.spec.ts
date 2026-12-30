@@ -1,5 +1,5 @@
 // V1 前端 e2e：认证流 + 静态页 + 分享页（Vue 已接管的 11 个路由）。
-// 运行: pnpm -C frontend test:e2e（webServer 自动拉起 vite dev + Next dev）。
+// 运行: pnpm -C frontend test:e2e（webServer 拉起生产 next start 单镜像）。
 // 断言风格与根 e2e 对齐：演示账号 + URL/可见性断言；/dashboard 由 Vue AppShell
 // 承载，这里断 URL 与 Cookie 生效。
 import { expect, test, type Page } from "@playwright/test";
