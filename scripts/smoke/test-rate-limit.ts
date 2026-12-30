@@ -132,7 +132,7 @@ async function main() {
 
   // ── 4. Anonymous tier (ip:<ip>, RATE_LIMIT_ANON_PER_MIN) - LAST ──────
   console.log("\n── 4. 匿名分级（IP 维度，最后执行） ──");
-  const anon = await pokeUntil429(() => req("GET", "/api/billing"), 40);
+  const anon = await pokeUntil429(() => req("GET", "/api/usage"), 40);
   check("anon: triggers 429 within cap", anon.first429 > 0, `no 429 in 40 tries`);
   check("anon: low tier (≤ 30, not the user limit)", anon.first429 <= 30 && anon.first429 >= 2, `first 429 at #${anon.first429}`);
   if (anon.first429 > 0) assert429(anon.last, "ip", "anon");

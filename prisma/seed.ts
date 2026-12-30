@@ -13,7 +13,7 @@
 //   npx tsx prisma/seed.ts
 //
 // Creates: 4 demo users, 5 knowledge bases, sample documents,
-// subscriptions, and a team - matching the in-memory demo data.
+// and a team - matching the in-memory demo data.
 // ---------------------------------------------------------------------------
 
 import { log } from "../src/lib/observability/log";
@@ -29,15 +29,12 @@ import { hashPasswordSync as hashPwd } from "../src/lib/auth/password-format";
 import { DEMO_PASSWORD, DEMO_USERS } from "../src/lib/seed/users";
 import { SEED_KB_ACCESS } from "../src/lib/seed/kb-data";
 
-// `plan` 只用于生成 Subscription 演示数据（用户表已无 plan 列）。它必须等于
-// 默认工作区 ws_default 的套餐（pro），否则账单页与 /api/auth/me 显示两个档位。
 const SEED_USERS = DEMO_USERS.map((u) => ({
   id: u.id,
   email: u.email,
   name: u.name,
   role: u.role.toUpperCase(),
   status: u.status.toUpperCase(),
-  plan: u.plan,
 }));
 
 // 演示语料（B3）：每库 1-3 篇真实内容文档（数据在 src/lib/seed/prisma-kbs.ts）
@@ -72,29 +69,6 @@ async function main() {
     });
     log.info(`[seed] User: ${u.email}`);
 
-    // Subscription：只有付费档位才建订阅行。free 用户（viewer）作为工作区成员
-    // 由 defaultSubscription 继承工作区套餐，否则账单页会显示 free 而界面是 pro。
-    //
-    // update 故意留空：演示环境里通过收银台产生的升级不该被下一次 compose up
-    // 覆盖。代价是**已 seed 过的库不会自动收敛**——老库若出现「账单 enterprise /
-    // 界面 pro」或 viewer 仍有一条 free 订阅，执行一次
-    //   UPDATE "Subscription" SET plan = 'pro'
-    //     WHERE "userId" IN ('usr_owner','usr_admin','usr_editor');
-    //   DELETE FROM "Subscription" WHERE "userId" = 'usr_viewer';
-    if (u.plan !== "free") {
-      await prisma.subscription.upsert({
-        where: { userId: u.id },
-        update: {},
-        create: {
-          userId: u.id,
-          plan: u.plan,
-          status: "active",
-          periodStart: new Date(Date.now() - 15 * 86400000),
-          periodEnd: new Date(Date.now() + 15 * 86400000),
-          cancelAtPeriodEnd: false,
-        },
-      });
-    }
   }
 
   // ── Team ───────────────────────────────────────────────────────────────

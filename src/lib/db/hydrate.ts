@@ -4,7 +4,7 @@ import { log } from "@/lib/observability/log";
 import { recordHydrate } from "@/lib/observability/metrics";
 import {
   createEmptyAdminStore, createEmptyAgentStore, createEmptyApiKeyStore,
-  createEmptyAuthStore, createEmptyBillingStore, createEmptyChatStore,
+  createEmptyAuthStore, createEmptyUsageStore, createEmptyChatStore,
   createEmptyKbStore, createEmptyKgStore, createEmptyModelStore,
   createEmptyNotificationStore, createEmptySecurityStore, createEmptyTeamStore,
   createEmptyWebhookStore, createEmptyWorkspaceStore,
@@ -36,10 +36,10 @@ import {
 } from "./hydrate/feeds";
 import { hydrateTeam, hydrateWorkspace } from "./hydrate/admin-team";
 import {
-  hydrateWebhookSubscriptions, hydrateSystemConfig, hydrateBotIntegrations,
+  hydrateWebhookSubscriptions, hydrateSystemConfig,
   hydrateKnowledgeGraph, hydrateApiKeys,
 } from "./hydrate/admin-integrations";
-import { hydrateBilling, hydrateInviteReservations } from "./hydrate/admin-billing";
+import { hydrateInviteReservations } from "./hydrate/admin-billing";
 
 export * from "./hydrate/load";
 
@@ -112,15 +112,12 @@ export async function hydrateFromDb(): Promise<void> {
     const admin = await hydrateSystemConfig();
     const audit = await hydrateAudit();
     const keys = await hydrateApiKeys();
-    const billing = await hydrateBilling();
     // Workspace QA/Agent counters (quota + usage.alert source).
     const usage = await hydrateUsage();
     // Workspace rows (brand color survives restarts).
     const workspaces = await hydrateWorkspace();
     // Webhook subscription rows (delivery state survives restarts).
     const webhooks = await hydrateWebhookSubscriptions();
-    // Bot integration rows (bindings survive restarts).
-    const bots = await hydrateBotIntegrations();
     // Knowledge-graph rows (entities/relations survive restarts).
     const graph = await hydrateKnowledgeGraph();
     // 2026-11: pending invite seat reservations (seat budget survives restarts).
@@ -153,7 +150,7 @@ export async function hydrateFromDb(): Promise<void> {
     // ADR-0001 量化：水合耗时与主实体行数（供 /api/admin/monitoring 观察）。
     recordHydrate(Date.now() - startedAt, true, counts.users + counts.kbs + counts.docs + counts.tasks);
     log.info(
-      `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, webhooks=${webhooks}, bots=${bots}, graph=${graph}, invites=${invites}, keys=${keys}, billing=${billing}, usage=${usage}, resumedDocs=${resumed}, reindexedDocs=${reindexedDocs}`
+      `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, webhooks=${webhooks}, graph=${graph}, invites=${invites}, keys=${keys}, usage=${usage}, resumedDocs=${resumed}, reindexedDocs=${reindexedDocs}`
     );
   } catch (err) {
     recordHydrate(Date.now() - startedAt, false);
@@ -171,7 +168,7 @@ export async function hydrateFromDb(): Promise<void> {
  * path has not touched yet would otherwise make their hydrateX() a no-op and
  * the DB rows would never surface. The structures mirror the init code in
  * each store module (kb/chat/agent/workspace/team/notifications/webhooks/
- * admin/bots/kg) so later store() calls reuse them unchanged.
+ * admin/kg) so later store() calls reuse them unchanged.
  */
 
 function ensureStores(): void {
@@ -188,15 +185,10 @@ function ensureStores(): void {
   if (!g.__KAI_WORKSPACE_STORE__) g.__KAI_WORKSPACE_STORE__ = createEmptyWorkspaceStore();
   if (!g.__KAI_INVITE_SEATS__) g.__KAI_INVITE_SEATS__ = new Map();
   if (!g.__KAI_WEBHOOK_STORE__) g.__KAI_WEBHOOK_STORE__ = createEmptyWebhookStore();
-  if (!g.__KAI_BOT_STORE__)
-    g.__KAI_BOT_STORE__ = { bots: new Map(), plaintextTokens: new Map() };
   if (!g.__KAI_GRAPH_STORE__) g.__KAI_GRAPH_STORE__ = createEmptyKgStore();
   if (!g.__KAI_ADMIN_STORE__) g.__KAI_ADMIN_STORE__ = createEmptyAdminStore();
   if (!g.__KAI_APIKEY_STORE__) g.__KAI_APIKEY_STORE__ = createEmptyApiKeyStore();
-  if (!g.__KAI_BILLING_STORE__)
-    // seeded: true - DB rows are authoritative once hydration runs; the
-    // demo subscription/invoice seed must not mix into a DB-backed store.
-    g.__KAI_BILLING_STORE__ = createEmptyBillingStore(true);
+  if (!g.__KAI_USAGE_STORE__) g.__KAI_USAGE_STORE__ = createEmptyUsageStore();
 }
 
 /** Block demo seed() paths now that DB rows are authoritative. */

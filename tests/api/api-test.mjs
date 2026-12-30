@@ -144,29 +144,10 @@ async function main() {
   r = await req("GET", "/api/team/activity");
   log("团队活动流", "GET", "/api/team/activity", r.status, r.status === 200 && Array.isArray(r.data?.items), `${r.data?.items?.length} 条活动`);
 
-  // ── 5. Billing API ──
-  console.log("\n── Billing API ──");
-  r = await req("GET", "/api/billing");
-  log("计费总览", "GET", "/api/billing", r.status, r.status === 200 && !!r.data?.subscription, `plan=${r.data?.subscription?.plan}`);
-
+  // ── 5. Usage API ──
+  console.log("\n── Usage API ──");
   r = await req("GET", "/api/usage");
   log("用量计量", "GET", "/api/usage", r.status, r.status === 200 && !!r.data?.usage, `qaUsed=${r.data?.usage?.qaUsed}`);
-
-  // Full checkout flow
-  r = await req("POST", "/api/billing/checkout", { plan: "pro", method: "alipay" });
-  const orderId = r.data?.order?.id;
-  log("创建订单", "POST", "/api/billing/checkout", r.status, r.status === 201 && !!orderId, orderId);
-
-  if (orderId) {
-    r = await req("POST", `/api/billing/checkout/${orderId}`);
-    log("支付订单", "POST", `/api/billing/checkout/${orderId}`, r.status, r.status === 200 && r.data?.success, `plan=${r.data?.subscription?.plan}`);
-
-    r = await req("POST", "/api/billing/cancel", { action: "cancel" });
-    log("取消订阅", "POST", "/api/billing/cancel", r.status, r.status === 200 && r.data?.subscription?.status === "canceled", `status=${r.data?.subscription?.status}`);
-
-    r = await req("POST", "/api/billing/cancel", { action: "resume" });
-    log("恢复订阅", "POST", "/api/billing/cancel", r.status, r.status === 200 && r.data?.subscription?.status === "active", `status=${r.data?.subscription?.status}`);
-  }
 
   // ── 6. API Keys API ──
   console.log("\n── API Keys API ──");
@@ -250,8 +231,8 @@ async function main() {
   r = await req("GET", "/api/knowledge-base/nonexistent");
   log("KB不存在", "GET", "/api/knowledge-base/nonexistent", r.status, r.status === 404, `404`);
 
-  r = await req("POST", "/api/billing/checkout", {});
-  log("缺参校验", "POST", "/api/billing/checkout", r.status, r.status === 400, `400`);
+  r = await req("POST", "/api/api-keys", {});
+  log("缺参校验", "POST", "/api/api-keys", r.status, r.status === 400, `400`);
 
   r = await req("DELETE", "/api/api-keys/nonexistent");
   log("密钥不存在", "DELETE", "/api/api-keys/nonexistent", r.status, r.status === 404, `404`);
@@ -311,28 +292,6 @@ async function main() {
   log("Webhook非法URL", "POST", "/api/webhooks", r.status, r.status === 400);
   r = await req("DELETE", `/api/webhooks/${whId}`);
   log("删除Webhook", "DELETE", `/api/webhooks/${whId}`, r.status, r.status === 200);
-
-  // ── 12. 群机器人 ──
-  console.log("\n── 群机器人 ──");
-  r = await req("POST", "/api/integrations/bot", { name: "itest-bot", platform: "test", kbId });
-  const botToken = r.data?.bot?.token;
-  const botId = r.data?.bot?.id;
-  log("创建机器人", "POST", "/api/integrations/bot", r.status, r.status === 201 && !!botToken && botToken.startsWith("kai_bot_"));
-  const botRes = await fetch(`${BASE}/api/integrations/bot/m/${botToken}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: "你好" }),
-  });
-  const botData = await botRes.json();
-  log("机器人问答", "POST", `/api/integrations/bot/m/<token>`, botRes.status, botRes.status === 200 && typeof botData?.answer === "string" && botData.answer.length > 0);
-  const badBot = await fetch(`${BASE}/api/integrations/bot/m/kai_bot_wrongtoken000000000000000000000000`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text: "hi" }),
-  });
-  log("机器人坏令牌", "POST", "/api/integrations/bot/m/<bad>", badBot.status, badBot.status === 401);
-  r = await req("DELETE", `/api/integrations/bot/${botId}`);
-  log("删除机器人", "DELETE", `/api/integrations/bot/${botId}`, r.status, r.status === 200);
 
   // ── 13. 知识图谱 ──
   console.log("\n── 知识图谱 ──");

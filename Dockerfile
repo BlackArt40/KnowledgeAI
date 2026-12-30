@@ -65,7 +65,7 @@ RUN pnpm exec esbuild worker.ts --bundle --platform=node --format=esm \
 # 运行时只需 server.js + package.json + node_modules + 编译产物 .next + public/。
 RUN cp -a /app/.next/standalone /app/standalone-clean && \
     rm -rf /app/standalone-clean/src /app/standalone-clean/tests /app/standalone-clean/e2e \
-    /app/standalone-clean/sdk /app/standalone-clean/integrations \
+    /app/standalone-clean/integrations \
     /app/standalone-clean/frontend \
     /app/standalone-clean/playwright-report \
     /app/standalone-clean/scripts /app/standalone-clean/Dockerfile /app/standalone-clean/docker-compose.yml \

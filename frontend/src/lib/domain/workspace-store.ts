@@ -1,7 +1,7 @@
 // 工作区 + 套餐的全局响应式状态（唯一事实源 = 后端 GET /api/workspaces）。
 // 为什么套餐读工作区而不是 user.plan：支付成功时后端只调
-// setWorkspacePlan(user.workspaceId, plan)（/api/billing/checkout/[id]），
-// users.plan 只在支付时写给付款人（billing/store.ts payOrder → updateUserPlan），
+// 套餐为工作区级（workspace.plan）；
+// 配额读取工作区套餐（usage / team invite），
 // 工作区其他成员仍是旧值——读 user.plan 会把团队成员显示成免费版
 // （侧栏一直挂「升级专业版」、工作台徽标一直显示免费版）。
 // 升级/取消后调用 refreshWorkspaces() 即可让侧栏、工作区徽标、工作台同步更新。

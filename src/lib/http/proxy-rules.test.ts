@@ -21,12 +21,9 @@ describe("isRateLimitExempt", () => {
     expect(isRateLimitExempt("/api/notifications/events", "GET")).toBe(true);
   });
 
-  it("exempts only the bot callback path, not bot CRUD", () => {
+  it("no longer exempts retired bot callback or bot CRUD routes", () => {
     expect(isRateLimitExempt("/api/integrations/bot", "GET")).toBe(false);
-    expect(isRateLimitExempt("/api/integrations/bot", "POST")).toBe(false);
-    expect(isRateLimitExempt("/api/integrations/bot/b1", "DELETE")).toBe(false);
-    expect(isRateLimitExempt("/api/integrations/bot/m/tok_123", "POST")).toBe(true);
-    expect(isRateLimitExempt("/api/integrations/bot/m/tok_123", "GET")).toBe(false);
+    expect(isRateLimitExempt("/api/integrations/bot/m/tok_123", "POST")).toBe(false);
   });
 
   it("keeps exact-path endpoints exact (no accidental sibling matches)", () => {
@@ -36,7 +33,6 @@ describe("isRateLimitExempt", () => {
     expect(isRateLimitExempt("/api/agent/run", "POST")).toBe(true);
     expect(isRateLimitExempt("/api/agent/run", "GET")).toBe(false);
     expect(isRateLimitExempt("/api/agent/tasks", "POST")).toBe(false);
-    expect(isRateLimitExempt("/api/billing/webhook", "POST")).toBe(true);
     expect(isRateLimitExempt("/api/openapi.json", "GET")).toBe(true);
     expect(isRateLimitExempt("/api/chatx", "POST")).toBe(false);
   });

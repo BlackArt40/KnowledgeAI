@@ -7,7 +7,7 @@ import GlobalSearch from "@/components/GlobalSearch.vue";
 import { useAppShell } from "./app-shell/useAppShell";
 
 const {
-  t, currentName, onFreePlan, workspaces, user, mobileOpen, searchOpen, notifOpen, notifs,
+  t, currentName, workspaces, user, mobileOpen, searchOpen, notifOpen, notifs,
   unread, onlineUsers, onlineCount, onlineNames, title, locale, NOTIF_ICON, visibleGroups,
   formatRelative, ROLE_BADGE, doMarkAllRead, openNotif, setLocale, onUserCommand,
 } = useAppShell();
@@ -23,7 +23,6 @@ const {
       :groups="visibleGroups"
       :current-name="currentName"
       :workspaces="workspaces"
-      :on-free-plan="onFreePlan"
     />
 
     <!-- 主区 -->

@@ -38,23 +38,6 @@ export interface RequestIdentity extends Omit<RequestUser, "workspaceId"> {
   workspaceId: string | null;
 }
 
-/**
- * Shared RequestUser constructor: builds a RequestUser from a store
- * User + optional workspace cookie. Used by the API-key path and the
- * bot-integration path, so workspace resolution rules can't drift.
- *
- * Returns null when the account belongs to no tenant at all: a request must
- * never be served on the shared default tenant's behalf.
- */
-export function requestUserFromUser(
-  user: { id: string; email: string; name: string; role: Role },
-  workspaceCookie: string | null = null
-): RequestUser | null {
-  const workspace = resolveWorkspace(user.id, workspaceCookie);
-  if (!workspace) return null;
-  return toRequestUser(user, workspace.id);
-}
-
 function toRequestUser(
   user: Pick<User, "id" | "email" | "name" | "role">,
   workspaceId: string

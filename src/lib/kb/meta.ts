@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS: KbSettings = {
   chunkOverlap: 50,
   embeddingModel: "text-embedding-3-small",
   topK: 5,
+  graphRag: false,
 };
 
 export function docTypeFromName(name: string): DocType {

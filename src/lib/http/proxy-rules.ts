@@ -2,7 +2,7 @@
 // Proxy 层路由规则（纯函数，单测见 proxy-rules.test.ts）。
 //
 // 免限流规则必须是显式清单，不能用 startsWith 前缀匹配整棵子树（否则
-// /api/notifications、/api/chat、/api/integrations/bot 的 POST/PATCH 写接口
+// /api/notifications、/api/chat 的 POST/PATCH 写接口
 // 都会被一起放行）：
 //   - 精确路径：不做子路径匹配；
 //   - 目录前缀：以 `/` 结尾，只匹配该目录本身及其后代（边界安全）；
@@ -19,8 +19,7 @@ export interface ExemptRule {
 /**
  * 免限流清单。只放两类：
  *   1) 路由内部已有独立限流档位：chat（user+kb 档位在 handleChatRequest）、
- *      agent/run（agent 档位在 handleAgentRun）、billing webhook（签名校验）、
- *      integrations/bot/m/<token>（integration 档位在回调路由）、share（token
+ *      agent/run（agent 档位在 handleAgentRun）、share（token
  *      即凭据，路由内 publicShareRateLimit）；
  *   2) 高频轮询/探针/静态元数据：notifications GET（前端 30s 轮询）、auth/me GET
  *      （每次页面加载）、openapi.json GET。
@@ -29,8 +28,6 @@ export interface ExemptRule {
 const RATE_LIMIT_EXEMPT_RULES: readonly ExemptRule[] = [
   { path: "/api/chat", methods: ["POST"] },
   { path: "/api/agent/run", methods: ["POST"] },
-  { path: "/api/billing/webhook", methods: ["POST"] },
-  { path: "/api/integrations/bot/m/", methods: ["POST"] },
   { path: "/api/share/" },
   { path: "/api/notifications", methods: ["GET"] },
   { path: "/api/auth/me", methods: ["GET"] },

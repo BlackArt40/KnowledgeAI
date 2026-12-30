@@ -519,6 +519,7 @@ export interface PrismaClient {
   };
   userUsageDaily: {
     findMany(opts?: { where?: unknown }): Promise<PrismaUserUsageDaily[]>;
+    deleteMany(opts?: { where?: unknown }): Promise<unknown>;
     upsert(opts: {
       where: { userId_day: { userId: string; day: Date } };
       update: unknown;

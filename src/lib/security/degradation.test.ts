@@ -17,7 +17,6 @@ vi.mock("@/lib/db/hydrate", () => ({
   loadTaskFromDb: vi.fn(async () => {
     throw new Error("db down");
   }),
-  loadOrderFromDb: vi.fn(async () => false),
   loadWebhookFromDb: vi.fn(async () => false),
 }));
 
@@ -35,7 +34,7 @@ const STORE_KEYS = [
   "__KAI_WORKSPACE_STORE__",
   "__KAI_CHAT_STORE__",
   "__KAI_AGENT_STORE__",
-  "__KAI_BILLING_STORE__",
+  "__KAI_USAGE_STORE__",
   "__KAI_AUDIT_STORE__",
   "__KAI_NOTIF_STORE__",
   "__KAI_RATE_RECENT__",

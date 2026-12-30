@@ -13,7 +13,7 @@ import { PrismaClient } from "@prisma/client";
 import { createPgAdapter } from "@/lib/db/adapter";
 import {
   createEmptyAgentStore,
-  createEmptyBillingStore,
+  createEmptyUsageStore,
   createEmptyChatStore,
   createEmptyKbStore,
   createEmptyNotificationStore,
@@ -21,13 +21,14 @@ import {
   createEmptyWebhookStore,
 } from "@/lib/db/store-factories";
 import { persistTask } from "@/lib/db/persist/agent";
-import { persistOrder } from "@/lib/db/persist/billing";
+import { bumpWorkspaceUsage, bumpUserUsage } from "@/lib/db/persist/usage";
 import { persistConversation, persistMessage } from "@/lib/db/persist/chat";
 import { persistNotification } from "@/lib/db/persist/notifications";
 import { persistWebhookSubscription } from "@/lib/db/persist/webhooks";
 import { persistDoc, persistKb } from "@/lib/db/persist/kb";
-import { loadDocFromDb, loadOrderFromDb, loadTaskFromDb, loadWebhookFromDb } from "@/lib/db/hydrate";
-import { hydrateConversations, hydrateNotifications } from "@/lib/db/hydrate/feeds";
+import { loadDocFromDb, loadTaskFromDb, loadWebhookFromDb } from "@/lib/db/hydrate";
+import { hydrateConversations, hydrateNotifications, hydrateUsage } from "@/lib/db/hydrate/feeds";
+import { getUsage, getWorkspaceUsage } from "@/lib/usage/store";
 import { hydrateSecurityStates } from "@/lib/db/hydrate/identity";
 import { hydrateFromDb } from "@/lib/db/hydrate";
 import { searchBM25, clearBM25Kb } from "@/lib/rag/bm25";
@@ -53,9 +54,6 @@ function agentStore() {
 function webhookStore() {
   return g.__KAI_WEBHOOK_STORE__ as { subs: Map<string, Record<string, unknown>> };
 }
-function billingStore() {
-  return g.__KAI_BILLING_STORE__ as { orders: Map<string, Record<string, unknown>> };
-}
 function notifStore() {
   return g.__KAI_NOTIF_STORE__ as { notificationsByUser: Map<string, Record<string, unknown>[]> };
 }
@@ -78,7 +76,8 @@ beforeEach(async () => {
   g.__KAI_KB_STORE__ = createEmptyKbStore();
   g.__KAI_AGENT_STORE__ = createEmptyAgentStore();
   g.__KAI_WEBHOOK_STORE__ = createEmptyWebhookStore();
-  g.__KAI_BILLING_STORE__ = createEmptyBillingStore();
+  g.__KAI_USAGE_STORE__ = createEmptyUsageStore();
+  delete g.__KAI_WS_USAGE_STORE__;
   g.__KAI_NOTIF_STORE__ = createEmptyNotificationStore();
   g.__KAI_CHAT_STORE__ = createEmptyChatStore();
   g.__KAI_SECURITY_STORE__ = createEmptySecurityStore();
@@ -91,6 +90,8 @@ beforeEach(async () => {
   await prisma.webhookSubscription.deleteMany({ where: { id: { startsWith: PREFIX } } });
   await prisma.notification.deleteMany({ where: { id: { startsWith: PREFIX } } });
   await prisma.order.deleteMany({ where: { id: { startsWith: PREFIX } } });
+  await prisma.usageDaily.deleteMany({ where: { workspaceId: { startsWith: PREFIX } } });
+  await prisma.userUsageDaily.deleteMany({ where: { userId: { startsWith: PREFIX } } });
   await prisma.userSecurity.deleteMany({ where: { userId: { startsWith: PREFIX } } });
   await prisma.knowledgeBase.deleteMany({ where: { id: { startsWith: PREFIX } } });
   await prisma.user.deleteMany({ where: { id: { startsWith: PREFIX } } });
@@ -105,6 +106,8 @@ afterAll(async () => {
   await prisma.webhookSubscription.deleteMany({ where: { id: { startsWith: PREFIX } } });
   await prisma.notification.deleteMany({ where: { id: { startsWith: PREFIX } } });
   await prisma.order.deleteMany({ where: { id: { startsWith: PREFIX } } });
+  await prisma.usageDaily.deleteMany({ where: { workspaceId: { startsWith: PREFIX } } });
+  await prisma.userUsageDaily.deleteMany({ where: { userId: { startsWith: PREFIX } } });
   await prisma.userSecurity.deleteMany({ where: { userId: { startsWith: PREFIX } } });
   await prisma.knowledgeBase.deleteMany({ where: { id: { startsWith: PREFIX } } });
   await prisma.user.deleteMany({ where: { id: { startsWith: PREFIX } } });
@@ -242,22 +245,19 @@ suite("写穿 → 回源往返", () => {
     });
   });
 
-  it("订单回源", async () => {
-    const owner = `${PREFIX}_usr_order`;
+  it("用量写穿到 UsageDaily / UserUsageDaily 并可水合回内存", async () => {
+    const owner = `${PREFIX}_usr_usage`;
     await createUser(owner);
-    const orderId = `${PREFIX}_ord_1`;
-    const now = Date.now();
-    await persistOrder({ id: orderId, userId: owner, plan: "pro", amount: 4900, method: "alipay", status: "paid", createdAt: now });
+    const wsId = `${PREFIX}_ws_usage`;
+    await bumpWorkspaceUsage(wsId, "qa");
+    await bumpUserUsage(owner, "qa");
 
-    await expect(loadOrderFromDb(orderId)).resolves.toBe(true);
+    const row = await prisma.usageDaily.findFirst({ where: { workspaceId: wsId } });
+    expect(Number(row?.qaCount)).toBe(1);
 
-    expect(billingStore().orders.get(orderId)).toMatchObject({
-      id: orderId,
-      userId: owner,
-      plan: "pro",
-      amount: 4900,
-      status: "paid",
-    });
+    await hydrateUsage();
+    expect(getWorkspaceUsage(wsId).qaUsed).toBe(1);
+    expect(getUsage(owner).qaUsed).toBe(1);
   });
 
   it("通知批量水合，按用户分组并保留已读状态", async () => {
@@ -339,7 +339,6 @@ suite("写穿 → 回源往返", () => {
     await expect(loadDocFromDb(`${PREFIX}_missing_doc`)).resolves.toBe(false);
     await expect(loadTaskFromDb(`${PREFIX}_missing_task`)).resolves.toBe(false);
     await expect(loadWebhookFromDb(`${PREFIX}_missing_wh`)).resolves.toBe(false);
-    await expect(loadOrderFromDb(`${PREFIX}_missing_ord`)).resolves.toBe(false);
     expect(kbStore().docs.size).toBe(0);
   });
 });

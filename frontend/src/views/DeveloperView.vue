@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 开发者门户（V5）：四 tab——快速开始（JS/Python/Go SDK 示例 + /docs 链接）、
+// 开发者门户：四 tab——快速开始（HTTP API 示例 + /docs 链接）、
 // Webhook 管理（订阅 CRUD/测试/投递记录）、用量统计（24h 按小时分桶调用图 +
 // 端点分布）、集成（IntegrationsPanel）。owner/admin/editor（routeGuard 兜底）。
 // 数据加载/写操作在 ./developer/useDeveloperView。
@@ -7,6 +7,35 @@ import { Document, Promotion, TrendCharts, Setting, Plus, Delete } from "@elemen
 import UsageChart from "@/components/UsageChart.vue";
 import IntegrationsPanel from "@/components/developer/IntegrationsPanel.vue";
 import { EVENTS, useDeveloperView } from "./developer/useDeveloperView";
+
+const QUICK_SNIPPETS = [
+  {
+    label: "cURL",
+    code: `curl -N http://localhost:3000/api/chat \\
+  -H "Authorization: Bearer kai_sk_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{"kbId":"kb_xxx","query":"How do permissions work?"}'`,
+  },
+  {
+    label: "JavaScript (fetch)",
+    code: `const res = await fetch("http://localhost:3000/api/chat", {
+  method: "POST",
+  headers: { Authorization: "Bearer kai_sk_...", "Content-Type": "application/json" },
+  body: JSON.stringify({ kbId: "kb_xxx", query: "How do permissions work?" }),
+});
+console.log(await res.text());`,
+  },
+  {
+    label: "Python (requests)",
+    code: `import requests
+
+resp = requests.post("http://localhost:3000/api/chat",
+    headers={"Authorization": "Bearer kai_sk_..."},
+    json={"kbId": "kb_xxx", "query": "How do permissions work?"},
+    timeout=60)
+print(resp.text)`,
+  },
+];
 
 const {
   t, tab, loading, webhooks, deliveries, logs, createOpen, whName, whUrl, whSecret,
@@ -49,41 +78,18 @@ const {
             >{{ t("page.developer.openApiDocs") }}</a>
           </p>
           <div class="body">
-            <div class="snippet">
+            <div
+              v-for="s in QUICK_SNIPPETS"
+              :key="s.label"
+              class="snippet"
+            >
               <p class="snippet-label">
-                JavaScript
+                {{ s.label }}
               </p>
-              <pre class="code">{{
-                `import { KnowledgeAI } from "kai-sdk.mjs";
-
-const kai = new KnowledgeAI({ apiKey: "kai_sk_...", baseUrl: "http://localhost:3000" });
-const { kbs } = await kai.listKnowledgeBases();
-await kai.ask(kbs[0].id, "${t("page.developer.whatFormatsAreSupported")}", {
-  onToken: (text) => process.stdout.write(text),
-});`
-              }}</pre>
-            </div>
-            <div class="snippet">
-              <p class="snippet-label">
-                Python
-              </p>
-              <pre class="code">{{
-                `from kai_sdk import KnowledgeAI
-
-kai = KnowledgeAI(api_key="kai_sk_...", base_url="http://localhost:3000")
-print(kai.list_knowledge_bases())
-done = kai.ask("kb_xxx", "${t("page.developer.whatFormatsAreSupported")}", on_token=lambda t: print(t, end=""))`
-              }}</pre>
-            </div>
-            <div class="snippet">
-              <p class="snippet-label">
-                Go
-              </p>
-              <pre class="code">{{
-                `client := kai.New("kai_sk_...", "http://localhost:3000")
-kbs, _ := client.ListKnowledgeBases(ctx)
-done, _ := client.Ask(ctx, "kb_xxx", "${t("page.developer.whatFormatsAreSupported")}", nil)`
-              }}</pre>
+              <pre
+                class="code"
+                tabindex="0"
+              >{{ s.code }}</pre>
             </div>
           </div>
         </div>

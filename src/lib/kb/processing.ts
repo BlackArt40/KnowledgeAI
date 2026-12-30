@@ -120,9 +120,11 @@ async function indexReadyDoc(
   // and the graph visualization. Fire-and-forget - graph is auxiliary.
   // Loaded lazily so the KB module does not statically depend on the
   // kg module (breaks the kg -> db -> ... -> kb -> kg cycle).
-  void import("@/lib/knowledge-graph/store")
-    .then(({ indexDocGraph }) => indexDocGraph(kb.id, d.id, d.content ?? ""))
-    .catch((e) => log.warn({ err: e }, "[kb] graph index error"));
+  if (kb.settings.graphRag === true) {
+    void import("@/lib/knowledge-graph/store")
+      .then(({ indexDocGraph }) => indexDocGraph(kb.id, d.id, d.content ?? ""))
+      .catch((e) => log.warn({ err: e }, "[kb] graph index error"));
+  }
   // Notify webhook subscribers when a document becomes queryable.
   const { emitWebhookEvent } = await import("@/lib/webhooks/store");
   void emitWebhookEvent(kb.workspaceId, "kb.ready", {

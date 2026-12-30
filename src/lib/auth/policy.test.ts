@@ -36,9 +36,7 @@ describe("role capability matrix", () => {
     for (const role of ROLE_ORDER) {
       for (const p of ROLE_PERMS[role]) expect(owned.has(p)).toBe(true);
     }
-    expect(can("owner", "billing.manage")).toBe(true);
     expect(can("admin", "member.manage")).toBe(true);
-    expect(can("admin", "billing.manage")).toBe(false);
     expect(can("editor", "agent.run")).toBe(true);
     expect(can("viewer", "agent.run")).toBe(false);
   });

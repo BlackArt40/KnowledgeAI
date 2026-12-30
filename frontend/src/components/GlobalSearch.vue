@@ -133,7 +133,7 @@ function go(item: FlatItem) {
   // 已迁移路由（V1-V4 全集）走 router 内跳，其余整页跳回 Next（跨壳纪律）
   const MIGRATED_PREFIXES = [
     "/dashboard", "/settings", "/knowledge-base", "/team", "/api-keys",
-    "/chat", "/agent", "/billing", "/usage",
+    "/chat", "/agent", "/usage",
   ];
   if (MIGRATED_PREFIXES.some((p) => item.href.startsWith(p))) {
     void router.push(item.href);

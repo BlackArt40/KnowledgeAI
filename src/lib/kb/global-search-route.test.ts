@@ -85,12 +85,12 @@ describe("GET /api/search", () => {
     expect(outsiderRes.body.results.docs).toEqual([]);
   });
 
-  it("settings 结果按角色过滤（viewer 搜不到管理后台/订阅计费入口）", async () => {
+  it("settings 结果按角色过滤（viewer 搜不到管理后台/用量管理入口）", async () => {
     session.user = requestUser({ role: "viewer" });
     const viewerAdmin = await search("管理后台");
-    const viewerBilling = await search("订阅计费");
+    const viewerUsage = await search("用量统计");
     expect(viewerAdmin.body.results.settings.map((s: { id: string }) => s.id)).not.toContain("page-admin");
-    expect(viewerBilling.body.results.settings.map((s: { id: string }) => s.id)).not.toContain("page-billing");
+    expect(viewerUsage.body.results.settings.map((s: { id: string }) => s.id)).not.toContain("page-usage");
 
     session.user = requestUser({ role: "admin" });
     const adminRes = await search("管理后台");

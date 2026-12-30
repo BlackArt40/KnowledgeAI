@@ -6,7 +6,7 @@ describe("getProviderStatus", () => {
   it("reports every provider including external with demo-mode detail", async () => {
     const statuses = await getProviderStatus();
     expect(statuses.map((s) => s.id)).toEqual(
-      expect.arrayContaining(["llm", "embedding", "database", "storage", "payment", "ratelimit", "logging", "external"])
+      expect.arrayContaining(["llm", "embedding", "database", "storage", "ratelimit", "logging", "external"])
     );
     const ext = statuses.find((s) => s.id === "external");
     expect(ext).toBeDefined();

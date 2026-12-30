@@ -11,11 +11,13 @@ const emit = defineEmits<{ saved: []; deleted: [] }>();
 const open = ref(false);
 const editName = ref("");
 const editDesc = ref("");
+const editGraphRag = ref(false);
 const settingsMsg = ref<string | null>(null);
 
 function show() {
   editName.value = props.kb?.name ?? "";
   editDesc.value = props.kb?.desc ?? "";
+  editGraphRag.value = props.kb?.settings?.graphRag === true;
   settingsMsg.value = null;
   open.value = true;
 }
@@ -23,7 +25,7 @@ function show() {
 async function save() {
   if (!editName.value.trim()) return;
   try {
-    await patchKb(props.kbId, { name: editName.value.trim(), desc: editDesc.value.trim() });
+    await patchKb(props.kbId, { name: editName.value.trim(), desc: editDesc.value.trim(), graphRag: editGraphRag.value });
     open.value = false;
     emit("saved");
   } catch (e) {
@@ -66,6 +68,12 @@ defineExpose({ show });
           :rows="2"
         />
       </label>
+      <label class="field graph-rag-field">
+        <el-checkbox v-model="editGraphRag">
+          {{ t("page.kb-settings-dialog.graphRagLabel") }}
+        </el-checkbox>
+        <span class="hint">{{ t("page.kb-settings-dialog.graphRagHint") }}</span>
+      </label>
       <p
         v-if="settingsMsg"
         class="err"
@@ -95,3 +103,7 @@ defineExpose({ show });
 </template>
 
 <style scoped src="../../views/kb-detail.css"></style>
+<style scoped>
+.graph-rag-field { display: grid; gap: 4px; }
+.graph-rag-field .hint { font-size: 12px; color: hsl(var(--muted-foreground, 220 9% 46%)); }
+</style>

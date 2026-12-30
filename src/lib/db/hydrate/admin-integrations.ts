@@ -82,45 +82,6 @@ export async function hydrateSystemConfig(): Promise<boolean> {
   }
 }
 
-// ── Bot integration hydration ───────────────────────────────────────
-
-/**
- * Merge DB bot rows into __KAI_BOT_STORE__ so bindings survive restarts.
- * The plaintext token is intentionally not stored anywhere - only the hash,
- * so hydrated bindings can verify callbacks but cannot re-reveal the token.
- */
-
-export async function hydrateBotIntegrations(): Promise<number> {
-  const db = await getDb();
-  if (!db) return 0;
-  const store = getGlobalSlot<{ bots: Map<string, unknown>; plaintextTokens: Map<string, string> }>("__KAI_BOT_STORE__");
-  if (!store) return 0;
-  try {
-    const rows = await db.botIntegration.findMany({});
-    const bots = store.bots;
-    for (const r of rows) {
-      const existing = bots.get(r.id) as { calls?: number } | undefined;
-      bots.set(r.id, {
-        id: r.id,
-        userId: r.userId,
-        workspaceId: r.workspaceId,
-        name: r.name,
-        platform: r.platform,
-        kbId: r.kbId,
-        kbName: r.kbName,
-        tokenHash: r.tokenHash,
-        active: r.active,
-        calls: existing?.calls ?? r.calls,
-        createdAt: r.createdAt.getTime(),
-      });
-    }
-    return rows.length;
-  } catch (err) {
-    log.error({ err }, "[db] hydrateBotIntegrations error");
-    throw err;
-  }
-}
-
 // ── Knowledge-graph hydration ───────────────────────────────────────
 
 /**

@@ -7,7 +7,6 @@ import { LoginRequest, RegisterRequest, PrivacySettingsRequest } from "./auth";
 import { CreateKbRequest, UpdateKbRequest, KbShareRequest, SaveDocContentRequest } from "./kb";
 import { CreateWebhookRequest } from "./webhooks";
 import { CreateWorkspaceRequest, KbAccessRequest } from "./team";
-import { CheckoutRequest } from "./billing";
 import { CreateModelRequest, SystemConfigRequest } from "./admin";
 
 describe("validateJsonBody", () => {
@@ -37,8 +36,6 @@ describe("validateJsonBody", () => {
     const cases: [z.ZodType, unknown, string][] = [
       [CreateKbRequest, { desc: "x" }, "知识库名称不能为空"],
       [CreateWorkspaceRequest, {}, "工作区名称不能为空"],
-      [CheckoutRequest, { plan: "free", method: "card" }, "plan 非法（仅支持 pro / enterprise）"],
-      [CheckoutRequest, { plan: "pro", method: "cash" }, "method 非法"],
       [CreateModelRequest, { provider: "nope" }, "provider 非法"],
       [KbAccessRequest, {}, "kbId 必填"],
       [KbAccessRequest, { kbId: "kb1", access: "own" }, "access 必须是 view / edit / private"],

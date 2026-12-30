@@ -150,7 +150,7 @@ describe("module dependency guard", () => {
     // 基线为空已能拦住重引入的环；这条用例直接锁住本批拆环的回边，
     // 报错信息比"某个模块进入 SCC"更具体。
     const domainModules = [
-      "team", "security", "auth", "notifications", "billing", "api-keys",
+      "team", "security", "auth", "notifications", "usage", "api-keys",
       "chat", "kb", "rag", "llm", "models", "workspace",
     ];
     expect([...(graph.get("db") ?? [])].filter((m) => domainModules.includes(m))).toEqual([]);

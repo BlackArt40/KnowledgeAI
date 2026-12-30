@@ -1,6 +1,6 @@
 // V4 前端 e2e：SSE 事件名契约断言（sources/token/done 与 init/step/done/error
 // 冻结不变）+ 对话流（深链接 ?kb= → 发问 → 回复 → 会话入列）+ Agent 调研流
-// （运行 → 报告 → ?task= 深链接）+ 账务（billing 渲染 → checkout 支付成功）。
+// （运行 → 报告 → ?task= 深链接）。
 // 用例自建自清（API 直建 KB/任务），顺序无关。
 import { expect, test, type Page } from "@playwright/test";
 
@@ -102,23 +102,4 @@ test("agent 全流程：运行 → 报告渲染 → ?task= 深链接 → 清理"
   await page.goto(`/agent?task=${created!.id}`);
   await expect(page.locator(".report").first()).toBeVisible({ timeout: 20_000 });
   await page.request.delete(`/api/agent/tasks/${created!.id}`);
-});
-
-test("billing：套餐卡/对比表/账单渲染", async ({ page }) => {
-  await login(page);
-  await page.goto("/billing");
-  await expect(page.locator(".plan-card")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".cmp")).toBeVisible();
-  await expect(page.locator(".inv, .inv-list").first()).toBeVisible();
-});
-
-test("checkout：?plan= 深链接 → 模拟支付 → 成功态", async ({ page }) => {
-  await login(page);
-  await page.goto("/checkout?plan=pro");
-  await expect(page.locator(".summary")).toBeVisible({ timeout: 20_000 });
-  await page.locator(".pay-btn").click();
-  await expect(page.locator(".state-ava.success")).toBeVisible({ timeout: 30_000 });
-  // 状态还原：取消 + 恢复订阅（保持 active，演示态不留悬挂取消标记）
-  await page.request.post("/api/billing/cancel", { data: { action: "cancel" } });
-  await page.request.post("/api/billing/cancel", { data: { action: "resume" } });
 });

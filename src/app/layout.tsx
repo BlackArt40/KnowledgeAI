@@ -9,7 +9,6 @@ import type { Metadata, Viewport } from "next";
 export const metadata: Metadata = {
   title: "KnowledgeAI — AI 知识助手 SaaS",
   description: "上传文档，AI 自动构建知识库，团队智能问答，自动生成调研报告。一站式企业级 AI 知识平台。",
-  manifest: "/manifest.webmanifest",
   formatDetection: {
     telephone: false,
   },

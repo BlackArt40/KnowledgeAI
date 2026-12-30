@@ -7,7 +7,7 @@
 //                 when one exists).
 //   - "memory"  : domain data held only in process memory; LOST on restart by
 //                 design (ephemeral features such as share links, upload
-//                 sessions, lockout counters, collab Y.Docs).
+//                 sessions, lockout counters).
 //   - "process" : runtime infrastructure (locks, caches, rings, queues, buses);
 //                 not user data and meaningless across restarts.
 //
@@ -21,7 +21,7 @@ import {
   createEmptyAgentStore,
   createEmptyApiKeyStore,
   createEmptyAuthStore,
-  createEmptyBillingStore,
+  createEmptyUsageStore,
   createEmptyChatStore,
   createEmptyKbStore,
   createEmptyKgStore,
@@ -93,10 +93,10 @@ export const GLOBAL_STORE_REGISTRY: readonly GlobalStoreEntry[] = [
     persist: "persistApiKey",
   },
   {
-    key: "__KAI_BILLING_STORE__", persistence: "db", owner: "src/lib/billing/store.ts",
-    domain: "billing", emptyFactory: createEmptyBillingStore, seed: "src/lib/seed/billing.ts",
-    hydrate: "hydrateBilling",
-    persist: "persistSubscription / persistInvoice / persistOrder",
+    key: "__KAI_USAGE_STORE__", persistence: "db", owner: "src/lib/usage/store.ts",
+    domain: "usage", emptyFactory: createEmptyUsageStore,
+    hydrate: "hydrateUserUsage (called by hydrateUsage)",
+    persist: "bumpUserUsage",
   },
   {
     key: "__KAI_TEAM_STORE__", persistence: "db", owner: "src/lib/team/store.ts",
@@ -135,12 +135,6 @@ export const GLOBAL_STORE_REGISTRY: readonly GlobalStoreEntry[] = [
     persist: "persistWebhookSubscription",
   },
   {
-    key: "__KAI_BOT_STORE__", persistence: "db", owner: "src/lib/integrations/bots.ts",
-    domain: "integrations", hydrate: "hydrateBotIntegrations",
-    persist: "persistBotIntegration",
-    note: "Shape { bots, plaintextTokens } is created inline in integrations/bots.ts (no store-factories entry).",
-  },
-  {
     key: "__KAI_GRAPH_STORE__", persistence: "db", owner: "src/lib/knowledge-graph/store.ts",
     domain: "knowledge-graph", emptyFactory: createEmptyKgStore,
     hydrate: "hydrateKnowledgeGraph",
@@ -159,8 +153,8 @@ export const GLOBAL_STORE_REGISTRY: readonly GlobalStoreEntry[] = [
     note: "Pending-invite seat reservations; Map shape created inline.",
   },
   {
-    key: "__KAI_WS_USAGE_STORE__", persistence: "db", owner: "src/lib/billing/store.ts",
-    domain: "billing", hydrate: "hydrateWorkspaceUsage (called by hydrateUsage)",
+    key: "__KAI_WS_USAGE_STORE__", persistence: "db", owner: "src/lib/usage/store.ts",
+    domain: "usage", hydrate: "hydrateWorkspaceUsage (called by hydrateUsage)",
     persist: "bumpWorkspaceUsage / bumpUserUsage",
     note: "Current-month workspace/user counters; DB rows (UsageDaily / UserUsageDaily) are the durable source.",
   },
@@ -180,16 +174,8 @@ export const GLOBAL_STORE_REGISTRY: readonly GlobalStoreEntry[] = [
     note: "Chunked upload sessions expire after 2h and are not persisted.",
   },
   {
-    key: "__KAI_COLLAB_STATE__", persistence: "memory", owner: "src/lib/collab/y-state.ts",
-    domain: "collab", note: "Per-document Y.Doc cache; durable state is the markdown snapshot stored on KbDocument.content.",
-  },
-  {
-    key: "__KAI_STRIPE_SEEN__", persistence: "memory", owner: "src/app/api/billing/webhook/route.ts",
-    domain: "billing", note: "Stripe webhook replay-dedupe ids (ring buffer); rebuilt after restart.",
-  },
-  {
-    key: "__KAI_USAGE_ALERT_STORE__", persistence: "memory", owner: "src/lib/billing/store.ts",
-    domain: "billing", note: "usage.alert once-per-crossing dedupe map.",
+    key: "__KAI_USAGE_ALERT_STORE__", persistence: "memory", owner: "src/lib/usage/store.ts",
+    domain: "usage", note: "usage.alert once-per-crossing dedupe map.",
   },
   {
     key: "__KAI_LOGIN_LOCKOUT__", persistence: "memory", owner: "src/lib/auth/store.ts",

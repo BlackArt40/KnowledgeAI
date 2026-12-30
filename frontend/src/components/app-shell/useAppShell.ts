@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTranslation } from "i18next-vue";
 import {
-  BellFilled, WalletFilled, TrendCharts, Key, Notebook, Odometer, Collection, ChatDotRound, MagicStick,
+  BellFilled, TrendCharts, Key, Notebook, Odometer, Collection, ChatDotRound, MagicStick,
   Setting, CircleCheck, User,
 } from "@element-plus/icons-vue";
 import { getI18nInstance } from "@kai/shared/i18n/translate";
@@ -12,7 +12,6 @@ import { fetchCurrentUser } from "@/api/auth";
 import { ApiError, api } from "@/api/client";
 import {
   currentWorkspaceName as currentName,
-  onFreePlan,
   refreshWorkspaces,
   workspaceList as workspaces,
 } from "@/lib/domain/workspace-store";
@@ -50,10 +49,9 @@ export function useAppShell() {
       ],
     },
     {
-      titleKey: "page.app-shell.collaborationAndBilling",
+      titleKey: "page.app-shell.teamAndUsage",
       items: [
         { labelKey: "page.app-shell.team", href: "/team", icon: User },
-        { labelKey: "page.app-shell.billing", href: "/billing", icon: WalletFilled, roles: ["owner", "admin"] },
         { labelKey: "page.app-shell.usage", href: "/usage", icon: TrendCharts, roles: ["owner", "admin", "editor"] },
       ],
     },
@@ -77,14 +75,12 @@ export function useAppShell() {
     "/chat": "page.app-shell.qAndA",
     "/agent": "page.app-shell.agentResearch",
     "/team": "page.app-shell.team",
-    "/billing": "page.app-shell.billing",
     "/usage": "page.app-shell.usage",
     "/api-keys": "page.app-shell.apiKeys",
     "/developer": "page.app-shell.developer",
     "/settings": "page.app-shell.settings",
     "/admin": "page.app-shell.admin",
     "/admin/monitoring": "page.app-shell.monitoring",
-    "/checkout": "page.checkout.checkout",
   };
 
   const ROLE_BADGE: Record<string, string> = {
@@ -135,7 +131,6 @@ export function useAppShell() {
   function routeGuard(role: string | undefined, path: string): boolean {
     const RESTRICTED: Record<string, Role[]> = {
       "/admin": ["owner", "admin"],
-      "/billing": ["owner", "admin"],
       "/agent": ["owner", "admin", "editor", "viewer"],
       "/usage": ["owner", "admin", "editor"],
       "/api-keys": ["owner", "admin", "editor"],
@@ -339,7 +334,7 @@ export function useAppShell() {
       .filter((g) => g.items.length > 0)
   );
   return {
-    t, currentName, onFreePlan, workspaces, user, mobileOpen, searchOpen, notifOpen, notifs,
+    t, currentName, workspaces, user, mobileOpen, searchOpen, notifOpen, notifs,
     unread, onlineUsers, onlineCount, onlineNames, title, locale, NOTIF_ICON, visibleGroups,
     formatRelative, ROLE_BADGE, doMarkAllRead, openNotif, setLocale, onUserCommand,
   };

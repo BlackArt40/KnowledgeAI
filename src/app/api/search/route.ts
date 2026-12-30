@@ -46,7 +46,6 @@ const SETTING_ITEMS: SettingItem[] = [
   { id: "page-team", label: "团队管理", keywords: "团队 成员 邀请 协作", href: "/team" },
   { id: "page-usage", label: "用量统计", keywords: "用量 统计 配额 存储", href: "/usage", minRole: "editor" },
   { id: "page-apikeys", label: "API 密钥", keywords: "API 密钥 key token 密钥", href: "/api-keys", minRole: "editor" },
-  { id: "page-billing", label: "订阅计费", keywords: "订阅 计费 套餐 支付 账单 升级", href: "/billing", minRole: "admin" },
   { id: "page-admin", label: "管理后台", keywords: "后台 管理 用户 系统 配置", href: "/admin", minRole: "admin" },
 ];
 

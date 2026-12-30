@@ -108,7 +108,7 @@ pnpm start                  # :3000，页面与 API 同源
 | `src/lib/**` | 业务逻辑；16 个 `store.ts` 是内存仓储，`db/store-factories.ts` 定义统一空形状，`db/persist/*` / `db/hydrate/*` 按域负责 DB 映射；`sse-produce.ts` 统一 SSE 心跳/超时/关流；`packages/shared` 存放前端专属同构模块 |
 | `src/proxy.ts` | 限流 + CORS + trace + hydration 门；**不做认证** |
 | `frontend/src/**` | Vue 页面、API 客户端、少量 Pinia（当前只有 theme） |
-| `public/**` | PWA/vendor/widget 单源；`index.html`/`home.html`/`assets/` 是构建生成物 |
+| `public/**` | 静态资产与 widget/vendor 单源（`sw.js` 为自注销清理桩，PWA 离线缓存已移至 appendix 分支）；`index.html`/`home.html`/`assets/` 是构建生成物 |
 | `prisma/**` | schema + 迁移 + seed |
 | `scripts/smoke/**` | 验收脚本；新脚本要登记到 `lib/manifest.ts` |
 
@@ -140,7 +140,7 @@ pnpm start                  # :3000，页面与 API 同源
 ## 9. 新人勿踩
 
 1. 不要 `git add .`（会带进 `.codebuddy/`）。
-2. 不要删 `public/sw.js`、`kb_chunks`、Next API、Prisma。
+2. 不要删 `public/sw.js`（现为自注销清理桩，禁止恢复离线缓存拦截）、`kb_chunks`、Next API、Prisma。
 3. 新增 store 字段改 `db/store-factories.ts`；`ensureStores` 和各 `store()` 都从这里取空形状，漏改只会在 DB 模式重启后暴露。
 4. `src/proxy.ts` 不是认证中间件；认证在 route/lib。
 5. 租户过滤不是自动的：`canViewKb/canEditKb` 等需要调用方显式传 workspace。

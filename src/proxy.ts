@@ -90,7 +90,7 @@ export async function proxy(req: NextRequest) {
 
   // CORS for the public API surface. The public API authenticates
   // with headers (Bearer kai_sk_... / JWT), so it can be called cross-origin by
-  // the embedded widget + the Chrome extension. Browser sessions additionally
+  // the embedded widget. Browser sessions additionally
   // carry the httpOnly kai-token cookie (see the tier resolution above). Handle
   // preflight + attach headers to the (possibly modified) response below.
   // Instead of echoing any Origin (cache-poisoning risk via a CDN),

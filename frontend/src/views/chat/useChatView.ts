@@ -1,11 +1,10 @@
 // 智能问答页面编排层：组合会话数据（useChatConversations）与消息/流式交互
 // （useChatMessages），并持有跨两者的共享状态（选中 KB、当前会话、消息列表、
-// 错误横幅）、页面 UI 状态（抽屉/确认弹窗/引用高亮）、深链接与导出/语音入口。
+// 错误横幅）、页面 UI 状态（抽屉/确认弹窗/引用高亮）、深链接与导出入口。
 // scrollRef / composerRef 由 SFC 声明并传入（模板 ref 留在组件里）。
 import { computed, onMounted, ref, watch, type Ref } from "vue";
 import { useRoute } from "vue-router";
 import { useTranslation } from "i18next-vue";
-import { useSpeechRecognition } from "@/lib/ui/use-speech";
 import { buildConversationMarkdown } from "@/lib/domain/chat-export";
 import type { ChatTFunc } from "@/lib/domain/chat-suggestions";
 import type { ChatMsg } from "@/lib/domain/chat-types";
@@ -94,19 +93,6 @@ export function useChatView(
     void conv.refreshConversations();
   });
 
-  // V8：语音输入（STT）——中间转写实时上屏，终稿自动发送（同语义）。
-  // 不支持 Web Speech API 的浏览器（headless）supported=false，按钮隐藏。
-  const {
-    listening: sttListening,
-    interim: sttInterim,
-    supported: sttSupported,
-    start: sttStart,
-    stop: sttStop,
-  } = useSpeechRecognition({
-    onFinalText: (text) => void msg.send(text),
-    onError: () => {},
-  });
-
   function exportConversation() {
     if (!activeConv.value) return;
     const markdown = buildConversationMarkdown(messages.value, activeConv.value, {
@@ -166,10 +152,5 @@ export function useChatView(
     removeAttachment: msg.removeAttachment,
     exportConversation,
     onSendKeydown: msg.onSendKeydown,
-    sttListening,
-    sttInterim,
-    sttSupported,
-    sttStart,
-    sttStop,
   };
 }

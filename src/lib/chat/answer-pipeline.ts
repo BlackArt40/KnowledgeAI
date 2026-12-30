@@ -4,7 +4,7 @@
 // `startAnswer()` prepares the conversation (permission, ownership, regenerate
 // DB-first delete, history, multimodal query) and returns an async event stream
 // (`sources` / `token` / `done` / `error`) consumed by both the SSE route
-// (`chat/ask.ts`) and in-process callers such as bot `askOnce`.
+// (`chat/ask.ts`) and in-process callers such as `askOnce`.
 //
 // Failure classes:
 //   - ChatRequestError: pre-stream rejection (400/403/404/429/503) whose
@@ -31,7 +31,7 @@ import {
 } from "@/lib/chat/store";
 import type { Conversation } from "@/lib/chat/store";
 import { deleteMessageFromDb } from "@/lib/db/persist";
-import { recordQa } from "@/lib/billing/store";
+import { recordQa } from "@/lib/usage/store";
 import { canAccessKb } from "@/lib/team/store";
 import { classifyChatError, type ChatErrorCode } from "@/lib/chat/errors";
 import type { RequestUser } from "@/lib/auth/guard";
@@ -235,8 +235,8 @@ async function* generateAnswerEvents(ctx: AnswerContext): AsyncGenerator<AnswerE
   try {
     const topK = Math.min(Math.max(ctx.topK ?? kb.settings.topK, 1), 20);
     let chunks: RetrievedChunk[] = await retrieve(ctx.kbId, effectiveQuery, topK);
-    // GraphRAG - entity expansion re-ranks semantically related chunks.
-    if (kb.settings.graphRag !== false) {
+    // GraphRAG - opt-in entity expansion re-ranks semantically related chunks (default OFF on mainline).
+    if (kb.settings.graphRag === true) {
       try {
         const { graphRankChunks } = await import("@/lib/knowledge-graph/graph-rag");
         chunks = graphRankChunks(ctx.kbId, query, chunks).chunks;

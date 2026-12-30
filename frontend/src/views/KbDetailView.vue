@@ -26,7 +26,6 @@ const route = useRoute();
 const router = useRouter();
 const editorRef = ref<{
   open: (d: KbDoc) => void;
-  applyYjs: (docId: string, update: string) => void;
   notifyRemote: (docId: string, editedBy?: string, version?: number) => void;
 } | null>(null);
 
@@ -184,11 +183,6 @@ function openDoc(d: KbDoc) {
 
 function onKbEvent(event: Record<string, unknown>) {
   const type = String(event.type ?? "");
-  // Phase 2c: Yjs 增量直接进入当前会话，不参与列表归约
-  if (type === "doc_yjs") {
-    editorRef.value?.applyYjs(String(event.docId ?? ""), String(event.update ?? ""));
-    return;
-  }
   // 事件语义在 lib/kb-events.ts（纯函数，单测覆盖）；这里只做副作用
   const result = applyKbEvent(docs.value, event);
   if (result.viewers) viewers.value = result.viewers;
@@ -202,7 +196,7 @@ function onKbEvent(event: Record<string, unknown>) {
   if (result.docs !== docs.value) docs.value = result.docs;
   if (type === "docs") schedulePoll();
   if (result.refresh) void refresh();
-  // 其他成员保存了正文：不自动覆盖，提示用户重新加载（协同会话已实时同步）
+  // 其他成员保存了正文：不自动覆盖，提示用户重新加载
   if (result.docUpdated) {
     editorRef.value?.notifyRemote(
       result.docUpdated.docId,
@@ -300,6 +294,7 @@ function onKbEvent(event: Record<string, unknown>) {
             {{ t("page.document-list.rebuildIndex") }}
           </el-button>
           <router-link
+            v-if="kb?.settings?.graphRag === true"
             :to="`/knowledge-base/${kbId}/graph`"
             class="btn outline small"
           >

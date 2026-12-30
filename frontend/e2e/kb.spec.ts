@@ -66,10 +66,8 @@ test("KB 全流程：新建 → 详情 → 上传 txt → ready → 删库", asy
   });
   await expect(page.locator(".doc-row").first()).toBeVisible({ timeout: 20_000 });
 
-  // 图谱入口可达（空图谱或少量节点均可）
-  await page.locator("a", { hasText: "知识图谱" }).first().click();
-  await expect(page).toHaveURL(/\/graph$/, { timeout: 20_000 });
-  await expect(page.locator(".graph-card, .empty").first()).toBeVisible({ timeout: 15_000 });
+  // GraphRAG 默认关闭（可选实验开关，不在默认演示路径）：知识图谱入口默认不展示
+  await expect(page.locator("a", { hasText: "知识图谱" })).toHaveCount(0);
 
   // 删库
   await page.goto(`/knowledge-base/${(await page.url().match(/kb_[a-z0-9]+/))?.[0]}`);
@@ -89,7 +87,7 @@ test("KB 详情：重建索引（行内按钮 → 排队 → 就绪）", async (
   // V4-SSE / V4-CHAT）并在 cleanup 时删除——抓到它们时对方删库触发 SSE deleted
   // → 详情页跳回列表 → waitForFirstDoc 抛「URL 里没有 kb id」（2026-12-12 CI
   // flaky 实测栈）。按名称过滤临时 KB 后取第一个卡片（= 有文档的 seed KB）；
-  // 卡片内有两个链接（详情 + 图谱），必须点 .kb-main 详情链接。
+  // 卡片内点 .kb-main 详情链接（图谱入口仅在 KB 开启 graphRag 后展示）。
   const stableKb = page
     .locator(".kb-card")
     .filter({ hasNotText: /E2E|V4-/ })

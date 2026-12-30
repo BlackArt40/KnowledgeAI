@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // 输入区：联网开关、图片附件、语音输入、发送/停止。文件选择与语音状态由
 // 父视图持有，本组件只负责交互事件与 textarea 展示（含 STT 中间转写）。
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { useTranslation } from "i18next-vue";
-import { Compass, Microphone, Picture, Promotion, VideoPause } from "@element-plus/icons-vue";
+import { Compass, Picture, Promotion, VideoPause } from "@element-plus/icons-vue";
 
 interface Attachment {
   mime: string;
@@ -11,14 +11,11 @@ interface Attachment {
   name: string;
 }
 
-const props = defineProps<{
+defineProps<{
   modelValue: string;
   sending: boolean;
   webSearch: boolean;
   attachments: Attachment[];
-  sttSupported: boolean;
-  sttListening: boolean;
-  sttInterim: string;
   placeholder: string;
   sendDisabled: boolean;
 }>();
@@ -30,19 +27,12 @@ const emit = defineEmits<{
   stop: [];
   attach: [files: FileList];
   "remove-attachment": [index: number];
-  "toggle-stt": [];
   keydown: [event: KeyboardEvent];
 }>();
 
 const { t } = useTranslation();
 const fileInput = ref<HTMLInputElement | null>(null);
 const textarea = ref<HTMLTextAreaElement | null>(null);
-
-const displayValue = computed(() =>
-  props.sttListening
-    ? (props.modelValue ? `${props.modelValue} ${props.sttInterim}` : props.sttInterim)
-    : props.modelValue
-);
 
 function onInput(event: Event) {
   emit("update:modelValue", (event.target as HTMLTextAreaElement).value);
@@ -127,24 +117,11 @@ defineExpose({
           <Picture />
         </el-icon>
       </button>
-      <button
-        v-if="sttSupported"
-        type="button"
-        class="icon-btn"
-        :class="{ listening: sttListening }"
-        :aria-label="sttListening ? t('page.chat.stopVoiceInput') : t('page.chat.voiceInput')"
-        :title="sttListening ? t('page.chat.stopVoiceInput') : t('page.chat.voiceInput')"
-        @click="emit('toggle-stt')"
-      >
-        <el-icon :size="14">
-          <Microphone />
-        </el-icon>
-      </button>
       <textarea
         ref="textarea"
         rows="1"
         class="ask-input"
-        :value="displayValue"
+        :value="modelValue"
         :placeholder="placeholder"
         :aria-label="placeholder"
         @keydown="onKeydown"

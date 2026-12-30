@@ -21,20 +21,22 @@ async function login(page: Page, email: string = OWNER): Promise<void> {
   await expect(page.locator(".stat-value").first()).toBeVisible({ timeout: 20_000 });
 }
 
-test("admin 概览：统计卡 + 配置 + 审计面板渲染", async ({ page }) => {
+test("admin 概览：默认核心指标 + Provider 状态，展开后配置/审计可用", async ({ page }) => {
   await login(page);
   await page.goto("/admin");
   await expect(page.locator(".admin-page")).toBeVisible({ timeout: 20_000 });
-  // 八张统计卡 + 用户表 + 配置卡 + 审计表
   await expect(page.locator(".stat")).toHaveCount(8, { timeout: 20_000 });
-  await expect(page.locator(".tbl").first()).toBeVisible();
-  await expect(page.locator(".role-grid .role-row")).toHaveCount(4);
+  await expect(page.locator(".providers")).toBeVisible();
+  await page.locator('[data-testid="admin-more-toggle"]').click();
+  await expect(page.locator(".tbl").first()).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".role-grid .role-row")).toHaveCount(4, { timeout: 20_000 });
 });
 
 test("管理端删号按钮仅 owner 可见（admin 看不到）", async ({ page, context }) => {
   // admin 登录：用户表行内只有封禁/解封，没有「删除账号」
   await login(page, ADMIN);
   await page.goto("/admin");
+  await page.locator('[data-testid="admin-more-toggle"]').click();
   await expect(page.locator(".tbl tbody tr").first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "删除账号" })).toHaveCount(0);
   // 封禁入口仍在（证明行内操作确实渲染了，不是整行缺失）
@@ -44,6 +46,7 @@ test("管理端删号按钮仅 owner 可见（admin 看不到）", async ({ page
   await context.clearCookies();
   await login(page, OWNER);
   await page.goto("/admin");
+  await page.locator('[data-testid="admin-more-toggle"]').click();
   await expect(page.locator(".tbl tbody tr").first()).toBeVisible({ timeout: 20_000 });
   await expect(page.getByRole("button", { name: "删除账号" }).first()).toBeVisible();
 });
@@ -57,13 +60,13 @@ test("admin/monitoring：SLI 卡 + 队列 + LLM 面板渲染", async ({ page }) 
   await expect(page.locator(".card").first()).toBeVisible();
 });
 
-test("developer：四 tab 渲染 + 快速开始 SDK 示例", async ({ page }) => {
+test("developer：四 tab 渲染 + 快速开始 HTTP 示例", async ({ page }) => {
   await login(page);
   await page.goto("/developer");
   await expect(page.locator(".dev-page")).toBeVisible({ timeout: 20_000 });
-  // 快速开始：三种语言示例（EP tabs 所有 pane 常驻 DOM——限定 #pane-quickstart）
+  // 快速开始：三种 HTTP 调用示例（EP tabs 所有 pane 常驻 DOM——限定 #pane-quickstart）
   await expect(page.locator("#pane-quickstart .snippet")).toHaveCount(3, { timeout: 20_000 });
-  // 切到集成 tab：Widget 片段与机器人卡片可达
+  // 切到集成 tab：Widget 卡片可达
   await page.locator(".el-tabs__item", { hasText: "集成" }).click();
   await expect(page.locator(".integrations .card").first()).toBeVisible({ timeout: 15_000 });
 });

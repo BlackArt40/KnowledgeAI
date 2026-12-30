@@ -47,11 +47,9 @@
     "rate-limiter-flexible": "^11.7.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "stripe": "^22.5.0",
     "swagger-ui-dist": "^5.36.0",
     "tesseract.js": "^5.1.1",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "yjs": "^13.6.33",
     "zod": "^4.6.7"
   },
   "devDependencies": {

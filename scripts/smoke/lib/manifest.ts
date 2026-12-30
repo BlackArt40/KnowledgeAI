@@ -43,7 +43,7 @@ export const SMOKE_MANIFEST: SmokeEntry[] = [
     note: "单镜像静态承载：/ -> home.html、SPA fallback、/api 不被吞、安全响应头（需要 pnpm build 产物）",
   }),
   infra("test-health", { note: "spawns a second production server to assert the 503 degraded path" }),
-  infra("test-integrations", { note: "spawns its own low-rate-limit :3100 instance (explicit CORS allowlist); the F17 assertions on :3000 expect production mode" }),
+  infra("test-integrations", { note: "Widget-only integration smoke against BASE_URL (no extra server spawn)" }),
   infra("test-oauth", { note: "mock OIDC server on :5092 + instance on :3100" }),
   infra("test-ocr-image", { prereq: ["ocr"] }),
   infra("test-ocr-scanned-pdf", { prereq: ["ocr"] }),
@@ -52,8 +52,6 @@ export const SMOKE_MANIFEST: SmokeEntry[] = [
     prereq: ["s3"],
     note: "MinIO/S3 全链路：save → 处理阶段回读（#161 回归）→ delete；未配置 S3_* 时 SKIP",
   }),
-  infra("test-sync", { note: "mock Notion/Confluence servers on :5090/:5091 + instance on :3100" }),
-  infra("test-vscode", { note: "starts its own instance on :3100" }),
 ];
 
 export const SMOKE_GROUPS: SmokeGroup[] = ["lib", "limits", "infra"];

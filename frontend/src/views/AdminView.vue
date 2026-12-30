@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// 管理后台：八张统计卡 + 收入趋势 + 用户列表（搜索/封禁·解封/删除）+ 系统配置
-// （模型/上传限制/注册/维护模式/2FA 角色矩阵）+ KB 监控表 + 速率限制看板 +
-// Provider 状态 + 安全审计（链完整性/action·actor 过滤）。owner/admin（AppShell
-// RouteGuard 兜底）。数据加载与写操作在 ./admin/useAdminView；写失败显示 actionError。
-import { Coin, Odometer, RefreshRight, CreditCard } from "@element-plus/icons-vue";
+// 管理后台：默认首屏只展示核心指标（8 张统计卡）+ Provider 状态；
+// 用户/系统配置、KB 监控、限流看板、收入趋势与安全审计收纳进默认折叠面板，
+// 点击「更多管理项」按需展开。owner/admin（AppShell RouteGuard 兜底）。
+import { ref } from "vue";
+import { Coin, Odometer, RefreshRight, CreditCard, WarningFilled } from "@element-plus/icons-vue";
 import type { SystemConfig } from "@/api/admin";
 import { useAdminView } from "./admin/useAdminView";
 import AdminUsersCard from "@/components/admin/AdminUsersCard.vue";
@@ -18,11 +18,12 @@ const {
   statCards, planLabel, maxRev, noRevenue,
 } = useAdminView();
 
+const moreOpen = ref(false);
+
 function updateConfig(next: SystemConfig) {
   config.value = next;
 }
 </script>
-
 <template>
   <div class="admin-page">
     <!-- 加载 / 失败 -->
@@ -98,121 +99,171 @@ function updateConfig(next: SystemConfig) {
         </div>
       </div>
 
-      <!-- 收入趋势 -->
+      <!-- Provider 状态（默认展开） -->
       <div class="card">
         <h2 class="card-title">
           <el-icon
             :size="14"
             class="title-ico"
           >
-            <Coin />
+            <WarningFilled />
           </el-icon>
-          {{ t("page.admin.revenueTrend") }}
+          {{ t("page.admin.providerStatus") }}
         </h2>
-        <div class="rev-chart">
-          <p
-            v-if="noRevenue"
-            class="rev-empty"
-          >
-            {{ t("page.admin.noRevenueDataYet") }}
-          </p>
+        <div class="providers">
           <div
-            v-for="r in overview!.revenueTrend"
-            :key="r.month"
-            class="rev-col"
+            v-for="p in providers"
+            :key="p.id"
+            class="provider"
           >
-            <div class="rev-bar-wrap">
-              <div
-                class="rev-bar"
-                :style="{ height: `${(r.revenue / maxRev) * 100}%` }"
-                :title="formatMoney(r.revenue)"
-              />
+            <div class="p-main">
+              <div class="p-head">
+                <span class="p-label">{{ p.label }}</span>
+                <span
+                  class="badge"
+                  :class="p.enabled ? 'ok' : 'muted'"
+                >{{ p.enabled ? t("page.admin.enabled") : t("page.admin.demoMode") }}</span>
+              </div>
+              <p
+                class="p-detail"
+                :title="p.detail"
+              >
+                {{ p.detail }}
+              </p>
             </div>
-            <span class="rev-month">{{ r.month }}</span>
           </div>
         </div>
       </div>
 
-      <div class="two-col">
-        <AdminUsersCard
-          v-model:search="search"
-          :users="filteredUsers"
-          :my-role="myRole"
-          :my-id="myId"
-          :format-relative="formatRelative"
-          :plan-label="planLabel"
-          :status-label="statusLabel"
-          @toggle-status="toggleUserStatus"
-          @remove="removeUser"
-        />
-        <AdminConfigCard
-          :config="config!"
-          :saving-cfg="savingCfg"
-          :role-options="ROLE_OPTIONS"
-          :patch-config="patchConfig"
-          :toggle-role="toggle2FARole"
-          @update:config="updateConfig"
-        />
-      </div>
+      <button
+        type="button"
+        class="admin-more-btn"
+        data-testid="admin-more-toggle"
+        :aria-expanded="moreOpen"
+        @click="moreOpen = !moreOpen"
+      >
+        <span>{{ moreOpen ? "−" : "+" }}</span>
+        <span>{{ t("page.admin.moreSections") }}</span>
+      </button>
 
-      <!-- KB 监控 -->
-      <div class="card">
-        <h2 class="card-title">
-          <el-icon
-            :size="14"
-            class="title-ico"
-          >
-            <Odometer />
-          </el-icon>
-          {{ t("page.admin.kbMonitor") }}
-        </h2>
-        <table class="tbl">
-          <thead>
-            <tr>
-              <th>{{ t("page.admin.name") }}</th>
-              <th>{{ t("page.admin.owner") }}</th>
-              <th>{{ t("page.admin.documents") }}</th>
-              <th>{{ t("page.admin.size") }}</th>
-              <th>{{ t("page.admin.queries") }}</th>
-              <th>{{ t("page.admin.status") }}</th>
-              <th>{{ t("page.admin.updated") }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="kb in kbs"
-              :key="kb.id"
+      <div
+        v-if="moreOpen"
+        class="admin-more-panel"
+      >
+        <!-- 收入趋势 -->
+        <div class="card">
+          <h2 class="card-title">
+            <el-icon
+              :size="14"
+              class="title-ico"
             >
-              <td class="u-name">
-                {{ kb.name }}
-              </td>
-              <td class="muted-cell">
-                {{ kb.owner }}
-              </td>
-              <td class="num">
-                {{ kb.docs }}
-              </td>
-              <td class="muted-cell">
-                {{ kb.size }}
-              </td>
-              <td class="num">
-                {{ kb.queries.toLocaleString() }}
-              </td>
-              <td>
-                <span
-                  class="badge"
-                  :class="kb.status === 'ready' ? 'ok' : kb.status === 'processing' ? 'warn' : 'bad'"
-                >{{ kbStatusLabel()[kb.status] }}</span>
-              </td>
-              <td class="muted-cell">
-                {{ formatRelative(kb.updatedAt) }}
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+              <Coin />
+            </el-icon>
+            {{ t("page.admin.revenueTrend") }}
+          </h2>
+          <div class="rev-chart">
+            <p
+              v-if="noRevenue"
+              class="rev-empty"
+            >
+              {{ t("page.admin.noRevenueDataYet") }}
+            </p>
+            <div
+              v-for="r in overview!.revenueTrend"
+              :key="r.month"
+              class="rev-col"
+            >
+              <div class="rev-bar-wrap">
+                <div
+                  class="rev-bar"
+                  :style="{ height: `${(r.revenue / maxRev) * 100}%` }"
+                  :title="formatMoney(r.revenue)"
+                />
+              </div>
+              <span class="rev-month">{{ r.month }}</span>
+            </div>
+          </div>
+        </div>
 
-      <div class="two-col">
+        <div class="two-col">
+          <AdminUsersCard
+            v-model:search="search"
+            :users="filteredUsers"
+            :my-role="myRole"
+            :my-id="myId"
+            :format-relative="formatRelative"
+            :plan-label="planLabel"
+            :status-label="statusLabel"
+            @toggle-status="toggleUserStatus"
+            @remove="removeUser"
+          />
+          <AdminConfigCard
+            :config="config!"
+            :saving-cfg="savingCfg"
+            :role-options="ROLE_OPTIONS"
+            :patch-config="patchConfig"
+            :toggle-role="toggle2FARole"
+            @update:config="updateConfig"
+          />
+        </div>
+
+        <!-- KB 监控 -->
+        <div class="card">
+          <h2 class="card-title">
+            <el-icon
+              :size="14"
+              class="title-ico"
+            >
+              <Odometer />
+            </el-icon>
+            {{ t("page.admin.kbMonitor") }}
+          </h2>
+          <table class="tbl">
+            <thead>
+              <tr>
+                <th>{{ t("page.admin.name") }}</th>
+                <th>{{ t("page.admin.owner") }}</th>
+                <th>{{ t("page.admin.documents") }}</th>
+                <th>{{ t("page.admin.size") }}</th>
+                <th>{{ t("page.admin.queries") }}</th>
+                <th>{{ t("page.admin.status") }}</th>
+                <th>{{ t("page.admin.updated") }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="kb in kbs"
+                :key="kb.id"
+              >
+                <td class="u-name">
+                  {{ kb.name }}
+                </td>
+                <td class="muted-cell">
+                  {{ kb.owner }}
+                </td>
+                <td class="num">
+                  {{ kb.docs }}
+                </td>
+                <td class="muted-cell">
+                  {{ kb.size }}
+                </td>
+                <td class="num">
+                  {{ kb.queries.toLocaleString() }}
+                </td>
+                <td>
+                  <span
+                    class="badge"
+                    :class="kb.status === 'ready' ? 'ok' : kb.status === 'processing' ? 'warn' : 'bad'"
+                  >{{ kbStatusLabel()[kb.status] }}</span>
+                </td>
+                <td class="muted-cell">
+                  {{ formatRelative(kb.updatedAt) }}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <!-- 速率限制 -->
         <div class="card">
           <div class="card-head">
@@ -335,53 +386,24 @@ function updateConfig(next: SystemConfig) {
           </div>
         </div>
 
-        <!-- Provider 状态 -->
-        <div class="card">
-          <h2 class="card-title">
-            <el-icon
-              :size="14"
-              class="title-ico"
-            >
-              <WarningFilled />
-            </el-icon>
-            {{ t("page.admin.providerStatus") }}
-          </h2>
-          <div class="providers">
-            <div
-              v-for="p in providers"
-              :key="p.id"
-              class="provider"
-            >
-              <div class="p-main">
-                <div class="p-head">
-                  <span class="p-label">{{ p.label }}</span>
-                  <span
-                    class="badge"
-                    :class="p.enabled ? 'ok' : 'muted'"
-                  >{{ p.enabled ? t("page.admin.enabled") : t("page.admin.demoMode") }}</span>
-                </div>
-                <p
-                  class="p-detail"
-                  :title="p.detail"
-                >
-                  {{ p.detail }}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <AdminAuditCard
+          v-model:audit-action="auditAction"
+          v-model:audit-actor="auditActor"
+          :audit="audit"
+          :format-relative="formatRelative"
+          @search="searchAudit"
+          @clear="clearAudit"
+        />
       </div>
-
-      <AdminAuditCard
-        v-model:audit-action="auditAction"
-        v-model:audit-actor="auditActor"
-        :audit="audit"
-        :format-relative="formatRelative"
-        @search="searchAudit"
-        @clear="clearAudit"
-      />
     </template>
   </div>
 </template>
 
 <style src="../styles/admin-view.css"></style>
+<style scoped>
+.provider-card .providers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.admin-more-btn { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 8px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: hsl(var(--foreground)); font-size: 13px; cursor: pointer; }
+.admin-more-btn:hover { border-color: hsl(var(--primary)); color: hsl(var(--primary)); }
+.admin-more-panel { display: grid; gap: 16px; }
+@media (max-width: 900px) { .provider-card .providers { grid-template-columns: 1fr; } }
+</style>

@@ -5,7 +5,7 @@ import { upgradeLegacyStores } from "./upgrade-legacy-stores";
 const g = globalThis as Record<string, unknown>;
 const keys = [
   "__KAI_KB_STORE__", "__KAI_TEAM_STORE__", "__KAI_SECURITY_STORE__",
-  "__KAI_BILLING_STORE__", "__KAI_NOTIF_STORE__",
+  "__KAI_USAGE_STORE__", "__KAI_NOTIF_STORE__",
 ];
 
 afterEach(() => {
@@ -38,13 +38,13 @@ describe("upgradeLegacyStores", () => {
     expect(current.sessions).toHaveLength(1);
   });
 
-  it("replaces obsolete billing / notifications singleton shapes", () => {
-    g.__KAI_BILLING_STORE__ = { orders: new Map(), seeded: true }; // pre-per-user maps
+  it("replaces obsolete usage / notifications singleton shapes", () => {
+    g.__KAI_USAGE_STORE__ = { subscriptionsByUser: new Map() }; // legacy billing store shape
     g.__KAI_NOTIF_STORE__ = { prefsByUser: new Map() }; // missing seededUsers
     upgradeLegacyStores();
-    const billing = g.__KAI_BILLING_STORE__ as { subscriptionsByUser?: unknown };
+    const usage = g.__KAI_USAGE_STORE__ as { usageByUser?: unknown };
     const notif = g.__KAI_NOTIF_STORE__ as { seededUsers?: Set<string> };
-    expect(billing.subscriptionsByUser).toBeInstanceOf(Map);
+    expect(usage.usageByUser).toBeInstanceOf(Map);
     expect(notif.seededUsers).toBeInstanceOf(Set);
   });
 

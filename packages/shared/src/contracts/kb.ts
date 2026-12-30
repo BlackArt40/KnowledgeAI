@@ -57,12 +57,6 @@ export const SaveDocContentRequest = z.object({
 });
 export type SaveDocContentInput = z.infer<typeof SaveDocContentRequest>;
 
-/** POST /api/knowledge-base/[id]/documents/[docId]/collab */
-export const CollabUpdateRequest = z.object({
-  update: z.string("缺少 update").min(1, "缺少 update"),
-});
-export type CollabUpdateInput = z.infer<typeof CollabUpdateRequest>;
-
 /** POST /api/knowledge-base/[id]/documents/[docId]/share —— 不传字段 = 永久/无密码/不限次 */
 export const DocShareRequest = z.object({
   expiresAt: z.number().nullable().optional(),

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getUsage, getSubscription, getWorkspaceUsage } from "@/lib/billing/store";
+import { getUsage, getWorkspaceUsage } from "@/lib/usage/store";
 import { getPlan } from "@kai/shared/billing/plans";
 import { listAllKbs, listDocuments } from "@/lib/kb/store";
 import { listTasks, listWorkspaceTasks } from "@/lib/agent/store";
@@ -14,8 +14,7 @@ export const dynamic = "force-dynamic";
 
 // GET /api/usage - usage meters for the CURRENT WORKSPACE (tenant):
 // per-workspace QA / agent counts + real storage & KB figures, with quotas
-// derived from the workspace plan. Per-user meters remain available through
-// the billing API.
+// derived from the workspace plan. Per-user meters and trends are returned alongside.
 export const GET = withRoute("GET /api/usage", handleGET);
 async function handleGET(req: Request) {
   const user = await getRequestUser(req);
@@ -66,12 +65,12 @@ async function handleGET(req: Request) {
       kbCount: kbs.length,
     },
     plan: ws?.plan ?? "free",
-    // per-user meters kept for the billing page
+    // per-user meters & 14-day trend
     userUsage: {
       ...getUsage(user.id),
       qaLimit: plan.qaLimit,
     },
-    userPlan: getSubscription(user.id).plan,
+    userPlan: ws?.plan ?? "free",
     members,
   });
 }
