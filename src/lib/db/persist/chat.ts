@@ -12,6 +12,7 @@
 // ---------------------------------------------------------------------------
 
 
+import type { Prisma } from "@prisma/client";
 import { getDb, isDbEnabled } from "../prisma";
 
 import { log } from "@/lib/observability/log";
@@ -94,7 +95,8 @@ export async function persistMessage(
           conversationId: convId,
           role: msg.role,
           content: msg.content,
-          citations: msg.citations ?? null,
+          // Prisma 7 类型层拒绝 Json? 裸 null，保留原运行时 SQL NULL 写入值。
+          citations: (msg.citations ?? null) as Prisma.InputJsonValue,
           createdAt: new Date(msg.createdAt),
         },
         create: {
@@ -102,7 +104,8 @@ export async function persistMessage(
           conversationId: convId,
           role: msg.role,
           content: msg.content,
-          citations: msg.citations ?? null,
+          // Prisma 7 类型层拒绝 Json? 裸 null，保留原运行时 SQL NULL 写入值。
+          citations: (msg.citations ?? null) as Prisma.InputJsonValue,
           createdAt: new Date(msg.createdAt),
         },
       }),
@@ -131,7 +134,8 @@ export async function persistMessageFeedback(
           conversationId: convId,
           role: msg.role,
           content: msg.content,
-          citations: msg.citations ?? null,
+          // Prisma 7 类型层拒绝 Json? 裸 null，保留原运行时 SQL NULL 写入值。
+          citations: (msg.citations ?? null) as Prisma.InputJsonValue,
           feedback: msg.feedback ?? null,
           feedbackNote: msg.feedbackNote ?? null,
           feedbackAt: msg.feedbackAt ? new Date(msg.feedbackAt) : null,

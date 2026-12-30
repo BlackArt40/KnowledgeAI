@@ -45,7 +45,7 @@ export async function hydrateTeam(): Promise<{ team: number; members: number; au
       };
       const ka = teamRow.kbAccess;
       if (ka && typeof ka === "object") {
-        for (const [k, v] of Object.entries(ka)) store.kbAccess.set(k, v);
+        for (const [k, v] of Object.entries(ka as Record<string, string>)) store.kbAccess.set(k, v);
       }
       // Restore per-KB member role overrides (kbId -> email -> role) -
       // They used to be memory-only and vanished on restart (drift).

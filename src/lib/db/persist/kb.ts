@@ -160,7 +160,7 @@ export async function persistDocs(
     vectorMissing: doc.vectorMissing ?? false,
     updatedAt: new Date(),
   });
-  // $transaction 在 PrismaClient shim 里声明为可选（真实 Client 有、测试假 db 可省）：
+  // $transaction 在真实 Client 上必有，测试替身可能省略：
   // 取到就用事务（整批回滚，不留中间态），取不到退化为并发 upsert。
   const ops = docs.map((doc) => {
     const data = row(doc);
