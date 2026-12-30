@@ -182,12 +182,10 @@ jobs:
       - name: Build
         run: pnpm --filter kai-frontend build
 
-  # ── 集成测试：生产构建承载 functional + api + performance + 延迟门禁 ────
-  # 全部打 `next start`（:3000）。dev server 的按需编译既让首次请求变慢（api
-  # 套件要靠重试兜住冷编译），又让延迟基线混入编译器，只能做粗筛；改成生产
-  # 构建后四条门禁共用一次构建：功能/接口/性能/延迟门禁各打各的路由。
-  # `pnpm build` 已包含 frontend 构建（build = frontend build + copy-vue-dist +
-  # next build），所以 preview 只需要起服务、不必再构建一次。
+  # ── 集成测试：生产构建承载 API 接口套件 + 延迟门禁 ───────────────────
+  # 全部打 `next start`（:3000 / :3100）。生产构建避免 dev server 按需编译拖慢
+  # 首请求并污染延迟基线。原 tests/functional 与 tests/performance 旧脚本已于
+  # 2026-12-30 退役（页面壳/交互由 Playwright 覆盖，延迟门禁由 load.mjs 承载）。
   integration:
     runs-on: ubuntu-latest
     env:
@@ -215,8 +213,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Generate Prisma Client
         run: npx prisma generate
-      # 复用 .next/cache（key 与 quality 同构，可跨 job 命中）；缓存按内容
-      # 寻址，命中旧条目不会产出错误产物。
       - name: Cache Next build
         uses: actions/cache@v4
         with:
@@ -231,11 +227,9 @@ jobs:
             tail -60 /tmp/build.log || true
             exit 1
           fi
-      # V6：Next 纯 API——页面由 frontend dist 的 vite preview（:4173）承载
-      - name: Start production server (:3000) + preview (:4173)
+      - name: Start production server (:3000)
         run: |
           pnpm start > /tmp/prod-server.log 2>&1 &
-          pnpm --filter kai-frontend exec vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
           ready=""
           for i in $(seq 1 60); do
             if curl -sf http://localhost:3000/api/health > /dev/null; then ready=1; break; fi
@@ -246,22 +240,11 @@ jobs:
             echo "--- prod-server.log (tail 60) ---"; tail -60 /tmp/prod-server.log || true
             exit 1
           fi
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:4173/ > /dev/null && break
-            sleep 2
-          done
-          curl -sf http://localhost:4173/ > /dev/null
-      - name: Functional tests
-        run: node tests/functional/functional-test.mjs
       - name: API tests
         run: node tests/api/api-test.mjs
-      - name: Performance tests
-        run: node tests/performance/performance-test.mjs
-      # 批 4：真实延迟门禁 —— 复用上面那份生产构建，但**必须另起一个进程**：
-      # 性能套件会把 admin store 的 rateLimitPerMin 改小（PATCH /api/admin/config），
-      # 同一进程上 10 并发的分位数会变成限流器的响应时间而不是路由的。
+      # 真实延迟门禁：另起 :3100 进程，避免与上面 API 套件共享 admin 限流/状态窗口。
       # next start 下同机实测 health 21ms / list 22ms（4 核 runner，10 并发），
-      # 阈值取 150/400 留 7×/18× 余量。若持续远低于阈值，可按实测再收紧。
+      # 阈值取 150/400 留 7×/18× 余量。
       - name: Latency gate on production build (:3100)
         run: |
           PORT=3100 pnpm start > /tmp/gate-server.log 2>&1 &
@@ -280,17 +263,14 @@ jobs:
             --p95-health 150 --p95-api 400 \
             --duration 10 --connections 10 --sse 5
 
-  # ── 验收 smoke：scripts/smoke/ 下的验收套件（scripts/smoke/run-all.ts） ──
-  # 顺序有讲究：limits 组断言文档默认限流档位（anon 20 < kb 60 < user 200 <
-  # key 500），必须先在没有抬高限流的 server 窗口上跑；之后写入 .env.local
-  # 抬高限流并重启 dev，供 http/ui 组使用。http/ui 还要 --elevate：
-  # /api/chat 的路由内 user 档位取 admin store 的 60/min，不受 RATE_LIMIT_PER_MIN
-  # 影响，不抬高会被同窗口内多脚本累积触发 429。
+  # ── 验收 smoke：lib（test-parser）+ limits（默认限流档位） ──────────────
+  # http / ui 组已于 2026-12-30 退役：核心断言由 Vitest 与 Playwright 覆盖。
+  # limits 组断言文档默认限流档位（anon 20 < kb 60 < user 200 < key 500），
+  # 必须跑在未抬高限流的 dev server 上。
   smoke:
     runs-on: ubuntu-latest
     # main 的 push 不跑：PR 已对 squash 前的同一棵代码树跑过全量（squash 不改
-    # 内容），重跑一遍只是把合并后的等待时间从 ~3.5 分钟拉到 ~8 分钟。
-    # 需要复验时 `gh workflow run ci.yml --ref main`（workflow_dispatch 会跑）。
+    # 内容）。需要复验时 `gh workflow run ci.yml --ref main`。
     if: github.event_name != 'push'
     steps:
       - uses: actions/checkout@v7
@@ -308,9 +288,8 @@ jobs:
       - name: Generate Prisma Client
         run: npx prisma generate
 
-      # lib 组不需要 server（解析/分块/检索/日志/主题等纯逻辑）
       - name: Smoke - lib group (no server needed)
-        run: npx tsx scripts/smoke/run-all.ts --group lib --parallel 2
+        run: npx tsx scripts/smoke/run-all.ts --group lib
 
       - name: Start dev server (documented default limits)
         run: |
@@ -321,72 +300,8 @@ jobs:
           done
           curl -sf http://localhost:3000/api/health > /dev/null
 
-      # limits 组只打 :3000 的默认档位，不需要 :4173。前端构建（~17s）在这里
-      # 后台起跑，与 limits 组重叠；构建结果用退出码文件跨 step 传递（wait
-      # 只能等同一个 shell 的子进程，而每个 step 是独立 shell）。
-      - name: Kick off frontend build in the background
-        run: |
-          ( pnpm --filter kai-frontend build > /tmp/fe-build.log 2>&1; echo $? > /tmp/fe-build.exit ) &
-
-      # 断言分层顺序与 Retry-After，必须跑在 .env.example 的默认档位窗口上
       - name: Smoke - limits group (default rate-limit tiers)
         run: npx tsx scripts/smoke/run-all.ts --group limits
-
-      - name: Raise rate limits and allow loopback webhook targets
-        run: |
-          cat >> .env.local <<'EOF'
-          # CI smoke: 抬高限流避免多脚本累积触发 429；放行回环地址供 webhook
-          # 接收端（仅非生产生效，见 src/lib/security/ssrf.ts）。
-          RATE_LIMIT_PER_MIN=2000
-          RATE_LIMIT_ANON_PER_MIN=2000
-          RATE_LIMIT_KEY_PER_MIN=5000
-          RATE_LIMIT_KB_PER_MIN=2000
-          RATE_LIMIT_INTEGRATION_PER_MIN=5000
-          RATE_LIMIT_AGENT_PER_MIN=500
-          SSRF_ALLOW_PRIVATE_HOSTS=true
-          EOF
-          pkill -f "next dev" 2>/dev/null || true
-          for i in $(seq 1 20); do
-            curl -sf http://localhost:3000/api/health > /dev/null || break
-            sleep 1
-          done
-          pnpm dev > /tmp/dev.log 2>&1 &
-          for i in $(seq 1 60); do
-            curl -sf http://localhost:3000/api/health > /dev/null && break
-            sleep 2
-          done
-          curl -sf http://localhost:3000/api/health > /dev/null
-
-      # V8 修正：preview 提前到 http 组之前——test-openapi 的 /docs 断言打
-      # PAGE_URL(:4173)，http 组在 preview 缺席时会 ECONNREFUSED（本地 preview
-      # 常驻所以从未暴露）。ui 组复用同一 preview。
-      - name: Wait for frontend build + start preview
-        run: |
-          for i in $(seq 1 180); do [ -f /tmp/fe-build.exit ] && break; sleep 1; done
-          if [ "$(cat /tmp/fe-build.exit 2>/dev/null)" != "0" ]; then
-            echo "::error::frontend build failed (exit=$(cat /tmp/fe-build.exit 2>/dev/null))"
-            tail -40 /tmp/fe-build.log || true
-            exit 1
-          fi
-          pnpm --filter kai-frontend exec vite preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:4173/ > /dev/null && break
-            sleep 2
-          done
-          curl -sf http://localhost:4173/ > /dev/null
-
-      # 注意：http 与 ui 两组**故意串行**。两组虽然打不同端口（:3000 / :4173），
-      # 但都是 CPU 密集（Next dev + 解析/嵌入 + Chrome/CDP）。2026-10-23 实测并行
-      # 一次：http 组从 291s 涨到 820s，并出现 test-sdk 180s 超时（断言 9/9 全过却
-      # 被 runner 掐断）、monitoring/webhooks/graph-rag/multimodal 断言失败；同机器
-      # 串行复跑 test-monitoring 32s 全绿。runner 只有 4 核，别再并行这两组。
-      - name: Smoke - http group
-        run: npx tsx scripts/smoke/run-all.ts --group http --elevate 5000
-
-      # ui 组用 CDP 驱动 Chrome（runner 自带 /usr/bin/google-chrome）；
-      # 页面由上方已拉起的 vite preview（:4173，frontend dist）承载
-      - name: Smoke - ui group
-        run: npx tsx scripts/smoke/run-all.ts --group ui --elevate 5000
 
       - name: Upload smoke reports on failure
         if: failure()

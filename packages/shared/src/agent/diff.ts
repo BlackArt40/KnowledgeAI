@@ -66,14 +66,3 @@ export function diffLines(oldText: string, newText: string): DiffLine[] {
   }
   return out;
 }
-
-/** Summary of a diff: counts of added / removed / unchanged lines. */
-export function diffSummary(diff: DiffLine[]): { added: number; removed: number; unchanged: number } {
-  let added = 0, removed = 0, unchanged = 0;
-  for (const d of diff) {
-    if (d.op === "add") added++;
-    else if (d.op === "remove") removed++;
-    else unchanged++;
-  }
-  return { added, removed, unchanged };
-}

@@ -1,107 +1,42 @@
 // Inventory of the acceptance smoke scripts, consumed by scripts/smoke/run-all.ts.
 //
 // Groups describe the runtime prerequisite:
-//   lib    - pure library / static scans, no server
-//   http   - needs a live dev server at BASE_URL (default http://localhost:3000)
+//   lib    - pure library / real parser checks, no server
 //   limits - needs the server running the DOCUMENTED default rate-limit tiers
 //            (anon 20 / kb 60 / user 200 / key 500) - run it in its own step,
 //            never alongside a server whose limits were raised for the suite
-//   ui     - needs the server + a Chrome/Chromium binary for CDP driving
-//   infra  - needs its own extra server/credentials (DB, mock OIDC...).
+//   infra  - needs its own extra server/credentials (DB, S3, mock OIDC...).
 //            The smoke-infra CI job builds and runs `pnpm start`, then invokes
 //            --group infra; scripts that need isolation spawn their own :3100.
-export type SmokeGroup = "lib" | "http" | "limits" | "ui" | "infra";
+//
+// 2026-12-30 精简：http / ui 两组已退役（核心断言由 Vitest 路由/库单测与
+// Playwright e2e 承载），smoke 只保留 lib（真 OCR/格式解析）、limits（限流阶梯）
+// 与 infra（真 S3/OIDC/DB/进程拓扑等外部协议）。
+export type SmokeGroup = "lib" | "limits" | "infra";
 
-export type SmokePrereq =
-  | "chrome"
-  | "ocr"
-  | "go"
-  | "python"
-  | "db"
-  | "s3";
+export type SmokePrereq = "ocr" | "db" | "s3";
 
 export interface SmokeEntry {
   id: string;
   group: SmokeGroup;
-  /** Overrides `${id}.ts` (e.g. the .tsx renderer test, or the .mjs UI scripts). */
-  file?: string;
   prereq?: SmokePrereq[];
   /** Per-script timeout override in ms (default 180000). */
   timeoutMs?: number;
   note?: string;
 }
 
-const http = (id: string, extra: Partial<SmokeEntry> = {}): SmokeEntry => ({ id, group: "http", ...extra });
 const limits = (id: string, extra: Partial<SmokeEntry> = {}): SmokeEntry => ({ id, group: "limits", timeoutMs: 300000, ...extra });
 const lib = (id: string, extra: Partial<SmokeEntry> = {}): SmokeEntry => ({ id, group: "lib", ...extra });
-const ui = (id: string, extra: Partial<SmokeEntry> = {}): SmokeEntry => ({ id, group: "ui", file: `${id}.mjs`, timeoutMs: 240000, ...extra });
 const infra = (id: string, extra: Partial<SmokeEntry> = {}): SmokeEntry => ({ id, group: "infra", timeoutMs: 300000, ...extra });
 
 export const SMOKE_MANIFEST: SmokeEntry[] = [
   // ── lib: no server ───────────────────────────────────────────────────
-  // lib 组只保留 test-parser（真实 tesseract/.tessdata + 各格式解析验收）。
-  // 其他 lib smoke 已全部退役并把断言迁入 src/lib/** 与 packages/shared/** 单测：
-  //   第一批（2026-12-22）：test-2fa / test-chunker / test-conversation /
-  //   test-hybrid-search / test-strip-html / test-fallback / test-is-scanned；
-  //   第二批（2026-12-22）：test-agent-graph / test-cleanup / test-external-sources /
-  //   test-i18n-coverage / test-logging-sink / test-routing / test-sentry / verify-imports。
-  // 映射明细见 docs/architecture/engineering-guide.md §4。
   lib("test-parser", { note: "self-skips the OCR assertions when .tessdata/ packs are absent" }),
 
-  // ── http: live server (demo mode) ────────────────────────────────────
-  // Order matters: scripts with side effects on the shared in-memory store
-  // (test-2fa-http enables 2FA for admin) or that deliberately exhaust a
-  // rate-limit window (test-rate-limit) run LAST.
-  http("test-audit-encrypt"),
-  http("test-chat-enhance"),
-  http("test-chunked-upload"),
-  http("test-global-search"),
-  http("test-graph-rag"),
-  http("test-kb-permissions"),
-  http("test-kb-share", {
-    note: "库级公开分享：密码/过期/次数/撤销 + private 文档隐藏 + passwordHash 不泄露",
-  }),
-  http("test-team-admin", {
-    note: "相对权限/角色同步/KB 共享权限/封禁即时生效；脚本内恢复所有种子角色与状态",
-  }),
-  http("test-team-activity", {
-    note: "团队活动流（审计合并/分类/搜索/CSV）+ 角色变更通知 + 通知 SSE + 偏好静音",
-  }),
-  http("test-logging", { note: "static scan for console.* in server code + /api/admin/logs" }),
-  http("test-monitoring"),
-  http("test-multimodal", { note: "image-text assertions self-skip when OCR packs are absent" }),
-  http("test-openapi"),
-  // V6：test-pwa 退役——原脚本探活 :3000 的页面路径（Next 页面层已删）；
-  // 真 SW 注册/缓存验证已由 ui 组 test-mobile-pwa（打 preview）以 27/27 覆盖。
-  http("test-realtime"),
-  http("test-report-enhance"),
-  http("test-sdk", { prereq: ["go", "python"], note: "runs the JS/Python/Go SDKs against the live server" }),
-  http("test-theme"),
-  http("test-webhooks", {
-    note: "registers a receiver on 127.0.0.1 - needs SSRF_ALLOW_PRIVATE_HOSTS=true on the server and NODE_ENV=development (dev/test only; any other NODE_ENV stays strict)",
-  }),
-  http("test-workspaces"),
-
   // ── limits: server must run the DOCUMENTED default tiers ─────────────
-  // (anon 20 < kb 60 < user 200 < key 500). The script aligns the admin-store
-  // user tier with the env value itself, then restores the demo default.
   limits("test-rate-limit", {
     note: "asserts the tier ordering anon 20 < kb 60 < user 200 < key 500 - run against a server with .env.example defaults, not a raised window",
   }),
-  http("test-2fa-http", {
-    note: "STATEFUL: leaves admin@knowledgeai.dev with 2FA enabled in the server's in-memory store - keep it LAST in the group, and restart `pnpm dev` before re-running the suite",
-  }),
-
-  // ── ui: server + Chrome via CDP ──────────────────────────────────────
-  ui("test-chat-enhance-ui", { prereq: ["chrome"] }),
-  ui("test-global-search-ui", { prereq: ["chrome"] }),
-  ui("test-graph-ui", { prereq: ["chrome"] }),
-  ui("test-i18n", { prereq: ["chrome"] }),
-  ui("test-mobile-pwa", { prereq: ["chrome"] }),
-  ui("test-monitoring-ui", { prereq: ["chrome"] }),
-  ui("test-multimodal-ui", { prereq: ["chrome"] }),
-  ui("test-theme-ui", { prereq: ["chrome"] }),
-  ui("test-widget-ui", { prereq: ["chrome"] }),
 
   // ── infra: brings its own server / external dependency ───────────────
   infra("test-single-image", {
@@ -121,12 +56,12 @@ export const SMOKE_MANIFEST: SmokeEntry[] = [
   infra("test-vscode", { note: "starts its own instance on :3100" }),
 ];
 
-export const SMOKE_GROUPS: SmokeGroup[] = ["lib", "http", "limits", "ui", "infra"];
+export const SMOKE_GROUPS: SmokeGroup[] = ["lib", "limits", "infra"];
 
 /**
  * Groups `--group all` expands to. `limits` is intentionally excluded: it asserts
  * the documented DEFAULT rate-limit tiers (anon 20 < kb 60 < user 200 < key 500),
- * which conflicts with the `--elevate` that http/ui need to avoid 429 cascades in
- * a shared server window - run it explicitly with `--group limits`.
+ * which conflicts with servers started with raised limits - run it explicitly with
+ * `--group limits`.
  */
-export const SMOKE_ALL_GROUPS: SmokeGroup[] = ["lib", "http", "ui", "infra"];
+export const SMOKE_ALL_GROUPS: SmokeGroup[] = ["lib", "infra"];

@@ -18,7 +18,7 @@
 | 主题增强 | 系统 / 亮 / 暗三模式（跟随系统实时切换）/ 高对比度模式（WCAG AA）/ 主题切换动画 / Workspace 级品牌色（6 色板，owner 定制，DB 持久化） | 自研主题引擎 + CSS 变量令牌单源（frontend tokens.css）+ matchMedia 监听 + 客户端品牌注入 |
 | 应用监控 | 分布式追踪（API→RAG→LLM 全链路 span 树）/ QPS·错误率·延迟 P50/P95/P99 仪表盘 / LLM Token·成本·模型分布 / 前端+后端错误自动上报 Sentry | 自研 ALS 追踪 + 内存 SLI 存储 + Sentry Envelope 零依赖直投（SENTRY_DSN 门控） |
 | 结构化日志 | JSON 结构化日志 / requestId 全链路串联（X-Trace-Id）/ 分级过滤 / 敏感字段自动脱敏（含嵌套）/ Loki 聚合 / 管理端日志查询 | pino（LOG_LEVEL / LOG_REDACT_KEYS / LOG_LOKI_URL 门控）+ Edge/浏览器同构适配 + /api/admin/logs |
-| CI/CD | CI 七 job（quality：typecheck·迁移漂移校验·迁移重放·真库回归·lint·构建 / unit：单测+覆盖率门槛 / frontend：前端 typecheck·lint·vitest·build / integration：集成三套件 / e2e：Playwright 根 + 前端双套件 / smoke：验收 smoke / smoke-infra：基建 smoke；另有两个独立 workflow：生产蓝绿发布、视觉基线）/ 依赖漏洞审计（critical 阻断）/ 单镜像（Vue 页面 + Next API）GHCR 推送 / 生产手动审批蓝绿切换（健康检查门 + 自动回滚） | vitest（按目录 ratchet，明细见 `vitest.config.ts`）+ Playwright（双套件）+ pnpm audit + buildx/GHCR + 蓝绿脚本（secrets 门控） |
+| CI/CD | CI 七 job（quality：typecheck·迁移漂移校验·迁移重放·真库回归·lint·构建 / unit：单测+覆盖率门槛 / frontend：前端 typecheck·lint·vitest·build / integration：API 接口套件 + 延迟门禁 / e2e：Playwright 根 + 前端双套件 / smoke：验收 smoke / smoke-infra：基建 smoke；另有两个独立 workflow：生产蓝绿发布、视觉基线）/ 依赖漏洞审计（critical 阻断）/ 单镜像（Vue 页面 + Next API）GHCR 推送 / 生产手动审批蓝绿切换（健康检查门 + 自动回滚） | vitest（按目录 ratchet，明细见 `vitest.config.ts`）+ Playwright（双套件）+ pnpm audit + buildx/GHCR + 蓝绿脚本（secrets 门控） |
 | 健康检查 | 存活探针（/api/health，与依赖解耦）/ 就绪探针（DB·Redis·LLM 连通性，不可用返回 503）/ 数据库检查 / 就绪失败自动告警（站内通知 admin + 日志 + Sentry）/ Docker·K8s 三探针配置 | 真实连通性探测（SELECT 1 / Redis connect / /models）+ 转移告警状态机（10 分钟重报去重） |
 | 开放 API | OpenAPI 3.0 规范 + `/docs` Swagger UI 交互式文档 / 单 API 面 `/api/*`（KB·流式问答·Agent·Webhook，API Key scope 强制）/ Webhook 事件推送（kb.ready·agent.completed·usage.alert，HMAC 签名 + 队列重试 + 死信）/ 三语言官方 SDK(JavaScript / Python / Go)/ 开发者门户（用量统计 + Webhook 管理 + 集成市场） | zod 契约生成 OpenAPI + swagger-ui-dist + scope 校验 + webhook-deliver 队列 + 零依赖 SDK |
 | 集成市场 | Embeddable Widget（单文件独立部署）/ Slack·飞书·钉钉群机器人（token 哈希鉴权 + 独立限流）/ Chrome 扩展（右键选中即问答）/ n8n·Zapier（API + Webhook 工作流） | 自包含 JS 组件 + 平台消息适配器 + MV3 扩展 + CORS 放行 |
@@ -165,7 +165,7 @@ integrations/           # 集成产品（Chrome 扩展 / VS Code 扩展 / Embedd
 | 文件存储 | `S3_ENDPOINT` `S3_BUCKET` | S3 / MinIO / R2 | 本地文件系统 |
 | 支付 | `STRIPE_SECRET_KEY` | Stripe Checkout | 模拟支付 |
 | 限流 | `RATE_LIMIT_PER_MIN` `RATE_LIMIT_ANON_PER_MIN` `RATE_LIMIT_KEY_PER_MIN` `RATE_LIMIT_KB_PER_MIN` `RATE_LIMIT_AGENT_PER_MIN` `RATE_LIMIT_INTEGRATION_PER_MIN` `RATE_LIMIT_SHARE_PER_MIN` `RATE_LIMIT_AUTH_EMAIL_PER_MIN` | Redis 存储 + 固定 60s 窗口（分级：匿名/用户/API Key/KB/Agent/集成/分享/邮件触发端点） | 内存限流 |
-| 外部数据源 | `TAVILY_API_KEY` `SERPAPI_KEY` `BRAVE_SEARCH_KEY` `GITHUB_TOKEN` | Tavily / SerpAPI / Brave / ArXiv / GitHub | 模拟外部结果 |
+| 外部数据源 | `TAVILY_API_KEY` `SERPAPI_KEY` `BRAVE_SEARCH_KEY` `GITHUB_TOKEN` | Tavily / SerpAPI / Brave / ArXiv / GitHub | 返回空列表（不伪造外部来源）；ArXiv 免费常开 |
 | 密钥加密 | `AUTH_SECRET` | AES-256-GCM + HKDF（API Key / 模型 Key 密文落库，密码 PBKDF2） | 固定 dev key |
 
 ```bash
@@ -200,7 +200,7 @@ pnpm test:unit                         # vitest + 按目录覆盖率 ratchet（�
 pnpm test:smoke                        # 验收 smoke 的 lib 组（现仅 test-parser；其余分组见 tsx scripts/smoke/run-all.ts --help）
 pnpm test:db                           # 真库回归（需 DATABASE_URL，无库时整体 SKIP）
 pnpm verify:migrations                 # 空库重放迁移 + 破坏性语句扫描（需 DATABASE_URL）
-pnpm test:integration                  # 集成三套件（需先启动 pnpm dev + 前端 preview）
+pnpm test:integration                  # API 接口集成套件（需先启动 :3000 服务）
 pnpm test:e2e                          # Playwright 根套件（前端套件：pnpm -C frontend test:e2e）
 ```
 
@@ -209,8 +209,8 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 | 套件 | 路径 / 命名 | 日常命令 | 说明 |
 | --- | --- | --- | --- |
 | 单元 / 组件测试 | `src/lib/**/*.test.ts`、`frontend/src/**/*.test.ts` | `pnpm test:unit`、`pnpm -C frontend test` | Vitest 同级放置，随源码一起类型检查与覆盖率 ratchet |
-| 集成 / 性能 / 端到端 | `tests/*/*-test.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e` | 独立 Node 脚本需 dev/preview 或生产服务；Playwright 用例由配置自动拉起服务 |
-| 验收 smoke | `scripts/smoke/test-*.ts`、`scripts/smoke/test-*.mjs` | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`（分组 + 前置条件）；`lib` 组现仅保留 `test-parser`（真实 OCR/格式验收），其余 lib smoke 已迁入单测 |
+| API 接口 / 端到端 / 延迟门禁 | `tests/api/api-test.mjs`、`scripts/performance/load.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e`、`pnpm test:perf` | API 脚本需 :3000 服务；Playwright 用例由配置自动拉起服务 |
+| 验收 smoke | `scripts/smoke/test-*.ts`（仅 `lib` / `limits` / `infra` 三组） | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`；只保留 `test-parser`（真 OCR/格式）、`test-rate-limit`（限流阶梯）与 `infra`（真外部协议），`http`/`ui` 组已退役并迁入 Vitest/Playwright |
 
 按改动类型选**最小必跑**（完整版见[工程上手指南](docs/architecture/engineering-guide.md)）：
 
@@ -219,10 +219,10 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 | 任意提交前 | `pnpm lint && npx tsc --noEmit`（前端改动加 `pnpm -C frontend lint && pnpm -C frontend typecheck`） |
 | `src/lib/**` 业务逻辑 | `pnpm test:unit`（或 `npx vitest run <path>`） |
 | 前端组件 / composable / 文案 | `pnpm -C frontend test` 与 `pnpm test:unit`（含 i18n UI 覆盖守卫） |
-| API 路由 / 契约 / 权限 | 对应 `*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时起 `pnpm dev` 后跑相关 smoke 组（`http`/`ui`/`limits`/`infra`） |
+| API 路由 / 契约 / 权限 | 对应 `*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时跑 `limits`（默认限流服务）或 `infra` smoke 组 |
 | 落库字段 / 迁移 | `npx prisma migrate dev --name <desc>` → `pnpm verify:migrations` → `pnpm test:db`（需 `DATABASE_URL`） |
 | 页面主流程 | `pnpm test:e2e` 与 `pnpm -C frontend test:e2e` |
-| 限流 / Redis / 队列 / 存储 | `npx tsx scripts/smoke/run-all.ts --group <http\|limits\|ui\|infra>`（`limits` 需单独跑） |
+| 限流 / Redis / 队列 / 存储 | `npx tsx scripts/smoke/run-all.ts --group <limits\|infra>`（`limits` 需在默认档位服务上单独跑） |
 
 - 生产镜像构建（`Dockerfile`）在 `pnpm build` 之前显式执行 `tsc --noEmit` 与 `vue-tsc`：`next.config.ts` 关闭了 `next build` 内嵌类型检查以省时，类型门禁由 CI 与镜像构建两道承担。
 - schema 变更必须用 `npx prisma migrate dev --name <desc>` 生成迁移（CI 有漂移检查）；新增环境变量需同步 `.env.example`。
