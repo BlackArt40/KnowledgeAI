@@ -72,9 +72,9 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 | 任意代码提交前 | `pnpm lint && npx tsc --noEmit` | 前端改动再加 `pnpm -C frontend lint && pnpm -C frontend typecheck`；导出卫生跑 `pnpm check:dead-exports`（CI quality 同门禁） |
 | `src/lib/**` 业务逻辑 | 受影响文件的 vitest：`pnpm test:unit`（或 `npx vitest run <path>`） | 覆盖率按目录 ratchet，见 `vitest.config.ts` |
 | 前端组件 / composable / 文案 | `pnpm -C frontend test` 与 `pnpm test:unit`（含 i18n UI 覆盖守卫） | 组件测试与源码同级 |
-| API 路由 / 契约 / 权限 | 对应 `src/lib/**/*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时跑 `limits`（默认限流服务）或 `infra` smoke 组 | 新 smoke 脚本必须登记到 `scripts/smoke/lib/manifest.ts` |
+| API 路由 / 契约 / 权限 | 对应 `src/lib/**/*-route.test.ts`、`authz-matrix.test.ts`；跨路由真实服务链路跑 `pnpm test:integration`；需要默认限流或外部协议时跑 `limits` / `infra` smoke 组 | HTTP 集成测试位于 `tests/integration/`（Vitest，打 `KAI_TEST_BASE` 生产服务）；新 smoke 脚本必须登记到 `scripts/smoke/lib/manifest.ts` |
 | 落库字段 / 迁移 | `prisma migrate dev` 生成迁移；`pnpm verify:migrations`（需 `DATABASE_URL`）；`pnpm test:db` | 无库时 `test:db` 整体跳过 |
-| 页面主流程 / 权限 UI | `pnpm test:e2e`（根）与 `pnpm -C frontend test:e2e` | Playwright 会自动拉起服务 |
+| 页面主流程 / 权限 UI | `pnpm test:e2e`（根）与 `pnpm -C frontend test:e2e` | 两套 Playwright 均打生产单镜像 `next start`（`public/` Vue 页 + `/api/**`），CI 先完整 `pnpm build` |
 | 限流 / Redis / 队列 / 存储 | 相应 smoke 分组：`npx tsx scripts/smoke/run-all.ts --group <limits|infra>` | `limits` 组需在默认档位服务上单独跑 |
 
 **已退役的 lib smoke**（2026-12-22；断言已迁移/覆盖于对应单测，lib 组现仅保留 `test-parser`）：
@@ -87,6 +87,8 @@ Vue (frontend/src, :5173 dev / public/ in prod)
   `test-routing`（↔ `kb/meta.test.ts` + `rag/parser.test.ts` + `rag/ocr.test.ts`）、`verify-imports`（↔ `rag/imports.test.ts`）。
 - `test-parser` 保留为真实 tesseract / `.tessdata` 与各格式（PDF/XLSX/DOCX/OCR）的集成验收；OCR 分支逻辑已由 `rag/ocr.test.ts` 的 mock 单测覆盖。
 - **2026-12-30 `http` / `ui` smoke 退役**：原 `http` 19 个与 `ui` 9 个 CDP 脚本与 Vitest 路由/库单测、Playwright 双套件大量重复，且在 CI 并行资源下放大耗时与抖动，已全部删除并清理专属辅助（`chrome.mjs`、`sdk-smoke-*`、`resolvePageBase`、runner 的 `--elevate`/`PAGE_URL` 逻辑）。删除前补了三处覆盖缺口：`src/lib/kb/global-search-route.test.ts`（`/api/search` 私有文档/跨租户/角色过滤）、`src/lib/kb/recommend-route.test.ts`（KB 推荐评分与排除当前库）、`src/lib/crypto.test.ts`（AES-256-GCM 往返/篡改/密钥轮换）。smoke 现只保留 `lib`（`test-parser`）、`limits`（`test-rate-limit`）与 `infra`（外部协议/独立实例拓扑）三组。
+
+- **2026-12-30 C4 测试层统一**：测试收敛为三层——Vitest（单测/契约 + `tests/db` 真库集成 + `tests/integration` HTTP 集成）、针对生产构建单镜像的 Playwright E2E（根与 `frontend/` 均只跑 `next start`）、仅保留外部沙箱/真 OCR/限流阶梯的 smoke（`lib`/`limits`/`infra`）。`tests/api/api-test.mjs` 与 `tests/helpers.mjs` 已删除并迁移到 `tests/integration/api.test.ts`（`vitest.integration.config.ts`，无 coverage 阈值、60s 超时、文件串行）；旧的 `vite preview :4173` 与 `vite dev :5173` + `next dev :3000` E2E 拓扑同步退役。
 
 **暂缓项与覆盖边界**：
 - 变异测试（Stryker）登记为暂缓；触发条件：`auth` / `usage` 用例继续增长后仍出现漏出缺陷，再只对这两个目录接入。

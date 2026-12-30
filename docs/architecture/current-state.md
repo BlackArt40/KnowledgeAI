@@ -98,6 +98,7 @@ pnpm start                  # :3000，页面与 API 同源
 - 覆盖率按 `vitest.config.ts` 的 per-directory ratchet；文档不再复述固定百分比。
 - 分支保护：7 个 required check，0 approvals（solo maintainer）。
 - `quality` 的 `pnpm build` 已覆盖 Vue 构建 + copy + Next 构建；不需要单独前端构建 job。
+- 测试为三层结构：Vitest（单测 + `test:db` 真库 + `test:integration` HTTP 接口，后者打运行中的生产服务）、Playwright（根与前端套件均只打 `next start` 生产单镜像）、少量 smoke（`lib`/`limits`/`infra`）；裸 `.mjs` API 脚本与 `vite preview`/`vite dev` 测试拓扑已退役。
 - `docs/`（除进仓库的 `architecture/adr/`、`current-state.md`、`engineering-guide.md`）、`deliverables/`、`.vitepress/`、`AGENTS.md` 只是本机文档（已加入 `.gitignore` 排除），**不进仓库**；仓库内只保留 `README.md` 与上述 `docs/architecture/` 文档，API 文档以运行时的 `/docs` 与 `GET /api/openapi.json` 为准。frontmatter / env-parity 只在本机有意义，不要接回 CI。VitePress `docs:*` scripts 与 `vitepress`/`mermaid` 依赖已于 2026-12-30 从仓库移除（干净 clone 无配置本就跑不通，且属纯维护负担）。
 
 ## 6. 仓库地图

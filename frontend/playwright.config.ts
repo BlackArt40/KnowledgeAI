@@ -1,36 +1,50 @@
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-// V1 前端 e2e：页面由 vite dev（:5173）承载，/api 经 vite proxy 到 Next dev
-// （:3000，单体模式全量 API 可用）。webServer 数组自动拉起两端，本机已起则复用。
-// 与根 e2e 互补：根套件打 :4173 的构建产物（预渲染首页 + PWA 离线契约），
-// 本套件打 vite dev（:5173）覆盖 Vue 已接管路由。
+// 前端 Vue E2E 同样对齐生产单镜像：不再起 vite dev(:5173) + next dev(:3000)，
+// 而是只拉起生产 `next start`（由根 `pnpm build` 把 frontend/dist 拷入 public/），
+// 由 Next 同时服务 Vue 页面与 `/api/**`。本地 / CI 有构建产物时直接 `pnpm start`。
+const rootDir = fileURLToPath(new URL("..", import.meta.url));
+const baseURL = (process.env.BASE_URL || "http://localhost:3000").replace(/\/+$/, "");
+const port = new URL(baseURL).port || "3000";
+
+const hasBuild =
+  existsSync(join(rootDir, ".next", "BUILD_ID")) &&
+  existsSync(join(rootDir, "public", "home.html")) &&
+  existsSync(join(rootDir, "public", "index.html"));
+
 export default defineConfig({
   testDir: "e2e",
-  // 120s：首用例要承受 vite dev 冷启动编译（login 助手 waitFor 上限 90s），
-  // 60s 会把「慢」误判成「挂」（2026-12-12 PR #198 e2e flaky 实测）
+  // 生产构建页面首屏加载远快于 vite dev 冷编译，保留 120s 兜底慢 runner
   timeout: 120_000,
   expect: { timeout: 15_000 },
-  // dev server（双进程共享）负载下偶发超时 —— 本地重试 1 次压掉抖动
   retries: 1,
   fullyParallel: false,
   use: {
-    baseURL: "http://localhost:5173",
+    baseURL,
     locale: "zh-CN",
   },
   webServer: [
     {
-      // 套件 ~9 次登录会撞匿名限流（默认 20/min）——与 CI integration 同口径抬高
-      command:
-        "RATE_LIMIT_ANON_PER_MIN=1000 RATE_LIMIT_PER_MIN=1000 RATE_LIMIT_KB_PER_MIN=1000 pnpm --filter kai-app dev",
-      url: "http://localhost:3000/api/health",
-      reuseExistingServer: true,
-      timeout: 180_000,
-    },
-    {
-      command: "pnpm dev",
-      url: "http://localhost:5173",
-      reuseExistingServer: true,
-      timeout: 60_000,
+      cwd: rootDir,
+      command: hasBuild ? "pnpm start" : "pnpm build && pnpm start",
+      url: `${baseURL}/api/health`,
+      // CI 下不复用其它进程：根 e2e 与前端 e2e 串行各自拉起/释放 :3000，互不抢端口
+      reuseExistingServer: !process.env.CI,
+      timeout: hasBuild ? 120_000 : 600_000,
+      env: {
+        PORT: port,
+        AUTH_SECRET: process.env.AUTH_SECRET || "c4-e2e-local-auth-secret-7d9f2c4a81b64e3fa95062d8",
+        // 套件 ~9 次登录 + 连续页面跳转，抬高限流避免撞默认档位（默认限流由 smoke limits 测）
+        RATE_LIMIT_PER_MIN: "20000",
+        RATE_LIMIT_ANON_PER_MIN: "5000",
+        RATE_LIMIT_KB_PER_MIN: "20000",
+        RATE_LIMIT_KEY_PER_MIN: "5000",
+        RATE_LIMIT_AGENT_PER_MIN: "500",
+        RATE_LIMIT_INTEGRATION_PER_MIN: "5000",
+      },
     },
   ],
 });

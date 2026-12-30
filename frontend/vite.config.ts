@@ -78,14 +78,10 @@ export default defineConfig({
       "^/vendor/": "http://localhost:3000",
     },
   },
-  // V6 退役后双 webServer 的页面承载端：vite preview 服务 dist（含 SEO 预
-  // 渲染 home.html），/api 与 /vendor 反代 Next API（:3000）。根 e2e、
-  // smoke ui 组、functional 页面检查统一打 :4173。
+  // 仅用于本地手动预览 frontend/dist（C4 起根与前端 Playwright、smoke 均打
+  // 生产单镜像 next start，不再使用 vite preview 拓扑）。
   preview: {
     port: 4173,
-    // P1（2026-11-19 审查）：本地与 CI 的页面检查打的是 :4173，安全响应头
-    // 必须与生产静态托管同口径，否则「页面有 CSP」这件事在唯一可自动验证的
-    // 承载面上无从断言。
     headers: {
       "X-Frame-Options": "DENY",
       "X-Content-Type-Options": "nosniff",

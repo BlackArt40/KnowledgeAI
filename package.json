@@ -11,7 +11,7 @@
     "check:dead-exports": "node scripts/local/dead-exports.mjs --strict",
     "test": "pnpm test:unit && pnpm test:integration && pnpm test:e2e",
     "test:unit": "vitest run --coverage",
-    "test:integration": "node tests/api/api-test.mjs",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "test:smoke": "tsx scripts/smoke/run-all.ts --group lib",
     "test:smoke:all": "tsx scripts/smoke/run-all.ts --group all",

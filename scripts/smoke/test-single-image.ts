@@ -6,9 +6,10 @@
 //   - `/sw.js` keeps its own content type (excluded from the fallback)
 //   - next.config.ts `headers()` still applies to the static pages
 //
-// Why this script exists: CI's page checks run against vite preview (:4173),
-// so the *production* carrier — Next serving public/ in the same image as the
-// API (next.config rewrites + headers) — had no automated assertion at all.
+// Production carrier contract: Next serving public/ in the same image as the
+// API (next.config rewrites + headers). Since C4, CI Playwright also runs
+// directly against this single-image carrier; this smoke keeps a fast HTTP
+// assertion inside the infra group.
 //
 // Run: npx tsx scripts/smoke/test-single-image.ts
 //   expects a built public/ (pnpm build) and a running server at BASE_URL;
