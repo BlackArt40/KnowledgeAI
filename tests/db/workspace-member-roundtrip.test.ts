@@ -76,7 +76,10 @@ suite("WorkspaceMember real-DB roundtrip", () => {
     await createFixtures();
     const wsRowBefore = await prisma.workspace.findUnique({ where: { id: WS_ID } });
 
-    expect(await persistWorkspace({ ...wsRowBefore!, brandColor: "#111111", memberIds: ["changed"] })).toBe(true);
+    expect(await persistWorkspace({
+      id: wsRowBefore!.id, name: wsRowBefore!.name, plan: wsRowBefore!.plan, ownerId: wsRowBefore!.ownerId,
+      brandColor: "#111111", memberIds: ["changed"], createdAt: wsRowBefore!.createdAt.getTime(),
+    })).toBe(true);
     const wsRowAfter = await prisma.workspace.findUnique({ where: { id: WS_ID } });
     expect(wsRowAfter!.members).toEqual([OWNER_ID, MEMBER_ID]); // legacy column untouched
     expect(wsRowAfter!.brandColor).toBe("#111111");
@@ -142,7 +145,7 @@ suite("WorkspaceMember real-DB roundtrip", () => {
       id: WS_ID, name: "WorkspaceMember RT", plan: "pro", ownerId: OWNER_ID,
       brandColor: "#111111", createdAt: Date.now(),
     });
-    g.__KAI_WORKSPACE_STORE__.set(WS_ID, {
+    (g.__KAI_WORKSPACE_STORE__ as Map<string, unknown>).set(WS_ID, {
       id: WS_ID, name: "WorkspaceMember RT", plan: "pro", ownerId: OWNER_ID,
       memberIds: [OWNER_ID], createdAt: Date.now(), brandColor: "#111111",
     });
