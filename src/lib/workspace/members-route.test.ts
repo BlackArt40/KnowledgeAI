@@ -39,7 +39,7 @@ function deleteRequest(cookie: string, email: string): Request {
 }
 
 beforeEach(() => {
-  for (const key of ["__KAI_WORKSPACE_STORE__", "__KAI_USER_STORE__", "__KAI_TEAM_STORE__"]) {
+  for (const key of ["__KAI_WORKSPACE_STORE__", "__KAI_WORKSPACE_MEMBER_STORE__", "__KAI_USER_STORE__", "__KAI_TEAM_STORE__"]) {
     delete (globalThis as Record<string, unknown>)[key];
   }
   seedUsers();

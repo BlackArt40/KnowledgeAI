@@ -143,7 +143,6 @@ const INTERNAL_ROUTES: Record<string, string[]> = {
   "/api/team/invite/accept": ["POST"],
   "/api/team/invite/reject": ["POST"],
   "/api/team/kb-access": ["PATCH"],
-  "/api/team/members/{id}": ["DELETE", "PATCH"],
   "/api/team/presence/events": ["GET"],
   "/api/upload/chunk/init": ["POST"],
   "/api/upload/chunk/{uploadId}": ["DELETE", "POST"],
@@ -151,7 +150,7 @@ const INTERNAL_ROUTES: Record<string, string[]> = {
   "/api/upload/chunk/{uploadId}/status": ["GET"],
   "/api/usage": ["GET"],
   "/api/workspaces": ["GET", "PATCH", "POST"],
-  "/api/workspaces/members": ["DELETE", "GET", "POST"],
+  "/api/workspaces/members": ["DELETE", "GET", "PATCH", "POST"],
 };
 
 function listRouteFiles(dir: string, out: string[] = []): string[] {

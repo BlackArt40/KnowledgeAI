@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // tamper-evident hash chain is intact.
 export const GET = withRoute("GET /api/admin/audit", handleGET);
 async function handleGET(req: Request) {
-  const guard = await authorize(req, { minRole: "admin" });
+  const guard = await authorize(req, { platform: true, minRole: "admin" });
   if (guard.error) return guard.error;
 
   const url = new URL(req.url);

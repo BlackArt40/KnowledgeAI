@@ -31,6 +31,7 @@ import {
   createEmptyTeamStore,
   createEmptyUploadStore,
   createEmptyWebhookStore,
+  createEmptyWorkspaceMemberStore,
   createEmptyWorkspaceStore,
 } from "./store-factories";
 
@@ -127,6 +128,12 @@ export const GLOBAL_STORE_REGISTRY: readonly GlobalStoreEntry[] = [
     domain: "workspace", emptyFactory: createEmptyWorkspaceStore, seed: "src/lib/seed/workspace.ts",
     hydrate: "hydrateWorkspace",
     persist: "persistWorkspace",
+  },
+  {
+    key: "__KAI_WORKSPACE_MEMBER_STORE__", persistence: "db", owner: "src/lib/workspace/member-store.ts",
+    domain: "workspace", emptyFactory: createEmptyWorkspaceMemberStore,
+    hydrate: "hydrateWorkspaceMembers",
+    persist: "persistWorkspaceMember",
   },
   {
     key: "__KAI_WEBHOOK_STORE__", persistence: "db", owner: "src/lib/webhooks/store.ts",

@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 export const PATCH = withRoute("PATCH /api/admin/users/[id]", handlePATCH);
 async function handlePATCH(req: Request, { params }: Params) {
-  const guard = await authorize(req, { minRole: "admin" });
+  const guard = await authorize(req, { platform: true, minRole: "admin" });
   if (guard.error) return guard.error;
   const { id } = await params;
   const parsed = await parseBody(req, UserStatusRequest);
@@ -25,7 +25,7 @@ async function handlePATCH(req: Request, { params }: Params) {
     return apiBadRequest("不能修改自己的账号状态");
   }
   // 角色层级：管理员只能操作严格低于自己角色的账号（不能压制同级或 Owner）。
-  if (!outranks(guard.user.role, target.role)) {
+  if (!outranks(guard.user.platformRole, target.role)) {
     return apiForbidden("无权修改同级或更高角色用户的状态");
   }
   const user = await setUserStatus(target.id, status);
@@ -50,7 +50,7 @@ async function handlePATCH(req: Request, { params }: Params) {
  */
 export const DELETE = withRoute("DELETE /api/admin/users/[id]", handleDELETE);
 async function handleDELETE(req: Request, { params }: Params) {
-  const guard = await authorize(req, { minRole: "owner" });
+  const guard = await authorize(req, { platform: true, minRole: "owner" });
   if (guard.error) return guard.error;
   const { id } = await params;
 

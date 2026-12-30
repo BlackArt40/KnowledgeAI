@@ -104,7 +104,7 @@ const {
                 size="small"
                 style="width: 110px"
                 :aria-label="`${m.name || m.email} ${t('page.team.role')}`"
-                @update:model-value="(v: string) => changeRole(m.id, v)"
+                @update:model-value="(v: string) => changeRole(m.email, v)"
               >
                 <el-option
                   v-for="r in assignableRoles"
@@ -117,7 +117,7 @@ const {
                 size="small"
                 text
                 type="danger"
-                @click="remove(m.id)"
+                @click="remove(m.email)"
               >
                 {{ t("common.delete") }}
               </el-button>

@@ -130,7 +130,7 @@ src/
     ├── auth/            # 请求身份/守卫/JWT + 授权策略 policy.ts（RBAC 单源）
     ├── roles.ts         # 角色类型与展示标签
     ├── team/            # 成员名册(按 userId) / 团队资料 / 邀请 / 活动流 / KB ACL（非租户；租户见 workspace/）
-    ├── workspace/       # 工作区（租户边界，memberIds 按 userId）与套餐
+    ├── workspace/       # 工作区（租户边界，成员/角色由 WorkspaceMember 承载）与套餐
     ├── api-keys/        # API 密钥与 scope 校验
     ├── security/        # 2FA/会话/隐私 + 安全审计（HMAC 链）+ SSRF/CORS
     ├── admin/ config/   # 管理端聚合服务 / 系统配置存储

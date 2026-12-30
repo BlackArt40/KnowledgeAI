@@ -85,11 +85,12 @@ pnpm start                  # :3000，页面与 API 同源
 
 ## 4. 数据与迁移
 
-- 唯一迁移来源：`prisma/migrations/`，当前 **30** 个目录。
+- 唯一迁移来源：`prisma/migrations/`，当前 **31** 个目录。
 - Prisma 7：CLI 配置在根目录 `prisma.config.ts`（连接串 / shadow / seed），Client 经
   `src/lib/db/adapter.ts` 的 driver adapter 连接；连接串里的 `?schema=` 由 adapter 转成
   schema + `search_path`（原始 SQL 也生效）。
 - 历史 Flyway V1–V21 已删除。Flyway→Prisma 收编工具（`pnpm db:baseline`）已于 2026-11-30 退役：唯一带 `flyway_schema_history` 的主机确认下线，本机与远端都不再有 Flyway 时代的库（见 `docs/ops/migration-baseline.md`）。
+- 租户成员/工作区角色由 `WorkspaceMember(workspaceId, userId, role)` 表（唯一约束 `[workspaceId, userId]`，FK 到 Workspace/User 均 `ON DELETE CASCADE`）承载；迁移 `20261230130000_add_workspace_members` 从 `Workspace.ownerId`、`Workspace.members` 与 `TeamMember` 幂等回填，启动水合对零成员行的工作区做自愈回填。`Workspace.members` 列保留不删但运行期不再写入。
 - `kb_chunks`（小写蛇形列 `kb_id` 等）是 pgvector 运行期表，由 `vector-index-pgvector.ts` 的运行时 DDL 创建（`embedding vector` 列走 raw SQL），不在 Prisma 迁移里、不要删除。历史遗留的 `model KbChunk`（驼峰 `"KbChunk"` 死表）及 `KnowledgeBase.desc` 冗余列已于 2026-12-30 通过迁移删除（`desc` 数据先回填 `description`），与运行期向量表 `kb_chunks` 无关，切勿误删 `kb_chunks`。
 
 ## 5. CI 与门禁

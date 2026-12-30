@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const GET = withRoute("GET /api/admin/config", handleGET);
 async function handleGET(req: Request) {
-  const guard = await authorize(req, { minRole: "admin" });
+  const guard = await authorize(req, { platform: true, minRole: "admin" });
   if (guard.error) return guard.error;
   const cfg = getConfig();
   return NextResponse.json({
@@ -26,7 +26,7 @@ async function handleGET(req: Request) {
 
 export const PATCH = withRoute("PATCH /api/admin/config", handlePATCH);
 async function handlePATCH(req: Request) {
-  const guard = await authorize(req, { minRole: "admin" });
+  const guard = await authorize(req, { platform: true, minRole: "admin" });
   if (guard.error) return guard.error;
   const parsed = await parseBody(req, SystemConfigRequest);
   if (!parsed.ok) return parsed.response;

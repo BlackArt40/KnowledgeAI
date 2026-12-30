@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // Also enforces the audit-log retention policy (AUDIT_RETENTION_DAYS).
 export const POST = withRoute("POST /api/admin/cleanup", handlePOST);
 async function handlePOST(req: Request) {
-  const guard = await authorize(req, { minRole: "admin" });
+  const guard = await authorize(req, { platform: true, minRole: "admin" });
   if (guard.error) return guard.error;
 
   const activeKbIds = new Set(listAllKbs().map((kb) => kb.id));

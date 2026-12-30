@@ -42,13 +42,14 @@ model User {
   verificationTokenHash String?
   verificationExpires   DateTime?
 
-  teamMemberships TeamMember[]
-  apiKeys         ApiKey[]
-  loginEvents     LoginEvent[]
-  ownedKbs        KnowledgeBase[] @relation("OwnedKBs")
-  conversations   Conversation[]
-  agentTasks      AgentTask[]
-  security        UserSecurity?
+  teamMemberships  TeamMember[]
+  workspaceMembers WorkspaceMember[]
+  apiKeys          ApiKey[]
+  loginEvents      LoginEvent[]
+  ownedKbs         KnowledgeBase[] @relation("OwnedKBs")
+  conversations    Conversation[]
+  agentTasks       AgentTask[]
+  security         UserSecurity?
 }
 
 // P0 security state: 2FA / sessions / login history / privacy.
@@ -96,6 +97,9 @@ model Team {
   auditLogs      AuditLog[]
 }
 
+// Legacy roster / invite shell + KB audit link (NOT tenant authority).
+// Tenant membership and workspace role live in WorkspaceMember; TeamMember
+// also holds pending `invited` roster rows without a workspace membership.
 model TeamMember {
   id       String   @id @default(cuid())
   teamId   String
@@ -128,18 +132,34 @@ model TeamInviteReservation {
 // P5-5: persistence row for the in-memory workspace store (src/lib/workspace/
 // store.ts). `brandColor` drives the workspace-level theme (see
 // src/lib/theme/brand-colors.ts).
-// D2 (engineering-assurance 2026-09-30): `members` (member emails) is now
-// persisted too - it used to be memory-only, so every restart dropped the
-// membership list and re-hydrated workspaces came back memberless.
+// `members` is a legacy string[] column retained for non-destructive
+// compatibility only: runtime membership/role authority is WorkspaceMember.
+// `memberIds` on the in-memory Workspace is derived from WorkspaceMember.
 model Workspace {
-  id         String   @id
-  name       String
-  plan       String   @default("free")
-  ownerId    String
-  brandColor String   @default("indigo")
-  members    String[] @default([])
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id               String            @id
+  name             String
+  plan             String            @default("free")
+  ownerId          String
+  brandColor       String            @default("indigo")
+  members          String[]          @default([])
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  workspaceMembers WorkspaceMember[]
+}
+
+/// Tenant membership + workspace role authority (C1). The workspace ownerId
+/// is always a member with role OWNER.
+model WorkspaceMember {
+  id          String    @id @default(cuid())
+  workspaceId String
+  userId      String
+  role        Role      @default(VIEWER)
+  joinedAt    DateTime  @default(now())
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([userId])
 }
 
 model AuditLog {

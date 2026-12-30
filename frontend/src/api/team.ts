@@ -58,14 +58,6 @@ export async function rejectTeamInvite(token: string): Promise<unknown> {
   return request("/api/team/invite/reject", { method: "POST", body: { token } });
 }
 
-export function patchMemberRole(id: string, role: string): Promise<unknown> {
-  return request(`/api/team/members/${encodeURIComponent(id)}`, { method: "PATCH", body: { role } });
-}
-
-export function removeMember(id: string): Promise<unknown> {
-  return request(`/api/team/members/${encodeURIComponent(id)}`, { method: "DELETE" });
-}
-
 /** 共享访问级别（view/edit/private）；管理者或 KB 所有者可调用。 */
 export function patchKbAccess(kbId: string, access: string): Promise<unknown> {
   return request("/api/team/kb-access", { method: "PATCH", body: { kbId, access } });

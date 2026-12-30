@@ -24,6 +24,7 @@ function requestUser(overrides: Partial<RequestUser> = {}): RequestUser {
     email: "owner-search@example.com",
     name: "Owner",
     role: "owner",
+    platformRole: "owner",
     workspaceId: DEFAULT_WORKSPACE_ID,
     ...overrides,
   };
@@ -85,15 +86,23 @@ describe("GET /api/search", () => {
     expect(outsiderRes.body.results.docs).toEqual([]);
   });
 
-  it("settings 结果按角色过滤（viewer 搜不到管理后台/用量管理入口）", async () => {
-    session.user = requestUser({ role: "viewer" });
+  it("settings 结果按角色过滤（管理后台看 platformRole，用量看 workspace role）", async () => {
+    session.user = requestUser({ role: "viewer", platformRole: "viewer" });
     const viewerAdmin = await search("管理后台");
     const viewerUsage = await search("用量统计");
     expect(viewerAdmin.body.results.settings.map((s: { id: string }) => s.id)).not.toContain("page-admin");
     expect(viewerUsage.body.results.settings.map((s: { id: string }) => s.id)).not.toContain("page-usage");
 
-    session.user = requestUser({ role: "admin" });
+    session.user = requestUser({ role: "admin", platformRole: "admin" });
     const adminRes = await search("管理后台");
     expect(adminRes.body.results.settings.map((s: { id: string }) => s.id)).toContain("page-admin");
+
+    // Global platform admin in a workspace where they are only viewer still sees admin page.
+    session.user = requestUser({ role: "viewer", platformRole: "owner" });
+    expect((await search("管理后台")).body.results.settings.map((s: { id: string }) => s.id)).toContain("page-admin");
+
+    // Workspace owner whose platform role is editor does NOT see admin page.
+    session.user = requestUser({ role: "owner", platformRole: "editor" });
+    expect((await search("管理后台")).body.results.settings.map((s: { id: string }) => s.id)).not.toContain("page-admin");
   });
 });

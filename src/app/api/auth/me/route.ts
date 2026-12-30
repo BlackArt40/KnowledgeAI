@@ -14,6 +14,8 @@ import { deleteUsageData } from "@/lib/usage/store";
 import {
   effectiveWorkspacePlan,
   getWorkspace,
+  getWorkspaceRole,
+  resolveWorkspace,
   deleteWorkspacesOwnedBy,
   removeMemberEverywhere,
 } from "@/lib/workspace/store";
@@ -62,6 +64,8 @@ async function handleGET(req: Request) {
     return NextResponse.json({
       user: {
         ...withEffectivePlan(req, owner),
+        role: getWorkspaceRole(u.workspaceId, owner.id) ?? owner.role,
+        platformRole: owner.role,
         workspaceId: u.workspaceId,
         workspaceName: getWorkspace(u.workspaceId)?.name,
       },
@@ -87,7 +91,14 @@ async function handleGET(req: Request) {
  * except the payer as "free").
  */
 function withEffectivePlan(req: Request, user: User) {
-  return { ...sanitize(user), plan: effectiveWorkspacePlan(req, user) };
+  const ws = resolveWorkspace(user.id, readRequestCookie(req, "kai-workspace"));
+  const workspaceRole = ws ? getWorkspaceRole(ws.id, user.id) ?? user.role : user.role;
+  return {
+    ...sanitize(user),
+    role: workspaceRole,
+    platformRole: user.role,
+    plan: effectiveWorkspacePlan(req, user),
+  };
 }
 
 // PATCH /api/auth/me - update profile (name) and/or password

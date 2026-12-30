@@ -22,6 +22,7 @@ function requestUser(overrides: Partial<RequestUser> = {}): RequestUser {
     email: "admin@knowledgeai.dev",
     name: "Admin",
     role: "admin",
+    platformRole: "admin",
     workspaceId: DEFAULT_WORKSPACE_ID,
     ...overrides,
   };

@@ -20,7 +20,8 @@ import {
   canEditKb,
   canAccessKb,
 } from "./store";
-import { seed as seedUsers, findUserByEmail, setUserRole } from "@/lib/auth/store";
+import { seed as seedUsers, findUserByEmail, setUserRole, getUserById } from "@/lib/auth/store";
+import { setWorkspaceMemberRole } from "@/lib/workspace/store";
 
 const OWNER_ID = "usr_owner";
 /** Default tenant used by the seed data (`ws_default`). */
@@ -32,6 +33,8 @@ const inWs = (kbWorkspaceId = WS) => ({ callerWorkspaceId: WS, kbWorkspaceId });
 beforeEach(() => {
   delete (globalThis as Record<string, unknown>).__KAI_TEAM_STORE__;
   delete (globalThis as Record<string, unknown>).__KAI_USER_STORE__;
+  delete (globalThis as Record<string, unknown>).__KAI_WORKSPACE_STORE__;
+  delete (globalThis as Record<string, unknown>).__KAI_WORKSPACE_MEMBER_STORE__;
   seedUsers();
 });
 
@@ -78,25 +81,43 @@ describe("team + members", () => {
     expect(listMembers("ws_other")).toEqual([]);
   });
 
-  it("updateMemberRole mirrors the role onto the account (live authority)", () => {
+  it("updateMemberRole updates roster role without touching global User.role or WorkspaceMember", async () => {
     const m = listMembers().find((x) => x.email === "viewer@knowledgeai.dev")!;
-    updateMemberRole(m.id, "editor");
-    expect(findUserByEmail("viewer@knowledgeai.dev")?.role).toBe("editor");
-  });
-
-  it("live account role is authoritative: member projection follows User.role", async () => {
-    const m = findMemberByEmail("viewer@knowledgeai.dev")!;
-    await setUserRole("viewer@knowledgeai.dev", "editor");
+    await updateMemberRole(m.id, "editor");
     expect(getMember(m.id)?.role).toBe("editor");
-    expect(listMembers().find((x) => x.id === m.id)?.role).toBe("editor");
-    await setUserRole("viewer@knowledgeai.dev", "viewer");
+    expect(findUserByEmail("viewer@knowledgeai.dev")?.role).toBe("viewer");
+    // Workspace role authority is WorkspaceMember, not the roster row.
+    expect(listMembers(WS).find((x) => x.email === m.email)?.role).toBe("viewer");
   });
 
-  it("removeMember demotes the account so a removed admin loses authority", async () => {
+  it("listMembers(workspaceId) projects WorkspaceMember role; global User.role never leaks in", async () => {
+    const user = findUserByEmail("viewer@knowledgeai.dev")!;
+    await setWorkspaceMemberRole(WS, user.id, "editor");
+    expect(listMembers(WS).find((x) => x.userId === user.id)?.role).toBe("editor");
+    expect(listMembers(WS).find((x) => x.userId === user.id)?.userId).toBe(user.id);
+    // Changing global User.role does not change workspace role projection.
+    await setUserRole("viewer@knowledgeai.dev", "admin");
+    expect(listMembers(WS).find((x) => x.userId === user.id)?.role).toBe("editor");
+    // Workspace role change does not change global User.role.
+    await setWorkspaceMemberRole(WS, user.id, "viewer");
+    expect(findUserByEmail("viewer@knowledgeai.dev")?.role).toBe("admin");
+    await setUserRole("viewer@knowledgeai.dev", "viewer");
+    // Banned account projects suspended status in workspace member list.
+    const { setUserStatus } = await import("@/lib/auth/store");
+    if (setUserStatus) {
+      await setUserStatus(user.id, "banned");
+      expect(listMembers(WS).find((x) => x.userId === user.id)?.status).toBe("suspended");
+      expect(getUserById(user.id)).toBeTruthy();
+    }
+    expect(listMembers("nonexistent_ws")).toEqual([]);
+  });
+
+  it("removeMember removes roster row without demoting global account or WorkspaceMember role", async () => {
     const m = listMembers().find((x) => x.email === "admin@knowledgeai.dev")!;
     expect(findUserByEmail("admin@knowledgeai.dev")?.role).toBe("admin");
     await expect(removeMember(m.id)).resolves.toBe(true);
-    expect(findUserByEmail("admin@knowledgeai.dev")?.role).toBe("viewer");
+    expect(findUserByEmail("admin@knowledgeai.dev")?.role).toBe("admin");
+    expect(listMembers(WS).find((x) => x.userId === m.userId)?.role).toBe("admin");
   });
 });
 

@@ -7,19 +7,39 @@
 // all seed users, so existing behavior is unchanged until a user creates /
 // switches to another workspace.
 //
-// Members are stored by account userId (`memberIds`) and persisted
-// (Workspace.members column) so membership survives a restart; legacy DB rows
-// with email strings are converted to userIds at hydration. The Team model is
-// a member roster/audit/KB-ACL record linked by userId - tenant membership
-// lives here and is the single authority for workspace access.
+// Tenant membership and workspace role are owned by `WorkspaceMember`
+// (src/lib/workspace/member-store.ts, persisted to the WorkspaceMember table).
+// `Workspace.memberIds` is a derived in-memory mirror synchronized with every
+// WorkspaceMember mutation/hydration for call sites that read it. The Team /
+// TeamMember models are legacy roster/audit/KB-ACL shells - NOT tenant access
+// or workspace role authority. Platform role lives on global `User.role`.
 // ---------------------------------------------------------------------------
 
 import { recordAudit } from "@/lib/security/audit";
 import { DEFAULT_BRAND_COLOR } from "@kai/shared/theme/brand-colors";
 import { createEmptyWorkspaceStore } from "@/lib/db/store-factories";
-import { persistWorkspace, deleteWorkspaceFromDb } from "@/lib/db/persist";
+
 import { readRequestCookie } from "@/lib/http/cookies";
 import { uid } from "@/lib/ids";
+import { DEMO_USERS } from "@/lib/seed/users";
+import type { Role } from "@/lib/roles";
+import {
+  deleteWorkspaceMemberLocal,
+  getWorkspaceMemberRecord,
+  getWorkspaceMemberRole,
+  hasWorkspaceMemberStore,
+  listWorkspaceMemberRecords,
+  replaceWorkspaceMembersLocal,
+  setWorkspaceMemberLocal,
+  type WorkspaceMemberRecord,
+} from "./member-store";
+import {
+  persistWorkspace,
+  persistWorkspaceMember,
+  persistWorkspaceMembers,
+  deleteWorkspaceFromDb,
+  deleteWorkspaceMemberFromDb,
+} from "@/lib/db/persist";
 
 export type WorkspacePlan = "free" | "pro" | "enterprise";
 
@@ -28,7 +48,7 @@ export interface Workspace {
   name: string;
   plan: WorkspacePlan;
   ownerId: string;
-  /** Account user ids of tenant members (owner included). */
+  /** Derived mirror of WorkspaceMember userIds (owner included). */
   memberIds: string[];
   createdAt: number;
   /** Workspace-level brand color (see src/lib/theme/brand-colors.ts). */
@@ -40,18 +60,74 @@ export const DEFAULT_WORKSPACE_ID = "ws_default";
 type Store = Map<string, Workspace>;
 const g = globalThis as unknown as { __KAI_WORKSPACE_STORE__?: Store };
 
+function isMember(ws: Workspace, userId: string): boolean {
+  return ws.ownerId === userId || getWorkspaceMemberRecord(ws.id, userId) !== undefined;
+}
+
+function defaultMemberRole(ws: Workspace, userId: string): Role {
+  if (userId === ws.ownerId) return "owner";
+  if (ws.id === DEFAULT_WORKSPACE_ID) {
+    return DEMO_USERS.find((u) => u.id === userId)?.role ?? "viewer";
+  }
+  return "viewer";
+}
+
+/** Rebuild WorkspaceMember records from Workspace.memberIds (bootstrap fallback). */
+function rebuildMembersFromWorkspaces(workspaces: Iterable<Workspace>): void {
+  const records: WorkspaceMemberRecord[] = [];
+  const now = Date.now();
+  for (const ws of workspaces) {
+    for (const userId of new Set([ws.ownerId, ...ws.memberIds])) {
+      records.push({
+        workspaceId: ws.id,
+        userId,
+        role: defaultMemberRole(ws, userId),
+        joinedAt: now,
+      });
+    }
+  }
+  replaceWorkspaceMembersLocal(records);
+  for (const ws of workspaces) syncMemberIds(ws);
+}
+
+function syncMemberIds(ws: Workspace): void {
+  ws.memberIds = [
+    ...new Set([ws.ownerId, ...listWorkspaceMemberRecords(ws.id).map((r) => r.userId)]),
+  ];
+}
+
 function store(): Store {
   if (!g.__KAI_WORKSPACE_STORE__) {
-    // Seed the default workspace with the 4 demo users (mirrors the team).
     g.__KAI_WORKSPACE_STORE__ = createEmptyWorkspaceStore();
+    rebuildMembersFromWorkspaces(g.__KAI_WORKSPACE_STORE__.values());
+  }
+  if (!hasWorkspaceMemberStore()) {
+    rebuildMembersFromWorkspaces(g.__KAI_WORKSPACE_STORE__.values());
   }
   return g.__KAI_WORKSPACE_STORE__;
+}
+
+/** Workspace role for `userId` in `workspaceId` (owner is always "owner"). */
+export function getWorkspaceRole(workspaceId: string, userId: string): Role | undefined {
+  const ws = store().get(workspaceId);
+  if (!ws) return undefined;
+  return ws.ownerId === userId ? "owner" : getWorkspaceMemberRole(workspaceId, userId);
+}
+
+/** Remove a user's WorkspaceMember entries from memory (account deleted). */
+export function purgeUserFromWorkspaceMembersLocal(userId: string): void {
+  for (const ws of store().values()) {
+    if (getWorkspaceMemberRecord(ws.id, userId)) {
+      deleteWorkspaceMemberLocal(ws.id, userId);
+      syncMemberIds(ws);
+    }
+  }
 }
 
 /** Workspaces the user (by account id) is a member of. */
 export function listWorkspaces(userId: string): Workspace[] {
   return [...store().values()]
-    .filter((w) => w.memberIds.includes(userId) || w.ownerId === userId)
+    .filter((w) => isMember(w, userId))
     .sort((a, b) => b.createdAt - a.createdAt);
 }
 
@@ -77,6 +153,9 @@ export async function deleteWorkspacesOwnedBy(userId: string): Promise<number> {
     if (!ws || ws.ownerId !== userId || id === DEFAULT_WORKSPACE_ID) continue;
     const persisted = await deleteWorkspaceFromDb(id);
     if (persisted === false) throw new Error(`deleteWorkspacesOwnedBy: DB delete failed for ${id}`);
+    for (const rec of listWorkspaceMemberRecords(id)) {
+      deleteWorkspaceMemberLocal(id, rec.userId);
+    }
     s.delete(id);
     removed += 1;
   }
@@ -88,11 +167,11 @@ export async function deleteWorkspacesOwnedBy(userId: string): Promise<number> {
 export async function removeMemberEverywhere(userId: string): Promise<number> {
   let touched = 0;
   for (const ws of store().values()) {
-    if (!ws.memberIds.includes(userId) || ws.ownerId === userId) continue;
-    const nextMemberIds = ws.memberIds.filter((id) => id !== userId);
-    const persisted = await persistWorkspace({ ...ws, memberIds: nextMemberIds });
-    if (persisted === false) throw new Error(`removeMemberEverywhere: DB persist failed for ${ws.id}`);
-    ws.memberIds = nextMemberIds;
+    if (ws.ownerId === userId || !isMember(ws, userId)) continue;
+    const deleted = await deleteWorkspaceMemberFromDb(ws.id, userId);
+    if (deleted === false) throw new Error(`removeMemberEverywhere: DB delete failed for ${ws.id}`);
+    deleteWorkspaceMemberLocal(ws.id, userId);
+    syncMemberIds(ws);
     touched += 1;
   }
   return touched;
@@ -134,14 +213,13 @@ export function getDefaultWorkspace(): Workspace {
  */
 export function resolveWorkspace(userId: string, requestedId?: string | null): Workspace | null {
   const s = store();
-  const isMember = (w: Workspace) => w.memberIds.includes(userId) || w.ownerId === userId;
   if (requestedId) {
     const ws = s.get(requestedId);
-    if (ws && isMember(ws)) return ws;
+    if (ws && isMember(ws, userId)) return ws;
   }
 
   const fallback = getDefaultWorkspace();
-  if (isMember(fallback)) return fallback;
+  if (isMember(fallback, userId)) return fallback;
 
   const owned = [...s.values()]
     .filter((w) => w.ownerId === userId)
@@ -149,7 +227,7 @@ export function resolveWorkspace(userId: string, requestedId?: string | null): W
   if (owned) return owned;
 
   const memberOf = [...s.values()]
-    .filter(isMember)
+    .filter((w) => isMember(w, userId))
     .sort((a, b) => b.createdAt - a.createdAt)[0];
   if (memberOf) return memberOf;
 
@@ -212,37 +290,75 @@ export function ensurePersonalWorkspace(input: {
 /** Is the user (by account id) a member of this workspace? */
 export function workspaceOf(id: string, userId: string): boolean {
   const ws = store().get(id);
-  return !!ws && (ws.memberIds.includes(userId) || ws.ownerId === userId);
+  return !!ws && isMember(ws, userId);
 }
 
-/** Add a member (by userId) to a workspace. Write-through persisted so the
- *  membership list survives a restart. Idempotent. */
-export async function addWorkspaceMember(id: string, userId: string): Promise<Workspace | undefined> {
+/** Add (or upsert role of) a member by userId. Persists WorkspaceMember FIRST
+ *  and throws on DB failure before mutating memory. Default role: viewer. */
+export async function addWorkspaceMember(
+  id: string,
+  userId: string,
+  role?: Role
+): Promise<Workspace | undefined> {
   const ws = store().get(id);
   if (!ws) return undefined;
-  if (!ws.memberIds.includes(userId)) {
-    ws.memberIds = [...ws.memberIds, userId];
-    // 成员关系决定能读到哪些 KB，必须落盘成功后才算加入。
-    await persistWorkspace(ws);
+  const existing = getWorkspaceMemberRecord(id, userId);
+  const nextRole: Role =
+    userId === ws.ownerId ? "owner" : role ?? existing?.role ?? "viewer";
+  const record: WorkspaceMemberRecord = {
+    workspaceId: id,
+    userId,
+    role: nextRole,
+    joinedAt: existing?.joinedAt ?? Date.now(),
+  };
+  // 成员关系决定能读到哪些 KB，必须落盘成功后才算加入。
+  if (!(await persistWorkspaceMember(record))) {
+    throw new Error(`addWorkspaceMember: DB persist failed for ${id}/${userId}`);
   }
+  setWorkspaceMemberLocal(record);
+  syncMemberIds(ws);
   return ws;
 }
 
-/** Remove a member (by userId) from a workspace. Idempotent; the route guards
- *  ownership (the owner must stay). Write-through persisted. */
+/** Change a member's workspace role (DB write first; throws on failure). */
+export async function setWorkspaceMemberRole(
+  id: string,
+  userId: string,
+  role: Role
+): Promise<WorkspaceMemberRecord | undefined> {
+  const ws = store().get(id);
+  if (!ws) return undefined;
+  const existing = getWorkspaceMemberRecord(id, userId);
+  if (!existing && userId !== ws.ownerId) return undefined;
+  const record: WorkspaceMemberRecord = {
+    workspaceId: id,
+    userId,
+    role: userId === ws.ownerId ? "owner" : role,
+    joinedAt: existing?.joinedAt ?? Date.now(),
+  };
+  if (!(await persistWorkspaceMember(record))) {
+    throw new Error(`setWorkspaceMemberRole: DB persist failed for ${id}/${userId}`);
+  }
+  setWorkspaceMemberLocal(record);
+  syncMemberIds(ws);
+  return record;
+}
+
+/** Remove a member (by userId). DB row deleted FIRST; throws on failure so the
+ *  removed membership cannot resurrect in memory or after a restart. */
 export async function removeWorkspaceMember(
   id: string,
   userId: string
 ): Promise<Workspace | undefined> {
   const ws = store().get(id);
   if (!ws) return undefined;
-  const next = ws.memberIds.filter((m) => m !== userId);
-  if (next.length !== ws.memberIds.length) {
-    ws.memberIds = next;
-    // 移除成员同样要落盘 —— 否则重启后被移除者仍是
-    // 工作区成员，可以继续读该租户的 KB。
-    await persistWorkspace(ws);
+  if (userId === ws.ownerId) return ws; // owner cannot be removed here
+  if (!isMember(ws, userId)) return ws;
+  if (!(await deleteWorkspaceMemberFromDb(id, userId))) {
+    throw new Error(`removeWorkspaceMember: DB delete failed for ${id}/${userId}`);
   }
+  deleteWorkspaceMemberLocal(id, userId);
+  syncMemberIds(ws);
   return ws;
 }
 
@@ -264,7 +380,16 @@ export function createWorkspace(input: {
     brandColor: DEFAULT_BRAND_COLOR,
   };
   store().set(ws.id, ws);
+  const records: WorkspaceMemberRecord[] = ws.memberIds.map((userId) => ({
+    workspaceId: ws.id,
+    userId,
+    role: userId === ws.ownerId ? "owner" : "viewer",
+    joinedAt: ws.createdAt,
+  }));
+  for (const r of records) setWorkspaceMemberLocal(r);
+  syncMemberIds(ws);
   void persistWorkspace(ws);
+  void persistWorkspaceMembers(records);
   recordAudit({
     actorId: input.ownerId,
     actor: input.ownerName,

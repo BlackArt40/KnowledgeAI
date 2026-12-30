@@ -7,7 +7,7 @@ import {
   createEmptyAuthStore, createEmptyUsageStore, createEmptyChatStore,
   createEmptyKbStore, createEmptyKgStore, createEmptyModelStore,
   createEmptyNotificationStore, createEmptySecurityStore, createEmptyTeamStore,
-  createEmptyWebhookStore, createEmptyWorkspaceStore,
+  createEmptyWebhookStore, createEmptyWorkspaceMemberStore, createEmptyWorkspaceStore,
 } from "./store-factories";
 // 水合状态挂在 globalThis 上：src/proxy.ts 与 Route Handler 是两个 bundle，
 // 模块级变量各持一份，冷启动会把全量水合跑两遍（2026-12-04 实测 245ms + 85ms，
@@ -34,7 +34,7 @@ import {
   hydrateConversations, hydrateModelConfigs, hydrateAudit,
   hydrateNotifications, hydrateUsage,
 } from "./hydrate/feeds";
-import { hydrateTeam, hydrateWorkspace } from "./hydrate/admin-team";
+import { hydrateTeam, hydrateWorkspace, hydrateWorkspaceMembers } from "./hydrate/admin-team";
 import {
   hydrateWebhookSubscriptions, hydrateSystemConfig,
   hydrateKnowledgeGraph, hydrateApiKeys,
@@ -116,6 +116,7 @@ export async function hydrateFromDb(): Promise<void> {
     const usage = await hydrateUsage();
     // Workspace rows (brand color survives restarts).
     const workspaces = await hydrateWorkspace();
+    const workspaceMembers = await hydrateWorkspaceMembers();
     // Webhook subscription rows (delivery state survives restarts).
     const webhooks = await hydrateWebhookSubscriptions();
     // Knowledge-graph rows (entities/relations survive restarts).
@@ -150,7 +151,7 @@ export async function hydrateFromDb(): Promise<void> {
     // ADR-0001 量化：水合耗时与主实体行数（供 /api/admin/monitoring 观察）。
     recordHydrate(Date.now() - startedAt, true, counts.users + counts.kbs + counts.docs + counts.tasks);
     log.info(
-      `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, webhooks=${webhooks}, graph=${graph}, invites=${invites}, keys=${keys}, usage=${usage}, resumedDocs=${resumed}, reindexedDocs=${reindexedDocs}`
+      `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, workspaceMembers=${workspaceMembers}, webhooks=${webhooks}, graph=${graph}, invites=${invites}, keys=${keys}, usage=${usage}, resumedDocs=${resumed}, reindexedDocs=${reindexedDocs}`
     );
   } catch (err) {
     recordHydrate(Date.now() - startedAt, false);
@@ -183,6 +184,7 @@ function ensureStores(): void {
     g.__KAI_NOTIF_STORE__ = createEmptyNotificationStore();
   if (!g.__KAI_TEAM_STORE__) g.__KAI_TEAM_STORE__ = createEmptyTeamStore();
   if (!g.__KAI_WORKSPACE_STORE__) g.__KAI_WORKSPACE_STORE__ = createEmptyWorkspaceStore();
+  if (!g.__KAI_WORKSPACE_MEMBER_STORE__) g.__KAI_WORKSPACE_MEMBER_STORE__ = createEmptyWorkspaceMemberStore();
   if (!g.__KAI_INVITE_SEATS__) g.__KAI_INVITE_SEATS__ = new Map();
   if (!g.__KAI_WEBHOOK_STORE__) g.__KAI_WEBHOOK_STORE__ = createEmptyWebhookStore();
   if (!g.__KAI_GRAPH_STORE__) g.__KAI_GRAPH_STORE__ = createEmptyKgStore();

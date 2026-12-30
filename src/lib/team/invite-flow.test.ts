@@ -4,12 +4,12 @@ import { signInviteToken, verifyInviteToken } from "@/lib/team/invite-token";
 import { POST as invitePOST } from "@/app/api/team/invite/route";
 import { POST as acceptPOST } from "@/app/api/team/invite/accept/route";
 import { POST as rejectPOST } from "@/app/api/team/invite/reject/route";
-import { PATCH as memberPATCH } from "@/app/api/team/members/[id]/route";
+import { PATCH as memberPATCH } from "@/app/api/workspaces/members/route";
 import { createToken } from "@/lib/auth/session";
-import { createUser, seed as seedUsers } from "@/lib/auth/store";
+import { createUser, findUserByEmail, seed as seedUsers } from "@/lib/auth/store";
 import { findMemberByEmail, listMembers } from "@/lib/team/store";
 import { pendingInviteCount } from "@/lib/team/invite-seats";
-import { getDefaultWorkspace, setWorkspacePlan, workspaceOf } from "@/lib/workspace/store";
+import { getDefaultWorkspace, getWorkspaceRole, setWorkspacePlan, workspaceOf } from "@/lib/workspace/store";
 import type { Role } from "@/lib/roles";
 
 const OWNER = { id: "usr_owner", email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "owner" as Role };
@@ -24,11 +24,11 @@ function jsonRequest(cookie: string, path: string, body: unknown): Request {
     body: JSON.stringify(body),
   });
 }
-function patchRequest(cookie: string, id: string, role: string): Request {
-  return new Request(`http://localhost/api/team/members/${id}`, {
+function patchRequest(cookie: string, email: string, role: string): Request {
+  return new Request("http://localhost/api/workspaces/members", {
     method: "PATCH",
     headers: { cookie, "Content-Type": "application/json" },
-    body: JSON.stringify({ role }),
+    body: JSON.stringify({ email, role }),
   });
 }
 
@@ -47,7 +47,7 @@ function tokenFrom(url?: string): string {
 }
 
 beforeEach(() => {
-  for (const key of ["__KAI_TEAM_STORE__", "__KAI_USER_STORE__", "__KAI_WORKSPACE_STORE__", "__KAI_INVITE_SEATS__"]) {
+  for (const key of ["__KAI_TEAM_STORE__", "__KAI_USER_STORE__", "__KAI_WORKSPACE_STORE__", "__KAI_WORKSPACE_MEMBER_STORE__", "__KAI_INVITE_SEATS__"]) {
     delete (globalThis as Record<string, unknown>)[key];
   }
   seedUsers();
@@ -98,10 +98,7 @@ describe("邀请接口与接受/拒绝", () => {
     expect(token).not.toBe("");
 
     // 邀请后管理员改角色：接受时应保留管理员的最新调整，而不是 token 里的旧角色
-    const memberId = res.body.member!.id;
-    const patched = await memberPATCH(patchRequest(owner, memberId, "editor"), {
-      params: Promise.resolve({ id: memberId }),
-    });
+    const patched = await memberPATCH(patchRequest(owner, invitee.email, "editor"));
     expect(patched!.status).toBe(200);
 
     // 邮箱不匹配不能接受
@@ -115,6 +112,9 @@ describe("邀请接口与接受/拒绝", () => {
     expect(findMemberByEmail(invitee.email)?.status).toBe("active");
     expect(findMemberByEmail(invitee.email)?.role).toBe("editor");
     expect(workspaceOf(getDefaultWorkspace().id, invitee.id)).toBe(true);
+    // WorkspaceMember carries the admin-adjusted workspace role; global User.role (platform role) unchanged.
+    expect(getWorkspaceRole(getDefaultWorkspace().id, invitee.id)).toBe("editor");
+    expect(findUserByEmail(invitee.email)?.role).toBe("viewer");
   });
 
   it("拒绝邀请会移除 pending 成员行", async () => {

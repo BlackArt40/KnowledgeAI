@@ -46,7 +46,7 @@ describe("isRateLimitExempt", () => {
 
   it("limits ordinary routes regardless of method", () => {
     expect(isRateLimitExempt("/api/knowledge-base", "GET")).toBe(false);
-    expect(isRateLimitExempt("/api/team/members/m1", "PATCH")).toBe(false);
+    expect(isRateLimitExempt("/api/workspaces/members", "PATCH")).toBe(false);
     expect(isRateLimitExempt("/api/admin/users/u1", "DELETE")).toBe(false);
   });
 });

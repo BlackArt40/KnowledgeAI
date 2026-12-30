@@ -11,6 +11,8 @@
 
 import { getDb } from "../prisma";
 import { getGlobalSlot } from "../global-slot";
+import { persistWorkspaceMembers } from "../persist/workspace";
+import type { Role } from "@/lib/roles";
 import { log } from "@/lib/observability/log";
 
 
@@ -163,6 +165,112 @@ export async function hydrateWorkspace(): Promise<number> {
     return rows.length;
   } catch (err) {
     log.error({ err }, "[db] hydrateWorkspace error");
+    throw err;
+  }
+}
+
+/**
+ * Hydrate WorkspaceMember authority rows into __KAI_WORKSPACE_MEMBER_STORE__
+ * and sync each Workspace's derived `memberIds` mirror from them.
+ *
+ * Self-healing fallback: if a Workspace row has ZERO WorkspaceMember rows
+ * (legacy bare row inserted outside migration/seed), synthesize records from
+ * `ownerId` + `members` (userIds or legacy emails) with TeamMember / User role
+ * and persist them back. Rows whose user is missing from User are kept only in
+ * memory (DB FK to User forbids persisting them).
+ */
+export async function hydrateWorkspaceMembers(): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  try {
+    const [memberRows, wsRows, users, teamMembers] = await Promise.all([
+      db.workspaceMember.findMany({}),
+      db.workspace.findMany({}),
+      db.user.findMany({}),
+      db.teamMember.findMany({ where: { teamId: "team_default" } }),
+    ]);
+    const { replaceWorkspaceMembersLocal } = await import("@/lib/workspace/member-store");
+    type Rec = {
+      workspaceId: string;
+      userId: string;
+      role: Role;
+      joinedAt: number;
+    };
+    const records: Rec[] = [];
+    const counts = new Map<string, number>();
+    for (const m of memberRows) {
+      records.push({
+        workspaceId: m.workspaceId,
+        userId: m.userId,
+        role: String(m.role).toLowerCase() as Role,
+        joinedAt: m.joinedAt.getTime(),
+      });
+      counts.set(m.workspaceId, (counts.get(m.workspaceId) ?? 0) + 1);
+    }
+
+    const userById = new Map(users.map((u) => [u.id, u]));
+    const emailToId = new Map(users.map((u) => [u.email.toLowerCase(), u.id]));
+    const tmRole = new Map(
+      teamMembers.map((tm) => [tm.userId, String(tm.role).toLowerCase() as Role])
+    );
+    const fallbackRows: { workspaceId: string; userId: string; role: string; joinedAt: number }[] = [];
+    const pushRecord = (r: Rec, persist: boolean) => {
+      const idx = records.findIndex(
+        (x) => x.workspaceId === r.workspaceId && x.userId === r.userId
+      );
+      if (idx >= 0) records[idx] = r;
+      else records.push(r);
+      if (persist && userById.has(r.userId)) fallbackRows.push(r);
+      counts.set(r.workspaceId, (counts.get(r.workspaceId) ?? 0) + 1);
+    };
+
+    for (const w of wsRows) {
+      const joinedAt = w.createdAt.getTime();
+      if ((counts.get(w.id) ?? 0) === 0) {
+        const ids = new Set<string>();
+        for (const entry of w.members ?? []) {
+          if (!entry) continue;
+          const id = entry.includes("@") ? emailToId.get(entry.toLowerCase()) : entry;
+          if (id) ids.add(id);
+        }
+        ids.add(w.ownerId);
+        for (const userId of ids) {
+          const role: Role =
+            userId === w.ownerId
+              ? "owner"
+              : tmRole.get(userId) ??
+                (userById.get(userId)
+                  ? (String(userById.get(userId)!.role).toLowerCase() as Role)
+                  : "viewer");
+          pushRecord({ workspaceId: w.id, userId, role, joinedAt }, true);
+        }
+      }
+      // Workspace owner is implicitly OWNER regardless of stored row.
+      pushRecord({ workspaceId: w.id, userId: w.ownerId, role: "owner", joinedAt }, true);
+    }
+
+    replaceWorkspaceMembersLocal(records);
+    if (fallbackRows.length > 0) {
+      await persistWorkspaceMembers(fallbackRows);
+    }
+
+    const wsSlot = getGlobalSlot<Map<string, { memberIds: string[] }>>("__KAI_WORKSPACE_STORE__");
+    if (wsSlot) {
+      for (const w of wsRows) {
+        const ws = wsSlot.get(w.id);
+        if (ws) {
+          ws.memberIds = [
+            ...new Set([
+              w.ownerId,
+              ...records.filter((r) => r.workspaceId === w.id).map((r) => r.userId),
+            ]),
+          ];
+        }
+      }
+    }
+    return records.length;
+  } catch (err) {
+    log.error({ err }, "[db] hydrateWorkspaceMembers error");
     throw err;
   }
 }

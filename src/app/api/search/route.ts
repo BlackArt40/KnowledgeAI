@@ -29,6 +29,8 @@ interface SettingItem {
   keywords: string; // space-separated search keywords
   href: string;
   minRole?: Role; // undefined = all roles
+  /** Evaluate minRole on global platformRole (platform admin entries). */
+  platformOnly?: boolean;
 }
 
 // Settings sections (deep-link via /settings?tab=) + top-level page entries.
@@ -46,7 +48,7 @@ const SETTING_ITEMS: SettingItem[] = [
   { id: "page-team", label: "团队管理", keywords: "团队 成员 邀请 协作", href: "/team" },
   { id: "page-usage", label: "用量统计", keywords: "用量 统计 配额 存储", href: "/usage", minRole: "editor" },
   { id: "page-apikeys", label: "API 密钥", keywords: "API 密钥 key token 密钥", href: "/api-keys", minRole: "editor" },
-  { id: "page-admin", label: "管理后台", keywords: "后台 管理 用户 系统 配置", href: "/admin", minRole: "admin" },
+  { id: "page-admin", label: "管理后台", keywords: "后台 管理 用户 系统 配置", href: "/admin", minRole: "admin", platformOnly: true },
 ];
 
 function matches(q: string, text: string): boolean {
@@ -147,7 +149,8 @@ async function handleSearch(req: Request) {
 
     // ── settings & page entries (role-filtered) ─────────────────────────
     for (const item of SETTING_ITEMS) {
-      if (item.minRole && !atLeastRole(u.role as Role, item.minRole)) continue;
+      const checkRole = item.platformOnly ? u.platformRole : u.role;
+      if (item.minRole && !atLeastRole(checkRole as Role, item.minRole)) continue;
       if (matches(q, item.label) || item.keywords.split(" ").some((k) => k && matches(q, k))) {
         results.settings.push({ id: item.id, label: item.label, href: item.href });
       }

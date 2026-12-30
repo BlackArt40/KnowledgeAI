@@ -119,6 +119,32 @@ async function main() {
     });
   }
 
+  // ── Default Workspace + WorkspaceMember authority rows (C1) ─────────────
+  // WorkspaceMember is the tenant membership/role authority; ws_default mirrors
+  // the demo tenant so freshly seeded DBs match demo-mode RBAC immediately.
+  await prisma.workspace.upsert({
+    where: { id: "ws_default" },
+    update: {},
+    create: {
+      id: "ws_default",
+      name: "KnowledgeAI 团队",
+      plan: "pro",
+      ownerId: owner.id,
+      members: SEED_USERS.map((u) => u.id),
+    },
+  });
+  for (const u of SEED_USERS) {
+    await prisma.workspaceMember.upsert({
+      where: { workspaceId_userId: { workspaceId: "ws_default", userId: u.id } },
+      update: {},
+      create: {
+        workspaceId: "ws_default",
+        userId: u.id,
+        role: u.role as never,
+      },
+    });
+  }
+
   // ── Knowledge Bases ────────────────────────────────────────────────────
   // Bootstrap reruns must be a no-op: deterministic seed ids, and the
   // name/owner lookup above keeps pre-existing (legacy random-id) KBs.

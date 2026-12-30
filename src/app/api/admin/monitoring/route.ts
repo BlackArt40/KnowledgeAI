@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 // neutral queue snapshot, plus the recent traces and errors for the lists.
 export const GET = withRoute("GET /api/admin/monitoring", handleGET);
 async function handleGET(req: Request) {
-  const guard = await authorize(req, { minRole: "admin" });
+  const guard = await authorize(req, { platform: true, minRole: "admin" });
   if (guard.error) return guard.error;
 
   const metrics = getMetricsSnapshot();

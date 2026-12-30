@@ -13,7 +13,7 @@
 import { verifyToken } from "@/lib/auth/session";
 import { authenticateApiKey } from "@/lib/api-keys/scopes";
 import { getUserById, type User } from "@/lib/auth/store";
-import { resolveWorkspace } from "@/lib/workspace/store";
+import { getWorkspaceRole, resolveWorkspace } from "@/lib/workspace/store";
 import { readRequestCookie } from "@/lib/http/cookies";
 import { apiForbidden, apiUnauthorized } from "@/lib/http/errors";
 import { atLeastRole, can, type Permission } from "@/lib/auth/policy";
@@ -25,7 +25,10 @@ export interface RequestUser {
   id: string;
   email: string;
   name: string;
+  /** Role inside `workspaceId` (from WorkspaceMember; ownerId => owner). */
   role: Role;
+  /** Global platform account role (`User.role`): owner/admin = platform admin. */
+  platformRole: Role;
   /** The tenant (workspace) this request operates in - resolved from
    *  the `kai-workspace` cookie, validated against workspace membership. */
   workspaceId: string;
@@ -46,7 +49,8 @@ function toRequestUser(
     id: user.id,
     email: user.email,
     name: user.name,
-    role: user.role,
+    role: getWorkspaceRole(workspaceId, user.id) ?? user.role,
+    platformRole: user.role,
     workspaceId,
   };
 }
@@ -161,7 +165,8 @@ export async function getRequestIdentity(req: Request): Promise<RequestIdentity 
     id: session.user.id,
     email: session.user.email,
     name: session.user.name,
-    role: session.user.role,
+    role: (session.workspaceId && getWorkspaceRole(session.workspaceId, session.user.id)) || session.user.role,
+    platformRole: session.user.role,
     workspaceId: session.workspaceId,
   };
 }
@@ -171,6 +176,9 @@ export interface AuthorizeOptions extends ResolveAuthOptions {
   permission?: Permission;
   /** Minimum role tier (e.g. "admin" allows owner + admin). */
   minRole?: Role;
+  /** Evaluate permission/minRole against global platformRole instead of
+   *  workspace role (required for /api/admin/* and platform admin actions). */
+  platform?: boolean;
 }
 
 export type AuthorizeResult =
@@ -193,10 +201,11 @@ export async function authorize(
   if (!resolved.ok) return { user: null, apiKey: null, error: resolved.error };
 
   const { user, apiKey } = resolved.auth;
-  if (opts.permission && !can(user.role, opts.permission)) {
+  const effectiveRole = opts.platform ? user.platformRole : user.role;
+  if (opts.permission && !can(effectiveRole, opts.permission)) {
     return { user: null, apiKey: null, error: apiForbidden() };
   }
-  if (opts.minRole && !atLeastRole(user.role, opts.minRole)) {
+  if (opts.minRole && !atLeastRole(effectiveRole, opts.minRole)) {
     return { user: null, apiKey: null, error: apiForbidden() };
   }
   return { user, apiKey, error: null };
