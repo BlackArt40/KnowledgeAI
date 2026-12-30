@@ -1,3 +1,14 @@
+# 附录分支（appendix）
+
+> 本分支保留精简评审 B 类从面试主线移出的完整实现，供按需查阅或恢复参考：
+> - Billing 订阅/订单/发票/模拟收银台与 Stripe Checkout（主线仅保留用量计量与配额）
+> - CRDT（Yjs）实时协同编辑（主线保留 SSE 在线状态/普通保存）
+> - 集成市场完整版：JavaScript/Python/Go 三语言 SDK、Chrome 与 VS Code 扩展、Slack/飞书/钉钉机器人、Notion/Confluence 同步（主线仅保留 Embeddable Widget）
+> - Voice 语音输入/输出（Web Speech API）与 PWA 离线缓存 Service Worker
+> - GraphRAG 知识图谱默认开启版本（主线默认 `graphRag: false`，可在知识库设置中手动开启）
+
+---
+
 # KnowledgeAI 🧠
 
 > 上传文档 → AI 构建知识库 → 团队智能问答 → 自动生成调研报告。
