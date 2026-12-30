@@ -206,7 +206,7 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 | 套件 | 路径 / 命名 | 日常命令 | 说明 |
 | --- | --- | --- | --- |
 | 单元 / 组件测试 | `src/lib/**/*.test.ts`、`frontend/src/**/*.test.ts` | `pnpm test:unit`、`pnpm -C frontend test` | Vitest 同级放置，随源码一起类型检查与覆盖率 ratchet |
-| API 接口 / 端到端 / 延迟门禁 | `tests/api/api-test.mjs`、`scripts/performance/load.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e`、`pnpm test:perf` | API 脚本需 :3000 服务；Playwright 用例由配置自动拉起服务 |
+| HTTP API 集成 / 端到端 / 延迟门禁 | `tests/integration/**/*.test.ts`、`scripts/performance/load.mjs`、`e2e/*.spec.ts`、`frontend/e2e/*.spec.ts` | `pnpm test:integration`、`pnpm test:e2e`、`pnpm test:perf` | API 集成是 Vitest，打 `KAI_TEST_BASE`（默认 :3000 生产服务）；Playwright 只打生产单镜像 `next start`，由配置自动拉起 |
 | 验收 smoke | `scripts/smoke/test-*.ts`（仅 `lib` / `limits` / `infra` 三组） | `pnpm test:smoke`、`npx tsx scripts/smoke/run-all.ts --group <g>` | 新脚本必须登记到 `scripts/smoke/lib/manifest.ts`；只保留 `test-parser`（真 OCR/格式）、`test-rate-limit`（限流阶梯）与 `infra`（真外部协议），`http`/`ui` 组已退役并迁入 Vitest/Playwright |
 
 按改动类型选**最小必跑**（完整版见[工程上手指南](docs/architecture/engineering-guide.md)）：

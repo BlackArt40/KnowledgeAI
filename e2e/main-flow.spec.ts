@@ -1,7 +1,6 @@
 // P6-3 → V6 → 2026-11-27：根套件只保留 frontend/e2e 覆盖不到的"整站/跨壳"契约。
-// V6 退役后 Next 只服务 /api/**，页面由 vite preview（:4173，frontend dist
-// 含 SEO 预渲染 home.html）承载——playwright.config 双 webServer 自动拉起，
-// 本套件统一打 Vue DOM（选择器与 frontend/e2e 同口径）。
+// 测试载体为生产单镜像 `next start`（:3000）：Next 直接服务 public/home.html
+// 与 SPA fallback 的 public/index.html，以及 /api/**（C4 起不再用 vite preview）。
 //
 // 分工（同一路径不再两套断言）：
 //   - frontend/e2e 负责页面级流程：登录、KB 新建→上传→就绪、chat / agent 全流程；

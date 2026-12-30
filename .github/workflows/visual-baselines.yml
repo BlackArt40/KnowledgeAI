@@ -35,7 +35,7 @@ jobs:
       - name: Install Playwright chromium
         run: pnpm --filter kai-frontend exec playwright install --with-deps chromium
 
-      # playwright.config's webServer boots Next (API :3000) + vite (:5173).
+      # playwright.config's webServer boots the production Next single image (:3000).
       - name: Generate snapshots
         # Explicit `=all`: bare `--update-snapshots` only fills missing snapshots
         # in recent Playwright, silently leaving existing baselines unchanged.
