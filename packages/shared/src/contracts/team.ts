@@ -17,8 +17,10 @@ export const InviteMemberRequest = z.object({
   role: RoleEnum.optional(),
 });
 
-/** PATCH /api/team/members/[id] */
-export const MemberRoleRequest = z.object({
+/** PATCH /api/workspaces/members */
+export const WorkspaceMemberRoleRequest = z.object({
+  workspaceId: z.string().optional(),
+  email: emailField("邮箱格式不正确"),
   role: RoleEnum,
 });
 
@@ -52,4 +54,5 @@ export const UpdateWorkspaceRequest = z.object({
 export const WorkspaceMemberRequest = z.object({
   workspaceId: z.string().optional(),
   email: emailField("邮箱格式不正确"),
+  role: RoleEnum.optional(),
 });

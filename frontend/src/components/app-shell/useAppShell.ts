@@ -23,6 +23,47 @@ import { formatRelative } from "@kai/shared/format";
 import { usePresence } from "@/lib/domain/presence";
 import { subscribeEvents, type EventStreamHandle } from "@/lib/infra/event-stream";
 
+type AppRole = "owner" | "admin" | "editor" | "viewer";
+
+export interface NavRoleUser {
+  role: string;
+  platformRole?: string;
+}
+
+/** Platform administration pages gate on global User.role (platformRole),
+ *  not on the caller's workspace role. */
+export function isPlatformAdminPath(path: string): boolean {
+  return path === "/admin" || path.startsWith("/admin/");
+}
+
+export function canSeeNavItem(item: { href: string; roles?: string[] }, user: NavRoleUser | null): boolean {
+  if (!item.roles) return true;
+  if (!user) return false;
+  const effective = isPlatformAdminPath(item.href) ? (user.platformRole ?? user.role) : user.role;
+  return item.roles.includes(effective);
+}
+
+/** Route guard: /admin & /admin/* use platformRole (fallback to role for old mocks),
+ *  workspace routes use workspace role. */
+export function routeGuard(role: string | undefined, path: string, platformRole?: string): boolean {
+  const PLATFORM_RESTRICTED: Record<string, AppRole[]> = {
+    "/admin": ["owner", "admin"],
+  };
+  const WORKSPACE_RESTRICTED: Record<string, AppRole[]> = {
+    "/agent": ["owner", "admin", "editor", "viewer"],
+    "/usage": ["owner", "admin", "editor"],
+    "/api-keys": ["owner", "admin", "editor"],
+    "/developer": ["owner", "admin", "editor"],
+  };
+  const effectiveRole = isPlatformAdminPath(path) ? (platformRole ?? role) : role;
+  for (const [prefix, roles] of Object.entries({ ...PLATFORM_RESTRICTED, ...WORKSPACE_RESTRICTED })) {
+    if (path === prefix || path.startsWith(prefix + "/")) {
+      if (!effectiveRole || !roles.includes(effectiveRole as AppRole)) return false;
+    }
+  }
+  return true;
+}
+
 export function useAppShell() {
   // AppShell（V2）：
   // 桌面侧栏 + 移动端抽屉 + 顶栏（标题/搜索/通知/语言/主题/用户菜单）。
@@ -92,6 +133,7 @@ export function useAppShell() {
     name: string;
     email: string;
     role: string;
+    platformRole?: string;
   }
 
   const route = useRoute();
@@ -126,23 +168,6 @@ export function useAppShell() {
     return t("page.app-shell.defaultTitle");
   });
   const locale = computed(() => i18n.language === "en" ? "en" : "zh-CN");
-
-  // 路由守卫（与 Next 版 RESTRICTED 一致），未授权跳 /dashboard
-  function routeGuard(role: string | undefined, path: string): boolean {
-    const RESTRICTED: Record<string, Role[]> = {
-      "/admin": ["owner", "admin"],
-      "/agent": ["owner", "admin", "editor", "viewer"],
-      "/usage": ["owner", "admin", "editor"],
-      "/api-keys": ["owner", "admin", "editor"],
-      "/developer": ["owner", "admin", "editor"],
-    };
-    for (const [prefix, roles] of Object.entries(RESTRICTED)) {
-      if (path === prefix || path.startsWith(prefix + "/")) {
-        if (!role || !roles.includes(role as Role)) return false;
-      }
-    }
-    return true;
-  }
 
   let notifTimer: ReturnType<typeof setInterval> | null = null;
   let notifStream: EventStreamHandle | null = null;
@@ -212,9 +237,10 @@ export function useAppShell() {
           name: u.name ?? "",
           email: u.email,
           role: u.role ?? "",
+          platformRole: u.platformRole as string | undefined,
           // 套餐不挂在用户上（升级改的是 workspace.plan），见 lib/workspace-store.ts
         };
-        if (!routeGuard(user.value?.role, route.path)) await router.replace("/dashboard");
+        if (!routeGuard(user.value?.role, route.path, user.value?.platformRole)) await router.replace("/dashboard");
         presenceStart();
         startNotifStream();
       }
@@ -325,7 +351,7 @@ export function useAppShell() {
   };
 
   function canSee(item: NavItem): boolean {
-    return !item.roles || (!!user.value && item.roles.includes(user.value.role as Role));
+    return canSeeNavItem(item, user.value);
   }
 
   const visibleGroups = computed(() =>

@@ -333,7 +333,7 @@ describe("askOnce - direct in-process pipeline", () => {
   async function ownerUser() {
     const row = findUserByEmail("owner@knowledgeai.dev");
     if (!row) throw new Error("seed user missing");
-    return { id: row.id, email: row.email, name: row.name, role: row.role, workspaceId: "ws_default" };
+    return { id: row.id, email: row.email, name: row.name, role: row.role, platformRole: row.role, workspaceId: "ws_default" };
   }
 
   it("collects streamed tokens without constructing an HTTP Request/Response", async () => {

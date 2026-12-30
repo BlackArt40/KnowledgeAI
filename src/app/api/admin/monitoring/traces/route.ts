@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // Of a single request (acceptance).
 export const GET = withRoute("GET /api/admin/monitoring/traces", handleGET);
 async function handleGET(req: Request) {
-  const guard = await authorize(req, { minRole: "admin" });
+  const guard = await authorize(req, { platform: true, minRole: "admin" });
   if (guard.error) return guard.error;
 
   const id = new URL(req.url).searchParams.get("id");

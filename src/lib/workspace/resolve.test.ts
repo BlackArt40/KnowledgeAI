@@ -21,9 +21,11 @@ import {
 } from "@/lib/workspace/store";
 
 const STORE_KEY = "__KAI_WORKSPACE_STORE__";
+const MEMBER_STORE_KEY = "__KAI_WORKSPACE_MEMBER_STORE__";
 
 beforeEach(() => {
   delete (globalThis as Record<string, unknown>)[STORE_KEY];
+  delete (globalThis as Record<string, unknown>)[MEMBER_STORE_KEY];
 });
 
 describe("resolveWorkspace", () => {

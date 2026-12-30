@@ -21,6 +21,7 @@ const NEW_EMAIL = "newbie@example.com";
 
 beforeEach(() => {
   delete (globalThis as Record<string, unknown>).__KAI_WORKSPACE_STORE__;
+  delete (globalThis as Record<string, unknown>).__KAI_WORKSPACE_MEMBER_STORE__;
 });
 
 describe("workspace store bootstrap", () => {

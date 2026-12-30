@@ -22,6 +22,7 @@ function requestUser(): RequestUser {
     email: "recommend@example.com",
     name: "Recommender",
     role: "owner",
+    platformRole: "owner",
     workspaceId: DEFAULT_WORKSPACE_ID,
   };
 }

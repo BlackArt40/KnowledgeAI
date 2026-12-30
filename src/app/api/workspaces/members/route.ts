@@ -4,29 +4,58 @@ import {
   getWorkspace,
   addWorkspaceMember,
   removeWorkspaceMember,
+  setWorkspaceMemberRole,
+  getWorkspaceRole,
+  workspaceOf,
 } from "@/lib/workspace/store";
-import { findMemberByEmail, findMemberByUserId } from "@/lib/team/store";
+import {
+  getWorkspaceMemberRecord,
+  listWorkspaceMemberRecords,
+} from "@/lib/workspace/member-store";
+import { findMemberByEmail, findMemberByUserId, updateMemberRole } from "@/lib/team/store";
 import { findUserByEmail, getUserById } from "@/lib/auth/store";
 import { getRequestUser } from "@/lib/auth/guard";
+import { can, outranks } from "@/lib/auth/policy";
+import { notifyMember, roleLabel } from "@/lib/team/notify";
+import { reserveInviteSeat } from "@/lib/team/invite-seats";
+import type { Role } from "@/lib/roles";
 import { recordAudit } from "@/lib/security/audit";
-import { WorkspaceMemberRequest } from "@kai/shared/contracts/team";
+import {
+  WorkspaceMemberRequest,
+  WorkspaceMemberRoleRequest,
+} from "@kai/shared/contracts/team";
 import { validateJsonBody } from "@kai/shared/contracts/http";
 import { badRequest, readJsonBody } from "@/lib/http/body";
-import { apiBadRequest, apiError, apiForbidden, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
+import {
+  apiBadRequest,
+  apiError,
+  apiForbidden,
+  apiInternalError,
+  apiNotFound,
+  apiUnauthorized,
+} from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 /** Resolve the workspace named in the request (defaults to the active one) and
- *  require the caller to be a member of it. */
+ *  require the caller to be a WorkspaceMember of it (or its owner). */
 async function loadWorkspace(req: Request, workspaceId?: string) {
   const u = await getRequestUser(req);
   if (!u) return { error: apiUnauthorized() };
   const ws = getWorkspace(workspaceId || u.workspaceId);
   if (!ws) return { error: apiNotFound("工作区不存在") };
-  if (!ws.memberIds.includes(u.id) && ws.ownerId !== u.id) {
+  if (ws.ownerId !== u.id && !workspaceOf(ws.id, u.id)) {
     return { error: apiForbidden("无权访问该工作区") };
   }
-  return { u, ws };
+  // Caller's role IN the target workspace (may differ from cookie workspace).
+  const actorRole: Role = ws.ownerId === u.id ? "owner" : (getWorkspaceRole(ws.id, u.id) ?? u.role);
+  return { u, ws, actorRole };
+}
+
+function rawWorkspaceId(raw: unknown): string | undefined {
+  return typeof raw === "object" && raw !== null && "workspaceId" in raw
+    ? ((raw as { workspaceId?: unknown }).workspaceId as string | undefined)
+    : undefined;
 }
 
 async function handleGET(req: Request) {
@@ -34,16 +63,18 @@ async function handleGET(req: Request) {
   const r = await loadWorkspace(req, url.searchParams.get("workspaceId") ?? undefined);
   if ("error" in r) return r.error;
   const { u, ws } = r;
-  const members = ws.memberIds.flatMap((userId) => {
-    const account = getUserById(userId);
-    if (!account) return [];
-    const member = findMemberByUserId(userId) ?? findMemberByEmail(account.email);
-    return [{
-      email: account.email,
-      name: account.name ?? member?.name ?? account.email,
-      role: member?.role ?? null,
-      status: member?.status ?? null,
-    }];
+  const members = listWorkspaceMemberRecords(ws.id).map((rec) => {
+    const account = getUserById(rec.userId);
+    const roster = findMemberByUserId(rec.userId);
+    const email = account?.email ?? roster?.email ?? "";
+    const status =
+      account?.status === "banned" || roster?.status === "suspended" ? "suspended" : "active";
+    return {
+      email,
+      name: account?.name ?? roster?.name ?? email.split("@")[0] ?? email,
+      role: getWorkspaceRole(ws.id, rec.userId) ?? rec.role,
+      status: roster?.status === "invited" ? "invited" : status,
+    };
   });
   return NextResponse.json({
     workspace: { id: ws.id, name: ws.name, plan: ws.plan },
@@ -52,7 +83,7 @@ async function handleGET(req: Request) {
   });
 }
 
-/** POST /api/workspaces/members { workspaceId?, email } - owner adds a member. */
+/** POST /api/workspaces/members { workspaceId?, email, role? } - owner adds a member. */
 async function handlePOST(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return apiUnauthorized();
@@ -61,9 +92,7 @@ async function handlePOST(req: Request) {
   // 定位租户，通过所有权闸门后再跑完整契约校验。
   const read = await readJsonBody(req);
   const { raw } = read;
-  const workspaceId = typeof raw === "object" && raw !== null && "workspaceId" in raw
-    ? (raw as { workspaceId?: unknown }).workspaceId
-    : undefined;
+  const workspaceId = rawWorkspaceId(raw) ?? new URL(req.url).searchParams.get("workspaceId") ?? undefined;
   const r = await loadWorkspace(req, typeof workspaceId === "string" ? workspaceId : undefined);
   if ("error" in r) return r.error;
   const { ws } = r;
@@ -73,7 +102,10 @@ async function handlePOST(req: Request) {
   if (!read.ok) return badRequest("无效的请求体");
   const parsed = validateJsonBody(WorkspaceMemberRequest, raw);
   if (!parsed.ok) return badRequest(parsed.error, parsed.issues);
-  const email = parsed.data.email;
+  const { email, role } = parsed.data;
+  if (role === "owner") {
+    return apiForbidden("不能通过此接口添加 Owner 角色");
+  }
   // Workspace membership is keyed by account userId; require a registered
   // account that is also an active team member.
   const account = findUserByEmail(email);
@@ -84,10 +116,14 @@ async function handlePOST(req: Request) {
   if (!member || member.status !== "active") {
     return apiBadRequest("该邮箱不是已加入团队的成员");
   }
-  if (ws.memberIds.includes(account.id)) {
+  if (getWorkspaceMemberRecord(ws.id, account.id)) {
     return apiError(409, "conflict", "该成员已在工作区中");
   }
-  await addWorkspaceMember(ws.id, account.id);
+  try {
+    await addWorkspaceMember(ws.id, account.id, role ?? "viewer");
+  } catch {
+    return apiInternalError("添加成员失败，请稍后重试");
+  }
   recordAudit({
     actorId: u.id,
     actor: u.name,
@@ -98,16 +134,83 @@ async function handlePOST(req: Request) {
   return NextResponse.json({ ok: true }, { status: 201 });
 }
 
-/** DELETE /api/workspaces/members?workspaceId=&email= - owner removes. */
+/** PATCH /api/workspaces/members { workspaceId?, email, role } - workspace admin updates role. */
+async function handlePATCH(req: Request) {
+  const u = await getRequestUser(req);
+  if (!u) return apiUnauthorized();
+  const read = await readJsonBody(req);
+  const { raw } = read;
+  const workspaceId = rawWorkspaceId(raw) ?? new URL(req.url).searchParams.get("workspaceId") ?? undefined;
+  const r = await loadWorkspace(req, typeof workspaceId === "string" ? workspaceId : undefined);
+  if ("error" in r) return r.error;
+  const { ws, actorRole } = r;
+  if (!can(actorRole, "member.manage")) {
+    return apiForbidden("权限不足：仅 Owner/Admin 可管理成员");
+  }
+  if (!read.ok) return badRequest("无效的请求体");
+  const parsed = validateJsonBody(WorkspaceMemberRoleRequest, raw);
+  if (!parsed.ok) return badRequest(parsed.error, parsed.issues);
+  const { role } = parsed.data;
+  const email = parsed.data.email.trim().toLowerCase();
+  const account = findUserByEmail(email);
+  const record = account ? getWorkspaceMemberRecord(ws.id, account.id) : undefined;
+  const pendingMember = findMemberByEmail(email);
+  const isPendingInvite = !record && !!pendingMember && pendingMember.status === "invited";
+
+  if (!record && !isPendingInvite) return apiNotFound("成员不存在");
+  const targetRole: Role = record
+    ? (account!.id === ws.ownerId ? "owner" : record.role)
+    : pendingMember!.role;
+  if (role === "owner") return apiForbidden("不能通过此接口设置 Owner 角色");
+  if (targetRole === "owner") return apiForbidden("不能修改 Owner 的角色");
+  if (email === u.email.toLowerCase()) return apiForbidden("不能修改自己的角色");
+  if (!outranks(actorRole, targetRole)) {
+    return apiForbidden("权限不足：不能管理同级或更高权限的成员");
+  }
+  if (!outranks(actorRole, role)) {
+    return apiForbidden("权限不足：不能授予与自己相同或更高的角色");
+  }
+
+  try {
+    if (record && account) {
+      await setWorkspaceMemberRole(ws.id, account.id, role);
+    } else if (pendingMember) {
+      // Pending invitation: update invited roster role only (never global User.role).
+      await updateMemberRole(pendingMember.id, role, u.name);
+      reserveInviteSeat(ws.id, email, role);
+    }
+  } catch {
+    return apiInternalError("角色更新失败，请稍后重试");
+  }
+  recordAudit({
+    actorId: u.id,
+    actor: u.name,
+    action: "workspace.member_role",
+    target: ws.name,
+    detail: `成员 ${email} 角色由 ${targetRole} 调整为 ${role}`,
+  });
+  notifyMember(
+    email,
+    {
+      title: "团队角色已更新",
+      body: `${u.name} 将你的角色调整为 ${roleLabel(role)}`,
+      link: "/team",
+    },
+    { exceptUserId: u.id }
+  );
+  return NextResponse.json({ ok: true, role });
+}
+
+/** DELETE /api/workspaces/members?workspaceId=&email= - owner/admin removes non-owner member. */
 async function handleDELETE(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return apiUnauthorized();
   const url = new URL(req.url);
   const r = await loadWorkspace(req, url.searchParams.get("workspaceId") ?? undefined);
   if ("error" in r) return r.error;
-  const { ws } = r;
-  if (ws.ownerId !== u.id) {
-    return apiForbidden("权限不足：仅工作区所有者可管理成员");
+  const { ws, actorRole } = r;
+  if (ws.ownerId !== u.id && !can(actorRole, "member.manage")) {
+    return apiForbidden("权限不足：仅工作区所有者或管理员可管理成员");
   }
   const email = (url.searchParams.get("email") ?? "").trim().toLowerCase();
   if (email === u.email.toLowerCase()) {
@@ -117,10 +220,18 @@ async function handleDELETE(req: Request) {
   if (!account || account.id === ws.ownerId) {
     return apiBadRequest("不能移除工作区所有者");
   }
-  if (!ws.memberIds.includes(account.id)) {
+  if (!getWorkspaceMemberRecord(ws.id, account.id)) {
     return apiNotFound("该成员不在工作区中");
   }
-  await removeWorkspaceMember(ws.id, account.id);
+  const targetRole: Role = getWorkspaceRole(ws.id, account.id) ?? "viewer";
+  if (!outranks(actorRole, targetRole)) {
+    return apiForbidden("权限不足：不能移除同级或更高权限的成员");
+  }
+  try {
+    await removeWorkspaceMember(ws.id, account.id);
+  } catch {
+    return apiInternalError("删除失败，请稍后重试");
+  }
   recordAudit({
     actorId: u.id,
     actor: u.name,
@@ -133,4 +244,5 @@ async function handleDELETE(req: Request) {
 
 export const GET = withRoute("api /api/workspaces/members GET", handleGET);
 export const POST = withRoute("api /api/workspaces/members POST", handlePOST);
+export const PATCH = withRoute("api /api/workspaces/members PATCH", handlePATCH);
 export const DELETE = withRoute("api /api/workspaces/members DELETE", handleDELETE);

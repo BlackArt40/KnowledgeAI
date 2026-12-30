@@ -14,6 +14,8 @@
 
 import { getDb, isDbEnabled } from "../prisma";
 
+import type { Role } from "@prisma/client";
+import { withFkRetry } from "./core";
 import { log } from "@/lib/observability/log";
 
 /**
@@ -28,7 +30,7 @@ export async function persistWorkspace(ws: {
   plan: string;
   ownerId: string;
   brandColor: string;
-  /** Member userIds - persisted (Workspace.members column) so membership survives a restart. */
+  /** Derived mirror of WorkspaceMember userIds; never written to DB. */
   memberIds?: string[];
   createdAt: number;
 }): Promise<boolean> {
@@ -41,7 +43,8 @@ export async function persistWorkspace(ws: {
       plan: ws.plan,
       ownerId: ws.ownerId,
       brandColor: ws.brandColor,
-      ...(ws.memberIds ? { members: ws.memberIds } : {}),
+      // C1: Workspace.members legacy string[] column is no longer written;
+      // WorkspaceMember table is the membership authority.
       updatedAt: new Date(),
     };
     await db.workspace.upsert({
@@ -82,3 +85,70 @@ export async function deleteWorkspaceFromDb(workspaceId: string): Promise<boolea
 
 /** Append an audit log entry. */
 
+
+export interface WorkspaceMemberPersistRow {
+  workspaceId: string;
+  userId: string;
+  role: string;
+  joinedAt?: number;
+}
+
+/**
+ * Upsert a WorkspaceMember row. Returns true on success (or when DB is off),
+ * false on failure so callers keep durable state honest before mutating memory.
+ * FK parent races (workspace/user row still in flight) retry via withFkRetry.
+ */
+export async function persistWorkspaceMember(
+  row: WorkspaceMemberPersistRow
+): Promise<boolean> {
+  if (!isDbEnabled()) return true;
+  const db = await getDb();
+  if (!db) return true;
+  const role = row.role.toUpperCase() as Role;
+  const result = await withFkRetry(
+    async () => {
+      await db.workspaceMember.upsert({
+        where: {
+          workspaceId_userId: { workspaceId: row.workspaceId, userId: row.userId },
+        },
+        update: { role },
+        create: {
+          workspaceId: row.workspaceId,
+          userId: row.userId,
+          role,
+          ...(row.joinedAt !== undefined ? { joinedAt: new Date(row.joinedAt) } : {}),
+        },
+      });
+      return true as const;
+    },
+    "[db] persistWorkspaceMember error"
+  );
+  return result === true;
+}
+
+/** Batch persist WorkspaceMember rows; stops and returns false on first failure. */
+export async function persistWorkspaceMembers(
+  rows: WorkspaceMemberPersistRow[]
+): Promise<boolean> {
+  for (const row of rows) {
+    if (!(await persistWorkspaceMember(row))) return false;
+  }
+  return true;
+}
+
+/** Delete a WorkspaceMember row (idempotent deleteMany). Returns false on DB error. */
+export async function deleteWorkspaceMemberFromDb(
+  workspaceId: string,
+  userId: string
+): Promise<boolean> {
+  if (!isDbEnabled()) return true;
+  const db = await getDb();
+  if (!db) return true;
+  try {
+    await db.workspaceMember.deleteMany({ where: { workspaceId, userId } });
+    return true;
+  } catch (err) {
+    log.error({ err }, "[db] deleteWorkspaceMemberFromDb error");
+    return false;
+  }
+}

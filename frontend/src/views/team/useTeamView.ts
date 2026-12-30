@@ -8,8 +8,6 @@ import {
   fetchTeam,
   fetchTeamActivity,
   inviteMember,
-  patchMemberRole,
-  removeMember,
   patchKbAccess,
   setKbMemberRole,
   type ActivityCategory,
@@ -19,6 +17,7 @@ import {
   type TeamMember,
 } from "@/api/team";
 import { fetchCurrentUser } from "@/api/auth";
+import { removeWorkspaceMember, updateWorkspaceMemberRole } from "@/api/workspaces";
 import { errorMessage } from "@/api/client";
 
 export function useTeamView() {
@@ -71,7 +70,7 @@ export function useTeamView() {
   const myRank = computed(() => ROLE_RANK[me.value?.role ?? ""] ?? 99);
   /** 只能管理严格低于自己的角色：同级/上级（含 Owner）不可动。 */
   function canManageTarget(m: TeamMember): boolean {
-    if (!canManage.value || m.id === me.value?.id) return false;
+    if (!canManage.value || m.email.toLowerCase() === me.value?.email.toLowerCase() || (m.userId != null && m.userId === me.value?.id)) return false;
     return myRank.value < (ROLE_RANK[m.role] ?? 99);
   }
   /** 只能授予严格低于自己的角色（Owner 不在可授予范围内）。 */
@@ -232,10 +231,10 @@ export function useTeamView() {
     }
   }
 
-  async function changeRole(id: string, role: string) {
+  async function changeRole(email: string, role: string) {
     actionError.value = null;
     try {
-      await patchMemberRole(id, role);
+      await updateWorkspaceMemberRole(email, role);
       await refresh();
     } catch (e) {
       actionError.value = errorMessage(e, t("page.settings.saveFailed"));
@@ -243,11 +242,11 @@ export function useTeamView() {
     }
   }
 
-  async function remove(id: string) {
+  async function remove(email: string) {
     if (!window.confirm(t("page.team.removeMember"))) return;
     actionError.value = null;
     try {
-      await removeMember(id);
+      await removeWorkspaceMember(email);
       await refresh();
     } catch (e) {
       actionError.value = errorMessage(e, t("page.settings.saveFailed"));

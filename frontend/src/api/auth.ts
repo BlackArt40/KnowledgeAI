@@ -14,6 +14,7 @@ export interface AuthUser {
   email: string;
   name?: string;
   role?: string;
+  platformRole?: string;
   twoFactorEnabled?: boolean;
   [key: string]: unknown;
 }

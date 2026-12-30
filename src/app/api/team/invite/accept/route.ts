@@ -44,6 +44,6 @@ async function handlePOST(req: Request) {
   releaseInviteSeat(invite.workspaceId, invite.email);
   // Joining the workspace is what makes the team's KBs visible; a deleted
   // workspace just leaves the team membership in place.
-  await addWorkspaceMember(invite.workspaceId, u.id);
+  await addWorkspaceMember(invite.workspaceId, u.id, member.role);
   return NextResponse.json({ ok: true, member });
 }

@@ -321,6 +321,9 @@ export async function deleteUser(userId: string): Promise<boolean> {
   if (persisted === false) throw new Error(`deleteUser: DB delete failed for ${userId}`);
   s.emailIndex.delete(u.email.toLowerCase());
   s.users.delete(userId);
+  // Cascade WorkspaceMember rows already deleted by FK in DB; clean memory mirror.
+  const { purgeUserFromWorkspaceMembersLocal } = await import("@/lib/workspace/store");
+  purgeUserFromWorkspaceMembersLocal(userId);
   return true;
 }
 

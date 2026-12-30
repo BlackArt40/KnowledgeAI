@@ -21,6 +21,7 @@ import type { AuditEntry, KbAccess, KbMemberRole, Member, Team } from "@/lib/tea
 import type { UploadSession } from "@/lib/upload/store";
 import type { DeliveryRecord, WebhookSubscription } from "@/lib/webhooks/types";
 import type { Workspace } from "@/lib/workspace/store";
+import type { WorkspaceMemberRecord } from "@/lib/workspace/member-store";
 import { createDefaultWorkspace } from "@/lib/seed/workspace";
 
 export interface AdminStore { config: SystemConfig }
@@ -56,6 +57,8 @@ export interface TeamStore {
 export type UploadStore = Map<string, UploadSession>;
 export interface WebhookStore { subs: Map<string, WebhookSubscription>; deliveries: DeliveryRecord[] }
 export type WorkspaceStore = Map<string, Workspace>;
+/** workspaceId -> (userId -> WorkspaceMember record) */
+export type WorkspaceMemberStore = Map<string, Map<string, WorkspaceMemberRecord>>;
 
 export function createEmptyAdminStore(): AdminStore {
   // Defaults live in config/store (single source shared with the
@@ -131,6 +134,10 @@ export function createEmptyUploadStore(): UploadStore {
 
 export function createEmptyWebhookStore(): WebhookStore {
   return { subs: new Map(), deliveries: [] };
+}
+
+export function createEmptyWorkspaceMemberStore(): WorkspaceMemberStore {
+  return new Map();
 }
 
 export function createEmptyWorkspaceStore(): WorkspaceStore {

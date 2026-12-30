@@ -90,8 +90,8 @@ test("通知：角色变更经 SSE 实时到达铃铛面板", async ({ browser }
     await editor.locator("[data-testid='notif-bell']").click();
     await expect(editor.locator(".notif-item").first()).toBeVisible();
 
-    const resp = await owner.request.patch(`/api/team/members/${member.id}`, {
-      data: { role: "admin" },
+    const resp = await owner.request.patch("/api/workspaces/members", {
+      data: { email: member.email, role: "admin" },
     });
     expect(resp.ok()).toBeTruthy();
 
@@ -99,7 +99,7 @@ test("通知：角色变更经 SSE 实时到达铃铛面板", async ({ browser }
       timeout: 15_000,
     });
   } finally {
-    await owner.request.patch(`/api/team/members/${member.id}`, { data: { role: "editor" } }).catch(() => {});
+    await owner.request.patch("/api/workspaces/members", { data: { email: member.email, role: "editor" } }).catch(() => {});
     await ownerCtx.close();
     await editorCtx.close();
   }

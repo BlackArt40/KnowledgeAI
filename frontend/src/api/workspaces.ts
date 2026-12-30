@@ -41,8 +41,8 @@ export async function saveBrandColor(brandColor: string): Promise<void> {
 export interface WorkspaceMember {
   email: string;
   name: string;
-  role: string | null;
-  status: string | null;
+  role: string;
+  status: string;
 }
 
 export interface WorkspaceMembersData {
@@ -64,4 +64,16 @@ export function removeWorkspaceMember(email: string, workspaceId?: string): Prom
   const qs = new URLSearchParams({ email });
   if (workspaceId) qs.set("workspaceId", workspaceId);
   return api.del(`/api/workspaces/members?${qs.toString()}`);
+}
+
+export function updateWorkspaceMemberRole(
+  email: string,
+  role: string,
+  workspaceId?: string
+): Promise<unknown> {
+  return api.patch("/api/workspaces/members", {
+    email,
+    role,
+    ...(workspaceId ? { workspaceId } : {}),
+  });
 }

@@ -1,7 +1,8 @@
 import type { Team, Member, AuditEntry, Role, KbAccess, KbMemberRole } from "./types";
 import { persistTeam, persistAuditEntry, persistTeamMember, deleteTeamMemberFromDb } from "@/lib/db/persist";
-import { findUserByEmail, getUserById, setUserRole } from "@/lib/auth/store";
+import { findUserByEmail, getUserById } from "@/lib/auth/store";
 import { getWorkspace } from "@/lib/workspace/store";
+import { listWorkspaceMemberRecords } from "@/lib/workspace/member-store";
 import { decideKbAccess, type KbAccessFacts } from "@/lib/auth/policy";
 import { uid } from "@/lib/ids";
 import { createEmptyTeamStore } from "@/lib/db/store-factories";
@@ -81,15 +82,14 @@ export function updateTeam(patch: Partial<Pick<Team, "name" | "logoInitial" | "p
 }
 
 /**
- * Project a stored member onto the live account where linked. Authorization and
- * account status live on the auth `User` (single authority); the team row stays
- * as roster/profile + audit. Pending invitations keep their stored role/status.
+ * Project a stored roster member. Role is the roster/invited display role (or
+ * the WorkspaceMember role when listed per workspace below) — NEVER global
+ * `User.role` (platform role). Account status projects banned/suspended.
  */
 function projectMember(m: Member): Member {
   if (!m.userId) return m;
   const user = getUserById(m.userId);
   if (!user) return m;
-  const role = m.status === "invited" ? m.role : user.role;
   const status =
     m.status === "invited"
       ? "invited"
@@ -98,26 +98,50 @@ function projectMember(m: Member): Member {
         : m.status === "suspended"
           ? "suspended"
           : "active";
-  return { ...m, role, status };
+  return { ...m, status };
+}
+
+function rosterForUser(userId: string): Member | undefined {
+  const needle = getUserById(userId)?.email.toLowerCase();
+  return Array.from(store().members.values()).find(
+    (x) => x.userId === userId || (!!needle && x.email.toLowerCase() === needle)
+  );
 }
 
 /**
- * Team members, newest first.
- *
- * `workspaceId` scopes the roster to that tenant's `memberIds` (Workspace owns
- * tenant membership; TeamMember links by `userId`). Omit the argument only for
- * platform-level callers (notifications / seat accounting).
+ * Members, newest first. Without args: legacy roster shell (platform / seat /
+ * notification callers). With `workspaceId`: tenant members come from the
+ * WorkspaceMember authority store and `role` is their role IN that workspace.
  */
 export function listMembers(workspaceId?: string): Member[] {
   seed();
-  const all = Array.from(store().members.values())
-    .sort((a, b) => b.joinedAt - a.joinedAt)
-    .map(projectMember);
-  if (!workspaceId) return all;
+  if (!workspaceId) {
+    return Array.from(store().members.values())
+      .sort((a, b) => b.joinedAt - a.joinedAt)
+      .map(projectMember);
+  }
   const ws = getWorkspace(workspaceId);
   if (!ws) return [];
-  const ids = new Set(ws.memberIds);
-  return all.filter((m) => !!m.userId && ids.has(m.userId));
+  return listWorkspaceMemberRecords(workspaceId)
+    .map((rec): Member => {
+      const user = getUserById(rec.userId);
+      const roster = rosterForUser(rec.userId);
+      const email = user?.email ?? roster?.email ?? "";
+      const role: Role = rec.userId === ws.ownerId ? "owner" : rec.role;
+      const status: Member["status"] =
+        user?.status === "banned" || roster?.status === "suspended" ? "suspended" : "active";
+      return {
+        id: roster?.id ?? rec.userId,
+        userId: rec.userId,
+        name: user?.name ?? roster?.name ?? email.split("@")[0] ?? email,
+        email,
+        role,
+        status,
+        lastActiveAt: roster?.lastActiveAt ?? user?.lastLoginAt ?? rec.joinedAt,
+        joinedAt: roster?.joinedAt ?? rec.joinedAt,
+      };
+    })
+    .sort((a, b) => b.joinedAt - a.joinedAt);
 }
 
 export function getMember(id: string): Member | undefined {
@@ -178,8 +202,9 @@ export function inviteMember(input: { name: string; email: string; role: Role },
   return member;
 }
 
-/** Accept an invitation: the invited email's member row becomes active and the
- *  account role follows (authorization reads the live user, not the display row). */
+/** Accept an invitation: the roster row becomes active and its invited role is
+ *  recorded for the accept route to grant on WorkspaceMember. Never touches
+ *  global `User.role` (platform role). */
 export async function activateMemberByEmail(
   email: string,
   role: Role,
@@ -193,9 +218,6 @@ export async function activateMemberByEmail(
   target.status = "active";
   target.role = role;
   target.joinedAt = Date.now();
-  // 角色写盘必须完成后才返回，否则"已加入"但重启后
-  // 账号仍是旧角色。
-  await setUserRole(target.email, role);
   const entry: AuditEntry = {
     id: uid("m"),
     actor,
@@ -246,10 +268,9 @@ export async function updateMemberRole(
   m.userId ??= findUserByEmail(m.email)?.id;
   const prev = m.role;
   m.role = role;
-  // Keep the account role in sync: API authorization resolves the live user,
-  // so this update is required for a role change to take effect. Await it so
-  // the caller cannot report success before the new role is durable.
-  await setUserRole(m.email, role);
+  // Roster / pending-invite display role only. Workspace role authority is
+  // WorkspaceMember (written by workspace member routes), and global User.role
+  // (platform role) must never be rewritten by roster edits.
   const entry: AuditEntry = {
     id: uid("m"),
     actor,
@@ -264,8 +285,9 @@ export async function updateMemberRole(
   return projectMember(m);
 }
 
-/** Remove a member. DB delete first; throws on failure so the route
- *  returns 5xx and the membership row cannot resurrect after restart. */
+/** Remove a legacy roster row (invite/admin roster shell). Workspace access
+ *  is revoked via removeWorkspaceMember (WorkspaceMember). DB delete first;
+ *  throws on failure so the row cannot resurrect after restart. */
 export async function removeMember(id: string, actor = "系统"): Promise<boolean> {
   seed();
   const s = store();
@@ -283,9 +305,6 @@ export async function removeMember(id: string, actor = "系统"): Promise<boolea
   };
   s.audit.unshift(entry);
   void persistAuditEntry(entry);
-  // Revoke authority as well: a removed admin must not keep a live token with
-  // admin capabilities (least privilege downgrade, not account deletion).
-  await setUserRole(m.email, "viewer");
   return s.members.delete(id);
 }
 
