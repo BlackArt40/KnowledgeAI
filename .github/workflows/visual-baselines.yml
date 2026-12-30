@@ -37,7 +37,9 @@ jobs:
 
       # playwright.config's webServer boots Next (API :3000) + vite (:5173).
       - name: Generate snapshots
-        run: pnpm --filter kai-frontend exec playwright test e2e/visual.spec.ts --update-snapshots
+        # Explicit `=all`: bare `--update-snapshots` only fills missing snapshots
+        # in recent Playwright, silently leaving existing baselines unchanged.
+        run: pnpm --filter kai-frontend exec playwright test e2e/visual.spec.ts --update-snapshots=all
         env:
           VISUAL_REGRESSION: "1"
 
