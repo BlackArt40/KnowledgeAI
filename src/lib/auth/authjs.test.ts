@@ -90,9 +90,16 @@ describe("authjs provider wiring", () => {
     const cfg = await load();
     expect(cfg.providers).toEqual([]);
     expect(cfg.secret).toBe("test-secret-for-authjs");
-    expect(cfg.session).toEqual({ strategy: "jwt", maxAge: 30 * 86400 });
+    expect(cfg.session).toEqual({ strategy: "jwt", maxAge: 600 });
     expect(cfg.pages).toEqual({ signIn: "/login", error: "/login" });
     expect(cfg.trustHost).toBe(true);
+  });
+
+  it("exports a 10-minute OAuth handshake maxAge matching session.maxAge", async () => {
+    const { OAUTH_HANDSHAKE_MAX_AGE_SECONDS } = await import("./authjs");
+    expect(OAUTH_HANDSHAKE_MAX_AGE_SECONDS).toBe(10 * 60);
+    const cfg = await load();
+    expect(cfg.session.maxAge).toBe(OAUTH_HANDSHAKE_MAX_AGE_SECONDS);
   });
 
   it("omits a provider when only the id is configured", async () => {

@@ -87,6 +87,12 @@ if (process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET) {
   );
 }
 
+// Auth.js JWT (JWE) cookie is ONLY a transient OAuth handshake relay ticket
+// (provider identity for /api/auth/oauth/bridge), NOT an application session.
+// The single source of truth for user sessions is our own kai-token JWT
+// (src/lib/auth/session.ts); bridge clears this cookie after minting/bridging.
+export const OAUTH_HANDSHAKE_MAX_AGE_SECONDS = 10 * 60;
+
 export const { handlers } = NextAuth({
   // Same secret as the kai-token HMAC - the Auth.js JWT (JWE) is encrypted
   // with it, and the bridge decrypts via getToken().
@@ -94,15 +100,15 @@ export const { handlers } = NextAuth({
   secret: getAuthSecret("dev-secret-change-in-production"),
   // Required without a stable AUTH_URL in dev/containers.
   trustHost: true,
-  session: { strategy: "jwt", maxAge: 30 * 86400 },
+  session: { strategy: "jwt", maxAge: OAUTH_HANDSHAKE_MAX_AGE_SECONDS },
   pages: { signIn: "/login", error: "/login" },
   providers,
   callbacks: {
     // Carry the OAuth identity on the Auth.js JWT so the bridge route can
     // resolve the provider account via getToken() without touching the
-    // provider API again (the session callback is intentionally unused -
-    // Auth.js sessions are never exposed to the client; the app session is
-    // the kai-token JWT minted by the bridge).
+    // provider API again. The session callback is intentionally unused and
+    // bridge expires this cookie on every terminal redirect, so the Auth.js
+    // session endpoint never acts as an app session after the handshake.
     jwt({ token, account }) {
       if (account?.provider) {
         token.oauthProvider = account.provider;
