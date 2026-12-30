@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { createKb, getKb, updateKb } from "@/lib/kb/store";
 import { hydrateKb } from "@/lib/db/hydrate/identity";
-import type { PrismaKb } from "@/lib/db/types";
+import type { KnowledgeBase } from "@prisma/client";
 
 beforeEach(() => {
   delete (globalThis as Record<string, unknown>).__KAI_KB_STORE__;
@@ -38,11 +38,11 @@ describe("updateKb", () => {
       id: kb.id, name: kb.name, description: kb.desc, ownerId: "usr_owner", workspaceId: kb.workspaceId,
       createdAt: new Date(), updatedAt: new Date(),
       settings: { ...kb.settings, graphRag: true },
-    } as unknown as PrismaKb;
+    } as unknown as KnowledgeBase;
     hydrateKb(row);
     expect(getKb(kb.id)?.settings.graphRag).toBe(true);
 
-    hydrateKb({ ...row, settings: {} } as unknown as PrismaKb);
+    hydrateKb({ ...row, settings: {} } as unknown as KnowledgeBase);
     expect(getKb(kb.id)?.settings.graphRag).toBe(false);
   });
 

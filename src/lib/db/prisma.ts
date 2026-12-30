@@ -9,7 +9,7 @@
 // is a hard dependency; DATABASE_URL + AUTH_SECRET come from the environment)
 // ---------------------------------------------------------------------------
 
-import type { PrismaClient } from "./types";
+import type { PrismaClient } from "@prisma/client";
 import { withDbRetry } from "./retry";
 import { log } from "@/lib/observability/log";
 
@@ -54,9 +54,7 @@ export async function getDb(): Promise<PrismaClient | null> {
     ]);
     // Prisma 7：Client 必须由 driver adapter 提供连接（不再读 schema 的 url）。
     const adapter = createPgAdapter(process.env.DATABASE_URL);
-    // 唯一一处必要的边界断言：@prisma/client 生成类型与本文件的结构化 shim
-    // （types.ts）在方法签名上不重叠；持久化/水合层内部不再使用该逃生口。
-    _prisma = withRetryProxy(new PrismaClient({ adapter }) as unknown as PrismaClient);
+    _prisma = withRetryProxy(new PrismaClient({ adapter }));
     log.info("[db] Prisma client initialized");
     return _prisma;
   } catch {

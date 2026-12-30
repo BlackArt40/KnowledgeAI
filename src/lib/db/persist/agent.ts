@@ -12,6 +12,7 @@
 // ---------------------------------------------------------------------------
 
 
+import type { Prisma } from "@prisma/client";
 import { getDb, isDbEnabled } from "../prisma";
 
 import { log } from "@/lib/observability/log";
@@ -56,13 +57,15 @@ export async function persistTask(task: {
       status: task.status,
       report: task.report ?? null,
       outline: task.outline,
-      citations: task.citations,
-      steps: task.steps,
+      citations: task.citations as Prisma.InputJsonValue,
+      steps: task.steps as Prisma.InputJsonValue,
       durationMs: task.durationMs ?? null,
-      shareConfig: task.shareConfig ?? null,
-      versions: task.versions ?? null,
-      comments: task.comments ?? null,
-      agents: task.agents ?? null,
+      // Prisma 7 类型层拒绝裸 null 写入 Json? 字段，但原代码运行时传的就是 null（SQL NULL），
+      // 这里仅做局部类型断言保留原落库值，不改为 Prisma.JsonNull。
+      shareConfig: (task.shareConfig ?? null) as Prisma.InputJsonValue,
+      versions: (task.versions ?? null) as Prisma.InputJsonValue,
+      comments: (task.comments ?? null) as Prisma.InputJsonValue,
+      agents: (task.agents ?? null) as Prisma.InputJsonValue,
       maxSteps: task.maxSteps ?? 5,
       template: task.template ?? null,
       workspaceId: task.workspaceId ?? "ws_default",
@@ -70,7 +73,7 @@ export async function persistTask(task: {
     await db.agentTask.upsert({
       where: { id: task.id },
       update: data,
-      create: { id: task.id, userId: task.userId, ...data, createdAt: new Date(task.createdAt) },
+      create: { id: task.id, userId: task.userId as string, ...data, createdAt: new Date(task.createdAt) },
     });
   } catch (err) {
     log.error({ err }, "[db] persistTask error");

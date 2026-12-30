@@ -15,7 +15,7 @@ import { decryptFromString } from "@/lib/crypto";
 
 
 import type { SecurityState } from "@/lib/security/types";
-import type { PrismaUser, PrismaUserSecurity, PrismaKb, PrismaDoc, PrismaAgentTask } from "../types";
+import type { User, UserSecurity, KnowledgeBase, KbDocument, AgentTask } from "@prisma/client";
 import { getGlobalSlot } from "../global-slot";
 
 interface UserStoreSlot {
@@ -59,7 +59,7 @@ export async function hydrateSecurityStates(): Promise<number> {
  *  2FA - we return null instead of throwing, and `enabled` stays true. */
 
 function hydrateSecurityRow(
-  row: PrismaUserSecurity,
+  row: Omit<UserSecurity, "sessions" | "loginHistory"> & { sessions: unknown; loginHistory: unknown },
   hydrateSecurityState: (userId: string, state: SecurityState) => void
 ): void {
   const tf = (row.twoFactor ?? {}) as Record<string, unknown>;
@@ -107,7 +107,7 @@ function decryptOrNull(value: unknown): string | null {
 }
 
 
-export function hydrateUser(u: PrismaUser): void {
+export function hydrateUser(u: User): void {
   const store = getGlobalSlot<UserStoreSlot>("__KAI_USER_STORE__");
   if (!store) return;
   const user = {
@@ -137,7 +137,7 @@ export function hydrateUser(u: PrismaUser): void {
 }
 
 
-export function hydrateKb(kb: PrismaKb): void {
+export function hydrateKb(kb: KnowledgeBase): void {
   const store = getGlobalSlot<KbStoreSlot>("__KAI_KB_STORE__");
   if (!store) return;
   const settings = (kb.settings as Record<string, number>) ?? {};
@@ -169,7 +169,7 @@ export function hydrateKb(kb: PrismaKb): void {
 }
 
 
-export function hydrateDoc(d: PrismaDoc): void {
+export function hydrateDoc(d: KbDocument): void {
   const store = getGlobalSlot<KbStoreSlot>("__KAI_KB_STORE__");
   if (!store) return;
   store.docs.set(d.id, {
@@ -200,7 +200,7 @@ export function hydrateDoc(d: PrismaDoc): void {
 }
 
 
-export function hydrateTask(t: PrismaAgentTask): void {
+export function hydrateTask(t: AgentTask): void {
   const store = getGlobalSlot<AgentStoreSlot>("__KAI_AGENT_STORE__");
   if (!store) return;
   store.tasks.set(t.id, {

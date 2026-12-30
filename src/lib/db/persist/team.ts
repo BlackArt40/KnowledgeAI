@@ -12,6 +12,7 @@
 // ---------------------------------------------------------------------------
 
 import { randomUUID } from "crypto";
+import type { Role } from "@prisma/client";
 import { getDb, isDbEnabled } from "../prisma";
 
 import { log } from "@/lib/observability/log";
@@ -141,7 +142,7 @@ export async function persistTeamMember(
   try {
     const user = await db.user.findUnique({ where: { email: member.email } });
     if (!user) return; // demo-only member, no user account -> skip
-    const role = member.role.toUpperCase();
+    const role = member.role.toUpperCase() as Role;
     await db.teamMember
       .upsert({
         where: { teamId_userId: { teamId, userId: user.id } },
@@ -182,14 +183,14 @@ export async function persistInviteReservation(reservation: {
           },
         },
         update: {
-          role: reservation.role.toUpperCase(),
+          role: reservation.role.toUpperCase() as Role,
           expiresAt: new Date(reservation.expiresAt),
         },
         create: {
           id: randomUUID(),
           workspaceId: reservation.workspaceId,
           email: reservation.email,
-          role: reservation.role.toUpperCase(),
+          role: reservation.role.toUpperCase() as Role,
           expiresAt: new Date(reservation.expiresAt),
         },
       })
