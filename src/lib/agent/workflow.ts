@@ -209,7 +209,7 @@ async function gatherSources(
   parallelExecuted: boolean;
 }> {
   const hasKb = !!state.kbId;
-  const hasExternal = isExternalEnabled() || !hasKb; // external is always available (demo fallback)
+  const hasExternal = isExternalEnabled() || !hasKb; // external queries real ArXiv/GitHub/Web; empty on failure
   const topic = state.topic;
   const sectionChunks = new Map<string, RetrievedChunk[]>();
   const externalResults = new Map<string, ExternalResult[]>();

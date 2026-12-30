@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Batch 3: load + SSE soak as a *regression sentinel*, not a capacity study.
-// The old tests/performance suite prints numbers but never fails; this one
+// Load/latency gate: unlike the retired tests/performance suite (removed 2026-12-30), this one
 // asserts thresholds so a slow path shows up in CI as a red check.
 //
 //   node scripts/performance/load.mjs                       # defaults: 20 conns, 10s

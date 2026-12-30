@@ -72,10 +72,10 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 | 任意代码提交前 | `pnpm lint && npx tsc --noEmit` | 前端改动再加 `pnpm -C frontend lint && pnpm -C frontend typecheck`；导出卫生跑 `pnpm check:dead-exports`（CI quality 同门禁） |
 | `src/lib/**` 业务逻辑 | 受影响文件的 vitest：`pnpm test:unit`（或 `npx vitest run <path>`） | 覆盖率按目录 ratchet，见 `vitest.config.ts` |
 | 前端组件 / composable / 文案 | `pnpm -C frontend test` 与 `pnpm test:unit`（含 i18n UI 覆盖守卫） | 组件测试与源码同级 |
-| API 路由 / 契约 / 权限 | 对应 `src/lib/**/*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时起 `pnpm dev` 后跑相关 smoke 组（`http`/`ui`/`limits`/`infra`） | 新 smoke 脚本必须登记到 `scripts/smoke/lib/manifest.ts` |
+| API 路由 / 契约 / 权限 | 对应 `src/lib/**/*-route.test.ts`、`authz-matrix.test.ts`；需要真实服务时跑 `limits`（默认限流服务）或 `infra` smoke 组 | 新 smoke 脚本必须登记到 `scripts/smoke/lib/manifest.ts` |
 | 落库字段 / 迁移 | `prisma migrate dev` 生成迁移；`pnpm verify:migrations`（需 `DATABASE_URL`）；`pnpm test:db` | 无库时 `test:db` 整体跳过 |
 | 页面主流程 / 权限 UI | `pnpm test:e2e`（根）与 `pnpm -C frontend test:e2e` | Playwright 会自动拉起服务 |
-| 限流 / Redis / 队列 / 存储 | 相应 smoke 分组：`npx tsx scripts/smoke/run-all.ts --group <http|limits|ui|infra>` | `limits` 组需单独跑；有状态的脚本在 manifest 里排最后 |
+| 限流 / Redis / 队列 / 存储 | 相应 smoke 分组：`npx tsx scripts/smoke/run-all.ts --group <limits|infra>` | `limits` 组需在默认档位服务上单独跑 |
 
 **已退役的 lib smoke**（2026-12-22；断言已迁移/覆盖于对应单测，lib 组现仅保留 `test-parser`）：
 - 第一批：`test-2fa`（↔ `security/{totp,qr,store}.test.ts` + `auth/session.test.ts`）、`test-chunker`（↔ `rag/chunker.test.ts`）、
@@ -86,7 +86,7 @@ Vue (frontend/src, :5173 dev / public/ in prod)
   `test-logging-sink`（↔ `observability/log.test.ts` + `observability/redact.test.ts`）、`test-sentry`（↔ `observability/errors.test.ts`）、
   `test-routing`（↔ `kb/meta.test.ts` + `rag/parser.test.ts` + `rag/ocr.test.ts`）、`verify-imports`（↔ `rag/imports.test.ts`）。
 - `test-parser` 保留为真实 tesseract / `.tessdata` 与各格式（PDF/XLSX/DOCX/OCR）的集成验收；OCR 分支逻辑已由 `rag/ocr.test.ts` 的 mock 单测覆盖。
-- 审计结论：其余 `http` / `ui` / `limits` / `infra` smoke 需要真实服务、CDP 浏览器、真库或 S3 等外部依赖，属集成级验收，暂未发现可与单测/e2e 等价替代的脚本，全部保留。
+- **2026-12-30 `http` / `ui` smoke 退役**：原 `http` 19 个与 `ui` 9 个 CDP 脚本与 Vitest 路由/库单测、Playwright 双套件大量重复，且在 CI 并行资源下放大耗时与抖动，已全部删除并清理专属辅助（`chrome.mjs`、`sdk-smoke-*`、`resolvePageBase`、runner 的 `--elevate`/`PAGE_URL` 逻辑）。删除前补了三处覆盖缺口：`src/lib/kb/global-search-route.test.ts`（`/api/search` 私有文档/跨租户/角色过滤）、`src/lib/kb/recommend-route.test.ts`（KB 推荐评分与排除当前库）、`src/lib/crypto.test.ts`（AES-256-GCM 往返/篡改/密钥轮换）。smoke 现只保留 `lib`（`test-parser`）、`limits`（`test-rate-limit`）与 `infra`（外部协议/独立实例拓扑）三组。
 
 **暂缓项与覆盖边界**：
 - 变异测试（Stryker）登记为暂缓；触发条件：`auth` / `billing` 用例继续增长后仍出现漏出缺陷，再只对这两个目录接入。

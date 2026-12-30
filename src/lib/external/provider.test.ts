@@ -1,7 +1,8 @@
 // external provider 的单测：源开关（env 门控）、四类搜索的映射与降级、抓取清洗、
 // 统一检索的去重与深抓。之前 0% 覆盖（92 行），全靠 smoke 真打外网。
 //
-// 所有网络调用用 stubGlobal("fetch") 拦掉；env 用 stubEnv 控制「走真实实现 / 走演示」。
+// 所有网络调用用 stubGlobal("fetch") 拦掉；env 用 stubEnv 控制源开关。
+// 未配置或请求失败一律返回空数组，绝不回退到伪造的外部来源。
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -62,7 +63,7 @@ describe("源开关与标签", () => {
   });
 });
 
-describe("Web 搜索：三家实现 + 演示降级", () => {
+describe("Web 搜索：三家实现（失败/未配置返回空，不伪造结果）", () => {
   it("Tavily 结果映射为 web 结果（snippet 截 300 字，权威域加权）", async () => {
     vi.stubEnv("TAVILY_API_KEY", "t");
     stubFetch(() =>
@@ -82,16 +83,22 @@ describe("Web 搜索：三家实现 + 演示降级", () => {
     expect(r.score).toBeCloseTo(0.9); // qualityScore：基础 0.8 + arxiv.org 权威加权 0.1
   });
 
-  it("Tavily 报错时降级为演示结果", async () => {
+  it("Tavily 报错时返回空列表，不伪造引用来源", async () => {
     vi.stubEnv("TAVILY_API_KEY", "t");
     stubFetch(() => json({ error: "boom" }, 500));
 
     const results = await searchExternal("知识库", { config: WEB_ONLY });
 
-    expect(results).toHaveLength(4); // demoWebResults 固定 4 条
-    expect(results[0].id).toBe("web:demo-0");
-    expect(results[0].title).toContain("知识库");
-    expect(results[0].score).toBeGreaterThan(results[3].score); // 分数递减
+    expect(results).toEqual([]);
+  });
+
+  it("web 源开启但未配任何 API Key 时不发请求也不伪造结果", async () => {
+    const fetchMock = stubFetch(() => json({}));
+
+    const results = await searchExternal("知识库", { config: WEB_ONLY });
+
+    expect(results).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("SerpAPI 映射 organic_results 并按 maxPerSource 截断", async () => {
@@ -127,14 +134,13 @@ describe("Web 搜索：三家实现 + 演示降级", () => {
     expect((init?.headers as Record<string, string>)["X-Subscription-Token"]).toBe("b");
   });
 
-  it("Brave 报错时同样降级为演示结果", async () => {
+  it("Brave 报错时同样返回空列表", async () => {
     vi.stubEnv("BRAVE_SEARCH_KEY", "b");
     stubFetch(() => json({}, 429));
 
     const results = await searchExternal("q", { config: WEB_ONLY });
 
-    expect(results).toHaveLength(4);
-    expect(results[0].sourceType).toBe("web");
+    expect(results).toEqual([]);
   });
 });
 
@@ -174,24 +180,20 @@ describe("ArXiv", () => {
     expect(first.id.startsWith("arxiv:")).toBe(true);
   });
 
-  it("请求失败时降级为演示论文（最多 3 条）", async () => {
+  it("请求失败时返回空列表，不伪造论文", async () => {
     stubFetch(() => Promise.reject(new Error("offline")));
 
     const results = await searchExternal("知识库", { config: ARXIV_ONLY, maxPerSource: 10 });
 
-    expect(results).toHaveLength(3);
-    expect(results[0].sourceType).toBe("arxiv");
-    expect(results[0].title).toContain("知识库");
-    expect(results[0].author).toBe("Zhang, Y.");
-    expect(results[0].publishedAt).toBeDefined();
+    expect(results).toEqual([]);
   });
 
-  it("非 2xx 也算失败并降级", async () => {
+  it("非 2xx 也算失败并返回空列表", async () => {
     stubFetch(() => new Response("nope", { status: 503 }));
 
     const results = await searchExternal("q", { config: ARXIV_ONLY });
 
-    expect(results).toHaveLength(3);
+    expect(results).toEqual([]);
   });
 });
 
@@ -231,14 +233,12 @@ describe("GitHub", () => {
     expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer ghp_x");
   });
 
-  it("请求失败时降级为演示仓库（最多 3 条）", async () => {
+  it("请求失败时返回空列表，不伪造仓库", async () => {
     stubFetch(() => json({}, 403));
 
     const results = await searchExternal("Know ledge", { config: GITHUB_ONLY, maxPerSource: 9 });
 
-    expect(results).toHaveLength(3);
-    expect(results[0].title).toBe("know-ledge-tool-1"); // 空白转连字符并小写
-    expect(results[0].sourceType).toBe("github");
+    expect(results).toEqual([]);
   });
 });
 
@@ -299,10 +299,11 @@ describe("crawlUrl / deepCrawl", () => {
 });
 
 describe("searchExternal 聚合", () => {
-  it("没有任何源时返回演示 web 结果", async () => {
+  it("没有任何源时返回空列表且不发起网络请求", async () => {
+    const fetchMock = stubFetch(() => json({}));
     const results = await searchExternal("q", { config: NONE, maxPerSource: 2 });
-    expect(results).toHaveLength(2);
-    expect(results.every((r) => r.sourceType === "web")).toBe(true);
+    expect(results).toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("多源结果按 URL 归一化去重，保留较高分", async () => {

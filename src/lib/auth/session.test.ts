@@ -170,7 +170,7 @@ describe("password hashing", () => {
   });
 
   // seed / 演示账号走同步实现（auth/password-format.ts）：格式必须与异步版本
-  // 完全一致，否则 db:audit-legacy 的「非 pbkdf2$ 即 legacy」判据会把新行判成旧行。
+  // 完全一致，避免新写入的哈希被误判成非 pbkdf2$ 的 legacy 旧行。
   it("accepts hashes produced by the sync seed helper", async () => {
     const hash = hashPasswordSync("s3cret-pass");
     expect(hash.startsWith("pbkdf2$100000$")).toBe(true);

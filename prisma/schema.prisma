@@ -159,7 +159,6 @@ model KnowledgeBase {
   id          String       @id @default(cuid())
   name        String
   description String?
-  desc        String       @default("")
   // 历史列：旧行存 Next 版 Tailwind 类片段；服务端只写合法 CSS 颜色或空串
   // （kb/store.ts normalizeKbColor），默认值同步改为空串。
   color       String       @default("")
@@ -352,21 +351,6 @@ model LoginEvent {
 // ── Vector Chunks (for pgvector) ──────────────────────────
 // Created automatically by PgVectorStore when VECTOR_STORE=pgvector.
 // Requires: CREATE EXTENSION IF NOT EXISTS vector;
-model KbChunk {
-  id         String   @id @default(cuid())
-  kbId       String
-  docId      String
-  docName    String
-  chunkIndex Int
-  text       String
-  // embedding column is added via raw SQL (vector type) since Prisma
-  // doesn't natively support pgvector types in schema.
-  createdAt  DateTime @default(now())
-
-  @@index([kbId])
-  @@index([docId])
-}
-
 // ── Notifications ────────────────────────────────────────────────────────
 model Notification {
   id        String   @id @default(cuid())

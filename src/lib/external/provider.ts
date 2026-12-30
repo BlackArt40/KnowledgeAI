@@ -1,7 +1,6 @@
 // External data source provider: Web search, web crawler, ArXiv, GitHub.
-// Each source has an env-gated real implementation + a demo fallback.
-// The provider pattern mirrors llm/billing/storage: env check -> real impl
-// -> fallback -> register in config.ts getProviderStatus().
+// Sources use real HTTP APIs only; unconfigured or failed sources return [] (never
+// fabricate citations). Registered in src/lib/providers/status.ts via getProviderStatus().
 
 import type { ExternalResult, SourceConfig } from "./types";
 import { qualityScore, deduplicateResults } from "./types";
@@ -31,7 +30,7 @@ export function externalLabel(): string {
   }
   if (cfg.arxiv) parts.push("ArXiv");
   if (cfg.github) parts.push("GitHub");
-  return parts.length > 0 ? parts.join(" + ") : "演示模式（模拟结果）";
+  return parts.length > 0 ? parts.join(" + ") : "未配置外部数据源";
 }
 
 // ── Web search (Tavily / SerpAPI / Brave) ────────────────────────────────
@@ -48,7 +47,7 @@ async function webSearch(query: string, maxResults = 5): Promise<ExternalResult[
     try { return await braveSearch(query, maxResults); }
     catch (e) { log.error({ err: e }, "[external] Brave search failed"); }
   }
-  return demoWebResults(query, maxResults);
+  return [];
 }
 
 async function tavilySearch(query: string, maxResults: number): Promise<ExternalResult[]> {
@@ -96,20 +95,6 @@ async function braveSearch(query: string, maxResults: number): Promise<ExternalR
   }));
 }
 
-function demoWebResults(query: string, maxResults: number): ExternalResult[] {
-  const topics = [
-    { title: `${query} - 概述与背景`, snippet: `关于「${query}」的综合概述，涵盖定义、发展历程和核心概念。` },
-    { title: `${query} - 最新趋势分析`, snippet: `「${query}」领域的最新发展趋势和未来方向预测。` },
-    { title: `${query} - 技术细节与实现`, snippet: `「${query}」的关键技术原理和工程实践指南。` },
-    { title: `${query} - 行业应用案例`, snippet: `「${query}」在不同行业的实际落地案例和效果评估。` },
-  ];
-  return topics.slice(0, maxResults).map((t, i) => ({
-    id: `web:demo-${i}`, sourceType: "web" as const,
-    title: t.title, url: `https://example.com/${encodeURIComponent(query)}/${i}`,
-    snippet: t.snippet, score: qualityScore(0.7 - i * 0.1),
-  }));
-}
-
 // ── Web crawler ───────────────────────────────────────────────────────────
 export async function crawlUrl(url: string): Promise<string | null> {
   try {
@@ -153,7 +138,7 @@ async function arxivSearch(query: string, maxResults = 5): Promise<ExternalResul
     return parseArxivXml(xml);
   } catch (e) {
     log.error({ err: e }, "[external] ArXiv search failed");
-    return demoArxivResults(query, maxResults);
+    return [];
   }
 }
 
@@ -181,18 +166,6 @@ function parseArxivXml(xml: string): ExternalResult[] {
   return results;
 }
 
-function demoArxivResults(query: string, maxResults: number): ExternalResult[] {
-  return Array.from({ length: Math.min(maxResults, 3) }, (_, i) => ({
-    id: `arxiv:demo-${i}`, sourceType: "arxiv" as const,
-    title: `${query}: A Comprehensive Study (Part ${i + 1})`,
-    url: `https://arxiv.org/abs/2026.${10000 + i}`,
-    snippet: `This paper presents a comprehensive study on ${query}, covering theoretical foundations, experimental results, and future directions.`,
-    score: qualityScore(0.7 - i * 0.1, `https://arxiv.org/abs/2026.${10000 + i}`),
-    publishedAt: new Date(Date.now() - i * 86_400_000).toISOString(),
-    author: ["Zhang, Y.", "Li, M.", "Wang, X."][i] ?? "Unknown",
-  }));
-}
-
 // ── GitHub search ─────────────────────────────────────────────────────────
 async function githubSearch(query: string, maxResults = 5): Promise<ExternalResult[]> {
   const headers: Record<string, string> = {
@@ -216,20 +189,8 @@ async function githubSearch(query: string, maxResults = 5): Promise<ExternalResu
     }));
   } catch (e) {
     log.error({ err: e }, "[external] GitHub search failed");
-    return demoGithubResults(query, maxResults);
+    return [];
   }
-}
-
-function demoGithubResults(query: string, maxResults: number): ExternalResult[] {
-  return Array.from({ length: Math.min(maxResults, 3) }, (_, i) => ({
-    id: `github:demo-${i}`, sourceType: "github" as const,
-    title: `${query.replace(/\s+/g, "-").toLowerCase()}-tool-${i + 1}`,
-    url: `https://github.com/example/${query.replace(/\s+/g, "-").toLowerCase()}-${i + 1}`,
-    snippet: `An open-source project related to ${query}. Includes documentation, examples, and community support. ★${(10 - i) * 1000}`,
-    score: qualityScore(0.65 - i * 0.1, `https://github.com/example/${query}-${i + 1}`),
-    publishedAt: new Date(Date.now() - i * 86_400_000 * 7).toISOString(),
-    author: "example-org",
-  }));
 }
 
 // ── Unified search: query all enabled sources, deduplicate, score ────────
@@ -246,13 +207,8 @@ export async function searchExternal(
   if (cfg.arxiv) tasks.push(arxivSearch(query, maxPerSource));
   if (cfg.github) tasks.push(githubSearch(query, maxPerSource));
 
-  if (tasks.length === 0) {
-    // No sources enabled: return demo web results.
-    all.push(...demoWebResults(query, maxPerSource));
-  } else {
-    const results = await Promise.all(tasks);
-    for (const r of results) all.push(...r);
-  }
+  const results = await Promise.all(tasks);
+  for (const r of results) all.push(...r);
 
   // Deduplicate by normalized URL (criterion #3).
   let deduped = deduplicateResults(all);

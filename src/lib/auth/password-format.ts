@@ -13,10 +13,9 @@
 // (PBKDF2-SHA256, 16-byte salt, 32-byte key.) `session.test.ts` asserts that
 // hashes produced here verify with `verifyPassword`, so the two cannot drift.
 //
-// Why it matters: `pnpm db:audit-legacy` treats any non-`pbkdf2$` hash as a
-// legacy row that blocks deleting the old unsalted-SHA-256 branch. Seed used
-// to write exactly that legacy format, so a freshly seeded database could
-// never satisfy its own retirement criterion.
+// Why it matters: legacy unsalted-SHA-256 rows were retired once an audit
+// confirmed zero non-`pbkdf2$` hashes; seed must only write PBKDF2 hashes so
+// fresh databases never reintroduce legacy rows.
 // ---------------------------------------------------------------------------
 
 import { pbkdf2Sync, randomBytes } from "node:crypto";

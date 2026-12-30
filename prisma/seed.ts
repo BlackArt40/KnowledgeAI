@@ -17,9 +17,7 @@
 // ---------------------------------------------------------------------------
 
 import { log } from "../src/lib/observability/log";
-// PBKDF2（与 src/lib/auth/session.ts 同格式），不再写旧的无盐 SHA-256：
-// 否则每个刚 seed 完的库都带着 4 条 legacy 行，`pnpm db:audit-legacy` 的
-// 「0 行即可删除旧分支」判据永远达不到。
+// PBKDF2（与 src/lib/auth/session.ts 同格式），不写旧的无盐 SHA-256。
 import { hashPasswordSync as hashPwd } from "../src/lib/auth/password-format";
 
 // The bootstrap `migrate` container mounts ./src as well, so this import is
@@ -159,7 +157,6 @@ async function main() {
         id: kbId,
         name: kbSeed.name,
         description: kbSeed.description,
-        desc: kbSeed.description,
         // 历史列：旧行是 Tailwind 类片段，水合时不再读取；新库写空串由前端回退。
         color: "",
         initial: kbSeed.initial,
