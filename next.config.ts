@@ -25,7 +25,7 @@ const nextConfig: NextConfig = {
   // runtime. Most are hard dependencies; only @aws-sdk/client-s3 is an
   // optionalDependency (graceful S3 fallback when absent). Prisma 7 的 driver
   // adapter 与 pg 也走运行时解析（adapter 自带连接池）。
-  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "bullmq", "ioredis", "@aws-sdk/client-s3", "stripe", "mammoth", "xlsx", "tesseract.js", "pdfjs-dist", "@napi-rs/canvas", "qrcode", "pino"],
+  serverExternalPackages: ["@prisma/client", "@prisma/adapter-pg", "pg", "bullmq", "ioredis", "@aws-sdk/client-s3", "mammoth", "xlsx", "tesseract.js", "pdfjs-dist", "@napi-rs/canvas", "qrcode", "pino"],
   // 单镜像部署：Vue 构建产物在 public/，由 Next 同时服务页面与 API。
   // `/` 返回预渲染 home.html；其余页面走 SPA index.html。
   // API、Next 静态资源、public 子目录与 PWA 文件不参与 fallback。

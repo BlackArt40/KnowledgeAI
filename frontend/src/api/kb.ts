@@ -7,7 +7,6 @@ import type {
   UpdateKbInput,
   SetDocAccessInput,
   SaveDocContentInput,
-  CollabUpdateInput,
   KbShareRequest,
 } from "@kai/shared/contracts/kb";
 import {
@@ -38,28 +37,6 @@ export type {
   KbRecommendation,
 } from "@kai/shared/contracts/responses";
 
-/** Phase 2: Yjs bootstrap (full update + state vector) for collab editing. */
-export function fetchCollabState(
-  kbId: string,
-  docId: string
-): Promise<{ update: string; vector: string; version: number }> {
-  return request(
-    `/api/knowledge-base/${encodeURIComponent(kbId)}/documents/${encodeURIComponent(docId)}/collab`
-  );
-}
-
-/** Phase 2: submit one Yjs update to the authoritative document state. */
-export function postCollabUpdate(
-  kbId: string,
-  docId: string,
-  update: string
-): Promise<{ ok: boolean; version: number }> {
-  const body: CollabUpdateInput = { update };
-  return request(
-    `/api/knowledge-base/${encodeURIComponent(kbId)}/documents/${encodeURIComponent(docId)}/collab`,
-    { method: "POST", body }
-  );
-}
 
 /** Save an edited body. A stale baseVersion → ApiError 409 version_conflict. */
 export async function saveDocContent(

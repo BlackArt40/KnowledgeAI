@@ -24,8 +24,7 @@ const {
   activeIsShared, activeIsMine, activeCitations, lastFollowUps, loadConversation,
   newChat, removeConversation, setArchive, openTags, saveTags, toggleShare,
   stopGeneration, send, regenerate, onFeedback, pickImages, removeAttachment,
-  exportConversation, onSendKeydown, sttListening, sttInterim, sttSupported,
-  sttStart, sttStop,
+  exportConversation, onSendKeydown,
 } = useChatView(scrollRef, composerRef);
 </script>
 
@@ -130,9 +129,6 @@ const {
         :sending="sending"
         :web-search="webSearch"
         :attachments="attachments"
-        :stt-supported="sttSupported"
-        :stt-listening="sttListening"
-        :stt-interim="sttInterim"
         :placeholder="selectedKbObj ? t('page.chat.askTheKnowledgeBase', { extra: webSearch ? t('page.chat.clickToSwitchToThisKnowledge') : '' }) : t('page.chat.selectAKnowledgeBaseFirst')"
         :send-disabled="!input.trim() || !selectedKb"
         @update:web-search="webSearch = $event"
@@ -140,7 +136,6 @@ const {
         @stop="stopGeneration"
         @attach="pickImages"
         @remove-attachment="removeAttachment"
-        @toggle-stt="sttListening ? sttStop() : sttStart()"
         @keydown="onSendKeydown"
       />
     </section>

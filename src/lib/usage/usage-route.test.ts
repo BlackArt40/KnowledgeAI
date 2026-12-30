@@ -4,7 +4,7 @@ import { GET as usageGET } from "@/app/api/usage/route";
 import { createToken } from "@/lib/auth/session";
 import { seed as seedUsers } from "@/lib/auth/store";
 import { createTask } from "@/lib/agent/store";
-import { recordQa } from "@/lib/billing/store";
+import { recordQa } from "@/lib/usage/store";
 import type { Role } from "@/lib/roles";
 
 const OWNER = { id: "usr_owner", email: "owner@knowledgeai.dev", name: "张明（Owner）", role: "owner" as Role };
@@ -22,7 +22,7 @@ beforeEach(() => {
     "__KAI_USER_STORE__",
     "__KAI_TEAM_STORE__",
     "__KAI_WORKSPACE_STORE__",
-    "__KAI_BILLING_STORE__",
+    "__KAI_USAGE_STORE__",
   ]) {
     delete (globalThis as Record<string, unknown>)[key];
   }

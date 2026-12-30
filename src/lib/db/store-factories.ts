@@ -10,7 +10,7 @@ import { defaultSystemConfig } from "@/lib/config/store";
 import type { AgentTask } from "@kai/shared/agent/types";
 import type { ApiKey, CallLog } from "@/lib/api-keys/types";
 import type { User } from "@/lib/auth/store";
-import type { Invoice, Order, Subscription, Usage } from "@kai/shared/billing/types";
+import type { Usage } from "@kai/shared/billing/types";
 import type { Conversation } from "@/lib/chat/store";
 import type { KbDocument, KnowledgeBase } from "@/lib/kb/types";
 import type { GraphEntity, GraphRelation } from "@kai/shared/knowledge-graph/types";
@@ -27,13 +27,7 @@ export interface AdminStore { config: SystemConfig }
 export interface AgentStore { tasks: Map<string, AgentTask> }
 export interface ApiKeyStore { keys: ApiKey[]; logs: CallLog[] }
 export interface AuthStore { users: Map<string, User>; emailIndex: Map<string, string>; seeded: boolean }
-export interface BillingStore {
-  subscriptionsByUser: Map<string, Subscription>;
-  invoicesByUser: Map<string, Invoice[]>;
-  orders: Map<string, Order & { userId: string }>;
-  usageByUser: Map<string, Usage>;
-  seeded: boolean;
-}
+export interface UsageStore { usageByUser: Map<string, Usage> }
 export interface ChatStore { conversations: Map<string, Conversation> }
 export interface KbStore { kbs: Map<string, KnowledgeBase>; docs: Map<string, KbDocument>; seeded: boolean }
 export interface KgStore {
@@ -81,14 +75,8 @@ export function createEmptyAuthStore(): AuthStore {
   return { users: new Map(), emailIndex: new Map(), seeded: false };
 }
 
-export function createEmptyBillingStore(seeded = false): BillingStore {
-  return {
-    subscriptionsByUser: new Map(),
-    invoicesByUser: new Map(),
-    orders: new Map(),
-    usageByUser: new Map(),
-    seeded,
-  };
+export function createEmptyUsageStore(): UsageStore {
+  return { usageByUser: new Map() };
 }
 
 export function createEmptyChatStore(): ChatStore {

@@ -163,6 +163,7 @@ export function hydrateKb(kb: PrismaKb): void {
       chunkOverlap: settings.chunkOverlap ?? 50,
       embeddingModel: settings.embeddingModel ?? "text-embedding-3-small",
       topK: settings.topK ?? 5,
+      graphRag: (kb.settings as Record<string, unknown> | null)?.graphRag === true,
     },
   });
 }

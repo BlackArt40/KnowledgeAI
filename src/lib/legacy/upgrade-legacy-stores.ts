@@ -8,7 +8,7 @@
 // corresponding legacy data has aged out / migrated:
 //
 //   1. Shape guards (HMR / pre-2026-10 singleton shapes)
-//      - billing   : pre per-user-map singleton (no `subscriptionsByUser`)
+//      - usage     : pre per-user-map singleton (no `usageByUser`)
 //      - security  : old store without `byUser` map
 //      - notifications: old store without `seededUsers` set
 //   2. Security per-user `authVersion < 2` (pre-2026-10 demo sessions)
@@ -23,7 +23,7 @@
 // not allocate/clobber when already upgraded.
 // ---------------------------------------------------------------------------
 import {
-  createEmptyBillingStore,
+  createEmptyUsageStore,
   createEmptyNotificationStore,
   createEmptySecurityStore,
 } from "@/lib/db/store-factories";
@@ -45,9 +45,9 @@ export function upgradeLegacyStores(): void {
   const g = globalThis as unknown as LooseRecord;
 
   // ── 1. Shape guards (obsolete singleton shapes) ──────────────────────────
-  const billing = asRecord(g.__KAI_BILLING_STORE__);
-  if (billing && !billing.subscriptionsByUser) {
-    g.__KAI_BILLING_STORE__ = createEmptyBillingStore();
+  const usage = asRecord(g.__KAI_USAGE_STORE__);
+  if (usage && !usage.usageByUser) {
+    g.__KAI_USAGE_STORE__ = createEmptyUsageStore();
   }
 
   const security = asRecord(g.__KAI_SECURITY_STORE__);

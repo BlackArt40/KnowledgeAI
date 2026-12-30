@@ -53,7 +53,6 @@ export function useTeamView() {
     { key: "member.invite", label: "page.team.capMemberInvite" },
     { key: "member.manage", label: "page.team.capMemberManage" },
     { key: "team.settings", label: "page.team.capTeamSettings" },
-    { key: "billing.manage", label: "page.team.capBillingManage" },
   ];
 
   /** 共享访问级别 → 可读文案（后端存的是 view/edit/private） */

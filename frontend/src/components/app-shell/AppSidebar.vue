@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useRoute } from "vue-router";
 import { useTranslation } from "i18next-vue";
-import { ArrowDown, Check, Star } from "@element-plus/icons-vue";
+import { ArrowDown, Check } from "@element-plus/icons-vue";
 import AppLogo from "@/components/AppLogo.vue";
 import { createWorkspace, switchTo } from "@/api/workspaces";
 
@@ -16,7 +16,6 @@ const props = defineProps<{
   groups: NavGroup[];
   currentName: string;
   workspaces: { id: string; name: string; plan: string; active?: boolean }[];
-  onFreePlan: boolean;
   mobileOpen: boolean;
 }>();
 const emit = defineEmits<{ "update:mobileOpen": [boolean] }>();
@@ -144,30 +143,6 @@ async function createWs() {
         </template>
       </div>
     </nav>
-
-    <div
-      v-if="onFreePlan"
-      class="upgrade"
-    >
-      <div class="upgrade-head">
-        <el-icon
-          :size="14"
-          color="hsl(var(--primary))"
-        >
-          <Star />
-        </el-icon>
-        <span>{{ t("page.app-shell.upgradeToPro") }}</span>
-      </div>
-      <p class="upgrade-desc">
-        {{ t("page.app-shell.unlockAgentResearchAndUnlimitedQ") }}
-      </p>
-      <router-link
-        to="/checkout?plan=pro"
-        class="upgrade-btn"
-      >
-        {{ t("page.app-shell.upgradeNow") }}
-      </router-link>
-    </div>
   </aside>
 
   <!-- 移动端抽屉 -->

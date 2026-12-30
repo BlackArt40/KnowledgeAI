@@ -4,7 +4,6 @@
 // ---------------------------------------------------------------------------
 
 import { isLLMEnabled, embeddingModel, llmLabel } from "@/lib/llm/provider";
-import { isPaymentEnabled, paymentLabel } from "@/lib/billing/provider";
 import { isStorageEnabled } from "@/lib/storage";
 import { isDbEnabled } from "@/lib/db/prisma";
 import { isExternalEnabled, externalLabel } from "@/lib/external";
@@ -52,13 +51,6 @@ export async function getProviderStatus(): Promise<ProviderStatus[]> {
       enabled: isStorageEnabled(),
       detail: isStorageEnabled() ? `S3: ${process.env.S3_BUCKET}` : "本地文件系统（演示模式）",
       envVars: ["S3_ENDPOINT", "S3_BUCKET", "S3_ACCESS_KEY"],
-    },
-    {
-      id: "payment",
-      label: "支付网关",
-      enabled: isPaymentEnabled(),
-      detail: isPaymentEnabled() ? paymentLabel() : "模拟支付（演示模式）",
-      envVars: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
     },
     {
       id: "ratelimit",

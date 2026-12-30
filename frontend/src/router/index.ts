@@ -100,19 +100,6 @@ export const router = createRouter({
       meta: { shell: true },
     },
     {
-      path: "/billing",
-      name: "billing",
-      component: () => import("@/views/BillingView.vue"),
-      meta: { shell: true },
-    },
-    {
-      path: "/checkout",
-      name: "checkout",
-      // 深链接契约：/checkout?plan=pro|enterprise|free
-      component: () => import("@/views/CheckoutView.vue"),
-      meta: { shell: true },
-    },
-    {
       path: "/usage",
       name: "usage",
       component: () => import("@/views/UsageView.vue"),

@@ -18,9 +18,6 @@ const entries = [
   "index.html",
   "home.html",
   "assets",
-  "sw.js",
-  "sw-config.json",
-  "manifest.webmanifest",
   "icons",
 ];
 

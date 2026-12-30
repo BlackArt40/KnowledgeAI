@@ -90,7 +90,7 @@ export default defineConfig({
 
         // ── P0: money / identity / tenant boundary / cited answers ────────
         "src/lib/auth/**": floor(96, 92, 96, 87),
-        "src/lib/billing/**": floor(88, 86, 92, 73),
+        "src/lib/usage/**": floor(85, 80, 90, 75),
         "src/lib/team/**": floor(96, 92, 96, 84),
         "src/lib/workspace/**": floor(95, 92, 86, 85),
         "src/lib/api-keys/**": floor(96, 94, 98, 92),
@@ -121,7 +121,6 @@ export default defineConfig({
         // 2026-12-22：按实测 95.33/92.98/100/87.10 减 2 抬到 floor(93, 90, 98, 85)。
         "src/lib/storage/**": floor(93, 90, 98, 85),
         "src/lib/upload/**": floor(98, 98, 98, 94),
-        "src/lib/collab/**": floor(87, 83, 82, 74),
         "src/lib/webhooks/**": floor(92, 86, 88, 81),
         "src/lib/realtime/**": floor(92, 89, 94, 74),
         // 2026-12-22：CI 统计口径下 functions/branches 低于本地（最低实测
@@ -130,7 +129,6 @@ export default defineConfig({
         "src/lib/health/**": floor(79, 78, 86, 71),
         "src/lib/admin/**": floor(79, 73, 67, 49),
         "src/lib/notifications/**": floor(96, 90, 93, 69),
-        "src/lib/integrations/**": floor(60, 57, 50, 51),
         "src/lib/knowledge-graph/**": floor(93, 90, 92, 79),
         "src/lib/models/**": floor(96, 93, 98, 88),
         // 2026-12-09：provider.test.ts 覆盖四类搜索的映射/降级与抓取清洗后，

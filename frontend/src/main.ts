@@ -8,7 +8,6 @@ import { router } from "./router";
 import { initLocale } from "./lib/infra/i18n";
 import { getI18nInstance } from "@kai/shared/i18n/translate";
 import { clientLog } from "@kai/shared/observability/log-browser";
-import { registerSw } from "./pwa/sw-register";
 import { installGlobalErrorReporter, reportClientError } from "./lib/infra/error-reporter";
 
 // 样式顺序：EP 基础 → EP 暗色变量 → 本项目 tokens → EP 变量适配（最后加载者胜，
@@ -41,9 +40,6 @@ app.config.errorHandler = (err, _instance, info) => {
   const e = err instanceof Error ? err : new Error(String(err));
   reportClientError(e.message, e.stack, `vue:${info}`);
 };
-
-// PWA 注册（仅生产；dev 下缓存会与 HMR 抢新产物）
-registerSw();
 
 // 等首个路由（含懒加载视图 chunk）解析完成再挂载：否则预渲染的 home.html
 // 会先被空 router-view（<!---->）覆盖，等 HomeView chunk 到位才重新渲染，

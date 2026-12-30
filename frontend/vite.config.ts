@@ -10,13 +10,12 @@ const srcDir = fileURLToPath(new URL("./src", import.meta.url));
 // 共享资产单源：i18n 语言包 / SSE 解析 / 主题引擎都在 packages/shared，
 // 经 @kai/shared 直接引用，禁止拷贝（design log 十五·二十七 的同步义务）。
 const distDir = fileURLToPath(new URL("./dist", import.meta.url));
-// PWA 资产单源在根 public/（Next 静态目录——widget/swagger 等同源共享）：
-// V6 后 preview/网关 Vue 流量也需 sw.js/manifest/icons，构建期仅拷贝 PWA
-// 子集（不整目录拷——vendor swagger-ui 与 widget 体积大且经网关兜底可达）。
+// 静态图标单源在根 public/icons（favicon 同源共享）；PWA sw.js/manifest 已移出主线，
+// 不再拷入前端 dist。构建期仅拷 icons（vendor/widget 体积大且经网关兜底可达）。
 const rootPublicDir = fileURLToPath(new URL("../public", import.meta.url));
-const PWA_ASSETS = ["sw.js", "sw-config.json", "manifest.webmanifest", "icons"];
+const PWA_ASSETS = ["icons"];
 
-function copyPwaAssets(): import("vite").Plugin {
+function copyStaticIcons(): import("vite").Plugin {
   return {
     name: "copy-pwa-assets",
     apply: "build",
@@ -31,7 +30,7 @@ function copyPwaAssets(): import("vite").Plugin {
 
 export default defineConfig({
   plugins: [
-    copyPwaAssets(),
+    copyStaticIcons(),
     vue(),
     // preview 服务器镜像生产静态托管的根路径行为（/ 优先 home.html，
     // 产物缺失回退 index.html）——根路径优先返回 SEO 预渲染首页

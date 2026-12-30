@@ -14,10 +14,6 @@
     "test:e2e:visual": "VISUAL_REGRESSION=1 playwright test e2e/visual.spec.ts"
   },
   "dependencies": {
-    "@codemirror/commands": "^6.11.2",
-    "@codemirror/lang-markdown": "^6.5.3",
-    "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.43.15",
     "@element-plus/icons-vue": "^2.3.1",
     "@kai/shared": "workspace:*",
     "d3-force": "^3.0.1",
@@ -27,9 +23,7 @@
     "markdown-it": "^14.3.3",
     "pinia": "^3.0.0",
     "vue": "^3.5.47",
-    "vue-router": "^4.5.0",
-    "y-codemirror.next": "^0.3.6",
-    "yjs": "^13.6.33"
+    "vue-router": "^4.5.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

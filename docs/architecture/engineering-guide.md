@@ -89,13 +89,13 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 - **2026-12-30 `http` / `ui` smoke 退役**：原 `http` 19 个与 `ui` 9 个 CDP 脚本与 Vitest 路由/库单测、Playwright 双套件大量重复，且在 CI 并行资源下放大耗时与抖动，已全部删除并清理专属辅助（`chrome.mjs`、`sdk-smoke-*`、`resolvePageBase`、runner 的 `--elevate`/`PAGE_URL` 逻辑）。删除前补了三处覆盖缺口：`src/lib/kb/global-search-route.test.ts`（`/api/search` 私有文档/跨租户/角色过滤）、`src/lib/kb/recommend-route.test.ts`（KB 推荐评分与排除当前库）、`src/lib/crypto.test.ts`（AES-256-GCM 往返/篡改/密钥轮换）。smoke 现只保留 `lib`（`test-parser`）、`limits`（`test-rate-limit`）与 `infra`（外部协议/独立实例拓扑）三组。
 
 **暂缓项与覆盖边界**：
-- 变异测试（Stryker）登记为暂缓；触发条件：`auth` / `billing` 用例继续增长后仍出现漏出缺陷，再只对这两个目录接入。
+- 变异测试（Stryker）登记为暂缓；触发条件：`auth` / `usage` 用例继续增长后仍出现漏出缺陷，再只对这两个目录接入。
 - `src/lib/db/**` 行覆盖仍低于 P1 70 目标（当前实测约 44/43/75/27）：`persist/*` / `hydrate/*` 的语义主要由 `pnpm test:db` 的真实 PostgreSQL 集成覆盖，后续优先补真库用例而非堆 mock。
 
 ## 5. 已知坑与边界
 
 - 生产固定单副本（ADR-0011）；内存读真源决定了多副本一致性问题，扩容前先满足 ADR 条件。
-- `public/sw.js`、运行时表 `kb_chunks`、Prisma 迁移目录不可删除；`public/index.html|home.html|assets/` 是构建生成物。
+- `public/sw.js`（PWA 下线后的自注销清理桩，勿改回缓存壳逻辑）、运行时表 `kb_chunks`、Prisma 迁移目录不可删除；`public/index.html|home.html|assets/` 是构建生成物。
 - 队列 job 类型增删：`src/lib/queue/interface.ts` → `handlers.ts` → `registerAllHandlers()`。
 - 排障入口：`/api/admin/monitoring`（store 条目数/水合/回源/队列）、`/api/admin/logs`、`/api/admin/ratelimit`、`/api/health/ready`。
 - 安全相关：SSRF 校验 `src/lib/security/ssrf.ts`；审计写入分安全审计（`recordAudit`）与团队活动（team store）两条线，别调错。

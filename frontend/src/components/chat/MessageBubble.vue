@@ -1,9 +1,7 @@
 <script setup lang="ts">
 // 消息气泡（V4）：
 // 用户右对齐纯文本；助手 markdown（@/lib/ui/markdown，[n]→引用 chip，容器
-// click 委托读 data-cite）+ 流式光标 + 操作行（复制/重新生成/朗读 TTS/
-// 点赞/点踩+备注）。V8 补齐朗读：@kai/shared/voice/tts 单源复用，不支持的
-// 浏览器（headless）按钮按设计隐藏。
+// click 委托读 data-cite）+ 流式光标 + 操作行（复制/重新生成/点赞/点踩+备注）。
 import { computed, ref } from "vue";
 import { useTranslation } from "i18next-vue";
 import {
@@ -13,10 +11,8 @@ import {
   RefreshRight,
   Select,
   CloseBold,
-  Reading,
 } from "@element-plus/icons-vue";
 import { renderChatMarkdown } from "@/lib/ui/markdown";
-import { useSpeechSynthesis } from "@/lib/ui/use-speech";
 import type { Citation } from "@/api/chat";
 
 const props = defineProps<{
@@ -42,8 +38,6 @@ const html = computed(() => renderChatMarkdown(props.msg.content));
 const copied = ref(false);
 const noteOpen = ref(false);
 const note = ref("");
-// V8：朗读回答（TTS）——一次一路，speak 前自动 cancel；朗读内容剥 [n] 引用标记
-const { supported: ttsSupported, speaking: ttsSpeaking, speak: ttsSpeak, cancel: ttsCancel } = useSpeechSynthesis();
 
 function copyContent() {
   void navigator.clipboard?.writeText(props.msg.content.replace(/\[\d+\]/g, ""));
@@ -125,19 +119,6 @@ function cancelNote() {
             <RefreshRight />
           </el-icon>
           {{ t("page.chat.regenerate") }}
-        </button>
-        <!-- V8：朗读回答（TTS） -->
-        <button
-          v-if="ttsSupported"
-          type="button"
-          class="act"
-          :class="{ on: ttsSpeaking }"
-          @click="ttsSpeaking ? ttsCancel() : ttsSpeak(msg.content.replace(/\[\d+\]/g, ''))"
-        >
-          <el-icon :size="11">
-            <Reading />
-          </el-icon>
-          {{ ttsSpeaking ? t("page.chat.stopReading") : t("page.chat.readAloud") }}
         </button>
         <button
           type="button"

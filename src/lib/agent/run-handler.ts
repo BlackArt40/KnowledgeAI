@@ -8,7 +8,7 @@
 // ---------------------------------------------------------------------------
 
 import { createTask, saveTask, getTask } from "@/lib/agent/store";
-import { recordAgentTask } from "@/lib/billing/store";
+import { recordAgentTask } from "@/lib/usage/store";
 import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
 import { getRequestUser, type RequestUser } from "@/lib/auth/guard";

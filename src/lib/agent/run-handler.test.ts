@@ -48,7 +48,7 @@ vi.mock("@/lib/queue", () => ({
   },
 }));
 
-vi.mock("@/lib/billing/store", () => ({
+vi.mock("@/lib/usage/store", () => ({
   recordAgentTask: (workspaceId: string, userId?: string) => {
     meter.calls.push(`${workspaceId}:${userId ?? "-"}`);
   },

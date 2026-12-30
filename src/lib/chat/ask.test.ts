@@ -16,7 +16,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/rag/generator", () => ({ generateStream: mocks.generateStream }));
 vi.mock("@/lib/rag/retriever", () => ({ retrieve: mocks.retrieve }));
 vi.mock("@/lib/rag/conversation-context", () => ({ suggestFollowUps: mocks.suggestFollowUps }));
-vi.mock("@/lib/billing/store", () => ({ recordQa: mocks.recordQa }));
+vi.mock("@/lib/usage/store", () => ({ recordQa: mocks.recordQa }));
 vi.mock("@/lib/observability/errors", () => ({ reportError: mocks.reportError }));
 vi.mock("@/lib/db/persist", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/db/persist")>();

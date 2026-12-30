@@ -67,31 +67,6 @@ export async function loadTaskFromDb(taskId: string): Promise<boolean> {
 }
 
 
-export async function loadOrderFromDb(orderId: string): Promise<boolean> {
-  const db = await getDb();
-  if (!db) return false;
-  try {
-    const row = await db.order.findUnique({ where: { id: orderId } });
-    if (!row) return false;
-    const store = getGlobalSlot<{ orders: Map<string, unknown> }>("__KAI_BILLING_STORE__");
-    if (!store) return false;
-    store.orders.set(row.id, {
-      id: row.id,
-      userId: row.userId,
-      plan: row.plan,
-      amount: row.amount,
-      method: row.method,
-      status: row.status,
-      createdAt: row.createdAt.getTime(),
-    });
-    return true;
-  } catch (err) {
-    log.warn({ err }, "[db] loadOrderFromDb failed");
-    return false;
-  }
-}
-
-
 export async function loadWebhookFromDb(subscriptionId: string): Promise<boolean> {
   const db = await getDb();
   if (!db) return false;

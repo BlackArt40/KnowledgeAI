@@ -103,22 +103,3 @@ test("agent 全流程：运行 → 报告渲染 → ?task= 深链接 → 清理"
   await expect(page.locator(".report").first()).toBeVisible({ timeout: 20_000 });
   await page.request.delete(`/api/agent/tasks/${created!.id}`);
 });
-
-test("billing：套餐卡/对比表/账单渲染", async ({ page }) => {
-  await login(page);
-  await page.goto("/billing");
-  await expect(page.locator(".plan-card")).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator(".cmp")).toBeVisible();
-  await expect(page.locator(".inv, .inv-list").first()).toBeVisible();
-});
-
-test("checkout：?plan= 深链接 → 模拟支付 → 成功态", async ({ page }) => {
-  await login(page);
-  await page.goto("/checkout?plan=pro");
-  await expect(page.locator(".summary")).toBeVisible({ timeout: 20_000 });
-  await page.locator(".pay-btn").click();
-  await expect(page.locator(".state-ava.success")).toBeVisible({ timeout: 30_000 });
-  // 状态还原：取消 + 恢复订阅（保持 active，演示态不留悬挂取消标记）
-  await page.request.post("/api/billing/cancel", { data: { action: "cancel" } });
-  await page.request.post("/api/billing/cancel", { data: { action: "resume" } });
-});

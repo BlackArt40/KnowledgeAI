@@ -10,7 +10,6 @@
 // ---------------------------------------------------------------------------
 
 import { getDb } from "../prisma";
-import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/observability/log";
 
 
@@ -19,60 +18,6 @@ import { log } from "@/lib/observability/log";
 // hydration promise - the old code ran hydrateFromDb() N times in parallel,
 // duplicating rows in the in-memory stores. Reset on settle so a failed
 // hydration retries on the next request.
-
-/** Whether hydration has been completed. */
-export async function hydrateBilling(): Promise<number> {
-  const db = await getDb();
-  if (!db) return 0;
-  const store = getGlobalSlot<{
-    subscriptionsByUser: Map<string, unknown>;
-    invoicesByUser: Map<string, unknown[]>;
-    orders: Map<string, unknown>;
-  }>("__KAI_BILLING_STORE__");
-  if (!store) return 0;
-  try {
-    const subs = await db.subscription.findMany({});
-    for (const s of subs) {
-      store.subscriptionsByUser.set(s.userId, {
-        plan: s.plan,
-        status: s.status,
-        periodStart: s.periodStart.getTime(),
-        periodEnd: s.periodEnd.getTime(),
-        seats: 1,
-        paymentMethod: s.paymentMethod ?? undefined,
-      });
-    }
-    const invoices = await db.invoice.findMany({ orderBy: { date: "desc" } });
-    for (const inv of invoices) {
-      const list = store.invoicesByUser.get(inv.userId) ?? [];
-      list.push({
-        id: inv.id,
-        date: inv.date.getTime(),
-        amount: inv.amount,
-        plan: inv.plan,
-        status: inv.status,
-        method: inv.method,
-      });
-      store.invoicesByUser.set(inv.userId, list);
-    }
-    const orders = await db.order.findMany({ orderBy: { createdAt: "desc" } });
-    for (const o of orders) {
-      store.orders.set(o.id, {
-        id: o.id,
-        userId: o.userId,
-        plan: o.plan,
-        amount: o.amount,
-        method: o.method,
-        status: o.status,
-        createdAt: o.createdAt.getTime(),
-      });
-    }
-    return subs.length + invoices.length + orders.length;
-  } catch (err) {
-    log.error({ err }, "[db] hydrateBilling error");
-    throw err;
-  }
-}
 
 // ── On-demand single-row hydration (cross-process consistency) ──────────
 //

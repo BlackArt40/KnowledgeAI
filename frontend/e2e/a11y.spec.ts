@@ -133,9 +133,7 @@ test.describe("可访问性扫描", () => {
     ["/team", "team"],
     ["/usage", "usage"],
     ["/admin", "admin"],
-    ["/billing", "billing"],
     ["/developer", "developer"],
-    ["/checkout?plan=pro", "checkout"],
   ] as const) {
     test(`${name}（${path}）`, async ({ page }) => {
       await login(page);

@@ -169,6 +169,7 @@ async function remove(kb: KbListItem) {
         </router-link>
         <div class="kb-actions">
           <router-link
+            v-if="kb.settings?.graphRag === true"
             :to="`/knowledge-base/${kb.id}/graph`"
             class="graph-link"
           >

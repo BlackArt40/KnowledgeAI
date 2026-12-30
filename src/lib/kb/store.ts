@@ -252,9 +252,7 @@ export function saveDocumentContent(
   doc.version = current + 1;
   doc.editedBy = actor;
   doc.updatedAt = Date.now();
-  // Collab snapshots pass silent: the Yjs `doc_yjs` events already told clients
-  // about the edit, and a `doc_updated` frame would pop the "reload" banner on
-  // the editor that made the change.
+  // `silent` skips broadcasting doc_updated when the caller already notified clients.
   commitDoc(
     doc,
     opts?.silent

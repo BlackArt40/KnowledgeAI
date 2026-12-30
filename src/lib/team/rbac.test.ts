@@ -25,15 +25,14 @@ describe("rbac matrix", () => {
     expect(can("viewer", "member.invite")).toBe(false);
   });
 
-  it("editor edits but cannot manage members or billing", () => {
+  it("editor edits but cannot manage members", () => {
     expect(can("editor", "kb.edit")).toBe(true);
     expect(can("editor", "kb.delete")).toBe(false);
     expect(can("editor", "member.manage")).toBe(false);
   });
 
-  it("admin manages members but not billing", () => {
+  it("admin manages members", () => {
     expect(can("admin", "member.manage")).toBe(true);
-    expect(can("admin", "billing.manage")).toBe(false);
     expect(can("admin", "kb.delete")).toBe(true);
   });
 

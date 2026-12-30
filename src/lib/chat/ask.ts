@@ -4,7 +4,7 @@
 // Responsibilities kept here: auth resolution, body parsing/validation,
 // API-key call logging, SSE framing + trace finalization. Conversation
 // rules, rate limits, retrieval, generation and billing live in the
-// HTTP-independent `answer-pipeline.ts` (also used by bot `askOnce`).
+// HTTP-independent `answer-pipeline.ts` (also used by `askOnce`).
 //
 // SSE events (asserted by tests - do not rename):
 //   sources / token / done / error

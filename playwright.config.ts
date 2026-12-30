@@ -26,7 +26,7 @@ export default defineConfig({
   // "Unknown setting: PushAPIEnabled"），重装后仍复现，待单独排查。
   projects: [
     { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: /offline\.spec\.ts/ },
+    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
   ],
   webServer: [
     {

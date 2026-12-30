@@ -7,7 +7,7 @@ import {
 } from "@/lib/auth/store";
 import { listAllKbs, listDocuments, totalStorageBytes, listKbs as listKbsByOwner } from "@/lib/kb/store";
 import { deleteKb } from "@/lib/kb/lifecycle";
-import { getUsage, listAllInvoices, deleteBillingData } from "@/lib/billing/store";
+import { getUsage, deleteUsageData } from "@/lib/usage/store";
 import { listAllTasksForAdmin, deleteAllTasks } from "@/lib/agent/store";
 import { deleteAllConversations } from "@/lib/chat/store";
 import { deleteSecurityData } from "@/lib/security/store";
@@ -88,7 +88,7 @@ export async function deleteUserDeep(id: string): Promise<boolean> {
   await deleteAllConversations(user.id);
   await deleteAllTasks(user.id);
   await deleteSecurityData(user.id);
-  await deleteBillingData(user.id);
+  await deleteUsageData(user.id);
   await removeMemberEverywhere(user.id);
   await deleteWorkspacesOwnedBy(user.id);
   await authDeleteUser(user.id);
@@ -137,19 +137,21 @@ export function getOverview(): AdminOverview {
   const storageBytes = totalStorageBytes();
   const storageUsedGb = +(storageBytes / 1e9).toFixed(1);
 
-  // Revenue trend: last 6 months from invoices, fall back to current MRR
-  const invoices = listAllInvoices();
+  // Plan MRR trend from real workspace creation dates + current plan catalog
+  // (no billing invoices / seeded payment history on mainline).
+  const allWs = listAllWorkspaces();
   const trend: { month: string; revenue: number }[] = [];
   for (let i = 5; i >= 0; i--) {
     const d = new Date(); d.setMonth(d.getMonth() - i, 1); d.setHours(0,0,0,0);
     const start = d.getTime();
-    const end = start + 31 * DAY;
+    const nextD = new Date(d); nextD.setMonth(nextD.getMonth() + 1);
+    const end = nextD.getTime();
     const label = monthLabel(start);
-    const invRev = invoices
-      .filter((inv) => inv.date >= start && inv.date < end && inv.status === "paid")
-      .reduce((s, inv) => s + inv.amount, 0);
-    // For the current month, use computed MRR (more accurate than invoices).
-    const revenue = i === 0 ? monthlyRevenue : invRev;
+    const revenue = i === 0
+      ? monthlyRevenue
+      : allWs
+          .filter((ws) => ws.createdAt < end && !bannedIds.has(ws.ownerId))
+          .reduce((sum, ws) => sum + (PLAN_PRICE[ws.plan] ?? 0), 0);
     trend.push({ month: label, revenue });
   }
 

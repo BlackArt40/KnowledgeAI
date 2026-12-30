@@ -10,7 +10,7 @@ import { createPgAdapter } from "@/lib/db/adapter";
 import {
   createEmptyAdminStore,
   createEmptyApiKeyStore,
-  createEmptyBillingStore,
+  createEmptyUsageStore,
   createEmptyKgStore,
   createEmptyTeamStore,
   createEmptyWebhookStore,
@@ -26,10 +26,9 @@ import {
   persistTeamMember,
 } from "@/lib/db/persist/team";
 import { hydrateTeam, hydrateWorkspace } from "@/lib/db/hydrate/admin-team";
-import { hydrateBilling, hydrateInviteReservations } from "@/lib/db/hydrate/admin-billing";
+import { hydrateInviteReservations } from "@/lib/db/hydrate/admin-billing";
 import {
   hydrateApiKeys,
-  hydrateBotIntegrations,
   hydrateKnowledgeGraph,
   hydrateSystemConfig,
   hydrateWebhookSubscriptions,
@@ -79,13 +78,11 @@ beforeAll(async () => {
 beforeEach(async () => {
   g.__KAI_TEAM_STORE__ = createEmptyTeamStore();
   g.__KAI_WORKSPACE_STORE__ = createEmptyWorkspaceStore();
-  g.__KAI_BILLING_STORE__ = createEmptyBillingStore();
+  g.__KAI_USAGE_STORE__ = createEmptyUsageStore();
   g.__KAI_WEBHOOK_STORE__ = createEmptyWebhookStore();
   g.__KAI_ADMIN_STORE__ = createEmptyAdminStore();
   g.__KAI_APIKEY_STORE__ = createEmptyApiKeyStore();
   g.__KAI_GRAPH_STORE__ = createEmptyKgStore();
-  // bot store 没有对应 factory（水合前由 bot 模块惰性创建），这里按同样的形状手工初始化
-  g.__KAI_BOT_STORE__ = { bots: new Map(), plaintextTokens: new Map<string, string>() };
   await cleanup();
 });
 
@@ -225,27 +222,6 @@ suite("Workspace / Billing 水合", () => {
 
     expect(store.get("ws_default")?.memberIds).toEqual(["usr_owner"]);
   });
-
-  it("hydrateBilling：订阅 / 发票 / 订单三张表都合并进 store", async () => {
-    const userId = `${PREFIX}_u4`;
-    const now = Date.now();
-    await prisma.subscription.create({
-      data: { userId, plan: "pro", status: "active", periodStart: new Date(now), periodEnd: new Date(now + 86400_000), paymentMethod: "alipay" },
-    });
-    await prisma.invoice.create({ data: { userId, amount: 4900, plan: "pro", status: "paid", method: "alipay" } });
-    await prisma.order.create({ data: { id: `${PREFIX}_o1`, userId, plan: "pro", amount: 4900, method: "alipay", status: "paid" } });
-
-    expect(await hydrateBilling()).toBe(3);
-
-    const store = g.__KAI_BILLING_STORE__ as {
-      subscriptionsByUser: Map<string, { plan: string; seats: number; paymentMethod?: string }>;
-      invoicesByUser: Map<string, unknown[]>;
-      orders: Map<string, { status: string }>;
-    };
-    expect(store.subscriptionsByUser.get(userId)).toMatchObject({ plan: "pro", seats: 1, paymentMethod: "alipay" });
-    expect(store.invoicesByUser.get(userId)).toHaveLength(1);
-    expect(store.orders.get(`${PREFIX}_o1`)?.status).toBe("paid");
-  });
 });
 
 suite("后台集成水合", () => {
@@ -286,27 +262,6 @@ suite("后台集成水合", () => {
       rateLimitPerMin: 120,
       required2FARoles: ["ADMIN"],
     });
-  });
-
-  it("hydrateBotIntegrations：绑定关系恢复但只留 tokenHash", async () => {
-    await prisma.botIntegration.create({
-      data: {
-        id: `${PREFIX}_bot1`,
-        userId: `${PREFIX}_u6`,
-        name: "飞书机器人",
-        platform: "feishu",
-        kbId: "kb_1",
-        kbName: "知识库",
-        tokenHash: "sha256$abc",
-        calls: 7,
-      },
-    });
-
-    expect(await hydrateBotIntegrations()).toBe(1);
-
-    const store = g.__KAI_BOT_STORE__ as { bots: Map<string, { tokenHash: string; calls: number }>; plaintextTokens: Map<string, string> };
-    expect(store.bots.get(`${PREFIX}_bot1`)).toMatchObject({ tokenHash: "sha256$abc", calls: 7 });
-    expect(store.plaintextTokens.size).toBe(0); // 明文 token 不回填
   });
 
   it("hydrateKnowledgeGraph：实体/关系进 store 并建 labelIndex", async () => {

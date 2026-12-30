@@ -313,7 +313,7 @@ jobs:
           retention-days: 7
 
   # ── 验收 smoke（infra 组）：脚本各自 spawn 生产实例，需先 build ──────
-  # test-health / test-oauth / test-sync / test-vscode / test-integrations 会自己
+  # test-health / test-oauth 会自己
   # 在 :3100 起 `next start` 生产实例，故先做生产构建。OCR 语言包 /
   # DATABASE_URL 缺失的脚本由 runner 前置探测判定为 SKIP（不计失败）。
   smoke-infra:

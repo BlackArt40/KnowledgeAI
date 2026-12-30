@@ -1,6 +1,6 @@
 import type { Plan, PlanId } from "./types";
 
-export const PLANS: Plan[] = [
+const PLANS: Plan[] = [
   {
     id: "free", name: "免费版", price: 0, period: "月",
     qaLimit: 100, kbLimit: 1, docLimit: 50, agent: false, api: false, seats: 1,
@@ -25,16 +25,3 @@ export function getPlan(id: PlanId): Plan {
   return PLANS.find((p) => p.id === id) ?? PLANS[0];
 }
 
-// comparison table rows: label → value per plan
-export const COMPARISON: { label: string; values: (string | boolean)[] }[] = [
-  { label: "智能问答", values: ["100 次/月", "无限", "无限"] },
-  { label: "知识库", values: ["1 个", "10 个", "不限"] },
-  { label: "文档数", values: ["50 篇", "不限", "不限"] },
-  { label: "Agent 调研", values: [false, true, true] },
-  { label: "API 密钥", values: [false, true, true] },
-  { label: "团队成员", values: ["1 人", "10 人", "不限"] },
-  { label: "私有部署", values: [false, false, true] },
-  { label: "SSO 单点登录", values: [false, false, true] },
-  { label: "SLA 保障", values: [false, false, true] },
-  { label: "技术支持", values: ["社区", "优先邮件", "专属经理"] },
-];

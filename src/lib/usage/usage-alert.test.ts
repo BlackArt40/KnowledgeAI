@@ -1,4 +1,4 @@
-// Unit tests: usage.alert webhook emitter (billing meter crossing).
+// Unit tests: usage.alert webhook emitter (quota crossing).
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
 const { events, wsPlan } = vi.hoisted(() => ({
@@ -8,7 +8,6 @@ const { events, wsPlan } = vi.hoisted(() => ({
 
 vi.mock("@/lib/workspace/store", () => ({
   getWorkspace: (id: string) => ({ id, plan: wsPlan.plan }),
-  // billing/store 的 seed/defaultSubscription 也读这两个（用户级 plan 列已删除）
   getDefaultWorkspace: () => ({ id: "ws_default", plan: wsPlan.plan }),
   resolveWorkspace: () => ({ id: "ws_default", plan: wsPlan.plan }),
 }));
@@ -23,7 +22,7 @@ vi.mock("@/lib/webhooks/store", () => ({
 import { recordQa, getWorkspaceUsage } from "./store";
 
 beforeEach(() => {
-  delete (globalThis as Record<string, unknown>).__KAI_BILLING_STORE__;
+  delete (globalThis as Record<string, unknown>).__KAI_USAGE_STORE__;
   delete (globalThis as Record<string, unknown>).__KAI_WS_USAGE_STORE__;
   delete (globalThis as Record<string, unknown>).__KAI_USAGE_ALERT_STORE__;
   events.length = 0;

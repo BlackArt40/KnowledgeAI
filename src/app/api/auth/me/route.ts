@@ -10,7 +10,7 @@ import { deleteAllTasks } from "@/lib/agent/store";
 import { deleteSecurityData, addSession, getSecurity, revokeSession } from "@/lib/security/store";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { recordAudit } from "@/lib/security/audit";
-import { deleteBillingData } from "@/lib/billing/store";
+import { deleteUsageData } from "@/lib/usage/store";
 import {
   effectiveWorkspacePlan,
   getWorkspace,
@@ -194,7 +194,7 @@ async function handleDELETE(req: Request) {
     await deleteAllConversations(id);
     await deleteAllTasks(id);
     await deleteSecurityData(id);
-    await deleteBillingData(id);
+    await deleteUsageData(id);
     await removeMemberEverywhere(user.id);
     await deleteWorkspacesOwnedBy(id);
     await deleteUser(id);

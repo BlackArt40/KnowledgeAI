@@ -229,7 +229,7 @@ export async function hydrateUsage(): Promise<number> {
   const monthStart = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
   try {
     // 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
-    const { hydrateUserUsage, hydrateWorkspaceUsage } = await import("@/lib/billing/store");
+    const { hydrateUserUsage, hydrateWorkspaceUsage } = await import("@/lib/usage/store");
     const rows = await db.usageDaily.findMany({ where: { day: { gte: monthStart } } });
     const totals = new Map<string, { qa: number; agent: number }>();
     for (const r of rows) {

@@ -1,10 +1,9 @@
 // ---------------------------------------------------------------------------
-// AskOnce - non-streaming Q&A used by integration callbacks (bots).
+// AskOnce - non-streaming in-process Q&A helper (used by direct unit tests).
 //
 // Consumes the shared in-process answer pipeline directly (same permissions,
-// RAG, negative feedback, billing and KB-tier logic as /api/chat) and collects
-// the full answer text. No HTTP Request/Response is constructed; the per-user
-// tier is skipped because the caller already enforced its integration tier.
+// RAG, negative feedback, usage metering and KB-tier logic as /api/chat) and
+// collects the full answer text. No HTTP Request/Response is constructed.
 // ---------------------------------------------------------------------------
 
 import {
@@ -35,7 +34,7 @@ export async function askOnce(
       user,
       kbId,
       query: query.trim(),
-      endpoint: opts.endpoint ?? "/api/integrations/bot",
+      endpoint: opts.endpoint ?? "/api/chat",
       skipUserTier: true,
     });
 

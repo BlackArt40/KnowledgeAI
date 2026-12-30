@@ -42,7 +42,7 @@ export interface KbSettings {
   chunkOverlap: number; // overlap tokens
   embeddingModel: string;
   topK: number; // retrieval count
-  /** GraphRAG re-ranking on chat retrieval (default true when absent). */
+  /** GraphRAG re-ranking + graph indexing (opt-in; default false when absent). */
   graphRag?: boolean;
 }
 

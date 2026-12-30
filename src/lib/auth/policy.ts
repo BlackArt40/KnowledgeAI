@@ -34,15 +34,14 @@ export type Permission =
   | "agent.run"
   | "member.invite"
   | "member.manage"
-  | "team.settings"
-  | "billing.manage";
+  | "team.settings";
 
 // Roles build on the tier below instead of repeating the whole list, so a new
 // capability added to a lower tier is inherited upwards automatically.
 const VIEWER: Permission[] = ["kb.read", "chat.use"];
 const EDITOR: Permission[] = [...VIEWER, "kb.create", "kb.edit", "agent.run"];
 const ADMIN: Permission[] = [...EDITOR, "kb.delete", "member.invite", "member.manage"];
-const OWNER: Permission[] = [...ADMIN, "team.settings", "billing.manage"];
+const OWNER: Permission[] = [...ADMIN, "team.settings"];
 
 export const ROLE_PERMS: Record<Role, Permission[]> = {
   owner: OWNER,
