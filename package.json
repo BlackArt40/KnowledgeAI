@@ -8,7 +8,7 @@
     "build": "pnpm -C frontend build && node scripts/tools/copy-vue-dist.mjs && next build",
     "start": "next start",
     "lint": "eslint",
-    "check:dead-exports": "node scripts/local/dead-exports.mjs --strict",
+    "check:dead-exports": "node scripts/tools/dead-exports.mjs --strict",
     "test": "pnpm test:unit && pnpm test:integration && pnpm test:e2e",
     "test:unit": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",

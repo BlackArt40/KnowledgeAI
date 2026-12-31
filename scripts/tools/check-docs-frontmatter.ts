@@ -4,7 +4,7 @@
  * LOCAL-ONLY：docs/ 已随「文档不入库」策略移出版本控制，CI 的 docs job 已移除；
  * 本脚本只在本机维护 docs/ 时手动运行，没有 package.json 入口。
  *
- * 用法：npx tsx scripts/local/check-docs-frontmatter.ts
+ * 用法：npx tsx scripts/tools/check-docs-frontmatter.ts
  *
  * 规则（与 docs/standards/doc-writing-standards.md 保持一致）：
  *   - 必填字段：title / description / type / category / level / version /

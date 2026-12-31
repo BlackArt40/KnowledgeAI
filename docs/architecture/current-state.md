@@ -1,32 +1,32 @@
 ---
 title: 当前运行形态（单一事实源）
-description: 2026-11-21 起的单镜像拓扑、本地双端起服、数据/队列语义、CI 与迁移口径；其他文档与此冲突时以本页为准
+description: 单镜像拓扑、本地双端起服、数据/队列语义、单副本生产部署、CI 与迁移口径；其他文档与此冲突时以本页为准
 type: reference
 category: architecture
 level: L1
-version: 1.0.2
+version: 1.0.3
 authors:
   - tech-lead
 owner: 技术负责人
-reviewed_at: 2026-12-24
+reviewed_at: 2026-12-31
 review_interval: 90
 status: published
 applies_to: ">=1.4.0"
 related:
-  - overview.md
-  - system-design.md
-  - ../ops/deployment-guide.md
-  - ../ops/env-vars.md
+  - engineering-guide.md
+  - rag-engine.md
+  - agent-orchestration.md
   - adr/adr-0010-single-runtime-consolidation.md
+  - adr/adr-0011-single-replica-boundary.md
 ---
 
 # 当前运行形态（单一事实源）
 
-> 本页是“现在代码怎么跑”的唯一入口。`system-design.md` 中保留的 nginx/Java/Python 拓扑属于历史，
-> 与本文冲突时以本文为准。
+> 本页是“现在代码怎么跑”的唯一入口；历史服务拆分拓扑（nginx / Java / Python）已退役（见 [ADR-0010](adr/adr-0010-single-runtime-consolidation.md)），
+> 与本文冲突时以本文与代码为准。
 >
-> 仓库收录范围：本页、`engineering-guide.md` 与 `adr/` 是进版本控制的文档；文中指向 `overview.md`、`ops/` 的链接
-> 只在本地文档站点可用。
+> 仓库收录范围：本页、`engineering-guide.md`、`rag-engine.md`、`agent-orchestration.md` 与 `adr/` 在 `docs/architecture/` 下随仓库公开；
+> 运维手册、个人工作笔记等本地工作文档不随仓库分发。
 
 ## 1. 拓扑
 
@@ -71,7 +71,7 @@ pnpm start                  # :3000，页面与 API 同源
 
 | 维度 | 默认（无配置） | 生产配置 |
 |---|---|---|
-| 数据 | `globalThis` 内存 store，重启即失 | `DATABASE_URL` + Prisma；启动 `hydrateFromDb()`，写内存后异步 `persistX()` |
+| 数据 | `globalThis` 内存 store，重启即失 | `DATABASE_URL` + Prisma；启动 `hydrateFromDb()`，多数写先改内存再异步 `persistX()`（删除与 `WorkspaceMember` 成员/角色写为先 DB 后内存；`persistUser` 内部吞错仅记日志属已知待修缺口） |
 | 队列 | 进程内队列，`QUEUE_CONSUMER=web` | `REDIS_URL` + BullMQ，独立 `worker` |
 | 向量 | 内存向量 + BM25 | `VECTOR_STORE=pgvector`；`kb_chunks` 由 `vector-index-pgvector.ts` 运行时创建 |
 | LLM | 本地抽取式回退 | `OPENAI_API_KEY` / `CHAT_MODEL` / `EMBEDDING_MODEL` |
@@ -85,7 +85,7 @@ pnpm start                  # :3000，页面与 API 同源
 
 ## 4. 数据与迁移
 
-- 唯一迁移来源：`prisma/migrations/`，当前 **31** 个目录。
+- 唯一迁移来源：`prisma/migrations/`，当前 **31** 个目录；`prisma/schema.prisma` 当前 **29** 个 model。
 - Prisma 7：CLI 配置在根目录 `prisma.config.ts`（连接串 / shadow / seed），Client 经
   `src/lib/db/adapter.ts` 的 driver adapter 连接；连接串里的 `?schema=` 由 adapter 转成
   schema + `search_path`（原始 SQL 也生效）。
@@ -95,14 +95,23 @@ pnpm start                  # :3000，页面与 API 同源
 
 ## 5. CI 与门禁
 
-- 7 个 job：`quality / unit / frontend / integration / smoke / smoke-infra / e2e`（`docs` job 已于 2026-11-28 随“文档不入库”策略移除）。
+- 7 个必需（required）检查 job：`quality / unit / frontend / integration / smoke / smoke-infra / e2e`；另有非必需 job `compose-topology`（真实 app + worker + PostgreSQL/pgvector + Redis 的 compose 拓扑验收：web 入队 → worker 解析 → web 问答命中，且在每个 PR 构建完整生产 Dockerfile runner/deps 镜像；PR 镜像构建覆盖由它承担）。`docs` job 已于 2026-11-28 移除。
 - 覆盖率按 `vitest.config.ts` 的 per-directory ratchet；文档不再复述固定百分比。
 - 分支保护：7 个 required check，0 approvals（solo maintainer）。
-- `quality` 的 `pnpm build` 已覆盖 Vue 构建 + copy + Next 构建；不需要单独前端构建 job。
-- 测试为三层结构：Vitest（单测 + `test:db` 真库 + `test:integration` HTTP 接口，后者打运行中的生产服务）、Playwright（根与前端套件均只打 `next start` 生产单镜像）、少量 smoke（`lib`/`limits`/`infra`）；裸 `.mjs` API 脚本与 `vite preview`/`vite dev` 测试拓扑已退役。
-- `docs/`（除进仓库的 `architecture/adr/`、`current-state.md`、`engineering-guide.md`）、`deliverables/`、`.vitepress/`、`AGENTS.md` 只是本机文档（已加入 `.gitignore` 排除），**不进仓库**；仓库内只保留 `README.md` 与上述 `docs/architecture/` 文档，API 文档以运行时的 `/docs` 与 `GET /api/openapi.json` 为准。frontmatter / env-parity 只在本机有意义，不要接回 CI。VitePress `docs:*` scripts 与 `vitepress`/`mermaid` 依赖已于 2026-12-30 从仓库移除（干净 clone 无配置本就跑不通，且属纯维护负担）。
+- `quality` 跑 typecheck、迁移漂移校验、空库迁移重放、真库回归、lint、`check:dead-exports`（脚本位于 `scripts/tools/dead-exports.mjs`）、依赖审计、`shellcheck` 与 `pnpm build`（Vue 构建 + copy + Next 构建）。
+- 测试为三层结构：Vitest（单测/契约 + `test:db` 真库回归 + `test:integration` HTTP 接口，后者打 `pnpm build && pnpm start` 启动的生产服务 `tests/integration/**/*.test.ts`）、Playwright（根与前端套件均先 `pnpm build` 再只打 `next start` 生产单镜像）、少量 smoke（`lib`/`limits`/`infra`）；裸 `.mjs` API 脚本与 `vite preview`/`vite dev` 测试拓扑已退役。
+- `docs/` 下除 `architecture/adr/`、`architecture/current-state.md`、`architecture/engineering-guide.md`、`architecture/rag-engine.md`、`architecture/agent-orchestration.md` 外的文档（含 `ops/`、`archive/`、`standards/` 等）、`deliverables/`、`.vitepress/`、`AGENTS.md` 与 `/scripts/local/` 都是本地工作文件（已加入 `.gitignore` 排除），**不进仓库**；入库检查/审计工具统一放 `scripts/tools/`（frontmatter / env-parity 仍只在本机手动运行，不接 CI）。API 文档以运行时的 `/docs` 与 `GET /api/openapi.json` 为准。
 
-## 6. 仓库地图
+## 6. 生产部署与演示账号保护
+
+- **单副本 compose 部署**：生产更新统一走 `scripts/deploy/deploy.sh`（compose app/worker 支持 `KAI_IMAGE` 覆盖镜像名）：
+  以 `KAI_IMAGE` 指定预构建镜像 → 先运行一次性 `migrate` 服务执行 `prisma migrate deploy` → `docker compose up -d --no-build app worker` 替换容器 → 以 `/api/health/ready`（DB `SELECT 1`、Redis `PING`、LLM `/models` 真实连通性探测，未配置的依赖跳过，异常返回 503）作为就绪门 → 失败时回滚到上一镜像。
+  - **诚实边界**：单副本替换容器存在**秒级维护窗口**，不是零停机；数据库迁移必须与旧镜像向后兼容（先加列/兼容约束，后清理），保证回滚时旧代码仍能读新 schema。
+  - 发布 workflow（`.github/workflows/deploy-prod.yml`）同样改为单副本部署：部署 job 挂 `environment: production` 审批门，且缺少 `PROD_HOST` 配置时直接失败（不再静默跳过）。
+- **compose 默认不 seed**：`docker compose up -d` 默认只启动迁移、app、worker 与基础设施，`seed` 服务挂在 `profiles: ["seed"]` 下不会启动；需要演示数据时显式执行 `docker compose --profile seed up seed`。
+- **生产演示账号保护（PR #228，`src/lib/security/seed-guard.ts`）**：`NODE_ENV=production` 下执行 `prisma/seed.ts` 必须同时设置 `SEED_DEMO=true` 与 `ALLOW_PRODUCTION_DEMO_SEED=true`；应用启动时若检测到数据库中存在公开密码（`password123`）的演示账号，默认拒绝启动，除非显式设置 `ALLOW_DEMO_USERS_IN_PRODUCTION=true`（生产切勿开启）。
+
+## 7. 仓库地图
 
 | 路径 | 职责 |
 |---|---|
@@ -113,8 +122,9 @@ pnpm start                  # :3000，页面与 API 同源
 | `public/**` | 静态资产与 widget/vendor 单源（`sw.js` 为自注销清理桩，PWA 离线缓存已移至 appendix 分支）；`index.html`/`home.html`/`assets/` 是构建生成物 |
 | `prisma/**` | schema + 迁移 + seed |
 | `scripts/smoke/**` | 验收脚本；新脚本要登记到 `lib/manifest.ts` |
+| `scripts/tools/**` | 随仓库入库的构建/检查工具（`dead-exports.mjs`、`check-env-parity.ts`、`check-docs-frontmatter.ts`、`coverage-by-dir.mjs`、`gen-api-reference.ts` 等） |
 
-## 7. 已退役的拆分线（历史，不要按此执行）
+## 8. 已退役的拆分线（历史，不要按此执行）
 
 2026-10 引入、2026-11-20 退役的服务拆分线已从仓库删除：`services/business`（Java 17 + Spring Boot）、
 `services/ai`（Python + FastAPI）、nginx 网关与切流脚本、Flyway、split compose、`k8s/split.yaml`。
@@ -128,7 +138,7 @@ pnpm start                  # :3000，页面与 API 同源
 - `deliverables/service-split/**`：现仅保留前端重写 V1～V8 验收归档（本地文件）；拆分线 stage 1～6 / G1-G10 / 整合矩阵验收记录已于 2026-12-24 清理，可在本地文档库 `.git/knowledge-docs` 历史中回溯。
 - `docs/ops/migration-baseline.md`：历史旧行审计口径与演示订阅收敛口径（一次性 `db:audit-legacy` 脚本与 `AUDIT_DATABASE_URL` 在实测归零后已于 2026-12-30 删除；运行时回填 `upgrade-legacy-stores.ts` 保留）；Flyway 收编流程已退役，不再是 schema 来源。
 
-## 8. 可观测性栈与替换触发条件
+## 9. 可观测性栈与替换触发条件
 
 当前使用自研轻量观测栈 `src/lib/observability/`（`log.ts` pino 结构化日志、`log-edge.ts` 代理轻量 JSON 日志、`trace.ts` 进程内 span/请求追踪、`metrics.ts` 指标环、`errors.ts` 错误上报、`redact.ts` 脱敏，约 1000 行）。它与“优先成熟框架”约定存在张力，登记为**待替换**；出现以下任一触发条件时评估整体替换为 OpenTelemetry + 成熟后端（如 Grafana/Tempo/Loki、Sentry 或托管 APM），在此之前不引入新的观测框架：
 
@@ -139,7 +149,7 @@ pnpm start                  # :3000，页面与 API 同源
 
 替换时保持 `src/lib/observability/` 作为适配边界：业务侧只依赖 `log` / `trace` / `metrics` / `reportError` 接口，新后端通过适配层接入，并在 ADR 记录决策。
 
-## 9. 新人勿踩
+## 10. 新人勿踩
 
 1. 不要 `git add .`（会带进 `.codebuddy/`）。
 2. 不要删 `public/sw.js`（现为自注销清理桩，禁止恢复离线缓存拦截）、`kb_chunks`、Next API、Prisma。

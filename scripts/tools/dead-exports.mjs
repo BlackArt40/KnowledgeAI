@@ -15,11 +15,11 @@
 // 以外的动态用法（如 `export * from`），这类请直接看文件。
 //
 // 用法：
-//   node scripts/local/dead-exports.mjs                 # 人类可读报告
-//   node scripts/local/dead-exports.mjs --all           # 展开「仅测试引用」逐条列表
-//   node scripts/local/dead-exports.mjs --include-types # 连类型导出一起扫
-//   node scripts/local/dead-exports.mjs --strict        # 有「可删」或「可收回 export」时退出码 1
-//   node scripts/local/dead-exports.mjs --json          # 机器可读（配合 --strict）
+//   node scripts/tools/dead-exports.mjs                 # 人类可读报告
+//   node scripts/tools/dead-exports.mjs --all           # 展开「仅测试引用」逐条列表
+//   node scripts/tools/dead-exports.mjs --include-types # 连类型导出一起扫
+//   node scripts/tools/dead-exports.mjs --strict        # 有「可删」或「可收回 export」时退出码 1
+//   node scripts/tools/dead-exports.mjs --json          # 机器可读（配合 --strict）
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, extname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";

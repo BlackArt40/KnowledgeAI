@@ -10,7 +10,7 @@ docs
 .uploads
 coverage
 .playwright
-# 本地测试数据（scripts/local 种子脚本与样例文档，不进镜像）
+# 本地未跟踪脚本与实验脚本目录（scripts/local 保留给个人本地脚本），不进构建上下文
 scripts/local
 # OCR 语言包与本地缓存（运行时下载到 .tessdata/）
 *.traineddata

@@ -9,21 +9,21 @@
 | --- | --- | --- |
 | 知识库 | 多格式文档上传 / 解析 / 切片 / 向量化（pgvector）/ 权限隔离与分享 | 队列异步解析（PDF/DOCX/XLSX/图片 OCR）+ 混合检索索引 |
 | 智能问答 | 权限过滤的 RAG 检索 + SSE 流式引用 `[n]` 溯源 + 停止生成取消上游 + 联网搜索开关 | 多查询改写预算竞速 + 跨查询 RRF 融合 + 重排缓存 + BM25 降级 |
-| 可控调研工作流 | 模板化调研流程（规划 → 并发检索 → 引用聚合 → 报告撰写）+ 版本快照 + 报告导出 | 确定性 DAG 执行器（并行 fan-out / 条件分支）+ SSE 进度 + Markdown/PPTX/PDF/OPML 导出 |
-| 团队协作 | RBAC 权限矩阵 / 邀请与成员管理（同级不可互管）/ 共享 KB 与成员授权可编辑 / 审计日志 / 实时协作（在线成员、KB 共览者、变更与共享会话实时推送）/ 文档级权限 + 临时分享链接 / 多租户 Workspace 隔离与切换 | 4 角色 × 9 能力（继承式声明）+ SSE 实时推送（连接引用计数 + 心跳续期）+ 继承链权限 + 角色变更即时生效 + 租户隔离 |
+| 可控调研工作流 | 模板化调研流程（规划 → 并发检索 → 引用聚合 → 报告撰写）+ 版本快照 + 报告导出 | 确定性 DAG 执行器（并行 fan-out / 条件分支）+ SSE 进度 + Markdown/PPTX/OPML 与 PDF（打印 HTML，浏览器另存为 PDF）导出 |
+| 团队协作 | RBAC 权限矩阵 / 邀请与成员管理（同级不可互管）/ 共享 KB 与成员授权可编辑 / 审计日志 / 实时状态与事件推送（在线成员 presence、KB 共览者 viewers、KB 变更与共享会话 SSE 推送；不含 CRDT 协同文档编辑）/ 文档级权限 + 临时分享链接 / 工作区数据隔离 + KB/文档 ACL + WorkspaceMember 成员角色（工作区切换） | 4 工作区角色 × 能力矩阵（继承式声明，`WorkspaceMember` 为成员/角色权威）+ 进程内事件总线与 SSE 实时推送（连接引用计数 + 心跳续期）+ 继承链权限 + 角色变更即时生效 |
 | 移动端适配 | 响应式布局（375px 可用）/ 抽屉导航 / 相机拍照上传 | Element Plus 抽屉与响应式布局 |
 | 全局搜索 | Cmd+K 命令面板 / 覆盖知识库·文档·对话·Agent 任务·设置 / 分类 Tab + 高亮 / 最近搜索 / 快捷操作 / 深链直达（会话·任务·设置区块·新建 KB） | 单端点内存检索（<100ms）+ 键盘导航 + localStorage 历史 |
 | 对话体验 | Markdown 渲染（表格 / 代码块 / 一键复制 / `[n]` 引用 chip，html:false 净化）/ 点赞点踩 + 备注（负反馈降权检索闭环）/ 重新生成（不同温度·检索）/ 相关知识库推荐 / 会话归档与标签分组 | markdown-it 渲染（html:false 净化 + `[n]` 引用 chip 注入）+ 反馈持久化 + 2-gram 推荐打分（零新依赖） |
-| 国际化 | 中 / 英双语切换（AppShell Globe + 设置页）/ 全站 UI 文案语言包（中英 key 对齐）/ 日期·数字本地化 / 语言偏好持久化（localStorage + cookie + 用户 profile） | i18next（Context + useT + 静态扫描零残留断言） |
+| 国际化 | 中 / 英双语切换（AppShell Globe + 设置页）/ 全站 UI 文案语言包（中英 key 对齐）/ 日期·数字本地化 / 语言偏好持久化（localStorage + cookie + 用户 profile） | i18next + i18next-vue 的 `useTranslation()`（共享单例；`ui-coverage.test.ts` 中英 key 对齐与前端源码非 `t()` 中文硬编码静态扫描零残留守卫） |
 | 主题 | 系统 / 亮 / 暗三模式（跟随系统实时切换）/ 高对比度模式（WCAG AA）/ 主题切换动画 | CSS 变量令牌单源（frontend tokens.css）+ matchMedia 监听 |
 | 应用监控 | 分布式追踪（API→RAG→LLM 全链路 span 树）/ QPS·错误率·延迟 P50/P95/P99 仪表盘 / LLM Token·成本·模型分布 / 前端+后端错误自动上报 Sentry | 自研 ALS 追踪 + 内存 SLI 存储 + Sentry Envelope 零依赖直投（SENTRY_DSN 门控） |
 | 结构化日志 | JSON 结构化日志 / requestId 全链路串联（X-Trace-Id）/ 分级过滤 / 敏感字段自动脱敏（含嵌套）/ Loki 聚合 / 管理端日志查询 | pino（LOG_LEVEL / LOG_REDACT_KEYS / LOG_LOKI_URL 门控）+ Edge/浏览器同构适配 + /api/admin/logs |
-| CI/CD | CI 七 job（quality：typecheck·迁移漂移校验·迁移重放·真库回归·lint·构建 / unit：单测+覆盖率门槛 / frontend：前端 typecheck·lint·vitest·build / integration：API 接口套件 + 延迟门禁 / e2e：Playwright 根 + 前端双套件 / smoke：验收 smoke / smoke-infra：基建 smoke；另有两个独立 workflow：生产蓝绿发布、视觉基线）/ 依赖漏洞审计（critical 阻断）/ 单镜像（Vue 页面 + Next API）GHCR 推送 / 生产手动审批蓝绿切换（健康检查门 + 自动回滚） | vitest（按目录 ratchet，明细见 `vitest.config.ts`）+ Playwright（双套件）+ pnpm audit + buildx/GHCR + 蓝绿脚本（secrets 门控） |
+| CI/CD | 7 个必需检查 job（quality：typecheck·迁移漂移校验·空库迁移重放·真库回归·lint·死导出·依赖审计·shellcheck·构建 / unit：单测+覆盖率门槛 / frontend：前端 typecheck·lint·vitest·build / integration：生产服务 API 接口套件 + 延迟门禁 / e2e：Playwright 根 + 前端双套件（生产单镜像）/ smoke / smoke-infra）+ 非必需 `compose-topology`（真实 app+worker+PG+Redis compose 拓扑验收，兼覆盖每个 PR 的完整生产 Dockerfile runner/deps 镜像构建）/ 三层测试 + 依赖漏洞审计（critical 阻断）/ 单镜像（Vue 页面 + Next API）GHCR 推送 / 单副本 compose 生产部署（`environment: production` 审批门在部署 job、`/api/health/ready` 就绪门、失败回滚上一镜像、秒级维护窗口） | Vitest（单测/契约按目录 ratchet + 真库 + HTTP 集成）+ Playwright（生产单镜像双套件）+ smoke + pnpm audit + buildx/GHCR + `scripts/deploy/deploy.sh` |
 | 健康检查 | 存活探针（/api/health，与依赖解耦）/ 就绪探针（DB·Redis·LLM 连通性，不可用返回 503）/ 数据库检查 / 就绪失败自动告警（站内通知 admin + 日志 + Sentry）/ Docker·K8s 三探针配置 | 真实连通性探测（SELECT 1 / Redis connect / /models）+ 转移告警状态机（10 分钟重报去重） |
-| 开放 API | OpenAPI 3.0 规范 + `/docs` 交互式文档 / 单 API 面 `/api/*`（API Key scope 强制）/ Webhook（kb.ready·agent.completed·usage.alert，HMAC 签名 + 队列重试 + 死信）/ 开发者门户（API 用量 + Webhook 管理 + Widget 嵌入） | zod 契约生成 OpenAPI + swagger-ui-dist + scope 校验 + webhook-deliver 队列 |
+| 开放 API | OpenAPI 3.0 规范 + `/docs` 交互式文档（文档化公开子集 7 个 path，内部 `/api` route handler 共 98 个）/ 单 API 面 `/api/*`（API Key scope 强制）/ Webhook（kb.ready·agent.completed·usage.alert，HMAC 签名 + 队列重试 + 死信）/ 开发者门户（API 用量 + Webhook 管理 + Widget 嵌入） | zod 契约生成 OpenAPI + swagger-ui-dist + scope 校验 + webhook-deliver 队列 |
 | 多模态解析 | 图片文档索引（Vision 描述 / OCR 回退）/ 图片 + 文本混合提问 / 视频字幕（srt/vtt）提取索引 | Vision content-parts + tesseract |
 | AI 模型 | 导入外部 LLM / 连接测试 / 一键切换 | OpenAI·DeepSeek·Moonshot·硅基流动·Ollama |
-| 用量与配额 | 问答 / Agent / 存储用量计量 / 套餐配额与席位限制 / 分级限流与配额告警（usage.alert） | UsageDaily / UserUsageDaily 写穿 + 工作区配额 + Redis 分级限流 |
+| 用量与配额 | 问答 / Agent / 存储用量计量与 14 天趋势 / 工作区套餐静态配额（问答额度、KB/文档额度与成员席位上限，不含在线订阅计费）/ 分级限流与配额越限告警（usage.alert webhook） | UsageDaily / UserUsageDaily 写穿 + 工作区配额检查（`packages/shared/src/billing/plans.ts`）+ Redis 分级限流 |
 | 系统管理 | 首屏直达核心指标 + Provider 状态；用户/配置/KB 监控/限流/审计折叠收纳 | Owner/Admin 后台（RBAC 守卫） |
 | 安全隐私 | 2FA / 会话管理 / 登录历史 / GDPR 导出 / 加密存储 / 审计链 | 合规数据权利 + AES-256-GCM + 哈希链审计 |
 
@@ -38,12 +38,14 @@
 - **语言**：TypeScript 严格模式（前端 vue-tsc / 后端 tsc 双门禁）
 - **生产适配**：LLM Provider（含运行时导入外部模型）/ Database / Storage / Rate Limit / Auth
 
-## 🧭 架构决策
+## 🧭 架构文档与决策
 
-仓库内只收录**决策记录**（其余设计/运维文档保留在本地站点）：
+仓库内公开收录 `docs/architecture/` 下的工程指南、当前运行形态、RAG/Agent 架构说明与 ADR（运维手册、个人工作笔记等保留在本地、不入库）：
 
 - [工程上手指南（新人必读）](docs/architecture/engineering-guide.md)
 - [当前运行形态（单一事实源）](docs/architecture/current-state.md)
+- [RAG 引擎架构（解析/切片/索引/检索/权限过滤）](docs/architecture/rag-engine.md)
+- [Agent 调研编排架构（模板驱动 DAG 执行器）](docs/architecture/agent-orchestration.md)
 - [架构决策记录索引（ADR）](docs/architecture/adr/README.md)
 
 ## 🚀 快速开始
@@ -81,7 +83,7 @@ pnpm -C frontend lint && pnpm -C frontend typecheck
 | editor@knowledgeai.dev | Editor | KB 编辑 + 问答 + Agent |
 | viewer@knowledgeai.dev | Viewer | KB 只读 + 问答 |
 
-也可自行注册新账户（默认 Editor 角色）。
+也可自行注册新账户（默认 Editor 角色）。注意：生产模式（`NODE_ENV=production`）默认不 seed 演示账号；数据库中若存在上述演示账号，应用默认拒绝启动（见下方 Docker 部署一节）。
 
 ## 🐳 Docker 部署
 
@@ -102,6 +104,12 @@ curl -s http://localhost:3000/api/health
 docker build -t knowledgeai .
 docker run -p 3000:3000 --env-file .env.local -e QUEUE_CONSUMER=web knowledgeai
 ```
+
+**生产更新（单副本 compose 部署，脚本 `scripts/deploy/deploy.sh`）**：
+
+- 开发/本机体验直接 `docker compose up -d` 即可（默认不 seed，演示种子走 `--profile seed` 显式触发）。
+- 生产环境更新已推送到镜像仓库的预构建镜像时，通过 `KAI_IMAGE` 指定目标镜像（compose 的 `app`/`worker` 均支持 `KAI_IMAGE` 镜像名覆盖）运行 `scripts/deploy/deploy.sh`：脚本先运行一次性 `migrate` 服务执行数据库迁移，再 `docker compose up -d --no-build app worker` 替换容器，随后等待 `/api/health/ready` 就绪门通过；失败则回滚到上一镜像。
+- 这是**单副本部署**，容器切换存在秒级维护窗口（非零停机）；数据库迁移需对旧版本代码向后兼容。CI 发布 workflow（`deploy-prod.yml`）同样为单副本部署，部署 job 挂 `environment: production` 审批门，缺少 `PROD_HOST` 配置会直接失败。
 
 ## 📁 项目结构
 
@@ -127,7 +135,7 @@ src/
     ├── models/          # 外部模型管理（预设 + 连接测试 + 拉取列表）
     ├── kb/              # 知识库 + 文档/分享/处理管线
     ├── chat/            # 会话存储 + 问答 SSE 管线（ask.ts / ask-once.ts）
-    ├── agent/           # 多 Agent 调研工作流 + 报告导出
+    ├── agent/           # 模板驱动的调研 DAG 工作流 + 报告导出
     ├── usage/           # 用量计量（问答/Agent/存储）与配额告警
     ├── external/        # 外部数据源（Web 搜索 + ArXiv + GitHub）
     ├── auth/            # 请求身份/守卫/JWT + 授权策略 policy.ts（RBAC 单源）
@@ -146,11 +154,11 @@ src/
     ├── upload/ storage/ email/ webhooks/ notifications/ openapi/ providers/ seed/ legacy/
 public/                 # 静态资产单源（icons、widget、swagger-ui vendor；sw.js 为自注销清理桩）
 prisma/                 # 数据库 schema + 迁移 + 种子
-scripts/                # 运维脚本（deploy / 清理 / 迁移 / CI 检查）
+scripts/                # 运维与工具脚本（另有 gitignored 的 scripts/local/ 专放个人本地脚本，不入库、不进镜像）
 ├── smoke/              # 验收 smoke 套件（run-all.ts 分组调度，CI 的 smoke / smoke-infra 两个 job）
-└── tools/              # 本地工具（swagger-ui 静态资源拷贝 / vue dist 复制到 public / OpenAPI JSON 生成）
-tests/                  # API 接口套件与真库回归测试（见工程上手指南测试矩阵）
-e2e/                    # 根 Playwright 主流程套件（双 webServer）
+└── tools/              # 随仓库入库的工具（静态资源拷贝 / OpenAPI JSON 生成 / dead-exports / env-parity / frontmatter / 覆盖率目录统计等）
+tests/                  # Vitest 集成层：integration/ HTTP API 集成 + db/ 真库回归（单测与源码同级；见工程上手指南测试矩阵）
+e2e/                    # 根 Playwright 主流程套件（单个生产单镜像 next start webServer）
 integrations/widget/    # Embeddable Widget 使用说明
 ```
 
@@ -230,9 +238,16 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 
 ## 📄 文档
 
-API 文档随服务提供：启动后访问 `/docs`（Swagger UI），原始规范为 `GET /api/openapi.json`。
-内部设计/开发文档不纳入本仓库。
+- **API 文档**：启动后访问 `/docs`（Swagger UI），原始规范为 `GET /api/openapi.json`。注意口径：OpenAPI 文档化的是公开 API 子集（`src/lib/openapi/spec.ts` 中 7 个 path），不是全部内部接口——仓库内部 `/api` 的 route handler 实测为 98 个（`git ls-files 'src/app/api/**/route.ts' | wc -l`），前端页面与内部管理均走这套内部路由。
+- **随仓库公开的架构文档**：`docs/architecture/` 下的[工程上手指南](docs/architecture/engineering-guide.md)、[当前运行形态](docs/architecture/current-state.md)、[RAG 引擎架构](docs/architecture/rag-engine.md)、[Agent 调研编排架构](docs/architecture/agent-orchestration.md)与 [ADR](docs/architecture/adr/README.md) 随仓库公开维护。
+- **不入库的本地文档**：运维手册（`docs/ops/`）、个人工作笔记（`docs/archive/`、`docs/agents/`）、`AGENTS.md` 与 `scripts/local/` 个人脚本仅作本地工作配置，已 gitignore，不随仓库分发。
+
+## 🤝 项目性质与 AI 协作说明
+
+- 这是**个人独立项目**（独立开发者作品，非多人团队商业交付物）。
+- 开发过程中使用 AI Coding 工具辅助生成与重构代码、测试和文档；本人负责架构取舍、代码审查，并在本地执行真实 PostgreSQL、Docker compose 拓扑与 CI 门禁验证。
+- 仓库 `main` 分支采用**分支 + PR + 7 项必需状态检查**保护，但维护者为**单人维护（solo maintainer，required approvals = 0）**：PR 中出现的 bot / AI 评论属于工具反馈，**不是人工 approve**。对外介绍或面试时不应把它描述为“团队多人 Code Review”或高可用多活生产系统；运行时架构边界见上文单副本内存读真源说明与 [ADR-0011](docs/architecture/adr/adr-0011-single-replica-boundary.md)。
 
 ## 📜 许可
 
-MIT License
+[MIT License](LICENSE)
