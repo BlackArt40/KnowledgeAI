@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Acceptance verification: Widget-only integrations on mainline.
 //   1. Embeddable widget assets served and self-contained (kai-widget.js + demo.html)
 //   2. API key (chat:read scope) drives POST /api/chat SSE stream end-to-end
@@ -12,20 +11,20 @@ const BASE = resolveSmokeBase();
 
 async function main() {
   let failures = 0;
-  function check(name, cond, detail = "") {
+  function check(name: string, cond: boolean, detail = "") {
     console.log(`${cond ? "✅" : "❌"} ${name}${cond ? "" : " " + detail}`);
     if (!cond) failures++;
   }
 
-  const req = async (method, path, opts = {}) => {
-    const headers = {};
+  const req = async (method: string, path: string, opts: { token?: string; body?: unknown } = {}) => {
+    const headers: Record<string, string> = {};
     if (opts.token) headers.Authorization = `Bearer ${opts.token}`;
     if (opts.body !== undefined) headers["Content-Type"] = "application/json";
     const res = await fetch(`${BASE}${path}`, {
       method, headers,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
-    let data = null;
+    let data: any = null;
     try { data = await res.json(); } catch {}
     return { status: res.status, data };
   };

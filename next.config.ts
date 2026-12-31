@@ -55,24 +55,27 @@ const nextConfig: NextConfig = {
             key: "Strict-Transport-Security",
             value: "max-age=63072000; includeSubDomains; preload",
           },
-          // L-10: Content-Security-Policy - restrict where scripts/styles/
-          // connections can load from. Next.js dev needs unsafe-inline +
-          // unsafe-eval (Turbopack HMR); production keeps them for Next's
-          // inline runtime but connect-src is locked to self + the LLM /
-          // payment / CDN backends actually used. frame-ancestors = none
-          // (X-Frame-Options DENY already set, CSP reinforces it).
+          // L-10: Content-Security-Policy - keep identical to the preview CSP
+          // in frontend/vite.config.ts. 'unsafe-inline' stays in script-src
+          // because Next emits inline hydration bootstrap scripts without
+          // full nonce plumbing; 'unsafe-eval' is not needed by production
+          // bundles. LLM API calls happen server-side, so browser connect-src
+          // only needs 'self' (same-origin /api fetch + SSE). worker-src
+          // allows self + blob workers; frame-ancestors 'none' mirrors XFO.
           {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+              "script-src 'self' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data: blob: https:",
               "font-src 'self' data:",
-              "connect-src 'self' https://api.openai.com https://*.openai.com",
+              "connect-src 'self'",
+              "worker-src 'self' blob:",
               "frame-ancestors 'none'",
               "base-uri 'self'",
               "form-action 'self'",
+              "object-src 'none'",
             ].join("; "),
           },
         ],

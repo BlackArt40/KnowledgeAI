@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Standalone cleanup script for orphaned temp files.
 // Can be run via cron: 0 * * * * cd /app && node --import tsx scripts/cleanup-temp-files.ts
 //
@@ -25,7 +24,7 @@ async function main() {
   const { getActiveUploadIds } = await import("../src/lib/upload/store");
   const { runCleanup } = await import("../src/lib/storage/cleanup");
 
-  const activeKbIds = new Set(listAllKbs().map((kb: any) => kb.id));
+  const activeKbIds = new Set(listAllKbs().map((kb) => kb.id));
   const activeUploadIds = getActiveUploadIds();
 
   log.info(`[cleanup] Active KBs: ${activeKbIds.size}, Active uploads: ${activeUploadIds.size}`);

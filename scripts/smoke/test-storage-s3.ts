@@ -1,4 +1,3 @@
-// @ts-nocheck
 // MinIO / S3 存储链路验收（#161 的 S3 读路径回归）。
 //
 // 覆盖真实对象存储，而不是 mock：
@@ -26,25 +25,27 @@ async function ensureBucket() {
   const { S3Client, CreateBucketCommand } = await import("@aws-sdk/client-s3");
   const endpoint = process.env.S3_ENDPOINT;
   const bucket = process.env.S3_BUCKET;
+  const accessKeyId = process.env.S3_ACCESS_KEY;
+  const secretAccessKey = process.env.S3_SECRET_KEY;
+  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) {
+    throw new Error("Missing required S3_* environment variables");
+  }
   const client = new S3Client({
     endpoint,
     region: process.env.S3_REGION || "us-east-1",
-    credentials: {
-      accessKeyId: process.env.S3_ACCESS_KEY,
-      secretAccessKey: process.env.S3_SECRET_KEY,
-    },
+    credentials: { accessKeyId, secretAccessKey },
     // MinIO / R2 需要 path-style；与 src/lib/storage/s3.ts 的推导保持一致。
     forcePathStyle: !endpoint.includes("amazonaws.com"),
   });
   // MinIO 容器启动需要几秒：连接失败也重试，而不是直接判失败。
   const deadline = Date.now() + 30_000;
-  let lastErr = null;
+  let lastErr: unknown = null;
   while (Date.now() < deadline) {
     try {
       await client.send(new CreateBucketCommand({ Bucket: bucket }));
       return;
     } catch (err) {
-      const name = String(err?.name ?? "");
+      const name = err && typeof err === "object" && "name" in err ? String(err.name) : "";
       if (name === "BucketAlreadyOwnedByYou" || name === "BucketAlreadyExists") return;
       lastErr = err;
       await sleep(1000);
@@ -62,7 +63,7 @@ async function main() {
 
   let pass = 0;
   let fail = 0;
-  const check = (label, ok, detail = "") => {
+  const check = (label: string, ok: boolean, detail = "") => {
     console.log(`  ${ok ? "✅" : "❌"} ${label}${detail ? ` (${detail})` : ""}`);
     ok ? pass++ : fail++;
   };
@@ -91,7 +92,7 @@ async function main() {
 
   // 回归点：修复前这里读本地 .uploads，S3 模式下必然为 null。
   const roundTrip = await kbStore.readUploadedFile(doc);
-  check("readUploadedFile 经对象存储回读", roundTrip?.equals(payload), `${roundTrip?.length ?? 0}B`);
+  check("readUploadedFile 经对象存储回读", roundTrip?.equals(payload) ?? false, `${roundTrip?.length ?? 0}B`);
 
   const localKbDir = path.join(process.cwd(), ".uploads", kb.id);
   check("S3 模式不在本地 .uploads 留副本", !existsSync(localKbDir));
@@ -113,7 +114,7 @@ async function main() {
   process.exit(fail > 0 ? 1 : 0);
 }
 
-main().catch((err) => {
-  console.error(`[storage-s3] ERROR: ${err?.stack ?? err}`);
+main().catch((err: unknown) => {
+  console.error(`[storage-s3] ERROR: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
   process.exit(1);
 });
