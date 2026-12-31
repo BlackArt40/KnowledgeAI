@@ -1627,6 +1627,8 @@
       "analyzing": "Extracting key insights…",
       "analyzed": "Extracted {count} key insights",
       "findingFallback": "Limited knowledge-base material is available for \"{section}\". Consider gathering more industry data for deeper research.",
+      "writing": "Writing the structured report…",
+      "written": "Composed report with {count} sections",
       "failed": "Execution failed"
     },
     "version": {
@@ -1646,7 +1648,8 @@
       "hintMindmap": "Markdown mind map format (indented list)",
       "hintReport": "Research report format (## Section)",
       "systemPrompt": "You are KnowledgeAI's research writing agent. Using the analysis findings and cited sources below, write a {formatHint} about \"{topic}\".\n\nRequirements:\n1. Write in English, professional and concise\n2. Keep citation markers [n]\n3. Use Markdown format\n\n[Analysis]\n{findings}\n\n[Sources]\n{sources}",
-      "userPrompt": "Write a {formatLabel} about \"{topic}\"."
+      "userPrompt": "Write a {formatLabel} about \"{topic}\".",
+      "jsonInstruction": "Prefer returning a JSON object: {\"markdown\":\"complete Markdown body\",\"sections\":[{\"title\":\"section title\",\"content\":\"section body\",\"citations\":[1]}]} (you may also return Markdown directly)."
     },
     "source": {
       "publicSearch": "Public search",

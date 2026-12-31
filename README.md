@@ -20,7 +20,7 @@
 | 结构化日志 | JSON 结构化日志 / requestId 全链路串联（X-Trace-Id）/ 分级过滤 / 敏感字段自动脱敏（含嵌套）/ Loki 聚合 / 管理端日志查询 | pino（LOG_LEVEL / LOG_REDACT_KEYS / LOG_LOKI_URL 门控）+ Edge/浏览器同构适配 + /api/admin/logs |
 | CI/CD | 7 个必需检查 job（quality：typecheck·迁移漂移校验·空库迁移重放·真库回归·lint·死导出·依赖审计·shellcheck·构建 / unit：单测+覆盖率门槛 / frontend：前端 typecheck·lint·vitest·build / integration：生产服务 API 接口套件 + 延迟门禁 / e2e：Playwright 根 + 前端双套件（生产单镜像）/ smoke / smoke-infra）+ 非必需 `compose-topology`（真实 app+worker+PG+Redis compose 拓扑验收，兼覆盖每个 PR 的完整生产 Dockerfile runner/deps 镜像构建）/ 三层测试 + 依赖漏洞审计（critical 阻断）/ 单镜像（Vue 页面 + Next API）GHCR 推送 / 单副本 compose 生产部署（`environment: production` 审批门在部署 job、`/api/health/ready` 就绪门、失败回滚上一镜像、秒级维护窗口） | Vitest（单测/契约按目录 ratchet + 真库 + HTTP 集成）+ Playwright（生产单镜像双套件）+ smoke + pnpm audit + buildx/GHCR + `scripts/deploy/deploy.sh` |
 | 健康检查 | 存活探针（/api/health，与依赖解耦）/ 就绪探针（DB·Redis·LLM 连通性，不可用返回 503）/ 数据库检查 / 就绪失败自动告警（站内通知 admin + 日志 + Sentry）/ Docker·K8s 三探针配置 | 真实连通性探测（SELECT 1 / Redis connect / /models）+ 转移告警状态机（10 分钟重报去重） |
-| 开放 API | OpenAPI 3.0 规范 + `/docs` 交互式文档（文档化公开子集 7 个 path，内部 `/api` route handler 共 98 个）/ 单 API 面 `/api/*`（API Key scope 强制）/ Webhook（kb.ready·agent.completed·usage.alert，HMAC 签名 + 队列重试 + 死信）/ 开发者门户（API 用量 + Webhook 管理 + Widget 嵌入） | zod 契约生成 OpenAPI + swagger-ui-dist + scope 校验 + webhook-deliver 队列 |
+| 开放 API | OpenAPI 3.0 规范 + `/docs` 交互式文档（文档化公开子集 7 个 path，内部 `/api` route handler 共 99 个）/ 单 API 面 `/api/*`（API Key scope 强制）/ Webhook（kb.ready·agent.completed·usage.alert，HMAC 签名 + 队列重试 + 死信）/ 开发者门户（API 用量 + Webhook 管理 + Widget 嵌入） | zod 契约生成 OpenAPI + swagger-ui-dist + scope 校验 + webhook-deliver 队列 |
 | 多模态解析 | 图片文档索引（Vision 描述 / OCR 回退）/ 图片 + 文本混合提问 / 视频字幕（srt/vtt）提取索引 | Vision content-parts + tesseract |
 | AI 模型 | 导入外部 LLM / 连接测试 / 一键切换 | OpenAI·DeepSeek·Moonshot·硅基流动·Ollama |
 | 用量与配额 | 问答 / Agent / 存储用量计量与 14 天趋势 / 工作区套餐静态配额（问答额度、KB/文档额度与成员席位上限，不含在线订阅计费）/ 分级限流与配额越限告警（usage.alert webhook） | UsageDaily / UserUsageDaily 写穿 + 工作区配额检查（`packages/shared/src/billing/plans.ts`）+ Redis 分级限流 |
@@ -238,7 +238,7 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 
 ## 📄 文档
 
-- **API 文档**：启动后访问 `/docs`（Swagger UI），原始规范为 `GET /api/openapi.json`。注意口径：OpenAPI 文档化的是公开 API 子集（`src/lib/openapi/spec.ts` 中 7 个 path），不是全部内部接口——仓库内部 `/api` 的 route handler 实测为 98 个（`git ls-files 'src/app/api/**/route.ts' | wc -l`），前端页面与内部管理均走这套内部路由。
+- **API 文档**：启动后访问 `/docs`（Swagger UI），原始规范为 `GET /api/openapi.json`。注意口径：OpenAPI 文档化的是公开 API 子集（`src/lib/openapi/spec.ts` 中 7 个 path），不是全部内部接口——仓库内部 `/api` 的 route handler 实测为 99 个（`git ls-files 'src/app/api/**/route.ts' | wc -l`），前端页面与内部管理均走这套内部路由。
 - **随仓库公开的架构文档**：`docs/architecture/` 下的[工程上手指南](docs/architecture/engineering-guide.md)、[当前运行形态](docs/architecture/current-state.md)、[RAG 引擎架构](docs/architecture/rag-engine.md)、[Agent 调研编排架构](docs/architecture/agent-orchestration.md)与 [ADR](docs/architecture/adr/README.md) 随仓库公开维护。
 - **不入库的本地文档**：运维手册（`docs/ops/`）、个人工作笔记（`docs/archive/`、`docs/agents/`）、`AGENTS.md` 与 `scripts/local/` 个人脚本仅作本地工作配置，已 gitignore，不随仓库分发。
 

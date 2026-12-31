@@ -18,10 +18,27 @@
 /** Shared mutable state passed through the graph. */
 export type GraphState = Record<string, unknown>;
 
+/** Per-invocation context passed to node handlers (carries cancellation/timeout signal). */
+export interface NodeContext {
+  signal?: AbortSignal;
+}
+
+/** Per-node execution policy (node timeout, retries after first attempt, retry backoff). */
+export interface NodeExecutionOptions {
+  timeoutMs?: number;
+  /** Retries after the initial attempt on non-abort failure/timeout. Default 1. */
+  maxRetries?: number;
+  /** Backoff between attempts in ms (0 disables backoff; default 200). */
+  retryDelayMs?: number;
+  /** Internal control-flow node: not subject to the user-facing enabledNodes role filter. */
+  auxiliary?: boolean;
+}
+
 /** A node function: receives current state, returns a partial update. */
 export type NodeFn<S extends GraphState = GraphState> = (
   state: S,
-  emit?: (e: GraphEvent) => Promise<void>
+  emit?: (e: GraphEvent) => Promise<void>,
+  ctx?: NodeContext
 ) => Promise<Partial<S>>;
 
 /** Edge condition: inspects state to decide which next node(s) to run. */
@@ -37,6 +54,8 @@ export interface NodeDef<S extends GraphState = GraphState> {
   fn: NodeFn<S>;
   /** Optional: if this node should only run when a condition is met. */
   cond?: EdgeCond<S>;
+  /** Optional per-node timeout/retry policy. */
+  options?: NodeExecutionOptions;
 }
 
 export interface EdgeDef<S extends GraphState = GraphState> {
@@ -67,8 +86,8 @@ export class GraphBuilder<S extends GraphState = GraphState> {
   private edges: EdgeDef<S>[] = [];
   private entryNode: string | null = null;
 
-  addNode(id: string, name: string, fn: NodeFn<S>): this {
-    this.nodes.set(id, { id, name, fn });
+  addNode(id: string, name: string, fn: NodeFn<S>, options?: NodeExecutionOptions): this {
+    this.nodes.set(id, { id, name, fn, ...(options ? { options } : {}) });
     return this;
   }
 
@@ -107,6 +126,113 @@ export class GraphBuilder<S extends GraphState = GraphState> {
  *  - Join: a node with multiple incoming edges waits for ALL predecessors
  *    to complete before running (barrier semantics).
  */
+function defaultNodeTimeoutMs(): number {
+  const raw = Number(process.env.AGENT_NODE_TIMEOUT_MS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 120_000;
+}
+
+function defaultMaxRetries(): number {
+  const raw = Number(process.env.AGENT_NODE_MAX_RETRIES);
+  return Number.isInteger(raw) && raw >= 0 ? raw : 1;
+}
+
+function throwIfAborted(signal?: AbortSignal): void {
+  if (!signal?.aborted) return;
+  throw signal.reason instanceof Error
+    ? signal.reason
+    : new Error("StateGraph: run aborted");
+}
+
+/** Abortable backoff sleep: never leaves a timer running after signal abort. */
+function sleepWithSignal(ms: number, signal?: AbortSignal): Promise<void> {
+  throwIfAborted(signal);
+  if (ms <= 0) return Promise.resolve();
+  return new Promise<void>((resolve, reject) => {
+    const cleanup = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    };
+    const onAbort = () => {
+      cleanup();
+      reject(signal?.reason instanceof Error ? signal.reason : new Error("StateGraph: run aborted"));
+    };
+    const timer = setTimeout(() => {
+      cleanup();
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+/** Run one node attempt with a linked timeout signal and outer cancellation. */
+async function runNodeAttempt<S extends GraphState>(
+  node: NodeDef<S>,
+  state: S,
+  emit: (e: GraphEvent) => Promise<void>,
+  outerSignal: AbortSignal | undefined,
+  timeoutMs: number
+): Promise<Partial<S>> {
+  const attemptController = new AbortController();
+  const linkAbort = () => {
+    if (!attemptController.signal.aborted) attemptController.abort(outerSignal?.reason);
+  };
+  if (outerSignal?.aborted) linkAbort();
+  else outerSignal?.addEventListener("abort", linkAbort, { once: true });
+
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      const err = new Error(`StateGraph: node "${node.id}" timed out after ${timeoutMs}ms`);
+      attemptController.abort(err);
+      reject(err);
+    }, timeoutMs);
+  });
+  // Reject promptly on outer cancellation even when a node ignores ctx.signal.
+  let onOuterReject: (() => void) | undefined;
+  const outerAbortPromise = new Promise<never>((_, reject) => {
+    onOuterReject = () => {
+      reject(outerSignal?.reason instanceof Error ? outerSignal.reason : new Error("StateGraph: run aborted"));
+    };
+    if (outerSignal?.aborted) onOuterReject();
+    else outerSignal?.addEventListener("abort", onOuterReject, { once: true });
+  });
+
+  try {
+    const update = await Promise.race([
+      node.fn(state, emit, { signal: attemptController.signal }),
+      timeoutPromise,
+      outerAbortPromise,
+    ]);
+    throwIfAborted(outerSignal);
+    return update;
+  } finally {
+    if (timer) clearTimeout(timer);
+    outerSignal?.removeEventListener("abort", linkAbort);
+    if (onOuterReject) outerSignal?.removeEventListener("abort", onOuterReject);
+  }
+}
+
+async function runNodeWithControls<S extends GraphState>(
+  node: NodeDef<S>,
+  state: S,
+  emit: (e: GraphEvent) => Promise<void>,
+  outerSignal: AbortSignal | undefined,
+  policy: { timeoutMs: number; maxRetries: number; retryDelayMs: number }
+): Promise<Partial<S>> {
+  const maxRetries = Math.max(0, Math.floor(policy.maxRetries));
+  for (let attempt = 0; ; attempt++) {
+    throwIfAborted(outerSignal);
+    try {
+      return await runNodeAttempt(node, state, emit, outerSignal, policy.timeoutMs);
+    } catch (err) {
+      // Cancellation via the caller's signal is NEVER retried.
+      if (outerSignal?.aborted) throwIfAborted(outerSignal);
+      if (attempt >= maxRetries) throw err;
+      await sleepWithSignal(policy.retryDelayMs, outerSignal);
+    }
+  }
+}
+
 export async function runGraph<S extends GraphState = GraphState>(
   graph: StateGraph<S>,
   initialState: S,
@@ -114,11 +240,23 @@ export async function runGraph<S extends GraphState = GraphState>(
     enabledNodes?: Set<string>;
     emit?: (e: GraphEvent) => Promise<void>;
     maxSteps?: number;
+    /** Cancels node execution, retry backoff and propagates into node ctx.signal. */
+    signal?: AbortSignal;
+    /** Default per-node timeout (env AGENT_NODE_TIMEOUT_MS or 120000ms). */
+    nodeTimeoutMs?: number;
+    /** Retries after initial attempt for non-abort errors (env AGENT_NODE_MAX_RETRIES or 1). */
+    maxRetries?: number;
+    retryDelayMs?: number;
+    nodeOptions?: Record<string, NodeExecutionOptions>;
   }
 ): Promise<S> {
   const enabled = options?.enabledNodes;
   const emit = options?.emit ?? (async () => {});
   const maxSteps = options?.maxSteps ?? 50;
+  const signal = options?.signal;
+  const defaultTimeoutMs = options?.nodeTimeoutMs ?? defaultNodeTimeoutMs();
+  const defaultRetries = options?.maxRetries ?? defaultMaxRetries();
+  const defaultRetryDelay = options?.retryDelayMs ?? 200;
   let state = { ...initialState };
   let steps = 0;
 
@@ -145,23 +283,33 @@ export async function runGraph<S extends GraphState = GraphState>(
   const completed = new Set<string>();
 
   async function runNode(nodeId: string): Promise<void> {
+    throwIfAborted(signal);
     if (visited.has(nodeId)) return;
     visited.add(nodeId);
-    if (steps++ > maxSteps) throw new Error(`StateGraph: exceeded maxSteps (${maxSteps}), possible cycle`);
 
     const node = graph.nodes.get(nodeId);
     if (!node) return;
 
-    // Disabled node: skip, but still notify successors.
-    if (enabled && !enabled.has(nodeId)) {
+    // Disabled node: skip, but still notify successors. Auxiliary control-flow
+    // nodes (e.g. conditional expansion) are governed by branch selection.
+    if (enabled && !enabled.has(nodeId) && !node.options?.auxiliary) {
       await emit({ type: "node_skip", nodeId, nodeName: node.name });
       completed.add(nodeId); // skipped nodes are "completed" for join purposes
       await notifySuccessors(nodeId);
       return;
     }
 
+    if (steps++ > maxSteps) throw new Error(`StateGraph: exceeded maxSteps (${maxSteps}), possible cycle`);
+
+    const override = options?.nodeOptions?.[nodeId];
+    const policy = {
+      timeoutMs: override?.timeoutMs ?? node.options?.timeoutMs ?? defaultTimeoutMs,
+      maxRetries: override?.maxRetries ?? node.options?.maxRetries ?? defaultRetries,
+      retryDelayMs: override?.retryDelayMs ?? node.options?.retryDelayMs ?? defaultRetryDelay,
+    };
     await emit({ type: "node_start", nodeId, nodeName: node.name });
-    const update = await node.fn(state, emit);
+    const update = await runNodeWithControls(node, state, emit, signal, policy);
+    throwIfAborted(signal);
     state = { ...state, ...update };
     completed.add(nodeId); // mark as completed BEFORE notifying successors
     await emit({ type: "node_end", nodeId, nodeName: node.name });
@@ -196,6 +344,7 @@ export async function runGraph<S extends GraphState = GraphState>(
   }
 
   async function notifySuccessors(fromId: string): Promise<void> {
+    throwIfAborted(signal);
     const outgoing = graph.edges.filter((e) => e.from === fromId);
     const conditional = outgoing.filter((e) => e.cond);
     const unconditional = outgoing.filter((e) => !e.cond);
@@ -203,6 +352,7 @@ export async function runGraph<S extends GraphState = GraphState>(
     // Evaluate conditional edges: first non-null result wins.
     const targets: string[] = [];
     for (const edge of conditional) {
+      throwIfAborted(signal);
       const result = edge.cond!(state);
       if (result === null) continue;
       const ids = Array.isArray(result) ? result : [result];
@@ -248,7 +398,9 @@ export async function runGraph<S extends GraphState = GraphState>(
   }
 
   // Start from entry node.
+  throwIfAborted(signal);
   await runNode(graph.entry);
+  throwIfAborted(signal);
   await emit({ type: "graph_end" });
   return state;
 }
