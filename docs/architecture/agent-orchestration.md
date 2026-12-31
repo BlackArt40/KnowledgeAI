@@ -58,7 +58,7 @@ related:
 - **节点与上下文**：`fn(state, emit, ctx)` 返回部分 state 更新并浅合并（`state = { ...state, ...update }`）；`ctx` 类型为 `NodeContext { signal?: AbortSignal }`，向节点内 LLM/检索传递本次尝试的中止信号。节点可通过 `addNode(id, name, fn, options?)` 声明 `NodeExecutionOptions`（`timeoutMs` / `maxRetries` / `retryDelayMs` / `auxiliary`）。`enabledNodes`（来自 `task.agents`）之外的节点默认跳过（发 `node_skip`、记入 `completed` 并通知后继，不追加步骤）；但标记 `auxiliary: true` 的内部辅助节点（如 `expand_search`）不受角色开关过滤，避免分支已选中却被角色白名单卡死。
 - **边与条件分支**：区分**无条件边**（`!edge.cond`）与**条件边**（`e.cond`）。`notifySuccessors` 先遍历条件边，取第一个返回非 `null` 的结果作为 `targets` 并发 `branch` 事件，然后追加无条件边目标；若 `targets` 为空直接 return（后继不再触发）。**因此条件边 `cond` 必须返回真实的目标节点 id，不能靠 `return null` 表达“走 else”**——本流程的 else 通过显式返回 `"analyzer"` 实现（见 4.1）。
 - **并行与汇合**：多个 ready 目标用 `Promise.all` 并发执行；无条件入边计入 `indegree`，多前驱节点做 barrier 等待（`completedPred >= indegree` 或 `allSourcesCompleted` 判定未选择的分支永不会到达）。`visited` 集合保证同一节点在一次执行中只跑一次（防环 + 去重）。
-- **步数上限（`maxSteps`）**：默认 `options?.maxSteps ?? 50`，判断条件为 `if (steps++ > maxSteps) throw new Error(...)`（在节点查表与 `enabledNodes` 跳过判断之前自增，因此被角色开关跳过的节点也计入 `steps`）。因此 **`maxSteps` 语义是允许最多 `maxSteps + 1` 次节点进入（含 `node_skip` 的跳过项）**（详见 5.3）。
+- **步数上限（`maxSteps`）**：默认 `options?.maxSteps ?? 50`，判断条件为 `if (steps++ > maxSteps) throw new Error(...)`（在 `enabledNodes` 跳过判断之后自增，因此被角色开关跳过、发出 `node_skip` 的节点不占用 `steps` 预算）。因此 **`maxSteps` 语义是允许最多 `maxSteps + 1` 个非跳过节点进入执行**（详见 5.3）。
 - **超时、有限重试与中止（`runGraph` 层统一兜底）**：
   - 单次尝试超时：每次尝试新建 `attemptController`，超时定时器触发时构造 `Error('StateGraph: node "<id>" timed out after <ms>ms')` 并 `attemptController.abort(err)`，同时用 `Promise.race` 拒绝超时的 Promise（即使节点函数内部忽略了 signal 也能超时退出）。`finally` 一定 `clearTimeout` 并移除外层监听，不残留悬挂定时器。
   - 超时预算来源优先级：`runGraph` 的 `nodeOptions[nodeId]` > 节点自身 `node.options` > `runGraph` 全局参数（`nodeTimeoutMs` / `maxRetries` / `retryDelayMs`）> 环境变量 `AGENT_NODE_TIMEOUT_MS`（默认 120000ms）/ `AGENT_NODE_MAX_RETRIES`（默认 1）/ 默认 `retryDelayMs` 200ms。负值/小数 `maxRetries` 会归一为非负整数。
@@ -156,11 +156,11 @@ HTTP 层对客户端暴露的 SSE 事件名保持冻结：`init` / `step` / `don
 ### 5.3 `maxSteps` 传递与语义映射
 
 - `task.maxSteps`（请求默认 5；前端深度滑块最小值 3）现在由 `orchestrator.ts` 显式传给 `runGraph({ maxSteps })`；若非有限数（如 `NaN`/`Infinity`）回退为 50。
-- **引擎原生语义映射（未改引擎公式）**：`runGraph` 保持 `if (steps++ > maxSteps) throw`（进入节点前检查），即 **`maxSteps = N` 允许进入 `N + 1` 个节点**（第 `N + 1` 个节点进入时 `steps` 初值为 `N`，`N > N` 为 false 放行，第 `N + 2` 个才抛 `StateGraph: exceeded maxSteps (N), possible cycle`）。选择保留该语义而不改为严格 N 次的原因：默认 `maxSteps = 5` 与 `maxSteps = 3` 的 UI 最小值都与现有任务记录/用户预期绑定——在 `steps++ > maxSteps` 语义下：
-  - UI 最小值 `maxSteps = 3` → 最多 4 次节点进入，恰好覆盖 4 个核心角色节点（`planner → searcher → analyzer → writer`）。
-  - 默认 `maxSteps = 5` → 最多 6 次节点进入，覆盖最坏路径 `planner → searcher → expand_search → analyzer → writer`（5 次进入），有余量。
-  - 若用户传 `maxSteps = 1`，进入第 3 个节点前即抛 `exceeded maxSteps (1)`，任务干净地以 `status = "failed"` + `error` SSE 收尾（由 `runGraph` 直接拒绝超预算运行）。
-- `maxSteps` 只约束图的节点进入次数，**不约束 LLM 重试次数或单次外部搜索页数**（重试由第 2.2 节 `maxRetries` 独立控制）。
+- **预算公式（计数排除跳过节点）**：`runGraph` 保持 `if (steps++ > maxSteps) throw` 公式，但放在 `enabledNodes` 跳过判断之后，即 **`maxSteps = N` 允许执行 `N + 1` 个非跳过节点**（第 `N + 1` 个执行节点进入时 `steps` 初值为 `N`，`N > N` 为 false 放行，第 `N + 2` 个才抛 `StateGraph: exceeded maxSteps (N), possible cycle`）。选择保留 `N+1` 公式且不统计跳过节点的原因：
+  - UI 最小值 `maxSteps = 3` → 最多执行 4 个节点，恰好覆盖 4 个核心角色节点（`planner → searcher → analyzer → writer`），即使非启用角色被跳过也不会误耗预算。
+  - 默认 `maxSteps = 5` → 最多执行 6 个节点，覆盖最坏路径 `planner → searcher → expand_search → analyzer → writer`（5 次执行），有余量。
+  - 单角色子集场景（如 `agents: ["writer"], maxSteps: 1`）→ planner/searcher/analyzer 跳过不计预算，writer 正常执行并产出报告完成；若启用全部角色或触发 `expand_search`，在第 3 个待执行节点前抛 `exceeded maxSteps (1)`，任务以 `status = "failed"` + `error` SSE 收尾。
+- `maxSteps` 只约束图的实际执行节点进入次数，**不约束 LLM 重试次数或单次外部搜索页数**（重试由第 2.2 节 `maxRetries` 独立控制）。
 
 ### 5.4 崩溃恢复
 

@@ -479,6 +479,15 @@ describe("节点超时/有限重试/AbortSignal 传到 LLM 与取消注册表清
     expect(budgetFail.task.status).toBe("failed");
     expect(budgetFail.events.find((e) => e.type === "error")?.message).toMatch(/exceeded maxSteps/);
   });
+
+  it("只启用 writer 且 maxSteps: 1 时跳过节点不占预算，writer 正常产出报告完成", async () => {
+    const { task, events } = await run({ template: "default", agents: ["writer"], maxSteps: 1 });
+
+    expect(task.status).toBe("done");
+    expect(task.report).toBeTruthy();
+    expect(task.steps.map((s) => s.role)).toEqual(["writer"]);
+    expect(events.at(-1)).toMatchObject({ type: "done" });
+  });
 });
 
 describe("取消路由 POST /api/agent/tasks/[id]/cancel", () => {

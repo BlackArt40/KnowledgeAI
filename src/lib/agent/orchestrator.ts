@@ -96,9 +96,9 @@ export async function runTask(
   try {
     const finalState = await runGraph(graph, initialState, {
       enabledNodes,
-      // Existing runGraph budget semantics allow maxSteps+1 node visits: UI
-      // depth min 3 -> 4 core nodes; default maxSteps 5 -> up to 6 visits
-      // (planner, searcher, expand_search, analyzer, writer = 5).
+      // runGraph budget counts executed (non-skipped) nodes and allows
+      // maxSteps+1 entries: UI depth min 3 -> 4 core nodes; default 5 -> up
+      // to 6 entries (planner, searcher, expand_search, analyzer, writer = 5).
       maxSteps: Number.isFinite(task.maxSteps) ? task.maxSteps : 50,
       signal: runController.signal,
       ...(opts.nodeTimeoutMs !== undefined ? { nodeTimeoutMs: opts.nodeTimeoutMs } : {}),

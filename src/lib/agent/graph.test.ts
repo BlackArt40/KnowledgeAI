@@ -130,6 +130,25 @@ describe("runGraph - 基本执行", () => {
 
     await expect(runGraph(graph, {}, { maxSteps: 0 })).rejects.toThrow(/exceeded maxSteps/);
   });
+
+  it("maxSteps 预算只统计实际执行的节点，角色跳过不消耗预算", async () => {
+    const runs: string[] = [];
+    const { events, emit } = collect();
+    const graph = new GraphBuilder<S>()
+      .addNode("planner", "Planner", async () => { runs.push("planner"); return {}; })
+      .addNode("searcher", "Searcher", async () => { runs.push("searcher"); return {}; })
+      .addNode("writer", "Writer", async () => { runs.push("writer"); return { ok: true }; })
+      .addEdge("planner", "searcher")
+      .addEdge("searcher", "writer")
+      .setEntry("planner")
+      .build();
+
+    const state = await runGraph(graph, {}, { enabledNodes: new Set(["writer"]), maxSteps: 1, emit });
+
+    expect(runs).toEqual(["writer"]);
+    expect(state.ok).toBe(true);
+    expect(events.filter((e) => e.type === "node_skip").map((e) => e.nodeId)).toEqual(["planner", "searcher"]);
+  });
 });
 
 describe("runGraph - 分支与并行", () => {

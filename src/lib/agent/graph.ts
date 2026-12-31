@@ -286,7 +286,6 @@ export async function runGraph<S extends GraphState = GraphState>(
     throwIfAborted(signal);
     if (visited.has(nodeId)) return;
     visited.add(nodeId);
-    if (steps++ > maxSteps) throw new Error(`StateGraph: exceeded maxSteps (${maxSteps}), possible cycle`);
 
     const node = graph.nodes.get(nodeId);
     if (!node) return;
@@ -299,6 +298,8 @@ export async function runGraph<S extends GraphState = GraphState>(
       await notifySuccessors(nodeId);
       return;
     }
+
+    if (steps++ > maxSteps) throw new Error(`StateGraph: exceeded maxSteps (${maxSteps}), possible cycle`);
 
     const override = options?.nodeOptions?.[nodeId];
     const policy = {
