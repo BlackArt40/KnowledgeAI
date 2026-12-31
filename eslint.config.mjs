@@ -69,10 +69,10 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  // Manual smoke scripts + seed use @ts-nocheck (per AGENTS.md convention).
-  // These are standalone tsx/node scripts, not app code, so relax
-  // type-strictness rules. (*.mjs smoke suites get the same relaxation as
-  // their .ts siblings - they are equally standalone, run only by hand.)
+  // Manual smoke scripts + seed are standalone tsx/node scripts, not app code,
+  // so relax type-strictness rules (they are still typechecked by tsc).
+  // (*.mjs smoke suites get the same relaxation as their .ts siblings - they
+  // are equally standalone, run only by hand.)
   {
     files: ["scripts/**/*.ts", "scripts/**/*.tsx", "scripts/**/*.mjs", "prisma/seed.ts"],
     rules: {

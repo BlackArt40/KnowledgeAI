@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Acceptance verification: exercises parseDocument for all 8 formats
 // + scanned-PDF OCR + image OCR. Run: npx tsx scripts/smoke/test-parser.ts
 import { ocrAvailable, ocrSkipReason } from "./lib/ocr-available";

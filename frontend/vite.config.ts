@@ -88,6 +88,7 @@ export default defineConfig({
       "Referrer-Policy": "strict-origin-when-cross-origin",
       "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
       "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+      // Keep identical to production CSP in root next.config.ts headers().
       "Content-Security-Policy":
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
     },
