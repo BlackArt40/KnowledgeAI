@@ -148,7 +148,7 @@ const {
             v-if="!s.current"
             size="small"
             type="danger"
-            plain
+            text
             @click="doRevokeSession(s.id)"
           >
             {{ t("common.delete") }}

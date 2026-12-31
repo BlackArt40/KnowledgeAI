@@ -116,7 +116,7 @@ const {
               <el-button
                 size="small"
                 type="danger"
-                plain
+                text
                 @click="remove(m.email)"
               >
                 {{ t("common.delete") }}

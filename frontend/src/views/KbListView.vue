@@ -188,7 +188,7 @@ async function remove(kb: KbListItem) {
             v-if="!kb.shared"
             size="small"
             type="danger"
-            plain
+            text
             @click="remove(kb)"
           >
             {{ t("page.kb.deleteKb") }}

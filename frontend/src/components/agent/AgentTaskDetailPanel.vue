@@ -189,7 +189,7 @@ onBeforeUnmount(() => {
             v-if="deletable"
             size="small"
             type="danger"
-            plain
+            text
             :icon="Delete"
             :loading="deleting"
             @click="emit('remove')"

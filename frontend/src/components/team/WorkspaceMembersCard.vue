@@ -90,7 +90,7 @@ onMounted(load);
           v-if="data.canManage && m.email !== meEmail"
           size="small"
           type="danger"
-          plain
+          text
           :disabled="busy"
           @click="remove(m.email)"
         >

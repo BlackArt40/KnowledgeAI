@@ -142,7 +142,7 @@ const STATUS_LABEL: Record<string, string> = {
           <el-button
             size="small"
             type="danger"
-            plain
+            text
             @click="emit('remove', d)"
           >
             {{ t("page.document-list.deleteDocument") }}
