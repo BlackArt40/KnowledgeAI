@@ -176,7 +176,7 @@ services:
     restart: "no"
 
   # pgvector image: the runtime `kb_chunks` table (maintained by
-  # src/lib/rag/vector-store-pgvector.ts, not the dropped KbChunk model) stores
+  # src/lib/rag/vector-index-pgvector.ts, not the dropped KbChunk model) stores
   # vector embeddings and needs the `vector` extension (see prisma migrations).
   postgres:
     image: pgvector/pgvector:pg16
