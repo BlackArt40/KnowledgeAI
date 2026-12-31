@@ -12,6 +12,7 @@
 import { getDb } from "../prisma";
 import { getGlobalSlot } from "../global-slot";
 import { log } from "@/lib/observability/log";
+import { fetchAllByKeyset } from "./paginate";
 
 
 // Coalesce concurrent first-request calls (the proxy fires
@@ -27,28 +28,33 @@ export async function hydrateWebhookSubscriptions(): Promise<number> {
   const store = getGlobalSlot<{ subs: Map<string, unknown>; deliveries: unknown[] }>("__KAI_WEBHOOK_STORE__");
   if (!store) return 0;
   try {
-    const rows = await db.webhookSubscription.findMany({});
     const subs = store.subs;
-    for (const r of rows) {
-      const existing = subs.get(r.id) as
-        | { lastDeliveryAt?: number | null; failures?: number; lastError?: string | null }
-        | undefined;
-      subs.set(r.id, {
-        id: r.id,
-        userId: r.userId,
-        workspaceId: r.workspaceId,
-        name: r.name,
-        url: r.url,
-        secret: r.secret,
-        events: r.events,
-        active: r.active,
-        createdAt: r.createdAt.getTime(),
-        lastDeliveryAt: existing?.lastDeliveryAt ?? (r.lastDeliveryAt ? r.lastDeliveryAt.getTime() : null),
-        failures: existing?.failures ?? r.failures,
-        lastError: existing?.lastError ?? r.lastError,
-      });
-    }
-    return rows.length;
+    return fetchAllByKeyset(
+      (args) => db.webhookSubscription.findMany(args as Parameters<typeof db.webhookSubscription.findMany>[0]),
+      {
+        onBatch: (rows) => {
+          for (const r of rows) {
+            const existing = subs.get(r.id) as
+              | { lastDeliveryAt?: number | null; failures?: number; lastError?: string | null }
+              | undefined;
+            subs.set(r.id, {
+              id: r.id,
+              userId: r.userId,
+              workspaceId: r.workspaceId,
+              name: r.name,
+              url: r.url,
+              secret: r.secret,
+              events: r.events,
+              active: r.active,
+              createdAt: r.createdAt.getTime(),
+              lastDeliveryAt: existing?.lastDeliveryAt ?? (r.lastDeliveryAt ? r.lastDeliveryAt.getTime() : null),
+              failures: existing?.failures ?? r.failures,
+              lastError: existing?.lastError ?? r.lastError,
+            });
+          }
+        },
+      }
+    );
   } catch (err) {
     log.error({ err }, "[db] hydrateWebhookSubscriptions error");
     throw err;
@@ -104,37 +110,49 @@ export async function hydrateKnowledgeGraph(): Promise<number> {
   const store = getGlobalSlot<GraphStoreSlot>("__KAI_GRAPH_STORE__");
   if (!store) return 0;
   try {
-    const entityRows = await db.knowledgeEntity.findMany({});
-    const relationRows = await db.knowledgeRelation.findMany({});
-    for (const r of entityRows) {
-      const existing = store.entities.get(r.id) as
-        | { mentions?: number; docIds?: string[] } | undefined;
-      store.entities.set(r.id, {
-        id: r.id,
-        kbId: r.kbId,
-        label: r.label,
-        type: r.type,
-        mentions: existing?.mentions ?? r.mentions,
-        docIds: existing?.docIds ?? r.docIds,
-        createdAt: r.createdAt.getTime(),
-      });
-      store.labelIndex.set(`${r.kbId}:${r.label}`, r.id);
-    }
-    for (const r of relationRows) {
-      const existing = store.relations.get(r.id) as
-        | { weight?: number; docIds?: string[] } | undefined;
-      store.relations.set(r.id, {
-        id: r.id,
-        kbId: r.kbId,
-        source: r.source,
-        target: r.target,
-        type: r.type,
-        weight: existing?.weight ?? r.weight,
-        docIds: existing?.docIds ?? r.docIds,
-        createdAt: r.createdAt.getTime(),
-      });
-    }
-    return entityRows.length + relationRows.length;
+    const entitiesCount = await fetchAllByKeyset(
+      (args) => db.knowledgeEntity.findMany(args as Parameters<typeof db.knowledgeEntity.findMany>[0]),
+      {
+        onBatch: (rows) => {
+          for (const r of rows) {
+            const existing = store.entities.get(r.id) as
+              | { mentions?: number; docIds?: string[] } | undefined;
+            store.entities.set(r.id, {
+              id: r.id,
+              kbId: r.kbId,
+              label: r.label,
+              type: r.type,
+              mentions: existing?.mentions ?? r.mentions,
+              docIds: existing?.docIds ?? r.docIds,
+              createdAt: r.createdAt.getTime(),
+            });
+            store.labelIndex.set(`${r.kbId}:${r.label}`, r.id);
+          }
+        },
+      }
+    );
+    const relationsCount = await fetchAllByKeyset(
+      (args) => db.knowledgeRelation.findMany(args as Parameters<typeof db.knowledgeRelation.findMany>[0]),
+      {
+        onBatch: (rows) => {
+          for (const r of rows) {
+            const existing = store.relations.get(r.id) as
+              | { weight?: number; docIds?: string[] } | undefined;
+            store.relations.set(r.id, {
+              id: r.id,
+              kbId: r.kbId,
+              source: r.source,
+              target: r.target,
+              type: r.type,
+              weight: existing?.weight ?? r.weight,
+              docIds: existing?.docIds ?? r.docIds,
+              createdAt: r.createdAt.getTime(),
+            });
+          }
+        },
+      }
+    );
+    return entitiesCount + relationsCount;
   } catch (err) {
     log.error({ err }, "[db] hydrateKnowledgeGraph error");
     throw err;
@@ -149,10 +167,19 @@ export async function hydrateApiKeys(): Promise<number> {
   const store = getGlobalSlot<{ keys: Array<Record<string, unknown>> }>("__KAI_APIKEY_STORE__");
   if (!store) return 0;
   try {
-    const rows = await db.apiKey.findMany({ orderBy: { createdAt: "desc" } });
     // 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
     const { mergeApiKeyRow } = await import("@/lib/api-keys/store");
-    for (const r of rows) mergeApiKeyRow(r);
+    await fetchAllByKeyset(
+      (args) => db.apiKey.findMany(args as Parameters<typeof db.apiKey.findMany>[0]),
+      {
+        onBatch: (rows) => {
+          // Preserve newest-first iteration of mergeApiKeyRow within/across pages.
+          for (const r of [...rows].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())) {
+            mergeApiKeyRow(r);
+          }
+        },
+      }
+    );
     return store.keys.length;
   } catch (err) {
     log.error({ err }, "[db] hydrateApiKeys error");

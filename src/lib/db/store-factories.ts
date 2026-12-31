@@ -22,7 +22,6 @@ import type { UploadSession } from "@/lib/upload/store";
 import type { DeliveryRecord, WebhookSubscription } from "@/lib/webhooks/types";
 import type { Workspace } from "@/lib/workspace/store";
 import type { WorkspaceMemberRecord } from "@/lib/workspace/member-store";
-import { createDefaultWorkspace } from "@/lib/seed/workspace";
 
 export interface AdminStore { config: SystemConfig }
 export interface AgentStore { tasks: Map<string, AgentTask> }
@@ -141,6 +140,7 @@ export function createEmptyWorkspaceMemberStore(): WorkspaceMemberStore {
 }
 
 export function createEmptyWorkspaceStore(): WorkspaceStore {
-  const ws: Workspace = createDefaultWorkspace();
-  return new Map([[ws.id, ws]]);
+  // Genuinely empty: DB mode hydrates strictly from Workspace rows; demo mode
+  // seeds ws_default explicitly in src/lib/workspace/store.ts (seedDemoWorkspace).
+  return new Map();
 }

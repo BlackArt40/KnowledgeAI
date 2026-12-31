@@ -198,7 +198,7 @@ export const GLOBAL_STORE_REGISTRY: readonly GlobalStoreEntry[] = [
   },
 
   // ── process / runtime infrastructure (not user data) ─────────────────
-  { key: "__KAI_HYDRATE_STATE__", persistence: "process", owner: "src/lib/db/hydrate.ts", domain: "db", note: "One-time boot hydration latch + in-flight promise." },
+  { key: "__KAI_HYDRATE_STATE__", persistence: "process", owner: "src/lib/db/hydrate.ts", domain: "db", note: "Shared hydration state machine (idle/running/ready/failed) + single-flight inFlight promise." },
   { key: "__KAI_QUEUE_INSTANCE__", persistence: "process", owner: "src/lib/queue/index.ts", domain: "queue", note: "HMR-safe queue singleton." },
   { key: "__KAI_REALTIME_BUS__", persistence: "process", owner: "src/lib/realtime/bus.ts", domain: "realtime", note: "In-process SSE pub/sub bus." },
   { key: "__KAI_REALTIME_REGISTRIES__", persistence: "process", owner: "src/lib/realtime/connections.ts", domain: "realtime", note: "SSE connection/viewer counters." },

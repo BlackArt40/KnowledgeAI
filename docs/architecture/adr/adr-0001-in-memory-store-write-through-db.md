@@ -104,6 +104,15 @@ related:
    查不到的次数，二者为包含关系 —— 命中数 = `calls - misses`（原字段名 `hits` 容易被
    当成命中数去算命中率，2026-12-04 改名）。
 
+## 2026-12 补充（P1-2：水合移出请求关键路径与容量基准）
+
+决策本身不变（仍是内存 store 为读真源 + PostgreSQL 恢复副本，单副本部署不变），但水合的触发方式、失败语义与容量边界已按以下事实更新：
+
+1. **上文 245ms / 85ms 的口径**：2026-12-04 实测的「首次 245ms、二次 85ms、RSS 213.5MB」只载入了 **18 行主实体**（4 users / 5 KBs / 9 docs / 0 tasks），且未含大规模正文的全量切片与向量/BM25 索引重建；85ms 的「二次」还是同进程重复执行。它不能代表万级/十万级切片的冷启动成本。
+2. **不再「首个 API 请求懒加载」、也不再阻塞在 `proxy.ts`**：DB 模式下启动时由 `instrumentation-node.ts` 后台预热 `hydrateFromDb()`（单飞 Promise 仍在 `globalThis.__KAI_HYDRATE_STATE__` 上跨 bundle 共享）；`src/proxy.ts` 改为非阻塞就绪门（未 `ready` 返回 503 + `Retry-After`，健康探针直通，demo 模式不拦截），`/api/health/ready` 在水合 `ready` 前返回 503（与 `deploy.sh` 默认 120s `KAI_READINESS_TIMEOUT` 轮询契约一致）。
+3. **失败语义收紧**：`hydrateFromDb()` / `ensureHydrated()` 失败显式 reject；失败后在途任务 settle 完即把部分写入的内存 store 重置为空、清除 RAG 索引，并在退避窗口后重试，绝不服务半水合数据。分页改为 keyset 游标，消除了 team 成员与 conversation 消息的 N+1 查询。
+4. **新容量基准**：1k / 10k / 100k 真实切片（含本地 hash 向量 + BM25 索引重建与 100 次混合/BM25 检索延迟）的可复现脚本为 `scripts/performance/hydrate-bench.ts`，原始数据与实测表见 [../capacity-benchmark.md](../capacity-benchmark.md) 与 [../capacity-benchmark.json](../capacity-benchmark.json)。实测（2026-12-31，全新冷进程，`VECTOR_STORE=memory` + 本地 hash 向量）：冷启动水合 + 全量索引重建 **1k 切片 1013 ms、10k 切片 2548 ms、100k 切片 18976 ms**，100k 时进程峰值 RSS 约 929 MiB（对比 ADR 原 18 行场景的 245ms / RSS 213.5MB，差异主要来自 10 万切片正文 + 2048 维向量/BM25 全量重建，而非关系行加载本身）。注意 `MemoryVectorStore` 仍为单 KB 全量暴力余弦扫描，检索延迟随单 KB 向量数增长，大规模生产向量检索应使用 `VECTOR_STORE=pgvector`。
+
 ## 相关 ADR
 
 - [ADR-0002：后台任务队列](adr-0002-background-job-queue.md)

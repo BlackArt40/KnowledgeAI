@@ -23,10 +23,15 @@ export const dynamic = "force-dynamic";
 //   3. Otherwise              -> { user, token } (session issued)
 export const POST = withRoute("POST /api/auth/login", handlePOST);
 async function handlePOST(req: Request) {
-  // Hydration is otherwise fire-and-forget (proxy). If the first request
-  // after a restart is a login, 2FA state may not be loaded yet and the check
-  // below would be skipped - await it before making any auth decision.
-  await ensureHydrated();
+  // 2FA state must be loaded before making any auth decision. Proxy normally
+  // gates non-ready traffic with 503 already; keep an explicit guard so direct
+  // invocation / failure backoff never serves against half-hydrated stores.
+  try {
+    await ensureHydrated();
+  } catch (err) {
+    log.error({ err }, "[auth/login] hydration not ready");
+    return apiServiceUnavailable("数据初始化中，请稍后重试");
+  }
   const parsed = await parseBody(req, LoginRequest);
   if (!parsed.ok) return parsed.response;
   const { email, password, totpCode } = parsed.data;

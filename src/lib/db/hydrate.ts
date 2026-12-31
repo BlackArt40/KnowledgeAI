@@ -1,4 +1,13 @@
 // Hydration entrypoint/state machine; domain loaders live in ./hydrate/*.
+//
+// P1-2: explicit `idle | running | ready | failed` state machine shared on
+// globalThis (`__KAI_HYDRATE_STATE__`) so the Next proxy bundle and Route
+// Handler bundle see the SAME single-flight state. Startup prewarms in the
+// background (instrumentation-node.ts); readiness/proxy gate business traffic
+// on `status === "ready"` (DB mode). Failures NEVER resolve silently: explicit
+// awaiters get a rejected promise, partial stores are reset to empty factories,
+// and background kicks only retry after HYDRATE_RETRY_BACKOFF_MS.
+
 import { getDb, isDbEnabled } from "./prisma";
 import { log } from "@/lib/observability/log";
 import { recordHydrate } from "@/lib/observability/metrics";
@@ -9,24 +18,8 @@ import {
   createEmptyNotificationStore, createEmptySecurityStore, createEmptyTeamStore,
   createEmptyWebhookStore, createEmptyWorkspaceMemberStore, createEmptyWorkspaceStore,
 } from "./store-factories";
-// 水合状态挂在 globalThis 上：src/proxy.ts 与 Route Handler 是两个 bundle，
-// 模块级变量各持一份，冷启动会把全量水合跑两遍（2026-12-04 实测 245ms + 85ms，
-// 且 resumePendingDocs 也跟着跑两遍）。与内存 store 一样按进程而不是按 bundle 计。
-import { getGlobalSlot, setGlobalSlot } from "./global-slot";
-
-interface HydrationState {
-  hydrated: boolean;
-  hydrating: Promise<void> | null;
-}
-function hydrationState(): HydrationState {
-  let state = getGlobalSlot<HydrationState>("__KAI_HYDRATE_STATE__");
-  if (!state) {
-    state = { hydrated: false, hydrating: null };
-    setGlobalSlot("__KAI_HYDRATE_STATE__", state);
-  }
-  return state;
-}
-
+import { deleteGlobalSlot, getGlobalSlot, setGlobalSlot } from "./global-slot";
+import { fetchAllByKeyset, hydrateConcurrency, hydrateIndexConcurrency, hydrateRetryBackoffMs, runPool } from "./hydrate/paginate";
 import {
   hydrateSecurityStates, hydrateUser, hydrateKb, hydrateDoc, hydrateTask,
 } from "./hydrate/identity";
@@ -43,158 +36,104 @@ import { hydrateInviteReservations } from "./hydrate/admin-billing";
 
 export * from "./hydrate/load";
 
-export function isHydrated(): boolean {
-  return hydrationState().hydrated;
+type HydrationStatus = "idle" | "running" | "ready" | "failed";
+
+interface HydrationState {
+  status: HydrationStatus;
+  inFlight: Promise<void> | null;
+  attempt: number;
+  startedAt: number | null;
+  finishedAt: number | null;
+  durationMs: number | null;
+  lastError: string | null;
+  nextRetryAt: number;
+  counts: Record<string, number>;
+}
+
+function createInitialState(): HydrationState {
+  return {
+    status: "idle",
+    inFlight: null,
+    attempt: 0,
+    startedAt: null,
+    finishedAt: null,
+    durationMs: null,
+    lastError: null,
+    nextRetryAt: 0,
+    counts: {},
+  };
+}
+
+function hydrationState(): HydrationState {
+  // Also tolerates tests that pre-set `{ hydrated, hydrating }` (legacy shape).
+  const existing = getGlobalSlot<Partial<HydrationState> & { hydrated?: boolean }>("__KAI_HYDRATE_STATE__");
+  if (existing && (existing.status === "idle" || existing.status === "running" || existing.status === "ready" || existing.status === "failed")) {
+    return existing as HydrationState;
+  }
+  const state = createInitialState();
+  if (existing?.hydrated) state.status = "ready";
+  setGlobalSlot("__KAI_HYDRATE_STATE__", state);
+  return state;
+}
+
+/** Domain store slots rebuilt on ensureStores / failure reset. */
+function storeFactories(): Array<[string, () => unknown]> {
+  return [
+    ["__KAI_USER_STORE__", createEmptyAuthStore],
+    ["__KAI_SECURITY_STORE__", createEmptySecurityStore],
+    ["__KAI_KB_STORE__", createEmptyKbStore],
+    ["__KAI_CHAT_STORE__", createEmptyChatStore],
+    ["__KAI_AGENT_STORE__", createEmptyAgentStore],
+    ["__KAI_MODEL_STORE__", createEmptyModelStore],
+    ["__KAI_NOTIF_STORE__", createEmptyNotificationStore],
+    ["__KAI_TEAM_STORE__", createEmptyTeamStore],
+    ["__KAI_WORKSPACE_STORE__", createEmptyWorkspaceStore],
+    ["__KAI_WORKSPACE_MEMBER_STORE__", createEmptyWorkspaceMemberStore],
+    ["__KAI_WEBHOOK_STORE__", createEmptyWebhookStore],
+    ["__KAI_GRAPH_STORE__", createEmptyKgStore],
+    ["__KAI_ADMIN_STORE__", createEmptyAdminStore],
+    ["__KAI_APIKEY_STORE__", createEmptyApiKeyStore],
+    ["__KAI_USAGE_STORE__", createEmptyUsageStore],
+  ];
 }
 
 /**
- * Load all data from the database into in-memory stores.
- * Called once on server startup (lazy, on first API request).
- * Safe to call multiple times - only runs once.
+ * Create every in-memory store before hydration writes into it. Store modules
+ * initialize their globalThis singleton lazily on first access, while
+ * hydration runs concurrently with startup prewarm / request probes.
  */
+function ensureStores(): void {
+  if (!getGlobalSlot("__KAI_USER_STORE__")) setGlobalSlot("__KAI_USER_STORE__", createEmptyAuthStore());
+  if (!getGlobalSlot("__KAI_SECURITY_STORE__")) setGlobalSlot("__KAI_SECURITY_STORE__", createEmptySecurityStore());
+  if (!getGlobalSlot("__KAI_KB_STORE__")) setGlobalSlot("__KAI_KB_STORE__", createEmptyKbStore());
+  if (!getGlobalSlot("__KAI_CHAT_STORE__")) setGlobalSlot("__KAI_CHAT_STORE__", createEmptyChatStore());
+  if (!getGlobalSlot("__KAI_AGENT_STORE__")) setGlobalSlot("__KAI_AGENT_STORE__", createEmptyAgentStore());
+  if (!getGlobalSlot("__KAI_MODEL_STORE__")) setGlobalSlot("__KAI_MODEL_STORE__", createEmptyModelStore());
+  if (!getGlobalSlot("__KAI_NOTIF_STORE__")) setGlobalSlot("__KAI_NOTIF_STORE__", createEmptyNotificationStore());
+  if (!getGlobalSlot("__KAI_TEAM_STORE__")) setGlobalSlot("__KAI_TEAM_STORE__", createEmptyTeamStore());
+  if (!getGlobalSlot("__KAI_WORKSPACE_STORE__")) setGlobalSlot("__KAI_WORKSPACE_STORE__", createEmptyWorkspaceStore());
+  if (!getGlobalSlot("__KAI_WORKSPACE_MEMBER_STORE__")) setGlobalSlot("__KAI_WORKSPACE_MEMBER_STORE__", createEmptyWorkspaceMemberStore());
+  if (!getGlobalSlot("__KAI_WEBHOOK_STORE__")) setGlobalSlot("__KAI_WEBHOOK_STORE__", createEmptyWebhookStore());
+  if (!getGlobalSlot("__KAI_GRAPH_STORE__")) setGlobalSlot("__KAI_GRAPH_STORE__", createEmptyKgStore());
+  if (!getGlobalSlot("__KAI_ADMIN_STORE__")) setGlobalSlot("__KAI_ADMIN_STORE__", createEmptyAdminStore());
+  if (!getGlobalSlot("__KAI_APIKEY_STORE__")) setGlobalSlot("__KAI_APIKEY_STORE__", createEmptyApiKeyStore());
+  if (!getGlobalSlot("__KAI_USAGE_STORE__")) setGlobalSlot("__KAI_USAGE_STORE__", createEmptyUsageStore());
+  if (!getGlobalSlot("__KAI_INVITE_SEATS__")) setGlobalSlot("__KAI_INVITE_SEATS__", new Map());
+}
 
-export async function hydrateFromDb(): Promise<void> {
-  const state = hydrationState();
-  if (state.hydrated || !isDbEnabled()) return;
-
-  const startedAt = Date.now();
-
-  const db = await getDb();
-  if (!db) return;
-
-  // Stores are created lazily by their modules on first access, but hydration
-  // is triggered from the proxy on the first request and races with route
-  // handlers. A store that has not been touched yet would make its hydrateX()
-  // no-op (data loaded from DB would never appear in the app). Ensure every
-  // Store exists first (regression: KBs/tasks/conversations/team/... were
-  // silently missing after restart in DB mode).
-  ensureStores();
-
-  log.info("[db] Hydrating in-memory stores from PostgreSQL...");
-  const counts = { users: 0, kbs: 0, docs: 0, tasks: 0 };
-
-  try {
-    // ── Users ──────────────────────────────────────────────
-    const users = await db.user.findMany({});
-    for (const u of users) {
-      hydrateUser(u);
-    }
-    counts.users = users.length;
-
-    // ── Knowledge Bases ────────────────────────────────────
-    const kbs = await db.knowledgeBase.findMany({ orderBy: { updatedAt: "desc" } });
-    for (const kb of kbs) {
-      hydrateKb(kb);
-    }
-    counts.kbs = kbs.length;
-
-    // ── Documents ──────────────────────────────────────────
-    const docs = await db.kbDocument.findMany({ orderBy: { uploadedAt: "desc" } });
-    for (const d of docs) {
-      hydrateDoc(d);
-    }
-    counts.docs = docs.length;
-
-    // ── Agent Tasks ────────────────────────────────────────
-    const tasks = await db.agentTask.findMany({ orderBy: { createdAt: "desc" } });
-    for (const t of tasks) {
-      hydrateTask(t);
-    }
-    counts.tasks = tasks.length;
-
-    // ── Extended models (expansion) ──────────────────────────────
-    // 2FA secrets / sessions / login history must survive restarts.
-    const security = await hydrateSecurityStates();
-    const convs = await hydrateConversations();
-    const models = await hydrateModelConfigs();
-    const notifs = await hydrateNotifications();
-    const team = await hydrateTeam();
-    const admin = await hydrateSystemConfig();
-    const audit = await hydrateAudit();
-    const keys = await hydrateApiKeys();
-    // Workspace QA/Agent counters (quota + usage.alert source).
-    const usage = await hydrateUsage();
-    // Workspace rows (brand color survives restarts).
-    const workspaces = await hydrateWorkspace();
-    const workspaceMembers = await hydrateWorkspaceMembers();
-    // Webhook subscription rows (delivery state survives restarts).
-    const webhooks = await hydrateWebhookSubscriptions();
-    // Knowledge-graph rows (entities/relations survive restarts).
-    const graph = await hydrateKnowledgeGraph();
-    // 2026-11: pending invite seat reservations (seat budget survives restarts).
-    const invites = await hydrateInviteReservations();
-
-    state.hydrated = true;
-    // With DB rows loaded, block the demo seed() paths (seed only runs while
-    // seeded === false) so demo rows cannot mix with DB rows.
-    markSeeded();
-    // B3: 种子文档以 queued 落库（没有向量），重启后没人继续处理会永远卡住；
-    // 这里统一重投（队列按 docId 去重，与在跑的 worker 不冲突）。
-    const { resumePendingDocs } = await import("@/lib/kb/store");
-    const resumed = resumePendingDocs();
-    // （2026-12-11 不变量审计）：BM25/向量索引是进程级内存状态，重启即空，
-    // 而 hydrate 只恢复文档行——不重建则所有 KB 检索静默归零（retrieve 返回
-    // 空且无错误）。按 ready 文档正文确定性切片重建；成本边界见 rebuildDocIndex。
-    const { rebuildDocIndex } = await import("@/lib/rag/indexer");
-    const { getKb, listDocuments } = await import("@/lib/kb/store");
-    let reindexedDocs = 0;
-    for (const kb of kbs) {
-      const settings = getKb(kb.id)?.settings;
-      if (!settings) continue;
-      for (const doc of listDocuments(kb.id)) {
-        // 非 ready（queued 等）由 resumePendingDocs 重投给 worker 流程处理，避免双重索引
-        if (doc.status !== "ready") continue;
-        const r = await rebuildDocIndex(doc, settings);
-        if (r.chunks > 0) reindexedDocs++;
-      }
-    }
-    // ADR-0001 量化：水合耗时与主实体行数（供 /api/admin/monitoring 观察）。
-    recordHydrate(Date.now() - startedAt, true, counts.users + counts.kbs + counts.docs + counts.tasks);
-    log.info(
-      `[db] Hydration complete: ${counts.users} users, ${counts.kbs} KBs, ${counts.docs} docs, ${counts.tasks} tasks, ${security} security, ${convs} convs, ${models} models, ${notifs} notifs, team={${team.team}t/${team.members}m/${team.audit}a}, admin=${admin}, audit=${audit}, workspaces=${workspaces}, workspaceMembers=${workspaceMembers}, webhooks=${webhooks}, graph=${graph}, invites=${invites}, keys=${keys}, usage=${usage}, resumedDocs=${resumed}, reindexedDocs=${reindexedDocs}`
-    );
-  } catch (err) {
-    recordHydrate(Date.now() - startedAt, false);
-    log.error({ err }, "[db] Hydration failed");
-    // Don't set state.hydrated = true so it retries on next request
+/** Clear partially-hydrated memory + RAG indexes after a failed attempt. */
+function resetPartialStores(): void {
+  for (const [key, factory] of storeFactories()) {
+    setGlobalSlot(key, factory());
+  }
+  setGlobalSlot("__KAI_AUDIT_STORE__", []);
+  setGlobalSlot("__KAI_INVITE_SEATS__", new Map());
+  for (const key of ["__KAI_BM25__", "__KAI_BM25_DOCS__", "__KAI_VS__", "__KAI_KB_EMBED_SPACE__"]) {
+    deleteGlobalSlot(key);
   }
 }
 
-// ── Per-model hydration helpers ──────────────────────────────────────────
-
-/**
- * Create every in-memory store before hydration writes into it. Store
- * modules initialize their globalThis singleton lazily on first access;
- * hydration runs concurrently with the first request, so stores the request
- * path has not touched yet would otherwise make their hydrateX() a no-op and
- * the DB rows would never surface. The structures mirror the init code in
- * each store module (kb/chat/agent/workspace/team/notifications/webhooks/
- * admin/kg) so later store() calls reuse them unchanged.
- */
-
-function ensureStores(): void {
-  const g = globalThis as Record<string, unknown>;
-  if (!g.__KAI_USER_STORE__) g.__KAI_USER_STORE__ = createEmptyAuthStore();
-  if (!g.__KAI_SECURITY_STORE__) g.__KAI_SECURITY_STORE__ = createEmptySecurityStore();
-  if (!g.__KAI_KB_STORE__) g.__KAI_KB_STORE__ = createEmptyKbStore();
-  if (!g.__KAI_CHAT_STORE__) g.__KAI_CHAT_STORE__ = createEmptyChatStore();
-  if (!g.__KAI_AGENT_STORE__) g.__KAI_AGENT_STORE__ = createEmptyAgentStore();
-  if (!g.__KAI_MODEL_STORE__) g.__KAI_MODEL_STORE__ = createEmptyModelStore();
-  if (!g.__KAI_NOTIF_STORE__ || !(g.__KAI_NOTIF_STORE__ as { seededUsers?: unknown }).seededUsers)
-    g.__KAI_NOTIF_STORE__ = createEmptyNotificationStore();
-  if (!g.__KAI_TEAM_STORE__) g.__KAI_TEAM_STORE__ = createEmptyTeamStore();
-  if (!g.__KAI_WORKSPACE_STORE__) g.__KAI_WORKSPACE_STORE__ = createEmptyWorkspaceStore();
-  if (!g.__KAI_WORKSPACE_MEMBER_STORE__) g.__KAI_WORKSPACE_MEMBER_STORE__ = createEmptyWorkspaceMemberStore();
-  if (!g.__KAI_INVITE_SEATS__) g.__KAI_INVITE_SEATS__ = new Map();
-  if (!g.__KAI_WEBHOOK_STORE__) g.__KAI_WEBHOOK_STORE__ = createEmptyWebhookStore();
-  if (!g.__KAI_GRAPH_STORE__) g.__KAI_GRAPH_STORE__ = createEmptyKgStore();
-  if (!g.__KAI_ADMIN_STORE__) g.__KAI_ADMIN_STORE__ = createEmptyAdminStore();
-  if (!g.__KAI_APIKEY_STORE__) g.__KAI_APIKEY_STORE__ = createEmptyApiKeyStore();
-  if (!g.__KAI_USAGE_STORE__) g.__KAI_USAGE_STORE__ = createEmptyUsageStore();
-}
-
 /** Block demo seed() paths now that DB rows are authoritative. */
-
 function markSeeded(): void {
   const g = globalThis as Record<string, unknown>;
   const userStore = g.__KAI_USER_STORE__ as { seeded?: boolean } | undefined;
@@ -205,18 +144,251 @@ function markSeeded(): void {
   if (teamStore) teamStore.seeded = true;
 }
 
-
-export async function ensureHydrated(): Promise<void> {
-  const state = hydrationState();
-  if (!isDbEnabled() || state.hydrated) return;
-  if (!state.hydrating) {
-    state.hydrating = hydrateFromDb().finally(() => {
-      state.hydrating = null;
-    });
-  }
-  await state.hydrating;
+/** Whether this domain store has finished loading (DB mode only). */
+export function isHydrated(): boolean {
+  return hydrationState().status === "ready";
 }
 
-// ── Extended hydration for additional models ─────────────────────────────
+/** Proxy / readiness gate: demo mode is always ready; DB mode requires status === "ready". */
+export function isHydrationReady(): boolean {
+  return !isDbEnabled() || hydrationState().status === "ready";
+}
 
-/** Hydrate conversations + messages from DB. */
+/** Read-only snapshot for `/api/health/ready` (no secrets, lastError message only). */
+export function getHydrationSnapshot() {
+  const s = hydrationState();
+  const required = isDbEnabled();
+  const now = Date.now();
+  return {
+    state: s.status,
+    ready: !required || s.status === "ready",
+    required,
+    attempt: s.attempt,
+    startedAt: s.startedAt,
+    finishedAt: s.finishedAt,
+    durationMs: s.durationMs,
+    retryAfterMs: s.status === "failed" && s.nextRetryAt > now ? s.nextRetryAt - now : 0,
+    lastError: s.lastError,
+    counts: { ...s.counts },
+  };
+}
+
+/**
+ * Background prewarm kick (idempotent, non-blocking).
+ * No-op when DB disabled, already ready, already running, or inside retry backoff.
+ */
+export function startBackgroundHydration(): void {
+  if (!isDbEnabled()) return;
+  const state = hydrationState();
+  if (state.status === "ready" || state.inFlight) return;
+  if (state.status === "failed" && Date.now() < state.nextRetryAt) return;
+  void hydrateFromDb().catch(() => {
+    // State machine already records `failed`, metrics and logs.
+  });
+}
+
+/**
+ * Load all data from DB into in-memory stores (single-flight coalescing).
+ * Resolves immediately in demo mode or when already `ready`; rejects on failure.
+ */
+export async function hydrateFromDb(): Promise<void> {
+  if (!isDbEnabled()) return;
+  const state = hydrationState();
+  if (state.status === "ready") return;
+  if (state.inFlight) return state.inFlight;
+  return startAttempt(state);
+}
+
+/**
+ * Explicit readiness awaiter (login / 2FA / worker / CLI): joins an in-flight
+ * attempt, or starts one outside failure backoff. Rejects on failure — callers
+ * MUST catch and return 503 (or abort startup), never serve half-hydrated stores.
+ */
+export async function ensureHydrated(): Promise<void> {
+  if (!isDbEnabled()) return;
+  const state = hydrationState();
+  if (state.status === "ready") return;
+  if (state.inFlight) return state.inFlight;
+  if (state.status === "failed" && Date.now() < state.nextRetryAt) {
+    throw new Error(state.lastError || "Hydration failed (in retry backoff)");
+  }
+  return startAttempt(state);
+}
+
+function startAttempt(state: HydrationState): Promise<void> {
+  const p = runHydrationAttempt(state);
+  state.inFlight = p;
+  // Side-branch catch prevents unhandled rejection if a caller drops `p`,
+  // without altering `p`'s rejection for explicit awaiters.
+  p.catch(() => {});
+  const clear = () => {
+    if (state.inFlight === p) state.inFlight = null;
+  };
+  void p.then(clear, clear);
+  return p;
+}
+
+async function runHydrationAttempt(state: HydrationState): Promise<void> {
+  const startedAt = Date.now();
+  state.status = "running";
+  state.attempt += 1;
+  state.startedAt = startedAt;
+  state.finishedAt = null;
+  state.durationMs = null;
+  state.lastError = null;
+  state.nextRetryAt = 0;
+
+  try {
+    log.info("[db] Hydrating in-memory stores from PostgreSQL (attempt %d)...", state.attempt);
+    const db = await getDb();
+    if (!db) {
+      throw new Error("DATABASE_URL is set but Prisma client failed to initialize");
+    }
+    ensureStores();
+    const counts: Record<string, number> = {};
+
+    // Shared single-flight User pages: hydrateUser writes rows while collecting
+    // the snapshot reused by hydrateTeam / hydrateWorkspace / hydrateWorkspaceMembers.
+    let usersPromise: Promise<Awaited<ReturnType<typeof db.user.findMany>>> | null = null;
+    const getUsers = () => {
+      if (!usersPromise) {
+        const collected: Awaited<ReturnType<typeof db.user.findMany>> = [];
+        usersPromise = (async () => {
+          await fetchAllByKeyset(
+            (args) => db.user.findMany(args as Parameters<typeof db.user.findMany>[0]),
+            {
+              onBatch: (rows) => {
+                for (const u of rows) {
+                  hydrateUser(u);
+                  collected.push(u);
+                }
+              },
+            }
+          );
+          return collected;
+        })();
+        usersPromise.catch(() => {});
+      }
+      return usersPromise;
+    };
+
+    const pageCount = async <T>(
+      findMany: (args: Record<string, unknown>) => Promise<T[]>,
+      apply: (row: T) => void
+    ): Promise<number> =>
+      fetchAllByKeyset(findMany, {
+        onBatch: (rows) => {
+          for (const r of rows) apply(r);
+        },
+      });
+
+    // Bounded parallel domain loads (pg default pool max = 10, see adapter.ts).
+    const tasks: Array<() => Promise<void>> = [
+      async () => { counts.users = (await getUsers()).length; },
+      async () => {
+        counts.kbs = await pageCount(
+          (args) => db.knowledgeBase.findMany(args as Parameters<typeof db.knowledgeBase.findMany>[0]),
+          (kb) => hydrateKb(kb)
+        );
+      },
+      async () => {
+        counts.docs = await pageCount(
+          (args) => db.kbDocument.findMany(args as Parameters<typeof db.kbDocument.findMany>[0]),
+          (d) => hydrateDoc(d)
+        );
+      },
+      async () => {
+        counts.tasks = await pageCount(
+          (args) => db.agentTask.findMany(args as Parameters<typeof db.agentTask.findMany>[0]),
+          (t) => hydrateTask(t)
+        );
+      },
+      async () => { counts.security = await hydrateSecurityStates(); },
+      async () => { counts.conversations = await hydrateConversations(); },
+      async () => { counts.models = await hydrateModelConfigs(); },
+      async () => { counts.notifications = await hydrateNotifications(); },
+      async () => {
+        const users = await getUsers();
+        const team = await hydrateTeam({ users });
+        counts.teamMembers = team.members;
+        counts.teamAudit = team.audit;
+      },
+      async () => { counts.admin = (await hydrateSystemConfig()) ? 1 : 0; },
+      async () => { counts.audit = await hydrateAudit(); },
+      async () => { counts.apiKeys = await hydrateApiKeys(); },
+      async () => { counts.usage = await hydrateUsage(); },
+      async () => {
+        // Sequential within one task: members mirror sync expects Workspace rows in store.
+        const users = await getUsers();
+        counts.workspaces = await hydrateWorkspace({ users });
+        counts.workspaceMembers = await hydrateWorkspaceMembers({ users });
+      },
+      async () => { counts.webhooks = await hydrateWebhookSubscriptions(); },
+      async () => { counts.graph = await hydrateKnowledgeGraph(); },
+      async () => { counts.invites = await hydrateInviteReservations(); },
+    ];
+    await runPool(tasks, hydrateConcurrency(), (task) => task());
+
+    markSeeded();
+    // B3: queued/parsing docs are handed back to the processing pipeline.
+    const { resumePendingDocs } = await import("@/lib/kb/store");
+    const resumed = resumePendingDocs();
+
+    // Rebuild process-memory BM25 + local vector index for ready docs in O(docs)
+    // (not kbs × listDocuments) with bounded concurrency (HYDRATE_INDEX_CONCURRENCY).
+    const { rebuildDocIndex } = await import("@/lib/rag/indexer");
+    type RebuildFn = typeof rebuildDocIndex;
+    const kbSlot = getGlobalSlot<{
+      kbs: Map<string, { settings?: unknown }>;
+      docs: Map<string, Parameters<RebuildFn>[0]>;
+    }>("__KAI_KB_STORE__");
+    const settingsByKb = new Map<string, Parameters<RebuildFn>[1] | null>();
+    const indexJobs: Array<{ doc: Parameters<RebuildFn>[0]; settings: Parameters<RebuildFn>[1] }> = [];
+    if (kbSlot) {
+      for (const doc of kbSlot.docs.values()) {
+        if (doc.status !== "ready") continue;
+        let settings = settingsByKb.get(doc.kbId);
+        if (settings === undefined) {
+          const raw = kbSlot.kbs.get(doc.kbId)?.settings;
+          settings = raw ? (raw as Parameters<RebuildFn>[1]) : null;
+          settingsByKb.set(doc.kbId, settings);
+        }
+        if (settings) indexJobs.push({ doc, settings });
+      }
+    }
+    let reindexedDocs = 0;
+    let reindexedChunks = 0;
+    await runPool(indexJobs, hydrateIndexConcurrency(), async ({ doc, settings }) => {
+      const r = await rebuildDocIndex(doc, settings);
+      if (r.chunks > 0) {
+        reindexedDocs++;
+        reindexedChunks += r.chunks;
+      }
+    });
+    counts.reindexedDocs = reindexedDocs;
+    counts.chunks = reindexedChunks;
+
+    const finishedAt = Date.now();
+    state.status = "ready";
+    state.finishedAt = finishedAt;
+    state.durationMs = finishedAt - startedAt;
+    state.counts = counts;
+    state.lastError = null;
+    recordHydrate(state.durationMs, true, counts.users + counts.kbs + counts.docs + counts.tasks);
+    log.info(
+      { durationMs: state.durationMs, attempt: state.attempt, ...counts, resumedDocs: resumed },
+      "[db] Hydration complete"
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    state.status = "failed";
+    state.finishedAt = Date.now();
+    state.durationMs = state.finishedAt - startedAt;
+    state.lastError = message;
+    state.nextRetryAt = Date.now() + hydrateRetryBackoffMs();
+    recordHydrate(state.durationMs, false);
+    log.error({ err, durationMs: state.durationMs, attempt: state.attempt }, "[db] Hydration failed; resetting partial stores, readiness stays 503");
+    resetPartialStores();
+    throw err instanceof Error ? err : new Error(message);
+  }
+}

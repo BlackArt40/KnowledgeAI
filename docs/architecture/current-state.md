@@ -71,7 +71,7 @@ pnpm start                  # :3000，页面与 API 同源
 
 | 维度 | 默认（无配置） | 生产配置 |
 |---|---|---|
-| 数据 | `globalThis` 内存 store，重启即失 | `DATABASE_URL` + Prisma；启动 `hydrateFromDb()`，多数写先改内存再异步 `persistX()`（删除、`WorkspaceMember` 成员/角色写与用户身份关键写——ADR-0013，含 `version` OCC——为先 DB 后内存；以及 `UserSecurity` 2FA/会话/隐私写（`persistSecurityState`，含 `UserSecurity.version` OCC）也均为先 DB 后内存；仅 `lastLoginAt` 有限重试保留 RPO ≠ 0 边界） |
+| 数据 | `globalThis` 内存 store，重启即失（`ws_default` 演示种子仅在此模式注入） | `DATABASE_URL` + Prisma；启动由 `instrumentation-node.ts` 后台预热 `hydrateFromDb()`（单飞，不在请求关键路径阻塞；未 `ready` 前 proxy 业务请求与 `/api/health/ready` 返回 503，健康探针直通），多数写先改内存再异步 `persistX()`（删除、`WorkspaceMember` 成员/角色写与用户身份关键写——ADR-0013，含 `version` OCC——为先 DB 后内存；以及 `UserSecurity` 2FA/会话/隐私写（`persistSecurityState`，含 `UserSecurity.version` OCC）也均为先 DB 后内存；仅 `lastLoginAt` 有限重试保留 RPO ≠ 0 边界） |
 | 队列 | 进程内队列，`QUEUE_CONSUMER=web` | `REDIS_URL` + BullMQ，独立 `worker` |
 | 向量 | 内存向量 + BM25 | `VECTOR_STORE=pgvector`；`kb_chunks` 由 `vector-index-pgvector.ts` 运行时创建 |
 | LLM | 本地抽取式回退 | `OPENAI_API_KEY` / `CHAT_MODEL` / `EMBEDDING_MODEL` |
@@ -100,12 +100,12 @@ pnpm start                  # :3000，页面与 API 同源
 - 分支保护：7 个 required check，0 approvals（solo maintainer）。
 - `quality` 跑 typecheck、迁移漂移校验、空库迁移重放、真库回归、lint、`check:dead-exports`（脚本位于 `scripts/tools/dead-exports.mjs`）、依赖审计、`shellcheck` 与 `pnpm build`（Vue 构建 + copy + Next 构建）。
 - 测试为三层结构：Vitest（单测/契约 + `test:db` 真库回归 + `test:integration` HTTP 接口，后者打 `pnpm build && pnpm start` 启动的生产服务 `tests/integration/**/*.test.ts`）、Playwright（根与前端套件均先 `pnpm build` 再只打 `next start` 生产单镜像）、少量 smoke（`lib`/`limits`/`infra`）；裸 `.mjs` API 脚本与 `vite preview`/`vite dev` 测试拓扑已退役。
-- `docs/` 下除 `architecture/adr/`、`architecture/current-state.md`、`architecture/engineering-guide.md`、`architecture/rag-engine.md`、`architecture/agent-orchestration.md` 外的文档（含 `ops/`、`archive/`、`standards/` 等）、`deliverables/`、`.vitepress/`、`AGENTS.md` 与 `/scripts/local/` 都是本地工作文件（已加入 `.gitignore` 排除），**不进仓库**；入库检查/审计工具统一放 `scripts/tools/`（frontmatter / env-parity 仍只在本机手动运行，不接 CI）。API 文档以运行时的 `/docs` 与 `GET /api/openapi.json` 为准。
+- `docs/` 下除 `architecture/adr/`、`architecture/current-state.md`、`architecture/engineering-guide.md`、`architecture/rag-engine.md`、`architecture/agent-orchestration.md`、`architecture/capacity-benchmark.{md,json}` 外的文档（含 `ops/`、`archive/`、`standards/` 等）、`deliverables/`、`.vitepress/`、`AGENTS.md` 与 `/scripts/local/` 都是本地工作文件（已加入 `.gitignore` 排除），**不进仓库**；入库检查/审计工具统一放 `scripts/tools/`（frontmatter / env-parity 仍只在本机手动运行，不接 CI）。API 文档以运行时的 `/docs` 与 `GET /api/openapi.json` 为准。
 
 ## 6. 生产部署与演示账号保护
 
 - **单副本 compose 部署**：生产更新统一走 `scripts/deploy/deploy.sh`（compose app/worker 支持 `KAI_IMAGE` 覆盖镜像名）：
-  以 `KAI_IMAGE` 指定预构建镜像 → 先运行一次性 `migrate` 服务执行 `prisma migrate deploy` → `docker compose up -d --no-build app worker` 替换容器 → 以 `/api/health/ready`（DB `SELECT 1`、Redis `PING`、LLM `/models` 真实连通性探测，未配置的依赖跳过，异常返回 503）作为就绪门 → 失败时回滚到上一镜像。
+  以 `KAI_IMAGE` 指定预构建镜像 → 先运行一次性 `migrate` 服务执行 `prisma migrate deploy` → `docker compose up -d --no-build app worker` 替换容器 → 以 `/api/health/ready`（水合 `ready`、DB `SELECT 1`、Redis `PING`、LLM `/models` 真实连通性探测，未配置的依赖跳过，异常或水合未完成返回 503）作为就绪门（默认超时 `KAI_READINESS_TIMEOUT=120s`）→ 失败时回滚到上一镜像。
   - **诚实边界**：单副本替换容器存在**秒级维护窗口**，不是零停机；数据库迁移必须与旧镜像向后兼容（先加列/兼容约束，后清理），保证回滚时旧代码仍能读新 schema。
   - 发布 workflow（`.github/workflows/deploy-prod.yml`）同样改为单副本部署：部署 job 挂 `environment: production` 审批门，且缺少 `PROD_HOST` 配置时直接失败（不再静默跳过）。
 - **compose 默认不 seed**：`docker compose up -d` 默认只启动迁移、app、worker 与基础设施，`seed` 服务挂在 `profiles: ["seed"]` 下不会启动；需要演示数据时显式执行 `docker compose --profile seed up seed`。

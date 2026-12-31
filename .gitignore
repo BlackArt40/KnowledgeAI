@@ -67,6 +67,8 @@ next-env.d.ts
 !/docs/architecture/engineering-guide.md
 !/docs/architecture/rag-engine.md
 !/docs/architecture/agent-orchestration.md
+!/docs/architecture/capacity-benchmark.md
+!/docs/architecture/capacity-benchmark.json
 /deliverables/
 /.vitepress/
 

@@ -209,9 +209,10 @@ suite("Workspace / Billing 水合", () => {
     expect(store.get(wsId)).toMatchObject({ name: "水合空间", plan: "pro", brandColor: "indigo", memberIds: [`${PREFIX}_u3`] });
   });
 
-  it("hydrateWorkspace：DB 旧行 members 为空时保留内存成员（ws_default 升级不丢租户）", async () => {
+  it("hydrateWorkspace：严格按 DB 行恢复，不保留内存 seed / 旧成员（P1-2）", async () => {
     const store = g.__KAI_WORKSPACE_STORE__ as Map<string, { memberIds?: string[] }>;
-    store.set("ws_default", { memberIds: ["usr_owner"] });
+    store.set("ws_default", { memberIds: ["usr_stale_seed"] });
+    store.set("ws_only_in_memory", { memberIds: ["usr_ghost"] });
     await prisma.workspace.upsert({
       where: { id: "ws_default" },
       update: { members: [] },
@@ -221,6 +222,7 @@ suite("Workspace / Billing 水合", () => {
     await hydrateWorkspace();
 
     expect(store.get("ws_default")?.memberIds).toEqual(["usr_owner"]);
+    expect(store.has("ws_only_in_memory")).toBe(false);
   });
 });
 
