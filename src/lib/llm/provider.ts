@@ -78,7 +78,11 @@ async function resolveChatConfig(): Promise<ResolvedConfig | null> {
   const userId = getCurrentUserId();
   if (userId) {
     try {
-      const { getActiveModelForUser } = await import("@/lib/models/store");
+      const { ensureUserModelsFresh, getActiveModelForUser } = await import("@/lib/models/store");
+      // Standalone worker.ts never runs hydrateFromDb, so read per-user model
+      // configs from DB (short TTL cache + single-flight) instead of trusting
+      // an empty local memory store. Demo mode is a no-op inside.
+      await ensureUserModelsFresh(userId);
       const active = getActiveModelForUser(userId);
       if (active && active.enabled) {
         // Defense-in-depth: the write paths (create/update/test/fetch-list)
@@ -105,8 +109,8 @@ async function resolveChatConfig(): Promise<ResolvedConfig | null> {
           };
         }
       }
-    } catch {
-      // store not available - fall through to env
+    } catch (err) {
+      log.warn({ err, userId }, "[llm] 用户模型配置解析失败，回退环境变量配置");
     }
   }
 
@@ -243,6 +247,8 @@ export async function chatComplete(
       messages: wireMessages(messages),
       temperature: opts?.temperature ?? 0.3,
       maxOutputTokens: opts?.maxTokens,
+      // Propagate task/SSE cancellation to the upstream LLM fetch.
+      abortSignal: opts?.signal,
       // generator.ts passes the system prompt as the first message
       allowSystemInMessages: true,
     });

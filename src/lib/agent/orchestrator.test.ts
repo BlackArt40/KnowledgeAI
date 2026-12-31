@@ -6,7 +6,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { AgentTask } from "@kai/shared/agent/types";
-import { runTask, type AgentEvent } from "./orchestrator";
+import { runTask, type AgentEvent, type RunTaskOptions } from "./orchestrator";
 
 const h = vi.hoisted(() => ({
   retrieveCalls: [] as string[],
@@ -100,7 +100,7 @@ function makeTask(patch: Partial<AgentTask> = {}): AgentTask {
 }
 
 /** 跑一次 runTask（默认无进度延时；保留 fake timers 以兼容注入节奏的用例）。 */
-async function run(patch: Partial<AgentTask> = {}, opts: { locale?: string } = {}) {
+async function run(patch: Partial<AgentTask> = {}, opts: RunTaskOptions = {}) {
   const events: AgentEvent[] = [];
   const task = makeTask(patch);
   vi.useFakeTimers();
@@ -173,13 +173,16 @@ describe("runTask - 无 KB、走外部检索", () => {
     expect(h.notified[0][0]).toBe("usr_owner");
     expect(h.notified[0][1]).toBe("agentDone");
 
-    // 事件：每个 step 一条，最后 done
-    expect(events.map((e) => e.type)).toEqual(["step", "step", "step", "done"]);
+    // 事件：每个 step 一条（含真实 writer 节点），最后 done
+    expect(events.map((e) => e.type)).toEqual(["step", "step", "step", "step", "done"]);
     expect(events.filter((e) => e.type === "step").map((e) => e.step?.role)).toEqual([
       "planner",
       "searcher",
       "analyzer",
+      "writer",
     ]);
+    expect(task.steps.map((s) => s.role)).toEqual(["planner", "searcher", "analyzer", "writer"]);
+    expect(task.branchTriggered).toBe(false);
     expect(task.durationMs).toBeDefined();
   });
 
@@ -282,14 +285,43 @@ describe("runTask - LLM 写作", () => {
 });
 
 describe("runTask - 条件分支模板", () => {
-  it("conditionalExpand 模板在零引用时也继续跑完（cond 两条路径都返回 null）", async () => {
-    const { task } = await run({ template: "competitive" });
+  it("conditionalExpand 模板在资料不足（0 引用）时走 expand_search 分支并真正跑完 analyzer/writer", async () => {
+    const { task, events } = await run({ template: "competitive" });
 
-    expect(task.citations).toEqual([]);
     expect(task.status).toBe("done");
-    expect(task.report).toContain("本次调研未检索到可引用的来源");
-    // 该模板的 searcher -> analyzer 边是条件边
+    expect(task.branchTriggered).toBe(true);
+    expect(task.report).toContain("## 一、竞品概览");
+    expect(task.steps.map((s) => s.role)).toEqual(["planner", "searcher", "analyzer", "writer"]);
+    expect(events.filter((e) => e.type === "step")).toHaveLength(4);
     expect(task.dagEdges?.some((e) => e.from === "searcher" && e.conditional)).toBe(true);
+  });
+
+  it("引用充足（>=2）时不触发 expand_search 分支，branchTriggered 保持 false", async () => {
+    h.externalResults = externalFixture;
+    const { task } = await run({ template: "competitive", maxSteps: 5 });
+
+    expect(task.citations.length).toBeGreaterThanOrEqual(2);
+    expect(task.status).toBe("done");
+    expect(task.branchTriggered).toBe(false);
+    expect(task.report).toContain("## 六、选型建议");
+    expect(task.outline).toHaveLength(6);
+  });
+
+  it("default 模板支持通过 branchCondition 覆盖为真/假分支", async () => {
+    h.externalResults = externalFixture;
+    const hit = await run(
+      { template: "default" },
+      { branchCondition: { path: "topic", op: "contains", value: "知识库" } }
+    );
+    expect(hit.task.branchTriggered).toBe(true);
+    expect(hit.task.status).toBe("done");
+
+    const miss = await run(
+      { template: "default" },
+      { branchCondition: { path: "citations.length", op: "gt", value: 100 } }
+    );
+    expect(miss.task.branchTriggered).toBe(false);
+    expect(miss.task.status).toBe("done");
   });
 });
 
@@ -307,13 +339,34 @@ describe("runTask - 失败与禁用节点", () => {
     expect(h.notified).toEqual([]);
   });
 
-  it("禁用的 agent 节点被跳过，DAG 标为 skipped，报告仍生成", async () => {
+  it("禁用的 agent 节点被跳过，DAG 标为 skipped，报告仍由本地兜底生成", async () => {
     const { task, events } = await run({ agents: ["planner", "searcher", "analyzer"] });
 
     expect(task.status).toBe("done");
+    expect(task.report).toContain("调研报告");
     expect(task.dagNodes?.find((n) => n.role === "writer")?.status).toBe("skipped");
     expect(task.dagNodes?.find((n) => n.role === "planner")?.enabled).toBe(true);
     expect(events.filter((e) => e.type === "step")).toHaveLength(3);
+  });
+
+  it("task.maxSteps 传入 runGraph：预算过小（1）时按引擎语义报错失败", async () => {
+    const { task, events } = await run({ maxSteps: 1 });
+
+    expect(task.status).toBe("failed");
+    expect(task.report).toBeUndefined();
+    expect(events.find((e) => e.type === "error")?.message).toMatch(/exceeded maxSteps \(1\)/);
+    expect(h.savedVersions).toEqual([]);
+  });
+
+  it("UI 最小 depth（maxSteps=3）仍允许 4 个核心节点跑完", async () => {
+    const { task } = await run({ maxSteps: 3 });
+    expect(task.status).toBe("done");
+    expect(task.steps).toHaveLength(4);
+  });
+
+  it("非有限 maxSteps 回退到引擎默认 50", async () => {
+    const { task } = await run({ maxSteps: Number.NaN });
+    expect(task.status).toBe("done");
   });
 });
 

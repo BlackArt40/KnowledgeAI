@@ -4,13 +4,16 @@ import { clientInfoFromRequest } from "@/lib/security/ua";
 import { getRequestUser } from "@/lib/auth/guard";
 import { withRoute } from "@/lib/http/route";
 import { apiUnauthorized } from "@/lib/http/errors";
+import { log } from "@/lib/observability/log";
 export const dynamic = "force-dynamic";
 async function handleGET(req: Request) {
   const u = await getRequestUser(req);
   if (!u) return apiUnauthorized();
   // Make sure the current browser session is represented even if the
   // in-memory store was reset (e.g. dev server restart).
-  ensureCurrentSession(u.id, clientInfoFromRequest(req));
+  await ensureCurrentSession(u.id, clientInfoFromRequest(req)).catch((err) => {
+    log.error({ err, userId: u.id }, "[security] ensureCurrentSession DB write failed");
+  });
   // Run data-retention cleanup: delete conversations and login history
   // Older than the user's configured retention period. DB delete is
   // awaited; a failure must not break the settings read (retry next time).

@@ -3,8 +3,9 @@
 //
 // `persistUser` is a DB-first writer: DB errors propagate to the caller (never
 // swallowed) and updates use optimistic concurrency control on `User.version`.
-// `persistSecurityState` remains a fire-and-forget write-through helper (see
-// ADR-0013 for the residual RPO boundary on UserSecurity).
+// `persistSecurityState` is also DB-first with `UserSecurity.version` OCC:
+// DB errors propagate to the caller (never swallowed) and callers update
+// memory only after this resolves (see ADR-0013 §4.2).
 // ---------------------------------------------------------------------------
 
 
@@ -107,47 +108,58 @@ export async function touchUserLastLogin(userId: string, lastLoginAt: number): P
 // shape and the TOTP secrets are encrypted at rest with AUTH_SECRET.
 
 
-export async function persistSecurityState(userId: string, state: {
-  twoFactor: {
-    enabled: boolean;
-    method: string | null;
-    secret: string | null;
-    backupCodes: string[];
-    enrolledAt: number | null;
-    pendingSecret: string | null;
-    pendingBackupCodes: string[];
-    lastUsedStep?: number | null;
-  };
-  sessions: unknown[];
-  loginHistory: unknown[];
-  privacy: unknown;
-}): Promise<void> {
+export async function persistSecurityState(
+  userId: string,
+  state: {
+    twoFactor: {
+      enabled: boolean;
+      method: string | null;
+      secret: string | null;
+      backupCodes: string[];
+      enrolledAt: number | null;
+      pendingSecret: string | null;
+      pendingBackupCodes: string[];
+      lastUsedStep?: number | null;
+    };
+    sessions: unknown[];
+    loginHistory: unknown[];
+    privacy: unknown;
+  },
+  mode: { expectedVersion: number }
+): Promise<void> {
   if (!isDbEnabled()) return;
   const db = await getDb();
-  if (!db) return;
-  try {
-    const twoFactor = {
-      ...state.twoFactor,
-      // Never store a TOTP secret in plaintext. Legacy/plaintext rows still
-      // load (decryptFromString passes non-encrypted values through).
-      secret: state.twoFactor.secret ? encryptToString(state.twoFactor.secret) : null,
-      pendingSecret: state.twoFactor.pendingSecret ? encryptToString(state.twoFactor.pendingSecret) : null,
-    };
-    const data = {
-      twoFactor: twoFactor as Prisma.InputJsonValue,
-      sessions: state.sessions as Prisma.InputJsonValue,
-      loginHistory: state.loginHistory as Prisma.InputJsonValue,
-      privacy: state.privacy as Prisma.InputJsonValue,
-      updatedAt: new Date(),
-    };
-    await db.userSecurity.upsert({
-      where: { userId },
-      update: data,
-      create: { userId, ...data },
-    });
-  } catch (err) {
-    log.error({ err }, "[db] persistSecurityState error");
+  if (!db) throw new Error(`[db] persistSecurityState: DB enabled but client unavailable (${userId})`);
+  const twoFactor = {
+    ...state.twoFactor,
+    // Never store a TOTP secret in plaintext. Legacy/plaintext rows still
+    // load (decryptFromString passes non-encrypted values through).
+    secret: state.twoFactor.secret ? encryptToString(state.twoFactor.secret) : null,
+    pendingSecret: state.twoFactor.pendingSecret ? encryptToString(state.twoFactor.pendingSecret) : null,
+  };
+  const data = {
+    twoFactor: twoFactor as Prisma.InputJsonValue,
+    sessions: state.sessions as Prisma.InputJsonValue,
+    loginHistory: state.loginHistory as Prisma.InputJsonValue,
+    privacy: state.privacy as Prisma.InputJsonValue,
+    updatedAt: new Date(),
+  };
+  if (mode.expectedVersion === 0) {
+    try {
+      await db.userSecurity.create({ data: { userId, ...data, version: 1 } });
+    } catch (err) {
+      if (err && typeof err === "object" && (err as { code?: string }).code === "P2002") {
+        throw new UserVersionConflictError(userId);
+      }
+      throw err;
+    }
+    return;
   }
+  const res = await db.userSecurity.updateMany({
+    where: { userId, version: mode.expectedVersion },
+    data: { ...data, version: mode.expectedVersion + 1 },
+  });
+  if (res.count !== 1) throw new UserVersionConflictError(userId);
 }
 
 /** Delete a user's security row (account deletion / GDPR erasure). */

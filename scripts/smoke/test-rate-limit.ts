@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Acceptance verification: tiered rate limiting (anonymous / user /
 // API key / KB), accurate Retry-After, and the admin rate-limit dashboard.
 // Run: npx tsx scripts/smoke/test-rate-limit.ts   (requires `pnpm dev` on :3000)

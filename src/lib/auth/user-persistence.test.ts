@@ -270,7 +270,7 @@ describe("password-reset DB-first 与原子单次消费", () => {
 
   it("resetPassword DB 故障返回失败但令牌不烧毁、会话不撤销，重试成功后才撤会话", async () => {
     const token = (await issuePasswordReset("editor@knowledgeai.dev"))!;
-    addSession("usr_editor", clientInfoFromRequest(new Request("http://localhost")));
+    await addSession("usr_editor", clientInfoFromRequest(new Request("http://localhost")));
     const sessionsBefore = getSecurity("usr_editor").sessions.length;
     expect(sessionsBefore).toBeGreaterThan(0);
 

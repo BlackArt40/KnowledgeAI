@@ -11,7 +11,7 @@
 
 import { getDb } from "../prisma";
 import { getGlobalSlot, setGlobalSlot } from "../global-slot";
-import { decryptFromString } from "@/lib/crypto";
+import { mapModelConfigRow } from "../model-config-row";
 import type { UsagePoint } from "@kai/shared/billing/types";
 import { log } from "@/lib/observability/log";
 
@@ -87,25 +87,7 @@ export async function hydrateModelConfigs(): Promise<number> {
         inner = new Map();
         store.set(c.userId, inner);
       }
-      inner.set(c.id, {
-        id: c.id,
-        userId: c.userId,
-        name: c.name,
-        provider: c.provider,
-        providerName: c.providerName,
-        // Model keys are stored encrypted in the DB (persistModelConfig);
-        // decrypt back to plaintext in memory. Legacy plaintext rows pass
-        // through unchanged via decryptFromString's plaintext fallback.
-        apiKey: decryptFromString(c.apiKey),
-        baseUrl: c.baseUrl,
-        chatModel: c.chatModel,
-        embeddingModel: c.embeddingModel,
-        enabled: c.enabled,
-        isDefault: c.isDefault,
-        lastTestedAt: c.lastTestedAt?.getTime() ?? null,
-        lastTestOk: c.lastTestOk,
-        createdAt: c.createdAt.getTime(),
-      });
+      inner.set(c.id, mapModelConfigRow(c));
       count++;
     }
     return count;

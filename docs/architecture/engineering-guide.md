@@ -25,7 +25,7 @@ related:
 
 ## 1. 六个必须先记住的心智模型
 
-1. **内存是读真源，PostgreSQL 是恢复副本**（ADR-0001）。读永远走 `globalThis` 上的内存 store；多数业务写先改内存，再异步 `persistX()` 写穿。**先 DB 后内存的例外**：删除（P0-6，含 KB/文档删除编排，失败抛错返回 5xx）以及 C1 的 `WorkspaceMember` 成员/角色新增、变更与移除（成员写先落库成功再改内存，失败即失败，避免权限半生效）。用户身份关键写（注册、资料/改密、角色/封禁、重置与验证令牌、OAuth 绑定，ADR-0013）也已改为先 DB 后内存：`persistUser` 失败直接抛错（接口返回 503，冲突返回 409），并以 `User.version` OCC（`updateMany` 条件更新）+ 进程内按用户写锁防并发覆盖与令牌重放；仅 `lastLoginAt`（3 次有限重试后仅记日志）与 `UserSecurity`（2FA/会话，`persistSecurityState` 仍异步写穿）保留 RPO ≠ 0 边界。
+1. **内存是读真源，PostgreSQL 是恢复副本**（ADR-0001）。读永远走 `globalThis` 上的内存 store；多数业务写先改内存，再异步 `persistX()` 写穿。**先 DB 后内存的例外**：删除（P0-6，含 KB/文档删除编排，失败抛错返回 5xx）以及 C1 的 `WorkspaceMember` 成员/角色新增、变更与移除（成员写先落库成功再改内存，失败即失败，避免权限半生效）。用户身份关键写（注册、资料/改密、角色/封禁、重置与验证令牌、OAuth 绑定，ADR-0013）也已改为先 DB 后内存：`persistUser` 失败直接抛错（接口返回 503，冲突返回 409），并以 `User.version` OCC（`updateMany` 条件更新）+ 进程内按用户写锁防并发覆盖与令牌重放；`UserSecurity`（2FA/会话/隐私，`persistSecurityState`）同样已改为先 DB 后内存，使用 `UserSecurity.version` OCC（`updateMany` 条件更新 / `expectedVersion: 0` 新建行）+ 进程内按用户写锁，DB 失败抛错由路由返回 503、OCC 冲突返回 409；仅 `lastLoginAt`（3 次有限重试后仅记日志）保留 RPO ≠ 0 边界。
 2. **`src/proxy.ts` 不是认证层**。它做 trace id、CORS、健康探针短路、`await ensureHydrated()`、全局限流；认证在每个 Route Handler / `src/lib/auth/guard.ts`。限流豁免规则在 `src/lib/http/proxy-rules.ts`，不要改回前缀匹配。
 3. **租户（workspace）过滤不是自动的**。每个涉及数据的请求都要显式校验 `workspaceId` 与权限；决策规则集中在 `src/lib/auth/policy.ts`，不要再在路由里手写角色数组或直接比较 owner。
 4. **`Workspace` 是租户，`WorkspaceMember` 是成员与角色的唯一权威，`Team` 不是**。成员与角色由 `WorkspaceMember(workspaceId, userId, role)`（`src/lib/workspace/member-store.ts`，`__KAI_WORKSPACE_MEMBER_STORE__`）承载：`resolveWorkspace/workspaceOf/listWorkspaces/addWorkspaceMember/removeWorkspaceMember` 均读它，`Workspace.ownerId` 恒为 `owner`；`Workspace.memberIds` 只是派生的内存镜像。`User.role` 是全局平台角色（`owner/admin` = 平台超管），`RequestUser.role` 是目标工作区角色，`RequestUser.platformRole` 是全局平台角色；`/api/admin/**` 通过 `authorize(req, { platform: true, ... })` 按平台角色鉴权，`/api/auth/me` 同时返回 `role`（工作区角色）与 `platformRole`。成员管理唯一入口为 `/api/workspaces/members`（GET/POST/PATCH/DELETE，按邮箱入参映射 userId），角色变更/移除先落库再改内存，且**绝不改写 `User.role`**。`Team`（`src/lib/team/store.ts`）只保留成员名册投影 / 邀请与团队活动审计 + KB 授权（`kbAccess`、`kbMemberRoles` 以 userId 为键），不决定租户成员或工作区角色；旧 `Workspace.members` DB 列不再写入，仅由迁移/水合一次性回填兼容。工作区角色仍保留四层 `owner/admin/editor/viewer`。
@@ -101,5 +101,6 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 - 生产固定单副本（ADR-0011）；内存读真源决定了多副本一致性问题，扩容前先满足 ADR 条件。
 - `public/sw.js`（PWA 下线后的自注销清理桩，勿改回缓存壳逻辑）、运行时表 `kb_chunks`、Prisma 迁移目录不可删除；`public/index.html|home.html|assets/` 是构建生成物。
 - 队列 job 类型增删：`src/lib/queue/interface.ts` → `handlers.ts` → `registerAllHandlers()`。
+- 用户对话模型解析：`resolveChatConfig()` 在 `runWithUser(userId)` 上下文内先 `await ensureUserModelsFresh(userId)`（按 userId 查 DB，10s TTL + 单飞合并 + 2s 失败冷却，失败保留旧缓存），因此不执行 `hydrateFromDb()` 的独立 `worker.ts` 也能读取用户 DB 模型（API Key 落库加密，读回解密）再回退 env；embedding 配置固定走 env，不随用户模型变化（索引与查询必须同一向量空间）。
 - 排障入口：`/api/admin/monitoring`（store 条目数/水合/回源/队列）、`/api/admin/logs`、`/api/admin/ratelimit`、`/api/health/ready`。
 - 安全相关：SSRF 校验 `src/lib/security/ssrf.ts`；审计写入分安全审计（`recordAudit`）与团队活动（team store）两条线，别调错。

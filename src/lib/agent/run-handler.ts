@@ -8,6 +8,7 @@
 // ---------------------------------------------------------------------------
 
 import { createTask, saveTask, getTask } from "@/lib/agent/store";
+import { cancelTaskRun } from "@/lib/agent/cancellation";
 import { recordAgentTask } from "@/lib/usage/store";
 import { getKb } from "@/lib/kb/store";
 import { canAccessKb } from "@/lib/team/store";
@@ -141,19 +142,25 @@ export async function handleAgentRun(
         }
 
         if (queued) recordAgentTask(authUser.workspaceId, authUser.id);
-        return unsubscribe;
+        return () => {
+          unsubscribe?.();
+          // SSE close/disconnect/stream cancel all run cleanup: request
+          // cancellation of the task's in-process execution as well.
+          cancelTaskRun(task.id);
+        };
       },
       {
         heartbeatMs: SSE_PING_INTERVAL_MS,
         timeoutMs: streamTimeoutMs(),
         onTimeout: (sse) => {
-          // 阶段 2 收编：worker 静默时不能把连接永久挂住。超时下发
-          // error(stream_timeout)+end；任务仍由 worker/队列恢复兜底。
+          // 超时不仅关流，还中止本进程内正在执行的图与 LLM 调用
+          // （跨进程 BullMQ worker 只能做本地请求，详见 agent-orchestration.md）。
           log.warn({ taskId: task.id }, "[agent/run] stream timeout");
+          cancelTaskRun(task.id);
           sse.send({
             type: "error",
             code: "stream_timeout",
-            message: "等待超时，请稍后在任务列表查看结果",
+            message: "等待超时，已请求取消任务，可稍后在任务列表查看结果",
           });
           sse.send({ type: "end" });
         },
