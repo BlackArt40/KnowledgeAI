@@ -10,7 +10,8 @@ import { isEmailEnabled } from "@/lib/email";
 import { authLink, demoLinksAllowed, enqueueEmailSend } from "@/lib/email/deliver";
 import { RegisterRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
-import { apiError } from "@/lib/http/errors";
+import { apiError, apiServiceUnavailable } from "@/lib/http/errors";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,13 @@ async function handlePOST(req: Request) {
 
   const { name, email, password } = parsed.data;
 
-  const result = await createUser(name, email, password, "editor");
+  let result: Awaited<ReturnType<typeof createUser>>;
+  try {
+    result = await createUser(name, email, password, "editor");
+  } catch (err) {
+    log.error({ err }, "[auth/register] createUser DB write failed");
+    return apiServiceUnavailable("注册服务暂时不可用，请稍后重试");
+  }
   if ("error" in result) {
     return apiError(409, "conflict", result.error);
   }
@@ -61,7 +68,11 @@ async function handlePOST(req: Request) {
   // owner, but the gate keeps the rule uniform).
   let needsVerification = false;
   let demoVerifyUrl: string | undefined;
-  const verifyToken = await issueEmailVerification(result.email);
+  // 软门控：账号已建库成功，验证邮件令牌写库失败不拖垮注册（用户可稍后重发验证邮件）。
+  const verifyToken = await issueEmailVerification(result.email).catch((err) => {
+    log.error({ err, userId: result.id }, "[auth/register] issueEmailVerification failed");
+    return null;
+  });
   if (verifyToken) {
     needsVerification = true;
     const verifyUrl = authLink(req, "/verify-email", verifyToken);

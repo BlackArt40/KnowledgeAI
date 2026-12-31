@@ -14,12 +14,15 @@
 // verifies hash + expiry, rehashes the password, clears the token, revokes
 // ALL of the user's sessions (old JWTs blacklisted via their jti) and clears
 // the login lockout - the user must sign in again with the new password.
+// Single-use under concurrency is enforced by DB OCC on User.version
+// (updateMany matching expectedVersion): concurrent replays have exactly one
+// DB winner, so only the winner commits memory and revokes sessions (ADR-0013).
 // ---------------------------------------------------------------------------
 
 import crypto from "crypto";
-import { findUserByEmail, getUserById, clearLockout, type User } from "@/lib/auth/store";
+import { findUserByEmail, getUserById, updateUserPersisted, clearLockout, UserValidationError, type User } from "@/lib/auth/store";
 import { hashPassword } from "@/lib/auth/session";
-import { persistUser } from "@/lib/db/persist";
+import { UserVersionConflictError } from "@/lib/db/persist";
 import { getSecurity, revokeSession } from "@/lib/security/store";
 import { hashToken } from "@/lib/auth/token-hash";
 
@@ -29,7 +32,8 @@ const PASSWORD_RESET_TTL_MS = 30 * 60_000;
 /**
  * Issue a reset token for the account with `email`. Returns the RAW token
  * (to deliver to the owner) or null when no such account exists - callers
- * must respond identically either way to avoid user enumeration.
+ * must respond identically either way to avoid user enumeration. Throws on DB
+ * write failure so no unpersisted link is ever handed out.
  */
 export async function issuePasswordReset(email: string): Promise<string | null> {
   const user = findUserByEmail(email);
@@ -37,11 +41,12 @@ export async function issuePasswordReset(email: string): Promise<string | null> 
   // Invalidate any previous reset token (single active reset per account).
   const secret = crypto.randomBytes(32).toString("base64url");
   const token = `${user.id}.${secret}`;
-  user.passwordResetTokenHash = hashToken(token);
-  user.passwordResetExpires = Date.now() + PASSWORD_RESET_TTL_MS;
-  // 令牌必须落盘后再交给用户，否则用户拿到的重置链接
-  // 在进程重启 / 另一副本上无效。
-  await persistUser(user);
+  const tokenHash = hashToken(token);
+  const expires = Date.now() + PASSWORD_RESET_TTL_MS;
+  await updateUserPersisted(user, (draft) => {
+    draft.passwordResetTokenHash = tokenHash;
+    draft.passwordResetExpires = expires;
+  });
   return token;
 }
 
@@ -52,34 +57,40 @@ export type ResetResult =
 export const RESET_ERROR_INVALID = "重置链接无效";
 export const RESET_ERROR_EXPIRED = "重置链接已失效，请重新申请";
 
+function validateResetTokenFields(
+  u: Pick<User, "passwordResetTokenHash" | "passwordResetExpires">,
+  tokenHash: string
+): string | null {
+  if (!u.passwordResetTokenHash || !u.passwordResetExpires) return RESET_ERROR_INVALID;
+  if (Date.now() > u.passwordResetExpires) return RESET_ERROR_EXPIRED;
+  if (u.passwordResetTokenHash !== tokenHash) return RESET_ERROR_INVALID;
+  return null;
+}
+
 /**
  * Validate a reset token (shape + hash + expiry) without consuming it.
- * Synchronous by design: resetPassword must be able to clear the token
- * BEFORE its first await, so a concurrent replay of the same token is
- * rejected instead of racing through (single-threaded JS makes the
- * check-then-clear atomic when no await sits in between).
+ * Pure check on the current store state; consumption happens atomically via
+ * `updateUserPersisted` + DB OCC in `resetPassword`.
  */
 export function consumePasswordReset(token: string): ResetResult {
   const idx = token.indexOf(".");
   if (idx <= 0) return { error: RESET_ERROR_INVALID };
   const user = getUserById(token.slice(0, idx));
-  if (!user || !user.passwordResetTokenHash || !user.passwordResetExpires) {
-    return { error: RESET_ERROR_INVALID };
-  }
-  if (Date.now() > user.passwordResetExpires) {
-    return { error: RESET_ERROR_EXPIRED };
-  }
-  if (user.passwordResetTokenHash !== hashToken(token)) {
-    return { error: RESET_ERROR_INVALID };
-  }
+  if (!user) return { error: RESET_ERROR_INVALID };
+  const err = validateResetTokenFields(user, hashToken(token));
+  if (err) return { error: err };
   return { user };
 }
 
+// 首个 await 之前的同步占位：保证并发重放时先发起者确定性胜出；
+// finally 释放占位（DB 失败时原令牌仍可重试），持久化单次性由用户锁 + DB OCC 兜底。
+const inFlightResetTokens = new Set<string>();
+
 /**
  * Consume a valid reset token and set the new password. On success:
- * password rehashed (PBKDF2), token cleared, every session revoked (the
- * session id doubles as the JWT's jti, so old tokens are blacklisted
- * immediately) and any login lockout lifted.
+ * password rehashed (PBKDF2), token cleared in DB first (OCC) then memory,
+ * every session revoked and any login lockout lifted. On transient DB failure
+ * the token stays valid so the user can retry with the same link.
  */
 export async function resetPassword(
   token: string,
@@ -89,17 +100,31 @@ export async function resetPassword(
   // doesn't burn the single-use link.
   if (newPassword.length < 8) return { error: "新密码至少 8 位" };
 
-  const result = consumePasswordReset(token);
-  if ("error" in result) return result;
+  const pre = consumePasswordReset(token);
+  if ("error" in pre) return pre;
 
-  const user = result.user;
-  // Clear the token synchronously, before the first await below - replays
-  // of the same token now fail the hash check instead of double-consuming.
-  user.passwordResetTokenHash = undefined;
-  user.passwordResetExpires = undefined;
-  user.passwordHash = await hashPassword(newPassword);
-  // 新密码落盘后才返回成功。
-  await persistUser(user);
+  const tokenHash = hashToken(token);
+  if (inFlightResetTokens.has(tokenHash)) return { error: RESET_ERROR_INVALID };
+  inFlightResetTokens.add(tokenHash);
+
+  let user: User;
+  try {
+    const passwordHash = await hashPassword(newPassword);
+    user = await updateUserPersisted(pre.user, (draft) => {
+      const err = validateResetTokenFields(draft, tokenHash);
+      if (err) throw new UserValidationError(err);
+      draft.passwordHash = passwordHash;
+      draft.passwordResetTokenHash = undefined;
+      draft.passwordResetExpires = undefined;
+    });
+  } catch (err) {
+    // 跨进程并发或外部改库导致的输家：按令牌已被使用返回统一错误。
+    if (err instanceof UserVersionConflictError) return { error: RESET_ERROR_INVALID };
+    if (err instanceof UserValidationError) return { error: err.message };
+    throw err;
+  } finally {
+    inFlightResetTokens.delete(tokenHash);
+  }
 
   // Forced re-login: blacklist every existing session's jti (including the
   // current one - we can't tell which device is which, so all must go).

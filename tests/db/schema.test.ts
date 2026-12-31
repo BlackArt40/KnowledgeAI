@@ -113,7 +113,7 @@ suite("real PostgreSQL semantics", () => {
       status: "active",
       createdAt: now,
       lastLoginAt: null,
-    });
+    }, { create: true });
 
     const row = await prisma.user.findUnique({ where: { id } });
     expect(row).toMatchObject({ email: `${id}@example.test`, name: "持久化用户", role: "EDITOR" });

@@ -91,7 +91,13 @@ async function handleGET(req: Request) {
   if (current) {
     const target = getUserById(current.id);
     if (!target) return redirectClearingAuthJs(login());
-    const result = await linkOauthToUser(target, profile);
+    let result: Awaited<ReturnType<typeof linkOauthToUser>>;
+    try {
+      result = await linkOauthToUser(target, profile);
+    } catch (err) {
+      log.error({ err, userId: target.id }, "[oauth] bridge linkOauthToUser DB write failed");
+      return redirectClearingAuthJs(new URL("/login?error=oauth_link_failed", req.url));
+    }
     if ("error" in result) {
       recordAudit({
         actorId: target.id,
@@ -116,7 +122,13 @@ async function handleGET(req: Request) {
   }
 
   // ── Login mode: resolve (existing link / email match / auto-create) ─────
-  const result = await upsertOauthUser(profile);
+  let result: Awaited<ReturnType<typeof upsertOauthUser>>;
+  try {
+    result = await upsertOauthUser(profile);
+  } catch (err) {
+    log.error({ err }, "[oauth] bridge upsertOauthUser DB write failed");
+    return redirectClearingAuthJs(login());
+  }
   if ("error" in result) {
     recordAudit({
       actorId: null,

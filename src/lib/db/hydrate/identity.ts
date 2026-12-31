@@ -131,6 +131,7 @@ export function hydrateUser(u: User): void {
     emailVerifiedAt: u.emailVerifiedAt ? u.emailVerifiedAt.getTime() : undefined,
     verificationTokenHash: u.verificationTokenHash ?? undefined,
     verificationExpires: u.verificationExpires ? u.verificationExpires.getTime() : undefined,
+    version: u.version ?? 1,
   };
   store.users.set(u.id, user);
   store.emailIndex.set(u.email.toLowerCase(), u.id);

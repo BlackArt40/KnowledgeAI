@@ -9,7 +9,8 @@ import { authorize } from "@/lib/auth/guard";
 import { getUserById } from "@/lib/auth/store";
 import { unlinkOauthProvider } from "@/lib/auth/oauth-link";
 import { recordAudit } from "@/lib/security/audit";
-import { apiBadRequest, apiNotFound } from "@/lib/http/errors";
+import { apiBadRequest, apiNotFound, apiServiceUnavailable } from "@/lib/http/errors";
+import { log } from "@/lib/observability/log";
 export const dynamic = "force-dynamic";
 
 async function handleDELETE(req: Request) {
@@ -24,7 +25,13 @@ async function handleDELETE(req: Request) {
   const user = getUserById(guard.user.id);
   if (!user) return apiNotFound("用户不存在");
 
-  const result = await unlinkOauthProvider(user, provider);
+  let result: Awaited<ReturnType<typeof unlinkOauthProvider>>;
+  try {
+    result = await unlinkOauthProvider(user, provider);
+  } catch (err) {
+    log.error({ err, userId: user.id }, "[oauth/link] unlinkOauthProvider DB write failed");
+    return apiServiceUnavailable("解绑暂时不可用，请稍后重试");
+  }
   if ("error" in result) {
     return apiBadRequest(result.error);
   }

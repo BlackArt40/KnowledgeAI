@@ -7,6 +7,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { ForgotPasswordRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
@@ -36,7 +37,11 @@ async function handlePOST(req: Request) {
   }
 
   const info = clientInfoFromRequest(req);
-  const token = await issuePasswordReset(email);
+  // 令牌写库失败时同样返回统一响应：既不发放未持久化的链接，也不向探测者泄露账号是否存在。
+  const token = await issuePasswordReset(email).catch((err: unknown) => {
+    log.error({ err }, "[auth/forgot-password] issuePasswordReset DB write failed");
+    return null;
+  });
 
   if (token) {
     recordAudit({

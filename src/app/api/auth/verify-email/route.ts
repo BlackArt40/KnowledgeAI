@@ -5,7 +5,8 @@ import { clientInfoFromRequest } from "@/lib/security/ua";
 import { VerifyEmailRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
 import { withRoute } from "@/lib/http/route";
-import { apiBadRequest } from "@/lib/http/errors";
+import { apiBadRequest, apiServiceUnavailable } from "@/lib/http/errors";
+import { log } from "@/lib/observability/log";
 export const dynamic = "force-dynamic";
 
 // POST /api/auth/verify-email { token }
@@ -17,7 +18,13 @@ async function handlePOST(req: Request) {
   if (!parsed.ok) return parsed.response;
   const { token } = parsed.data;
 
-  const result = await verifyEmail(token);
+  let result: Awaited<ReturnType<typeof verifyEmail>>;
+  try {
+    result = await verifyEmail(token);
+  } catch (err) {
+    log.error({ err }, "[auth/verify-email] DB write failed");
+    return apiServiceUnavailable("邮箱验证暂时不可用，请稍后重试");
+  }
   if ("error" in result) {
     return apiBadRequest(result.error);
   }
