@@ -108,16 +108,24 @@ function menuRemove(id: string) {
       </div>
     </div>
     <div class="items kai-scroll">
-      <p
+      <div
         v-if="filtered.length === 0 && sharedConvs.length === 0"
         class="empty"
       >
-        {{
-          search ? t("page.chat.noMatchingConversations") : archivedView ? t("page.chat.noArchivedConversations") : t("page.chat.noConversationsYet")
-        }}
-      </p>
+        <el-icon
+          :size="22"
+          class="empty-ico"
+        >
+          <ChatDotRound />
+        </el-icon>
+        <p class="empty-text">
+          {{
+            search ? t("page.chat.noMatchingConversations") : archivedView ? t("page.chat.noArchivedConversations") : t("page.chat.noConversationsYet")
+          }}
+        </p>
+      </div>
       <p
-        v-if="!archivedView && filtered.length > 0"
+        v-if="!archivedView && filtered.length > 0 && sharedConvs.length > 0"
         class="group"
       >
         {{ t("page.chat.myConversations") }}

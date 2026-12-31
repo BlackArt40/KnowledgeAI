@@ -52,12 +52,12 @@ defineExpose({ show });
 <template>
   <el-dialog
     v-model="open"
-    :title="t('page.app-shell.settings')"
+    :title="t('page.kb-settings-dialog.kbSettings')"
     width="420px"
   >
     <div class="form">
       <label class="field">
-        <span class="label">{{ t("page.kb-settings-dialog.kbSettings") }}</span>
+        <span class="label">{{ t("page.new-kb-dialog.name") }}</span>
         <el-input v-model="editName" />
       </label>
       <label class="field">
@@ -82,22 +82,25 @@ defineExpose({ show });
       </p>
     </div>
     <template #footer>
-      <el-button
-        type="danger"
-        plain
-        @click="remove"
-      >
-        {{ t("page.document-list.deleteDocument") }}
-      </el-button>
-      <el-button @click="open = false">
-        {{ t("common.cancel") }}
-      </el-button>
-      <el-button
-        type="primary"
-        @click="save"
-      >
-        {{ t("common.save") }}
-      </el-button>
+      <div class="dialog-footer-bar">
+        <el-button
+          type="danger"
+          plain
+          class="dialog-danger-left"
+          @click="remove"
+        >
+          {{ t("page.kb.deleteKnowledgeBase") }}
+        </el-button>
+        <el-button @click="open = false">
+          {{ t("common.cancel") }}
+        </el-button>
+        <el-button
+          type="primary"
+          @click="save"
+        >
+          {{ t("common.save") }}
+        </el-button>
+      </div>
     </template>
   </el-dialog>
 </template>

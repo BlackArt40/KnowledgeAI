@@ -6,6 +6,13 @@
   display: grid;
   gap: 24px;
 }
+.agent-page .page-head-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
 .agent-page .page-head h2 {
   display: flex;
   align-items: center;
@@ -478,11 +485,15 @@
 }
 .agent-page .version {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   padding: 10px;
   border: 1px solid hsl(var(--border));
   border-radius: var(--radius-sm);
+}
+.agent-page .version .el-button + .el-button {
+  margin-left: 0;
 }
 .agent-page .version.active {
   border-color: hsl(var(--primary));

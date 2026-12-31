@@ -320,6 +320,7 @@ const AgentTaskSchema = z.object({
   updatedAt: z.number(),
   durationMs: z.number().optional(),
   userId: z.string().optional(),
+  userName: z.string().optional(),
   template: z.string().optional(),
   dagNodes: z.array(DagNodeSchema).optional(),
   dagEdges: z.array(DagEdgeSchema).optional(),

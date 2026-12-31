@@ -5,7 +5,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTranslation } from "i18next-vue";
-import { RefreshRight, Share } from "@element-plus/icons-vue";
+import { ArrowLeft, RefreshRight, Share } from "@element-plus/icons-vue";
 import {
   deleteDoc, fetchKbDetail,
   reindexDoc, reindexKb,
@@ -158,6 +158,7 @@ function openShare(target: ShareTarget) {
 }
 
 const settingsRef = ref<{ show: () => void } | null>(null);
+const uploadPanelRef = ref<{ pickFiles: () => void } | null>(null);
 
 function openSettings() {
   settingsRef.value?.show();
@@ -230,6 +231,13 @@ function onKbEvent(event: Record<string, unknown>) {
     <template v-else-if="kb">
       <div class="head">
         <div class="head-main">
+          <router-link
+            to="/knowledge-base"
+            class="back-link"
+          >
+            <el-icon :size="14"><ArrowLeft /></el-icon>
+            {{ t("page.knowledge-base-[id].backToKnowledgeBases") }}
+          </router-link>
           <div class="title-row">
             <span
               class="kb-avatar"
@@ -258,13 +266,6 @@ function onKbEvent(event: Record<string, unknown>) {
                 >+{{ viewers.length - 3 }}</span>
               </span>
             </el-tooltip>
-            <el-button
-              size="small"
-              text
-              @click="openSettings"
-            >
-              {{ t("page.kb-settings-dialog.settings") }}
-            </el-button>
           </div>
           <p
             v-if="kb.desc"
@@ -275,9 +276,14 @@ function onKbEvent(event: Record<string, unknown>) {
         </div>
         <div class="head-actions">
           <el-button
+            size="small"
+            @click="openSettings"
+          >
+            {{ t("page.kb-settings-dialog.settings") }}
+          </el-button>
+          <el-button
             v-if="canEdit"
             size="small"
-            text
             :icon="Share"
             @click="openShare({ kind: 'kb' })"
           >
@@ -285,7 +291,6 @@ function onKbEvent(event: Record<string, unknown>) {
           </el-button>
           <el-button
             size="small"
-            text
             :icon="RefreshRight"
             :loading="reindexing"
             :disabled="!docs.length"
@@ -305,7 +310,10 @@ function onKbEvent(event: Record<string, unknown>) {
 
       <div class="stat-row">
         <span class="stat-chip">{{ stats?.total ?? 0 }} {{ t("page.document-list.docs") }}</span>
-        <span class="stat-chip ok">{{ stats?.ready ?? 0 }} {{ t("page.document-list.ready") }}</span>
+        <span
+          class="stat-chip"
+          :class="{ ok: (stats?.ready ?? 0) > 0 }"
+        >{{ stats?.ready ?? 0 }} {{ t("page.document-list.ready") }}</span>
         <span
           v-if="(stats?.processing ?? 0) > 0"
           class="stat-chip warn"
@@ -316,6 +324,7 @@ function onKbEvent(event: Record<string, unknown>) {
       </div>
 
       <KbUploadPanel
+        ref="uploadPanelRef"
         :kb-id="kbId"
         @uploaded="refresh"
       />
@@ -332,6 +341,7 @@ function onKbEvent(event: Record<string, unknown>) {
         @share="(d) => openShare({ kind: 'doc', doc: d })"
         @reindex="reindexOne"
         @remove="removeDoc"
+        @upload="uploadPanelRef?.pickFiles()"
       />
       <KbSettingsDialog
         ref="settingsRef"

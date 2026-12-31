@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useTranslation } from "i18next-vue";
+import { ArrowLeft } from "@element-plus/icons-vue";
 import { ApiError } from "@/api/client";
 import { fetchKbDetail, saveDocContent, type KbDoc } from "@/api/kb";
 import { renderMarkdown } from "@/lib/ui/markdown";
@@ -89,8 +90,27 @@ defineExpose({ open, notifyRemote });
   <el-drawer
     v-model="editorOpen"
     size="60%"
-    :title="editorDoc?.name ?? ''"
   >
+    <template #header>
+      <div class="de-title-bar">
+        <el-button
+          class="de-back"
+          text
+          :icon="ArrowLeft"
+          @click="editorOpen = false"
+        >
+          {{ t("page.knowledge-graph.backToKb") }}
+        </el-button>
+        <span
+          class="de-divider"
+          aria-hidden="true"
+        />
+        <span
+          class="de-doc-title"
+          :title="editorDoc?.name"
+        >{{ editorDoc?.name }}</span>
+      </div>
+    </template>
     <div class="doc-editor">
       <div class="de-head">
         <span class="de-meta">

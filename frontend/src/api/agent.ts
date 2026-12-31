@@ -30,8 +30,9 @@ export type {
 } from "@kai/shared/agent/types";
 export type { AgentComment };
 
-export async function fetchAgentTasks(): Promise<AgentTask[]> {
-  const d = AgentTasksResponseSchema.parse(await request("/api/agent/tasks"));
+export async function fetchAgentTasks(scope?: "workspace"): Promise<AgentTask[]> {
+  const url = scope === "workspace" ? "/api/agent/tasks?scope=workspace" : "/api/agent/tasks";
+  const d = AgentTasksResponseSchema.parse(await request(url));
   return d.tasks ?? [];
 }
 

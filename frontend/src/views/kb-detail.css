@@ -15,6 +15,18 @@
   min-width: 0;
   flex: 1;
 }
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: hsl(var(--muted-foreground));
+  text-decoration: none;
+}
+.back-link:hover {
+  color: hsl(var(--primary));
+}
 .title-row {
   display: flex;
   min-width: 0; /* 长库名在窄屏可换行，不把 head-actions 挤出视口 */
@@ -69,8 +81,22 @@
 
 .head-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   flex-shrink: 0;
+}
+.head-actions :deep(.el-button) {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.head-actions :deep(.el-button + .el-button),
+.doc-right :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+.doc-right :deep(.el-button) {
+  border-radius: 8px;
 }
 .btn { padding: 0 12px; height: 32px; font-size: 13px; font-weight: 500; }
 
@@ -159,6 +185,33 @@
   gap: 12px;
   flex-wrap: wrap;
 }
+.de-title-bar {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  padding-right: 12px;
+}
+.de-back {
+  flex-shrink: 0;
+  margin-left: -8px;
+  font-weight: 500;
+}
+.de-divider {
+  width: 1px;
+  height: 16px;
+  flex-shrink: 0;
+  background: hsl(var(--border));
+}
+.de-doc-title {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .de-meta {
   color: hsl(var(--muted-foreground));
   font-size: 12px;
@@ -245,3 +298,37 @@
   margin: 2px 0;
 }
 .empty { display: grid; gap: 12px; justify-items: center; padding: 60px 0; font-size: 14px; }
+
+/* 弹窗底部：危险删除靠左隔离，取消/保存靠右 */
+.dialog-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.dialog-footer-bar .dialog-danger-left {
+  margin-right: auto;
+}
+.dialog-footer-bar :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+
+/* 文档空态卡片 */
+.docs-empty {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 36px 16px;
+  color: hsl(var(--muted-foreground));
+  text-align: center;
+}
+.docs-empty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: hsl(var(--foreground));
+}
+.docs-empty-sub {
+  margin: 0 0 4px;
+  font-size: 12px;
+}

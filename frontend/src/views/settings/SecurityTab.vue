@@ -65,7 +65,7 @@ const {
             v-if="twoFactorRequired"
             class="alert-box"
           >
-            {{ t("page.settings.languageChinese") }}
+            {{ t("page.settings.twoFactorRequiredHint") }}
           </div>
           <el-button
             type="primary"
@@ -123,7 +123,6 @@ const {
         <h2>{{ t("page.settings.loginDevices") }}</h2>
         <el-button
           size="small"
-          text
           @click="doRevokeAll"
         >
           {{ t("page.settings.signOutOtherDevices") }}
@@ -148,8 +147,8 @@ const {
           <el-button
             v-if="!s.current"
             size="small"
-            text
             type="danger"
+            text
             @click="doRevokeSession(s.id)"
           >
             {{ t("common.delete") }}

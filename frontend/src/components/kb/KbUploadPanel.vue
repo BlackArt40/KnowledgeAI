@@ -16,6 +16,7 @@ const fileInput = ref<HTMLInputElement | null>(null);
 function pickFiles() {
   fileInput.value?.click();
 }
+defineExpose({ pickFiles });
 async function onFilesChosen(e: Event) {
   const input = e.target as HTMLInputElement;
   const files = Array.from(input.files ?? []);
@@ -64,7 +65,7 @@ async function onFilesChosen(e: Event) {
     <span
       v-if="uploading"
       class="hint"
-    >{{ t("page.settings.generatingSecretKey") }}…</span>
+    >{{ t("page.kb.uploadingNow") }}</span>
   </div>
   <div
     v-if="uploadErrors.length > 0"

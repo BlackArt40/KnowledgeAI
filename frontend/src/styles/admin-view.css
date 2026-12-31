@@ -205,6 +205,7 @@ html.dark .admin-page .admin-badge {
 .admin-page .two-col {
   display: grid;
   grid-template-columns: 1fr;
+  align-items: start;
   gap: 24px;
 }
 @media (min-width: 1024px) {
@@ -313,6 +314,8 @@ html.dark .admin-page .admin-badge {
 .admin-page .badge.outline { border: 1px solid hsl(var(--border)); color: hsl(var(--muted-foreground)); }
 .admin-page .ok-btn { color: hsl(var(--positive-text)); }
 .admin-page .danger-btn { color: hsl(var(--destructive)); }
+.admin-page .tbl .right .el-button + .el-button,
+.admin-page .audit-filters .el-button + .el-button { margin-left: 0; }
 .admin-page .cfg {
   display: grid;
   gap: 12px;

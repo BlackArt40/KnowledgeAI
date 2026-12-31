@@ -29,6 +29,7 @@ function doc(over: Partial<KbDoc> = {}): KbDoc {
 const stubs = {
   "el-tooltip": { template: "<div><slot /></div>" },
   "el-button": { template: "<button><slot /></button>" },
+  "el-icon": { template: "<span><slot /></span>" },
 };
 
 function mountTable(docs: KbDoc[]) {
@@ -64,5 +65,24 @@ describe("KbDocumentTable", () => {
     // （例如字符串 "false"）不能把徽标带出来。
     const loose = mountTable([{ ...doc(), vectorMissing: "false" } as unknown as KbDoc]);
     expect(loose.text()).not.toContain("page.document-list.vectorsMissing");
+  });
+
+  it("offers a bordered add-documents action in the empty state for editors only", async () => {
+    const editor = mountTable([]);
+    expect(editor.find(".docs-empty").exists()).toBe(true);
+    const btn = editor.find(".docs-empty button");
+    expect(btn.exists()).toBe(true);
+    await btn.trigger("click");
+    expect(editor.emitted("upload")).toHaveLength(1);
+
+    const viewer = mount(KbDocumentTable, {
+      props: {
+        docs: [], canEdit: false, hasProcessing: false, stats: null,
+        reindexMsg: null, kbLive: false,
+      },
+      global: { stubs },
+    });
+    expect(viewer.find(".docs-empty").exists()).toBe(true);
+    expect(viewer.find(".docs-empty button").exists()).toBe(false);
   });
 });

@@ -25,7 +25,7 @@ const {
   <div class="wrap">
     <div class="head">
       <div>
-        <h2>{{ t("page.team.tabMembers") }}</h2>
+        <h2>{{ t("page.team.teamAndPermissions") }}</h2>
         <p class="sub">
           {{ t("page.invite-dialog.inviteNewMembersByEmailAnd") }}
         </p>
@@ -75,7 +75,7 @@ const {
 
       <div class="card">
         <div class="card-head">
-          <h3>{{ t("page.team.tabMembers") }}</h3>
+          <h3>{{ t("page.team.memberRoles") }}</h3>
         </div>
         <div class="card-body">
           <div
@@ -115,8 +115,8 @@ const {
               </el-select>
               <el-button
                 size="small"
-                text
                 type="danger"
+                text
                 @click="remove(m.email)"
               >
                 {{ t("common.delete") }}
@@ -179,7 +179,6 @@ const {
             <el-button
               v-if="row.isOwner"
               size="small"
-              text
               @click="openRoleDialog(row)"
             >
               {{ t("page.team.memberPermLabel") }}
@@ -329,7 +328,6 @@ const {
           >
             <el-button
               size="small"
-              text
               :loading="activityLoading"
               @click="loadActivity(false)"
             >

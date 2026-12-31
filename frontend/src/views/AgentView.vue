@@ -32,18 +32,34 @@ const {
 <template>
   <div class="agent-page">
     <div class="page-head">
-      <h2>
-        <el-icon
-          :size="18"
-          class="head-ico"
+      <div class="page-head-top">
+        <div>
+          <h2>
+            <el-icon
+              :size="18"
+              class="head-ico"
+            >
+              <MagicStick />
+            </el-icon>
+            {{ t("page.agent.agentResearch") }}
+          </h2>
+          <p class="sub">
+            {{ t("page.agent.multipleAgentsCollaboratePlanRetrieve") }}
+          </p>
+        </div>
+        <router-link
+          v-slot="{ navigate }"
+          to="/agent/tasks"
+          custom
         >
-          <MagicStick />
-        </el-icon>
-        {{ t("page.agent.agentResearch") }}
-      </h2>
-      <p class="sub">
-        {{ t("page.agent.multipleAgentsCollaboratePlanRetrieve") }}
-      </p>
+          <el-button
+            size="small"
+            @click="navigate"
+          >
+            {{ t("page.agent-tasks.allTasks") }}
+          </el-button>
+        </router-link>
+      </div>
     </div>
 
     <!-- composer（viewer 只读：不能发起调研，只看/评论已有报告） -->

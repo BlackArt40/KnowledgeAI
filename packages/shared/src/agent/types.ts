@@ -63,6 +63,8 @@ export interface AgentTask {
   updatedAt: number;
   durationMs?: number;
   userId?: string;
+  /** Creator display name resolved by API responses (optional for local-only callers). */
+  userName?: string;
   /** Workflow template id. */
   template?: string;
   /** DAG nodes for workflow visualization. */

@@ -386,17 +386,20 @@
       "testFiles": [
         "frontend/e2e/chat-agent.spec.ts",
         "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/agent/tasks-scope-route.test.ts",
         "src/lib/security/authz-matrix.test.ts",
         "src/lib/security/degradation.test.ts",
         "tests/integration/api.test.ts"
       ],
       "importTests": [
+        "src/lib/agent/tasks-scope-route.test.ts",
         "src/lib/security/authz-matrix.test.ts",
         "src/lib/security/degradation.test.ts"
       ],
       "requestTests": [
         "frontend/e2e/chat-agent.spec.ts",
         "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/agent/tasks-scope-route.test.ts",
         "src/lib/security/authz-matrix.test.ts",
         "src/lib/security/degradation.test.ts",
         "tests/integration/api.test.ts"

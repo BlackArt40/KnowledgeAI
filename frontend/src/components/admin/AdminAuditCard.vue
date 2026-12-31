@@ -59,7 +59,6 @@ const { t } = useTranslation();
         </el-button>
         <el-button
           size="small"
-          text
           @click="emit('clear')"
         >
           {{ t("page.admin.reset") }}

@@ -98,7 +98,7 @@ const { t } = useTranslation();
             <el-button
               v-if="u.status === 'banned'"
               size="small"
-              text
+              plain
               class="ok-btn"
               :icon="CircleCheck"
               @click="emit('toggle-status', u.id, 'active')"
@@ -118,8 +118,8 @@ const { t } = useTranslation();
             <el-button
               v-if="myRole === 'owner' && u.role !== 'owner' && u.id !== myId"
               size="small"
-              text
               type="danger"
+              text
               :icon="Delete"
               class="danger-btn"
               @click="emit('remove', u)"

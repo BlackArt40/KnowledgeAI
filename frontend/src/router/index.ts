@@ -100,6 +100,13 @@ export const router = createRouter({
       meta: { shell: true },
     },
     {
+      path: "/agent/tasks",
+      name: "agent-tasks",
+      // 深链接契约：/agent/tasks?task=（全部历史任务页，自动选中指定任务）
+      component: () => import("@/views/AgentTasksView.vue"),
+      meta: { shell: true },
+    },
+    {
       path: "/usage",
       name: "usage",
       component: () => import("@/views/UsageView.vue"),
