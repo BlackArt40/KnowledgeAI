@@ -10,9 +10,9 @@
   "summary": {
     "routeFiles": 99,
     "operations": 137,
-    "directlyMappedOperations": 90,
-    "unmappedOperations": 47,
-    "mappedPercent": 65.69
+    "directlyMappedOperations": 91,
+    "unmappedOperations": 46,
+    "mappedPercent": 66.42
   },
   "entries": [
     {
@@ -529,12 +529,15 @@
       "path": "/api/auth/login",
       "routeFile": "src/app/api/auth/login/route.ts",
       "testFiles": [
+        "src/lib/http/proxy-hydration-gate.test.ts",
         "src/lib/security/security-db-first-routes.test.ts"
       ],
       "importTests": [
         "src/lib/security/security-db-first-routes.test.ts"
       ],
-      "requestTests": []
+      "requestTests": [
+        "src/lib/http/proxy-hydration-gate.test.ts"
+      ]
     },
     {
       "method": "POST",
@@ -809,9 +812,15 @@
       "method": "GET",
       "path": "/api/health/ready",
       "routeFile": "src/app/api/health/ready/route.ts",
-      "testFiles": [],
-      "importTests": [],
-      "requestTests": []
+      "testFiles": [
+        "src/lib/health/ready-hydration-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/health/ready-hydration-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/health/ready-hydration-route.test.ts"
+      ]
     },
     {
       "method": "GET",
@@ -1078,11 +1087,13 @@
       "routeFile": "src/app/api/knowledge-base/route.ts",
       "testFiles": [
         "src/lib/api-keys/scopes.test.ts",
+        "src/lib/http/proxy-hydration-gate.test.ts",
         "tests/integration/api.test.ts"
       ],
       "importTests": [],
       "requestTests": [
         "src/lib/api-keys/scopes.test.ts",
+        "src/lib/http/proxy-hydration-gate.test.ts",
         "tests/integration/api.test.ts"
       ]
     },
@@ -1830,12 +1841,6 @@
       "method": "GET",
       "path": "/api/health/db",
       "routeFile": "src/app/api/health/db/route.ts",
-      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
-    },
-    {
-      "method": "GET",
-      "path": "/api/health/ready",
-      "routeFile": "src/app/api/health/ready/route.ts",
       "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
     },
     {
