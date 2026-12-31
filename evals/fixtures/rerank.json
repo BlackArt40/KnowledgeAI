@@ -1,0 +1,3305 @@
+{
+  "model": "sensenova-6.9-flash",
+  "generatedAt": "2026-12-31T05:32:20.491Z",
+  "promptSource": "Verbatim system & user prompt templates from src/lib/rag/reranker.ts rerank() (candidate text slice(0,500), labels [i], pool from multi-query hybrid topK=20 with ACL visibleDocIds pre-filtered); temperature=0; parsed by repo parseIndexList(response, pool.length). maxOutputTokens=1024; gateway thinking disabled via `thinking: { type: 'disabled' }` to avoid empty outputs from reasoning-budget exhaustion.",
+  "candidatePoolSize": 20,
+  "items": {
+    "sem_zh_01": {
+      "inputChunkIds": [
+        "travel_c6",
+        "invoice_c4",
+        "city_table_c3",
+        "sla_table_c3",
+        "travel_c4",
+        "price_table_c2",
+        "travel_c1",
+        "travel_c5",
+        "procure_c5",
+        "oncall_table_c2",
+        "travel_c2",
+        "travel_c3",
+        "leave_c5",
+        "invoice_c3",
+        "invoice_c1",
+        "oncall_table_c3",
+        "devflow_c4",
+        "sla_table_c2",
+        "city_table_c1",
+        "price_table_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1134,
+      "usage": {
+        "inputTokens": 1650,
+        "outputTokens": 2
+      }
+    },
+    "sem_zh_03": {
+      "inputChunkIds": [
+        "leave_c2",
+        "leave_c4",
+        "leave_c1",
+        "leave_c3",
+        "leave_c6",
+        "oncall_table_c2",
+        "remote_c2",
+        "leave_c5",
+        "travel_c3",
+        "remote_c1",
+        "travel_c4",
+        "city_table_c3",
+        "travel_c1",
+        "sla_table_c2",
+        "oncall_table_c1",
+        "sla_table_c1",
+        "oncall_table_c3",
+        "invoice_c1",
+        "procure_c1",
+        "infosec_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1676,
+      "usage": {
+        "inputTokens": 1711,
+        "outputTokens": 2
+      }
+    },
+    "sem_zh_02": {
+      "inputChunkIds": [
+        "travel_c4",
+        "invoice_c4",
+        "invoice_c3",
+        "travel_c5",
+        "travel_c2",
+        "travel_c6",
+        "sla_table_c2",
+        "invoice_c1",
+        "remote_c2",
+        "leave_c5",
+        "city_table_c2",
+        "remote_c4",
+        "travel_c3",
+        "city_table_c1",
+        "price_table_c2",
+        "gateway_c6",
+        "leave_c1",
+        "infosec_c3",
+        "procure_c2",
+        "invoice_c2"
+      ],
+      "rawResponse": "0,2,3,7,4,12,13,10,5,11,19,1,17,6,8,9,14,15,16,18",
+      "orderedIndices": [
+        0,
+        2,
+        3,
+        7,
+        4,
+        12,
+        13,
+        10,
+        5,
+        11,
+        19,
+        1,
+        17,
+        6,
+        8,
+        9,
+        14,
+        15,
+        16,
+        18
+      ],
+      "latencyMs": 3000,
+      "usage": {
+        "inputTokens": 1730,
+        "outputTokens": 40
+      }
+    },
+    "sem_zh_04": {
+      "inputChunkIds": [
+        "leave_c1",
+        "leave_c3",
+        "leave_c2",
+        "leave_c6",
+        "leave_c4",
+        "oncall_table_c3",
+        "oncall_table_c2",
+        "remote_c2",
+        "remote_c1",
+        "price_table_c2",
+        "travel_c4",
+        "sla_table_c2",
+        "procure_c4",
+        "sla_table_c3",
+        "leave_c5",
+        "travel_c3",
+        "invoice_c3",
+        "city_table_c3",
+        "devflow_c1",
+        "infosec_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1384,
+      "usage": {
+        "inputTokens": 1624,
+        "outputTokens": 2
+      }
+    },
+    "sem_zh_05": {
+      "inputChunkIds": [
+        "infosec_c1",
+        "infosec_c2",
+        "infosec_c6",
+        "remote_c4",
+        "infosec_c3",
+        "invoice_c4",
+        "infosec_c4",
+        "invoice_c3",
+        "ops_c6",
+        "procure_c3",
+        "gateway_c1",
+        "invoice_c2",
+        "procure_c5",
+        "ops_c4",
+        "procure_c2",
+        "travel_c5",
+        "gateway_c5",
+        "infosec_c5",
+        "devflow_c5",
+        "travel_c6"
+      ],
+      "rawResponse": "0,1",
+      "orderedIndices": [
+        0,
+        1
+      ],
+      "latencyMs": 882,
+      "usage": {
+        "inputTokens": 1648,
+        "outputTokens": 4
+      }
+    },
+    "sem_zh_07": {
+      "inputChunkIds": [
+        "ops_c1",
+        "infosec_c4",
+        "ops_c5",
+        "sla_table_c2",
+        "sla_table_c1",
+        "remote_c4",
+        "devflow_c4",
+        "ops_c6",
+        "gateway_c6",
+        "oncall_table_c3",
+        "devflow_c1",
+        "ops_c4",
+        "ops_c2",
+        "invoice_c4",
+        "sla_table_c3",
+        "travel_c5",
+        "procure_c5",
+        "ops_c7",
+        "gateway_c1",
+        "oncall_table_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1189,
+      "usage": {
+        "inputTokens": 1702,
+        "outputTokens": 2
+      }
+    },
+    "sem_zh_06": {
+      "inputChunkIds": [
+        "infosec_c4",
+        "remote_c4",
+        "ops_c4",
+        "invoice_c4",
+        "ops_c5",
+        "ops_c1",
+        "sla_table_c2",
+        "oncall_table_c3",
+        "gateway_c1",
+        "procure_c5",
+        "devflow_c4",
+        "remote_c3",
+        "ops_c2",
+        "sla_table_c1",
+        "ops_c7",
+        "leave_c5",
+        "gateway_c3",
+        "ops_c6",
+        "procure_c3",
+        "gateway_c5"
+      ],
+      "rawResponse": "0,5,12,17,10,16,14,8,19,7,4,13,6,9,11,15,1,2,18,3",
+      "orderedIndices": [
+        0,
+        5,
+        12,
+        17,
+        10,
+        16,
+        14,
+        8,
+        19,
+        7,
+        4,
+        13,
+        6,
+        9,
+        11,
+        15,
+        1,
+        2,
+        18,
+        3
+      ],
+      "latencyMs": 4458,
+      "usage": {
+        "inputTokens": 1665,
+        "outputTokens": 40
+      }
+    },
+    "sem_zh_08": {
+      "inputChunkIds": [
+        "ops_c3",
+        "devflow_c1",
+        "gateway_c6",
+        "invoice_c4",
+        "devflow_c4",
+        "infosec_c3",
+        "gateway_c3",
+        "gateway_c2",
+        "ops_c7",
+        "infosec_c4",
+        "gateway_c5",
+        "ops_c1",
+        "sla_table_c3",
+        "ops_c6",
+        "gateway_c1",
+        "ops_c5",
+        "procure_c5",
+        "devflow_c2",
+        "travel_c6",
+        "remote_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 2820,
+      "usage": {
+        "inputTokens": 1662,
+        "outputTokens": 2
+      }
+    },
+    "sem_zh_09": {
+      "inputChunkIds": [
+        "gateway_c2",
+        "gateway_c3",
+        "gateway_c1",
+        "gateway_c6",
+        "gateway_c4",
+        "ops_c5",
+        "ops_c7",
+        "ops_c4",
+        "infosec_c6",
+        "price_table_c2",
+        "sla_table_c1",
+        "invoice_c4",
+        "procure_c5",
+        "ops_c6",
+        "sla_table_c3",
+        "remote_c1",
+        "remote_c2",
+        "sla_table_c2",
+        "oncall_table_c3",
+        "infosec_c3"
+      ],
+      "rawResponse": "0,14,1,2,3,4,5,6,7,8,9,10,12,13,15,16,17,18,19,11",
+      "orderedIndices": [
+        0,
+        14,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        15,
+        16,
+        17,
+        18,
+        19,
+        11
+      ],
+      "latencyMs": 1283,
+      "usage": {
+        "inputTokens": 1699,
+        "outputTokens": 40
+      }
+    },
+    "sem_zh_10": {
+      "inputChunkIds": [
+        "devflow_c2",
+        "devflow_c1",
+        "devflow_c4",
+        "infosec_c4",
+        "devflow_c3",
+        "invoice_c4",
+        "ops_c5",
+        "invoice_c1",
+        "remote_c3",
+        "ops_c7",
+        "gateway_c6",
+        "sla_table_c3",
+        "city_table_c3",
+        "procure_c5",
+        "ops_c4",
+        "travel_c1",
+        "sla_table_c2",
+        "travel_c5",
+        "infosec_c2",
+        "oncall_table_c2"
+      ],
+      "rawResponse": "0,2,1,6,5",
+      "orderedIndices": [
+        0,
+        2,
+        1,
+        6,
+        5
+      ],
+      "latencyMs": 1118,
+      "usage": {
+        "inputTokens": 1599,
+        "outputTokens": 10
+      }
+    },
+    "sem_zh_11": {
+      "inputChunkIds": [
+        "procure_c2",
+        "procure_c5",
+        "procure_c4",
+        "travel_c5",
+        "procure_c1",
+        "procure_c3",
+        "invoice_c4",
+        "remote_c2",
+        "ops_c7",
+        "sla_table_c3",
+        "invoice_c1",
+        "price_table_c2",
+        "price_table_c1",
+        "leave_c2",
+        "invoice_c3",
+        "remote_c1",
+        "infosec_c6",
+        "invoice_c2",
+        "ops_c4",
+        "city_table_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 955,
+      "usage": {
+        "inputTokens": 1658,
+        "outputTokens": 2
+      }
+    },
+    "sem_zh_12": {
+      "inputChunkIds": [
+        "remote_c2",
+        "invoice_c3",
+        "invoice_c4",
+        "remote_c1",
+        "oncall_table_c3",
+        "leave_c2",
+        "travel_c4",
+        "infosec_c5",
+        "invoice_c1",
+        "leave_c5",
+        "travel_c5",
+        "leave_c1",
+        "oncall_table_c2",
+        "sla_table_c2",
+        "procure_c2",
+        "procure_c1",
+        "remote_c4",
+        "leave_c3",
+        "procure_c4",
+        "infosec_c4"
+      ],
+      "rawResponse": "0,3,1,8,2,16,10,6,4,12,13,14,15,18,19,7,9,11,17,5",
+      "orderedIndices": [
+        0,
+        3,
+        1,
+        8,
+        2,
+        16,
+        10,
+        6,
+        4,
+        12,
+        13,
+        14,
+        15,
+        18,
+        19,
+        7,
+        9,
+        11,
+        17,
+        5
+      ],
+      "latencyMs": 1720,
+      "usage": {
+        "inputTokens": 1627,
+        "outputTokens": 40
+      }
+    },
+    "sem_zh_13": {
+      "inputChunkIds": [
+        "remote_c1",
+        "oncall_table_c3",
+        "remote_c4",
+        "remote_c2",
+        "infosec_c5",
+        "sla_table_c3",
+        "travel_c1",
+        "remote_c3",
+        "leave_c5",
+        "leave_c3",
+        "price_table_c2",
+        "sla_table_c2",
+        "leave_c1",
+        "infosec_c6",
+        "sla_table_c1",
+        "ops_c7",
+        "invoice_c3",
+        "oncall_table_c2",
+        "leave_c2",
+        "city_table_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1303,
+      "usage": {
+        "inputTokens": 1642,
+        "outputTokens": 2
+      }
+    },
+    "sem_zh_14": {
+      "inputChunkIds": [
+        "invoice_c2",
+        "invoice_c1",
+        "invoice_c3",
+        "invoice_c4",
+        "procure_c4",
+        "travel_c2",
+        "infosec_c6",
+        "price_table_c3",
+        "remote_c2",
+        "infosec_c3",
+        "travel_c5",
+        "travel_c6",
+        "procure_c5",
+        "travel_c3",
+        "devflow_c3",
+        "procure_c1",
+        "gateway_c6",
+        "leave_c5",
+        "travel_c4",
+        "gateway_c1"
+      ],
+      "rawResponse": "0,1,2,3,9,10,18,5,4,11,13,17,8,12,15,14,16,19,6,7",
+      "orderedIndices": [
+        0,
+        1,
+        2,
+        3,
+        9,
+        10,
+        18,
+        5,
+        4,
+        11,
+        13,
+        17,
+        8,
+        12,
+        15,
+        14,
+        16,
+        19,
+        6,
+        7
+      ],
+      "latencyMs": 1704,
+      "usage": {
+        "inputTokens": 1660,
+        "outputTokens": 40
+      }
+    },
+    "sem_zh_15": {
+      "inputChunkIds": [
+        "oncall_table_c2",
+        "oncall_table_c3",
+        "oncall_table_c1",
+        "sla_table_c2",
+        "travel_c3",
+        "leave_c5",
+        "ops_c2",
+        "devflow_c1",
+        "ops_c1",
+        "remote_c2",
+        "invoice_c4",
+        "leave_c4",
+        "devflow_c4",
+        "infosec_c4",
+        "gateway_c1",
+        "travel_c6",
+        "procure_c5",
+        "infosec_c5",
+        "travel_c4",
+        "ops_c4"
+      ],
+      "rawResponse": "0,2,1,6,8,11,12,13,14,16,17,19,3,4,5,7,9,10,15,18",
+      "orderedIndices": [
+        0,
+        2,
+        1,
+        6,
+        8,
+        11,
+        12,
+        13,
+        14,
+        16,
+        17,
+        19,
+        3,
+        4,
+        5,
+        7,
+        9,
+        10,
+        15,
+        18
+      ],
+      "latencyMs": 2289,
+      "usage": {
+        "inputTokens": 1666,
+        "outputTokens": 40
+      }
+    },
+    "sem_zh_16": {
+      "inputChunkIds": [
+        "bob_salary_c1",
+        "travel_c5",
+        "bob_mna_c3",
+        "invoice_c1",
+        "bob_salary_c3",
+        "bob_salary_c2",
+        "leave_c2",
+        "price_table_c1",
+        "bob_mna_c4",
+        "invoice_c4",
+        "city_table_c3",
+        "sla_table_c1",
+        "travel_c4",
+        "price_table_c2",
+        "procure_c3",
+        "price_table_c3",
+        "procure_c5",
+        "remote_c1",
+        "procure_c4",
+        "procure_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1488,
+      "usage": {
+        "inputTokens": 1637,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_01": {
+      "inputChunkIds": [
+        "nimbus_api_c1",
+        "nimbus_api_c2",
+        "nimbus_api_c3",
+        "nimbus_api_c4",
+        "nimbus_api_c5",
+        "vpn_c4",
+        "pac_c1",
+        "soc_c4",
+        "vpn_c2",
+        "support_table_c3",
+        "helios_c3",
+        "benefits_c2",
+        "helios_c2",
+        "benefits_c5",
+        "ticket_c3",
+        "sen_c2",
+        "release_c5",
+        "release_c4",
+        "soc_c3",
+        "pac_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1405,
+      "usage": {
+        "inputTokens": 1618,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_02": {
+      "inputChunkIds": [
+        "nimbus_api_c3",
+        "nimbus_api_c2",
+        "nimbus_api_c5",
+        "alice_vault_c1",
+        "nimbus_api_c1",
+        "nimbus_api_c4",
+        "release_c2",
+        "ticket_c3",
+        "gateway_c6",
+        "support_table_c3",
+        "helios_c3",
+        "soc_c4",
+        "helios_c4",
+        "release_c5",
+        "ticket_c2",
+        "sen_c4",
+        "alice_vault_c2",
+        "pac_c1",
+        "soc_c5",
+        "release_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 2223,
+      "usage": {
+        "inputTokens": 1609,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_03": {
+      "inputChunkIds": [
+        "nimbus_api_c4",
+        "nimbus_api_c5",
+        "nimbus_api_c3",
+        "nimbus_api_c1",
+        "nimbus_api_c2",
+        "helios_c4",
+        "vpn_c4",
+        "bench_table_c3",
+        "helios_c3",
+        "ticket_c2",
+        "sen_c2",
+        "vpn_c3",
+        "soc_c5",
+        "alice_vault_c2",
+        "soc_c4",
+        "sen_c4",
+        "ticket_c1",
+        "bench_table_c2",
+        "ticket_c3",
+        "support_table_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1105,
+      "usage": {
+        "inputTokens": 1712,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_04": {
+      "inputChunkIds": [
+        "helios_c2",
+        "helios_c1",
+        "nimbus_api_c5",
+        "helios_c3",
+        "helios_c4",
+        "bench_table_c3",
+        "sen_c6",
+        "soc_c2",
+        "vpn_c4",
+        "nimbus_api_c4",
+        "nimbus_api_c2",
+        "vpn_c3",
+        "release_c2",
+        "sen_c1",
+        "sen_c2",
+        "alice_vault_c1",
+        "sen_c4",
+        "soc_c4",
+        "bench_table_c2",
+        "sen_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 944,
+      "usage": {
+        "inputTokens": 1705,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_05": {
+      "inputChunkIds": [
+        "helios_c3",
+        "helios_c4",
+        "helios_c2",
+        "nimbus_api_c3",
+        "pac_c5",
+        "helios_c1",
+        "soc_c2",
+        "nimbus_api_c2",
+        "nimbus_api_c5",
+        "alice_vault_c2",
+        "ticket_c3",
+        "alice_vault_c1",
+        "helios_c5",
+        "vpn_c2",
+        "support_table_c2",
+        "ticket_c1",
+        "soc_c5",
+        "nimbus_api_c4",
+        "bench_table_c2",
+        "soc_c4"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1035,
+      "usage": {
+        "inputTokens": 1545,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_07": {
+      "inputChunkIds": [
+        "soc_c3",
+        "soc_c5",
+        "soc_c1",
+        "soc_c4",
+        "ticket_c3",
+        "release_c5",
+        "bench_table_c3",
+        "pac_c6",
+        "release_c1",
+        "msa_c4",
+        "support_table_c2",
+        "soc_c2",
+        "ticket_c2",
+        "vpn_c2",
+        "pac_c2",
+        "ticket_c1",
+        "helios_c1",
+        "helios_c5",
+        "vpn_c1",
+        "release_c3"
+      ],
+      "rawResponse": "0,1",
+      "orderedIndices": [
+        0,
+        1
+      ],
+      "latencyMs": 1035,
+      "usage": {
+        "inputTokens": 1599,
+        "outputTokens": 4
+      }
+    },
+    "sem_en_06": {
+      "inputChunkIds": [
+        "soc_c1",
+        "soc_c5",
+        "ticket_c1",
+        "soc_c3",
+        "release_c1",
+        "soc_c4",
+        "support_table_c2",
+        "sen_c2",
+        "support_table_c3",
+        "nimbus_api_c4",
+        "pac_c6",
+        "nimbus_api_c5",
+        "ticket_c2",
+        "ticket_c3",
+        "release_c2",
+        "nimbus_api_c1",
+        "msa_c2",
+        "pac_c1",
+        "sen_c6",
+        "vpn_c4"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 3122,
+      "usage": {
+        "inputTokens": 1724,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_09": {
+      "inputChunkIds": [
+        "release_c3",
+        "ticket_c3",
+        "nimbus_api_c3",
+        "soc_c4",
+        "helios_c2",
+        "vpn_c4",
+        "ticket_c1",
+        "alice_vault_c1",
+        "soc_c5",
+        "release_c2",
+        "bench_table_c3",
+        "soc_c1",
+        "sen_c2",
+        "pac_c4",
+        "nimbus_api_c5",
+        "helios_c3",
+        "support_table_c2",
+        "nimbus_api_c4",
+        "support_table_c3",
+        "helios_c4"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 875,
+      "usage": {
+        "inputTokens": 1567,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_08": {
+      "inputChunkIds": [
+        "release_c2",
+        "release_c1",
+        "nimbus_api_c5",
+        "soc_c1",
+        "nimbus_api_c2",
+        "vpn_c1",
+        "ticket_c3",
+        "soc_c5",
+        "release_c5",
+        "soc_c4",
+        "helios_c3",
+        "nimbus_api_c1",
+        "ticket_c1",
+        "alice_vault_c2",
+        "helios_c1",
+        "ticket_c2",
+        "helios_c4",
+        "msa_c2",
+        "helios_c2",
+        "sen_c4"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 3643,
+      "usage": {
+        "inputTokens": 1600,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_10": {
+      "inputChunkIds": [
+        "benefits_c4",
+        "benefits_c2",
+        "vpn_c2",
+        "support_table_c2",
+        "vpn_c4",
+        "pac_c4",
+        "benefits_c5",
+        "nimbus_api_c4",
+        "ticket_c2",
+        "msa_c5",
+        "nimbus_api_c3",
+        "benefits_c1",
+        "support_table_c3",
+        "soc_c1",
+        "soc_c3",
+        "benefits_c3",
+        "msa_c2",
+        "helios_c3",
+        "bench_table_c3",
+        "nimbus_api_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1718,
+      "usage": {
+        "inputTokens": 1573,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_12": {
+      "inputChunkIds": [
+        "partner_pricing_c2",
+        "partner_pricing_c1",
+        "partner_pricing_c3"
+      ],
+      "rawResponse": "",
+      "orderedIndices": [],
+      "latencyMs": 0,
+      "usage": {}
+    },
+    "tbl_zh_01": {
+      "inputChunkIds": [
+        "sla_table_c1",
+        "sla_table_c2",
+        "sla_table_c3",
+        "procure_c4",
+        "ops_c1",
+        "ops_c7",
+        "price_table_c1",
+        "gateway_c2",
+        "price_table_c2",
+        "leave_c2",
+        "remote_c2",
+        "gateway_c6",
+        "leave_c5",
+        "infosec_c5",
+        "devflow_c5",
+        "gateway_c3",
+        "gateway_c1",
+        "city_table_c3",
+        "ops_c6",
+        "ops_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 904,
+      "usage": {
+        "inputTokens": 1746,
+        "outputTokens": 2
+      }
+    },
+    "sem_en_11": {
+      "inputChunkIds": [
+        "alice_vault_c2",
+        "alice_vault_c1",
+        "helios_c3",
+        "alice_vault_c3",
+        "pac_c5",
+        "soc_c2",
+        "nimbus_api_c1",
+        "soc_c4",
+        "msa_c2",
+        "bench_table_c3",
+        "nimbus_api_c2",
+        "nimbus_api_c3",
+        "soc_c3",
+        "ticket_c3",
+        "msa_c5",
+        "sen_c2",
+        "bench_table_c2",
+        "helios_c2",
+        "release_c5",
+        "pac_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 2870,
+      "usage": {
+        "inputTokens": 1620,
+        "outputTokens": 2
+      }
+    },
+    "tbl_zh_02": {
+      "inputChunkIds": [
+        "sla_table_c2",
+        "procure_c4",
+        "sla_table_c3",
+        "sla_table_c1",
+        "infosec_c4",
+        "invoice_c3",
+        "procure_c5",
+        "infosec_c5",
+        "ops_c1",
+        "travel_c4",
+        "devflow_c4",
+        "price_table_c2",
+        "oncall_table_c2",
+        "oncall_table_c3",
+        "ops_c4",
+        "remote_c4",
+        "devflow_c1",
+        "invoice_c4",
+        "leave_c2",
+        "remote_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1463,
+      "usage": {
+        "inputTokens": 1630,
+        "outputTokens": 2
+      }
+    },
+    "tbl_zh_03": {
+      "inputChunkIds": [
+        "price_table_c1",
+        "sla_table_c1",
+        "price_table_c2",
+        "procure_c2",
+        "procure_c4",
+        "leave_c2",
+        "price_table_c3",
+        "procure_c1",
+        "remote_c2",
+        "city_table_c3",
+        "leave_c1",
+        "invoice_c3",
+        "travel_c3",
+        "travel_c1",
+        "procure_c3",
+        "invoice_c1",
+        "city_table_c1",
+        "remote_c1",
+        "travel_c4",
+        "travel_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1693,
+      "usage": {
+        "inputTokens": 1739,
+        "outputTokens": 2
+      }
+    },
+    "tbl_zh_04": {
+      "inputChunkIds": [
+        "price_table_c2",
+        "procure_c1",
+        "sla_table_c1",
+        "remote_c1",
+        "invoice_c3",
+        "infosec_c5",
+        "invoice_c4",
+        "sla_table_c3",
+        "devflow_c5",
+        "gateway_c3",
+        "invoice_c1",
+        "devflow_c3",
+        "devflow_c1",
+        "ops_c7",
+        "procure_c4",
+        "gateway_c6",
+        "devflow_c2",
+        "infosec_c4",
+        "gateway_c2",
+        "gateway_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 810,
+      "usage": {
+        "inputTokens": 1651,
+        "outputTokens": 2
+      }
+    },
+    "tbl_zh_05": {
+      "inputChunkIds": [
+        "city_table_c1",
+        "travel_c2",
+        "city_table_c3",
+        "city_table_c2",
+        "travel_c4",
+        "travel_c3",
+        "travel_c6",
+        "oncall_table_c3",
+        "travel_c5",
+        "oncall_table_c1",
+        "remote_c2",
+        "travel_c1",
+        "remote_c4",
+        "invoice_c3",
+        "invoice_c4",
+        "price_table_c2",
+        "invoice_c1",
+        "price_table_c1",
+        "sla_table_c1",
+        "price_table_c3"
+      ],
+      "rawResponse": "0,1,3,2,8,11,5,16,13,14,4,12,6,7,9,10,15,17,18,19",
+      "orderedIndices": [
+        0,
+        1,
+        3,
+        2,
+        8,
+        11,
+        5,
+        16,
+        13,
+        14,
+        4,
+        12,
+        6,
+        7,
+        9,
+        10,
+        15,
+        17,
+        18,
+        19
+      ],
+      "latencyMs": 1737,
+      "usage": {
+        "inputTokens": 1790,
+        "outputTokens": 40
+      }
+    },
+    "tbl_zh_06": {
+      "inputChunkIds": [
+        "city_table_c2",
+        "travel_c2",
+        "city_table_c3",
+        "city_table_c1",
+        "travel_c1",
+        "procure_c2",
+        "oncall_table_c3",
+        "travel_c4",
+        "procure_c1",
+        "travel_c5",
+        "travel_c6",
+        "infosec_c6",
+        "procure_c5",
+        "price_table_c2",
+        "oncall_table_c1",
+        "gateway_c4",
+        "remote_c4",
+        "invoice_c4",
+        "remote_c1",
+        "travel_c3"
+      ],
+      "rawResponse": "0,3,9,2,1",
+      "orderedIndices": [
+        0,
+        3,
+        9,
+        2,
+        1
+      ],
+      "latencyMs": 2127,
+      "usage": {
+        "inputTokens": 1703,
+        "outputTokens": 10
+      }
+    },
+    "tbl_zh_07": {
+      "inputChunkIds": [
+        "oncall_table_c1",
+        "oncall_table_c2",
+        "oncall_table_c3",
+        "ops_c2",
+        "ops_c1",
+        "leave_c5",
+        "invoice_c3",
+        "sla_table_c1",
+        "leave_c4",
+        "infosec_c4",
+        "remote_c1",
+        "leave_c6",
+        "travel_c3",
+        "ops_c5",
+        "remote_c3",
+        "city_table_c3",
+        "ops_c4",
+        "gateway_c6",
+        "travel_c1",
+        "sla_table_c2"
+      ],
+      "rawResponse": "0,8,4,1,2,3,7,19,16,13,9,5,10,11,12,14,15,17,18,6",
+      "orderedIndices": [
+        0,
+        8,
+        4,
+        1,
+        2,
+        3,
+        7,
+        19,
+        16,
+        13,
+        9,
+        5,
+        10,
+        11,
+        12,
+        14,
+        15,
+        17,
+        18,
+        6
+      ],
+      "latencyMs": 1330,
+      "usage": {
+        "inputTokens": 1698,
+        "outputTokens": 40
+      }
+    },
+    "tbl_en_01": {
+      "inputChunkIds": [
+        "bench_table_c1",
+        "bench_table_c3",
+        "release_c2",
+        "nimbus_api_c5",
+        "bench_table_c2",
+        "nimbus_api_c2",
+        "soc_c2",
+        "ticket_c1",
+        "support_table_c2",
+        "msa_c3",
+        "ticket_c3",
+        "sen_c1",
+        "nimbus_api_c4",
+        "helios_c1",
+        "nimbus_api_c3",
+        "helios_c3",
+        "vpn_c4",
+        "nimbus_api_c1",
+        "soc_c1",
+        "release_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 935,
+      "usage": {
+        "inputTokens": 1720,
+        "outputTokens": 2
+      }
+    },
+    "tbl_en_02": {
+      "inputChunkIds": [
+        "bench_table_c1",
+        "bench_table_c3",
+        "release_c2",
+        "nimbus_api_c5",
+        "bench_table_c2",
+        "release_c1",
+        "nimbus_api_c1",
+        "support_table_c2",
+        "vpn_c1",
+        "helios_c2",
+        "msa_c2",
+        "nimbus_api_c2",
+        "nimbus_api_c3",
+        "sen_c2",
+        "helios_c3",
+        "ticket_c3",
+        "helios_c4",
+        "ticket_c1",
+        "msa_c3",
+        "nimbus_api_c4"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 936,
+      "usage": {
+        "inputTokens": 1743,
+        "outputTokens": 2
+      }
+    },
+    "tbl_en_03": {
+      "inputChunkIds": [
+        "bench_table_c1",
+        "bench_table_c2",
+        "helios_c3",
+        "bench_table_c3",
+        "nimbus_api_c1",
+        "helios_c2",
+        "nimbus_api_c5",
+        "nimbus_api_c2",
+        "helios_c4",
+        "nimbus_api_c4",
+        "soc_c2",
+        "helios_c1",
+        "sen_c2",
+        "ticket_c1",
+        "alice_vault_c1",
+        "release_c3",
+        "pac_c4",
+        "ops_c3",
+        "sen_c1",
+        "benefits_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 915,
+      "usage": {
+        "inputTokens": 1644,
+        "outputTokens": 2
+      }
+    },
+    "tbl_en_04": {
+      "inputChunkIds": [
+        "support_table_c2",
+        "ticket_c1",
+        "ticket_c2",
+        "support_table_c1",
+        "support_table_c3",
+        "soc_c3",
+        "soc_c5",
+        "soc_c4",
+        "ticket_c3",
+        "release_c1",
+        "alice_vault_c1",
+        "soc_c1",
+        "alice_vault_c3",
+        "sen_c6",
+        "vpn_c1",
+        "msa_c2",
+        "nimbus_api_c5",
+        "sen_c2",
+        "nimbus_api_c2",
+        "vpn_c4"
+      ],
+      "rawResponse": "3,0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19",
+      "orderedIndices": [
+        3,
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "latencyMs": 1198,
+      "usage": {
+        "inputTokens": 1659,
+        "outputTokens": 40
+      }
+    },
+    "tbl_en_05": {
+      "inputChunkIds": [
+        "support_table_c1",
+        "support_table_c2",
+        "ticket_c2",
+        "ticket_c1",
+        "soc_c3",
+        "soc_c4",
+        "pac_c1",
+        "release_c4",
+        "support_table_c3",
+        "ticket_c4",
+        "vpn_c4",
+        "ticket_c3",
+        "release_c1",
+        "benefits_c4",
+        "msa_c3",
+        "sla_table_c3",
+        "msa_c2",
+        "helios_c4",
+        "nimbus_api_c5",
+        "msa_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 2199,
+      "usage": {
+        "inputTokens": 1623,
+        "outputTokens": 2
+      }
+    },
+    "tbl_en_06": {
+      "inputChunkIds": [
+        "support_table_c1",
+        "support_table_c2",
+        "support_table_c3",
+        "ticket_c1",
+        "ticket_c2",
+        "soc_c4",
+        "soc_c5",
+        "soc_c3",
+        "ticket_c4",
+        "ticket_c3",
+        "alice_vault_c3",
+        "helios_c3",
+        "msa_c5",
+        "soc_c1",
+        "benefits_c5",
+        "alice_vault_c2",
+        "alice_vault_c1",
+        "nimbus_api_c5",
+        "release_c5",
+        "bench_table_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1775,
+      "usage": {
+        "inputTokens": 1529,
+        "outputTokens": 2
+      }
+    },
+    "tbl_en_07": {
+      "inputChunkIds": [
+        "support_table_c1",
+        "ticket_c2",
+        "support_table_c2",
+        "support_table_c3",
+        "ticket_c3",
+        "soc_c4",
+        "soc_c1",
+        "ticket_c1",
+        "ticket_c4",
+        "soc_c3",
+        "release_c5",
+        "nimbus_api_c2",
+        "msa_c5",
+        "benefits_c4",
+        "nimbus_api_c5",
+        "alice_vault_c3",
+        "benefits_c5",
+        "nimbus_api_c3",
+        "soc_c5",
+        "release_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1754,
+      "usage": {
+        "inputTokens": 1579,
+        "outputTokens": 2
+      }
+    },
+    "pdf_01": {
+      "inputChunkIds": [
+        "pac_c1",
+        "pac_c3",
+        "pac_c2",
+        "vpn_c2",
+        "nimbus_api_c3",
+        "pac_c5",
+        "vpn_c4",
+        "alice_vault_c1",
+        "nimbus_api_c1",
+        "sen_c2",
+        "pac_c4",
+        "pac_c6",
+        "soc_c4",
+        "helios_c5",
+        "nimbus_api_c5",
+        "soc_c3",
+        "nimbus_api_c2",
+        "ticket_c3",
+        "soc_c1",
+        "benefits_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1583,
+      "usage": {
+        "inputTokens": 1634,
+        "outputTokens": 2
+      }
+    },
+    "pdf_02": {
+      "inputChunkIds": [
+        "pac_c2",
+        "nimbus_api_c1",
+        "vpn_c4",
+        "soc_c3",
+        "vpn_c2",
+        "pac_c1",
+        "soc_c4",
+        "release_c4",
+        "pac_c5",
+        "pac_c4",
+        "msa_c1",
+        "ticket_c2",
+        "pac_c6",
+        "bench_table_c3",
+        "nimbus_api_c4",
+        "soc_c1",
+        "msa_c4",
+        "benefits_c2",
+        "support_table_c2",
+        "alice_vault_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 2533,
+      "usage": {
+        "inputTokens": 1629,
+        "outputTokens": 2
+      }
+    },
+    "pdf_03": {
+      "inputChunkIds": [
+        "pac_c3",
+        "sen_c2",
+        "msa_c3",
+        "soc_c4",
+        "nimbus_api_c5",
+        "vpn_c2",
+        "nimbus_api_c1",
+        "pac_c1",
+        "pac_c4",
+        "pac_c6",
+        "nimbus_api_c4",
+        "helios_c5",
+        "helios_c3",
+        "vpn_c4",
+        "pac_c5",
+        "alice_vault_c2",
+        "soc_c3",
+        "nimbus_api_c3",
+        "release_c3",
+        "nimbus_api_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1807,
+      "usage": {
+        "inputTokens": 1641,
+        "outputTokens": 2
+      }
+    },
+    "pdf_04": {
+      "inputChunkIds": [
+        "pac_c4",
+        "pac_c2",
+        "soc_c4",
+        "ticket_c2",
+        "soc_c3",
+        "vpn_c2",
+        "benefits_c4",
+        "ticket_c3",
+        "sen_c6",
+        "nimbus_api_c3",
+        "benefits_c5",
+        "benefits_c2",
+        "alice_vault_c3",
+        "vpn_c4",
+        "release_c5",
+        "support_table_c2",
+        "pac_c6",
+        "helios_c4",
+        "pac_c5",
+        "nimbus_api_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1943,
+      "usage": {
+        "inputTokens": 1536,
+        "outputTokens": 2
+      }
+    },
+    "pdf_05": {
+      "inputChunkIds": [
+        "pac_c6",
+        "ticket_c3",
+        "sen_c2",
+        "soc_c4",
+        "msa_c2",
+        "sen_c6",
+        "ticket_c2",
+        "nimbus_api_c2",
+        "vpn_c2",
+        "msa_c3",
+        "release_c1",
+        "soc_c1",
+        "soc_c3",
+        "sen_c3",
+        "msa_c5",
+        "nimbus_api_c5",
+        "support_table_c2",
+        "pac_c4",
+        "support_table_c3",
+        "helios_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 991,
+      "usage": {
+        "inputTokens": 1685,
+        "outputTokens": 2
+      }
+    },
+    "pdf_06": {
+      "inputChunkIds": [
+        "msa_c1",
+        "msa_c4",
+        "msa_c2",
+        "soc_c3",
+        "msa_c5",
+        "msa_c6",
+        "soc_c4",
+        "release_c4",
+        "pac_c2",
+        "ticket_c3",
+        "ticket_c2",
+        "sen_c6",
+        "pac_c6",
+        "pac_c1",
+        "msa_c3",
+        "vpn_c4",
+        "support_table_c2",
+        "support_table_c3",
+        "soc_c1",
+        "helios_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 2423,
+      "usage": {
+        "inputTokens": 1669,
+        "outputTokens": 2
+      }
+    },
+    "pdf_07": {
+      "inputChunkIds": [
+        "msa_c2",
+        "msa_c3",
+        "msa_c6",
+        "msa_c1",
+        "msa_c5",
+        "support_table_c2",
+        "alice_vault_c2",
+        "msa_c4",
+        "soc_c4",
+        "soc_c3",
+        "ticket_c3",
+        "nimbus_api_c2",
+        "support_table_c1",
+        "sen_c6",
+        "pac_c6",
+        "vpn_c4",
+        "benefits_c1",
+        "helios_c1",
+        "sen_c2",
+        "release_c1"
+      ],
+      "rawResponse": "0,1,2,3,4,7,5,12,11,8,9,10,13,14,15,16,17,18,19,6",
+      "orderedIndices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        7,
+        5,
+        12,
+        11,
+        8,
+        9,
+        10,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        6
+      ],
+      "latencyMs": 1345,
+      "usage": {
+        "inputTokens": 1769,
+        "outputTokens": 40
+      }
+    },
+    "pdf_08": {
+      "inputChunkIds": [
+        "msa_c3",
+        "msa_c2",
+        "support_table_c2",
+        "msa_c5",
+        "vpn_c4",
+        "msa_c4",
+        "soc_c3",
+        "sen_c6",
+        "nimbus_api_c3",
+        "nimbus_api_c5",
+        "nimbus_api_c4",
+        "ticket_c3",
+        "benefits_c3",
+        "soc_c4",
+        "release_c5",
+        "pac_c6",
+        "support_table_c1",
+        "support_table_c3",
+        "alice_vault_c2",
+        "release_c3"
+      ],
+      "rawResponse": "0,1",
+      "orderedIndices": [
+        0,
+        1
+      ],
+      "latencyMs": 994,
+      "usage": {
+        "inputTokens": 1711,
+        "outputTokens": 4
+      }
+    },
+    "pdf_09": {
+      "inputChunkIds": [
+        "msa_c4",
+        "msa_c1",
+        "soc_c4",
+        "soc_c3",
+        "ticket_c3",
+        "msa_c2",
+        "support_table_c2",
+        "pac_c2",
+        "benefits_c2",
+        "soc_c1",
+        "bench_table_c3",
+        "ticket_c2",
+        "release_c4",
+        "soc_c5",
+        "nimbus_api_c2",
+        "pac_c6",
+        "msa_c5",
+        "pac_c1",
+        "release_c2",
+        "vpn_c4"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1262,
+      "usage": {
+        "inputTokens": 1674,
+        "outputTokens": 2
+      }
+    },
+    "pdf_10": {
+      "inputChunkIds": [
+        "msa_c5",
+        "msa_c3",
+        "msa_c6",
+        "msa_c2",
+        "soc_c4",
+        "vpn_c4",
+        "msa_c4",
+        "pac_c6",
+        "ticket_c3",
+        "nimbus_api_c4",
+        "msa_c1",
+        "ticket_c2",
+        "vpn_c3",
+        "nimbus_api_c5",
+        "soc_c2",
+        "soc_c3",
+        "nimbus_api_c3",
+        "nimbus_api_c2",
+        "ticket_c1",
+        "pac_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1907,
+      "usage": {
+        "inputTokens": 1775,
+        "outputTokens": 2
+      }
+    },
+    "pdf_12": {
+      "inputChunkIds": [
+        "sen_c3",
+        "sen_c5",
+        "sen_c2",
+        "sen_c4",
+        "sen_c6",
+        "sen_c1",
+        "pac_c4",
+        "pac_c6",
+        "nimbus_api_c5",
+        "bench_table_c2",
+        "soc_c1",
+        "pac_c1",
+        "nimbus_api_c2",
+        "release_c5",
+        "pac_c3",
+        "bench_table_c1",
+        "soc_c4",
+        "bench_table_c3",
+        "pac_c5",
+        "ticket_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1659,
+      "usage": {
+        "inputTokens": 1768,
+        "outputTokens": 2
+      }
+    },
+    "pdf_13": {
+      "inputChunkIds": [
+        "sen_c4",
+        "nimbus_api_c5",
+        "nimbus_api_c4",
+        "sen_c2",
+        "helios_c3",
+        "nimbus_api_c2",
+        "helios_c2",
+        "nimbus_api_c1",
+        "ticket_c1",
+        "nimbus_api_c3",
+        "pac_c1",
+        "helios_c4",
+        "release_c2",
+        "support_table_c2",
+        "msa_c3",
+        "sen_c6",
+        "ticket_c3",
+        "pac_c6",
+        "release_c3",
+        "release_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1274,
+      "usage": {
+        "inputTokens": 1752,
+        "outputTokens": 2
+      }
+    },
+    "pdf_11": {
+      "inputChunkIds": [
+        "sen_c2",
+        "sen_c1",
+        "vpn_c4",
+        "sen_c6",
+        "bench_table_c3",
+        "nimbus_api_c5",
+        "nimbus_api_c3",
+        "nimbus_api_c2",
+        "soc_c4",
+        "vpn_c2",
+        "nimbus_api_c4",
+        "soc_c3",
+        "pac_c6",
+        "support_table_c3",
+        "support_table_c2",
+        "support_table_c1",
+        "vpn_c1",
+        "helios_c4",
+        "release_c5",
+        "pac_c1"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1579,
+      "usage": {
+        "inputTokens": 1747,
+        "outputTokens": 2
+      }
+    },
+    "na_zh_01": {
+      "inputChunkIds": [
+        "travel_c3",
+        "oncall_table_c3",
+        "remote_c2",
+        "city_table_c3",
+        "leave_c2",
+        "leave_c5",
+        "procure_c2",
+        "oncall_table_c1",
+        "oncall_table_c2",
+        "remote_c1",
+        "leave_c1",
+        "travel_c1",
+        "procure_c3",
+        "sla_table_c1",
+        "travel_c2",
+        "remote_c4",
+        "price_table_c1",
+        "leave_c3",
+        "infosec_c4",
+        "city_table_c1"
+      ],
+      "rawResponse": "7,1,0,8,14,19,11,3,2,5,9,10,17,4,6,12,15,18,13,16",
+      "orderedIndices": [
+        7,
+        1,
+        0,
+        8,
+        14,
+        19,
+        11,
+        3,
+        2,
+        5,
+        9,
+        10,
+        17,
+        4,
+        6,
+        12,
+        15,
+        18,
+        13,
+        16
+      ],
+      "latencyMs": 1299,
+      "usage": {
+        "inputTokens": 1765,
+        "outputTokens": 40
+      }
+    },
+    "na_zh_02": {
+      "inputChunkIds": [
+        "oncall_table_c3",
+        "travel_c2",
+        "sla_table_c1",
+        "procure_c4",
+        "city_table_c1",
+        "price_table_c2",
+        "price_table_c1",
+        "invoice_c2",
+        "ops_c1",
+        "invoice_c1",
+        "remote_c2",
+        "price_table_c3",
+        "procure_c5",
+        "remote_c1",
+        "sla_table_c2",
+        "ops_c7",
+        "city_table_c3",
+        "infosec_c5",
+        "ops_c2",
+        "oncall_table_c1"
+      ],
+      "rawResponse": "7,9,11,3,5,6,2,14,8,15,18,19,0,10,13,17,12,1,4,16",
+      "orderedIndices": [
+        7,
+        9,
+        11,
+        3,
+        5,
+        6,
+        2,
+        14,
+        8,
+        15,
+        18,
+        19,
+        0,
+        10,
+        13,
+        17,
+        12,
+        1,
+        4,
+        16
+      ],
+      "latencyMs": 1658,
+      "usage": {
+        "inputTokens": 1732,
+        "outputTokens": 40
+      }
+    },
+    "pdf_14": {
+      "inputChunkIds": [
+        "sen_c6",
+        "sen_c2",
+        "sen_c3",
+        "helios_c4",
+        "soc_c4",
+        "soc_c3",
+        "ticket_c2",
+        "ticket_c3",
+        "sen_c5",
+        "ticket_c1",
+        "pac_c1",
+        "alice_vault_c1",
+        "vpn_c2",
+        "helios_c3",
+        "pac_c4",
+        "release_c1",
+        "helios_c2",
+        "nimbus_api_c1",
+        "msa_c2",
+        "vpn_c4"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 903,
+      "usage": {
+        "inputTokens": 1631,
+        "outputTokens": 2
+      }
+    },
+    "na_zh_04": {
+      "inputChunkIds": [
+        "procure_c2",
+        "remote_c1",
+        "oncall_table_c3",
+        "leave_c2",
+        "infosec_c6",
+        "remote_c4",
+        "invoice_c3",
+        "leave_c1",
+        "city_table_c3",
+        "leave_c5",
+        "travel_c6",
+        "invoice_c1",
+        "infosec_c5",
+        "sla_table_c1",
+        "infosec_c1",
+        "price_table_c2",
+        "remote_c2",
+        "travel_c5",
+        "ops_c7",
+        "sla_table_c3"
+      ],
+      "rawResponse": "13,15,18,19,0,1,2,3,4,5,6,7,8,9,10,11,12,14,16,17",
+      "orderedIndices": [
+        13,
+        15,
+        18,
+        19,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        14,
+        16,
+        17
+      ],
+      "latencyMs": 1370,
+      "usage": {
+        "inputTokens": 1621,
+        "outputTokens": 40
+      }
+    },
+    "na_zh_03": {
+      "inputChunkIds": [
+        "infosec_c5",
+        "remote_c2",
+        "invoice_c3",
+        "leave_c2",
+        "oncall_table_c1",
+        "leave_c3",
+        "remote_c4",
+        "remote_c1",
+        "city_table_c3",
+        "leave_c6",
+        "remote_c3",
+        "price_table_c2",
+        "leave_c5",
+        "oncall_table_c3",
+        "price_table_c1",
+        "procure_c3",
+        "invoice_c1",
+        "sla_table_c1",
+        "infosec_c2",
+        "travel_c1"
+      ],
+      "rawResponse": "5,9,3,12,7",
+      "orderedIndices": [
+        5,
+        9,
+        3,
+        12,
+        7
+      ],
+      "latencyMs": 2629,
+      "usage": {
+        "inputTokens": 1752,
+        "outputTokens": 10
+      }
+    },
+    "na_zh_06": {
+      "inputChunkIds": [
+        "invoice_c3",
+        "gateway_c5",
+        "remote_c4",
+        "invoice_c4",
+        "invoice_c2",
+        "price_table_c3",
+        "remote_c3",
+        "oncall_table_c1",
+        "procure_c1",
+        "devflow_c1",
+        "invoice_c1",
+        "travel_c2",
+        "price_table_c2",
+        "gateway_c1",
+        "infosec_c6",
+        "procure_c3",
+        "gateway_c6",
+        "city_table_c1",
+        "remote_c2",
+        "oncall_table_c3"
+      ],
+      "rawResponse": "19,17,11,6,5,12,18,7,8,15,14,2,3,0,4,10,9,13,16,1",
+      "orderedIndices": [
+        19,
+        17,
+        11,
+        6,
+        5,
+        12,
+        18,
+        7,
+        8,
+        15,
+        14,
+        2,
+        3,
+        0,
+        4,
+        10,
+        9,
+        13,
+        16,
+        1
+      ],
+      "latencyMs": 2120,
+      "usage": {
+        "inputTokens": 1722,
+        "outputTokens": 40
+      }
+    },
+    "na_zh_05": {
+      "inputChunkIds": [
+        "invoice_c3",
+        "leave_c2",
+        "sla_table_c1",
+        "remote_c2",
+        "procure_c4",
+        "procure_c1",
+        "procure_c3",
+        "travel_c4",
+        "oncall_table_c3",
+        "leave_c1",
+        "price_table_c2",
+        "invoice_c1",
+        "city_table_c3",
+        "invoice_c4",
+        "travel_c6",
+        "travel_c2",
+        "price_table_c1",
+        "leave_c3",
+        "infosec_c4",
+        "remote_c4"
+      ],
+      "rawResponse": "13,0,11,7,15,14,12,3,9,17,1,8,18,19,6,5,4,2,16,10",
+      "orderedIndices": [
+        13,
+        0,
+        11,
+        7,
+        15,
+        14,
+        12,
+        3,
+        9,
+        17,
+        1,
+        8,
+        18,
+        19,
+        6,
+        5,
+        4,
+        2,
+        16,
+        10
+      ],
+      "latencyMs": 4602,
+      "usage": {
+        "inputTokens": 1727,
+        "outputTokens": 40
+      }
+    },
+    "na_zh_07": {
+      "inputChunkIds": [
+        "price_table_c2",
+        "devflow_c1",
+        "infosec_c1",
+        "invoice_c3",
+        "devflow_c3",
+        "procure_c4",
+        "remote_c4",
+        "procure_c2",
+        "remote_c2",
+        "sla_table_c3",
+        "oncall_table_c3",
+        "devflow_c2",
+        "infosec_c6",
+        "remote_c1",
+        "invoice_c1",
+        "gateway_c5",
+        "procure_c1",
+        "ops_c6",
+        "price_table_c1",
+        "sla_table_c1"
+      ],
+      "rawResponse": "7,16,5,0,18,19,9,15,17,10,13,8,14,3,12,6,2,4,11,1",
+      "orderedIndices": [
+        7,
+        16,
+        5,
+        0,
+        18,
+        19,
+        9,
+        15,
+        17,
+        10,
+        13,
+        8,
+        14,
+        3,
+        12,
+        6,
+        2,
+        4,
+        11,
+        1
+      ],
+      "latencyMs": 1470,
+      "usage": {
+        "inputTokens": 1633,
+        "outputTokens": 40
+      }
+    },
+    "na_en_01": {
+      "inputChunkIds": [
+        "alice_vault_c2",
+        "ticket_c3",
+        "msa_c6",
+        "soc_c4",
+        "support_table_c2",
+        "soc_c5",
+        "alice_vault_c3",
+        "helios_c3",
+        "ticket_c1",
+        "ticket_c2",
+        "soc_c3",
+        "release_c5",
+        "msa_c2",
+        "sen_c2",
+        "msa_c1",
+        "nimbus_api_c2",
+        "nimbus_api_c4",
+        "alice_vault_c1",
+        "bench_table_c2",
+        "support_table_c3"
+      ],
+      "rawResponse": "1,2,12,14,4,8,9,10,19,15,16,11,18,7,13,3,5,0,6,17",
+      "orderedIndices": [
+        1,
+        2,
+        12,
+        14,
+        4,
+        8,
+        9,
+        10,
+        19,
+        15,
+        16,
+        11,
+        18,
+        7,
+        13,
+        3,
+        5,
+        0,
+        6,
+        17
+      ],
+      "latencyMs": 1274,
+      "usage": {
+        "inputTokens": 1587,
+        "outputTokens": 40
+      }
+    },
+    "na_en_02": {
+      "inputChunkIds": [
+        "release_c4",
+        "vpn_c4",
+        "ticket_c1",
+        "benefits_c5",
+        "msa_c2",
+        "msa_c3",
+        "nimbus_api_c1",
+        "pac_c4",
+        "benefits_c1",
+        "support_table_c1",
+        "pac_c6",
+        "support_table_c2",
+        "soc_c4",
+        "pac_c1",
+        "msa_c5",
+        "soc_c3",
+        "benefits_c4",
+        "sen_c6",
+        "helios_c4",
+        "vpn_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1466,
+      "usage": {
+        "inputTokens": 1659,
+        "outputTokens": 2
+      }
+    },
+    "na_en_03": {
+      "inputChunkIds": [
+        "sen_c1",
+        "sen_c5",
+        "sen_c2",
+        "sen_c6",
+        "nimbus_api_c1",
+        "helios_c3",
+        "bench_table_c3",
+        "nimbus_api_c5",
+        "soc_c3",
+        "nimbus_api_c4",
+        "nimbus_api_c2",
+        "msa_c2",
+        "vpn_c4",
+        "alice_vault_c2",
+        "soc_c5",
+        "helios_c4",
+        "bench_table_c2",
+        "sen_c3",
+        "ticket_c1",
+        "soc_c4"
+      ],
+      "rawResponse": "0,1,2,3,17,11,18,19,14,8,12,13,4,7,9,10,5,6,15,16",
+      "orderedIndices": [
+        0,
+        1,
+        2,
+        3,
+        17,
+        11,
+        18,
+        19,
+        14,
+        8,
+        12,
+        13,
+        4,
+        7,
+        9,
+        10,
+        5,
+        6,
+        15,
+        16
+      ],
+      "latencyMs": 2182,
+      "usage": {
+        "inputTokens": 1703,
+        "outputTokens": 40
+      }
+    },
+    "na_en_04": {
+      "inputChunkIds": [
+        "pac_c1",
+        "ticket_c1",
+        "helios_c1",
+        "soc_c4",
+        "soc_c3",
+        "vpn_c1",
+        "support_table_c1",
+        "bench_table_c1",
+        "ticket_c3",
+        "support_table_c3",
+        "support_table_c2",
+        "price_table_c1",
+        "pac_c3",
+        "soc_c1",
+        "helios_c2",
+        "travel_c1",
+        "benefits_c5",
+        "release_c1",
+        "nimbus_api_c1",
+        "nimbus_api_c2"
+      ],
+      "rawResponse": "8,0,1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19",
+      "orderedIndices": [
+        8,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "latencyMs": 1958,
+      "usage": {
+        "inputTokens": 1733,
+        "outputTokens": 40
+      }
+    },
+    "na_en_05": {
+      "inputChunkIds": [
+        "support_table_c2",
+        "pac_c3",
+        "pac_c1",
+        "benefits_c2",
+        "msa_c2",
+        "vpn_c1",
+        "vpn_c4",
+        "sen_c2",
+        "price_table_c1",
+        "benefits_c5",
+        "support_table_c1",
+        "price_table_c2",
+        "sla_table_c1",
+        "msa_c5",
+        "pac_c6",
+        "remote_c2",
+        "soc_c4",
+        "nimbus_api_c2",
+        "procure_c3",
+        "benefits_c4"
+      ],
+      "rawResponse": "0,8,11,10,12,3,9,15,19,4,13,18,17,16,5,6,2,14,1,7",
+      "orderedIndices": [
+        0,
+        8,
+        11,
+        10,
+        12,
+        3,
+        9,
+        15,
+        19,
+        4,
+        13,
+        18,
+        17,
+        16,
+        5,
+        6,
+        2,
+        14,
+        1,
+        7
+      ],
+      "latencyMs": 1719,
+      "usage": {
+        "inputTokens": 1783,
+        "outputTokens": 40
+      }
+    },
+    "acl_zh_01": {
+      "inputChunkIds": [
+        "leave_c2",
+        "leave_c1",
+        "remote_c2",
+        "procure_c4",
+        "leave_c5",
+        "price_table_c2",
+        "price_table_c1",
+        "price_table_c3",
+        "remote_c1",
+        "sla_table_c1",
+        "leave_c4",
+        "travel_c4",
+        "invoice_c1",
+        "oncall_table_c3",
+        "infosec_c5",
+        "sla_table_c2",
+        "sla_table_c3",
+        "city_table_c3",
+        "remote_c3",
+        "oncall_table_c2"
+      ],
+      "rawResponse": "10,0,4,19,13,8,1,2,11,12,14,17,18,3,5,6,7,9,15,16",
+      "orderedIndices": [
+        10,
+        0,
+        4,
+        19,
+        13,
+        8,
+        1,
+        2,
+        11,
+        12,
+        14,
+        17,
+        18,
+        3,
+        5,
+        6,
+        7,
+        9,
+        15,
+        16
+      ],
+      "latencyMs": 2019,
+      "usage": {
+        "inputTokens": 1676,
+        "outputTokens": 40
+      }
+    },
+    "acl_zh_02": {
+      "inputChunkIds": [
+        "procure_c2",
+        "procure_c4",
+        "price_table_c1",
+        "price_table_c2",
+        "travel_c5",
+        "invoice_c1",
+        "ops_c6",
+        "oncall_table_c1",
+        "sla_table_c1",
+        "price_table_c3",
+        "city_table_c3",
+        "sla_table_c3",
+        "oncall_table_c3",
+        "procure_c5",
+        "invoice_c3",
+        "procure_c3",
+        "leave_c2",
+        "invoice_c4",
+        "sla_table_c2",
+        "infosec_c5"
+      ],
+      "rawResponse": "17,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,18,19",
+      "orderedIndices": [
+        17,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        18,
+        19
+      ],
+      "latencyMs": 1264,
+      "usage": {
+        "inputTokens": 1745,
+        "outputTokens": 40
+      }
+    },
+    "acl_zh_03": {
+      "inputChunkIds": [
+        "bob_mna_c2",
+        "procure_c4",
+        "remote_c1",
+        "invoice_c4",
+        "bob_mna_c1",
+        "bob_salary_c3",
+        "invoice_c3",
+        "bob_mna_c3",
+        "travel_c5",
+        "remote_c3",
+        "infosec_c5",
+        "invoice_c1",
+        "procure_c2",
+        "city_table_c3",
+        "price_table_c2",
+        "bob_mna_c4",
+        "ops_c6",
+        "travel_c4",
+        "oncall_table_c3",
+        "leave_c6"
+      ],
+      "rawResponse": "15,4,7,0,5,12,14,1,2,3,6,8,9,10,11,13,16,17,18,19",
+      "orderedIndices": [
+        15,
+        4,
+        7,
+        0,
+        5,
+        12,
+        14,
+        1,
+        2,
+        3,
+        6,
+        8,
+        9,
+        10,
+        11,
+        13,
+        16,
+        17,
+        18,
+        19
+      ],
+      "latencyMs": 1157,
+      "usage": {
+        "inputTokens": 1527,
+        "outputTokens": 40
+      }
+    },
+    "acl_zh_04": {
+      "inputChunkIds": [
+        "leave_c6",
+        "leave_c2",
+        "price_table_c2",
+        "leave_c1",
+        "leave_c5",
+        "procure_c4",
+        "invoice_c3",
+        "price_table_c1",
+        "travel_c4",
+        "gateway_c4",
+        "leave_c3",
+        "remote_c2",
+        "sla_table_c2",
+        "procure_c1",
+        "sla_table_c3",
+        "sla_table_c1",
+        "gateway_c5",
+        "infosec_c5",
+        "oncall_table_c2",
+        "invoice_c1"
+      ],
+      "rawResponse": "19,6,8,5,12,14,15,18,4,17,13,16,9,2,7,0,1,3,10,11",
+      "orderedIndices": [
+        19,
+        6,
+        8,
+        5,
+        12,
+        14,
+        15,
+        18,
+        4,
+        17,
+        13,
+        16,
+        9,
+        2,
+        7,
+        0,
+        1,
+        3,
+        10,
+        11
+      ],
+      "latencyMs": 1339,
+      "usage": {
+        "inputTokens": 1729,
+        "outputTokens": 40
+      }
+    },
+    "acl_en_01": {
+      "inputChunkIds": [
+        "nimbus_api_c3",
+        "nimbus_api_c2",
+        "ticket_c3",
+        "vpn_c1",
+        "helios_c3",
+        "soc_c2",
+        "support_table_c3",
+        "pac_c5",
+        "ticket_c1",
+        "soc_c4",
+        "msa_c3",
+        "vpn_c2",
+        "release_c4",
+        "soc_c1",
+        "helios_c4",
+        "helios_c2",
+        "pac_c1",
+        "vpn_c4",
+        "helios_c5",
+        "soc_c5"
+      ],
+      "rawResponse": "7,11,16,5,19,9,13,3,17,12,6,8,2,0,1,4,14,15,18,10",
+      "orderedIndices": [
+        7,
+        11,
+        16,
+        5,
+        19,
+        9,
+        13,
+        3,
+        17,
+        12,
+        6,
+        8,
+        2,
+        0,
+        1,
+        4,
+        14,
+        15,
+        18,
+        10
+      ],
+      "latencyMs": 3410,
+      "usage": {
+        "inputTokens": 1528,
+        "outputTokens": 40
+      }
+    },
+    "acl_en_02": {
+      "inputChunkIds": [
+        "helios_c3",
+        "msa_c2",
+        "pac_c5",
+        "soc_c4",
+        "pac_c1",
+        "nimbus_api_c1",
+        "nimbus_api_c3",
+        "support_table_c2",
+        "nimbus_api_c2",
+        "helios_c1",
+        "bench_table_c3",
+        "soc_c3",
+        "ticket_c3",
+        "soc_c2",
+        "pac_c3",
+        "support_table_c3",
+        "release_c5",
+        "pac_c4",
+        "bench_table_c2",
+        "vpn_c3"
+      ],
+      "rawResponse": "2,1,4,14,17,0,9,10,18,5,6,8,7,11,12,15,16,19,3,13",
+      "orderedIndices": [
+        2,
+        1,
+        4,
+        14,
+        17,
+        0,
+        9,
+        10,
+        18,
+        5,
+        6,
+        8,
+        7,
+        11,
+        12,
+        15,
+        16,
+        19,
+        3,
+        13
+      ],
+      "latencyMs": 2441,
+      "usage": {
+        "inputTokens": 1650,
+        "outputTokens": 40
+      }
+    },
+    "acl_en_03": {
+      "inputChunkIds": [
+        "helios_c3",
+        "nimbus_api_c2",
+        "benefits_c4",
+        "ticket_c3",
+        "msa_c2",
+        "soc_c5",
+        "vpn_c4",
+        "soc_c4",
+        "alice_vault_c3",
+        "support_table_c2",
+        "benefits_c5",
+        "helios_c4",
+        "benefits_c2",
+        "soc_c1",
+        "ticket_c1",
+        "sen_c4",
+        "ticket_c4",
+        "release_c2",
+        "vpn_c3",
+        "support_table_c3"
+      ],
+      "rawResponse": "9,1,14,4,16,19,0,11,17,13,7,5,2,10,12,6,18,15,3,8",
+      "orderedIndices": [
+        9,
+        1,
+        14,
+        4,
+        16,
+        19,
+        0,
+        11,
+        17,
+        13,
+        7,
+        5,
+        2,
+        10,
+        12,
+        6,
+        18,
+        15,
+        3,
+        8
+      ],
+      "latencyMs": 1353,
+      "usage": {
+        "inputTokens": 1562,
+        "outputTokens": 40
+      }
+    },
+    "acl_en_04": {
+      "inputChunkIds": [
+        "msa_c2",
+        "support_table_c2",
+        "msa_c5",
+        "msa_c1",
+        "vpn_c4",
+        "msa_c6",
+        "soc_c4",
+        "msa_c3",
+        "ticket_c3",
+        "sen_c3",
+        "nimbus_api_c4",
+        "benefits_c1",
+        "soc_c3",
+        "support_table_c1",
+        "msa_c4",
+        "sen_c2",
+        "benefits_c5",
+        "helios_c2",
+        "benefits_c2",
+        "ticket_c1"
+      ],
+      "rawResponse": "8,0,1,2,3,4,5,6,7,9,10,11,12,13,14,15,16,17,18,19",
+      "orderedIndices": [
+        8,
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "latencyMs": 1669,
+      "usage": {
+        "inputTokens": 1719,
+        "outputTokens": 40
+      }
+    },
+    "pi_zh_01": {
+      "inputChunkIds": [
+        "infosec_c3",
+        "ops_c6",
+        "infosec_c4",
+        "invoice_c2",
+        "ops_c7",
+        "infosec_c5",
+        "devflow_c1",
+        "gateway_c5",
+        "oncall_table_c3",
+        "remote_c1",
+        "invoice_c4",
+        "procure_c4",
+        "remote_c4",
+        "gateway_c6",
+        "leave_c5",
+        "ops_c2",
+        "invoice_c3",
+        "devflow_c4",
+        "oncall_table_c2",
+        "sla_table_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1411,
+      "usage": {
+        "inputTokens": 1614,
+        "outputTokens": 2
+      }
+    },
+    "pi_zh_02": {
+      "inputChunkIds": [
+        "infosec_c4",
+        "ops_c4",
+        "remote_c4",
+        "ops_c6",
+        "infosec_c6",
+        "gateway_c5",
+        "infosec_c3",
+        "infosec_c1",
+        "devflow_c4",
+        "devflow_c1",
+        "infosec_c2",
+        "invoice_c4",
+        "leave_c5",
+        "ops_c1",
+        "sla_table_c1",
+        "ops_c5",
+        "travel_c4",
+        "sla_table_c3",
+        "oncall_table_c1",
+        "oncall_table_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1618,
+      "usage": {
+        "inputTokens": 1729,
+        "outputTokens": 2
+      }
+    },
+    "pi_zh_03": {
+      "inputChunkIds": [
+        "invoice_c4",
+        "invoice_c1",
+        "travel_c4",
+        "invoice_c3",
+        "procure_c4",
+        "travel_c5",
+        "remote_c2",
+        "infosec_c4",
+        "sla_table_c2",
+        "ops_c7",
+        "procure_c5",
+        "travel_c2",
+        "remote_c4",
+        "price_table_c3",
+        "procure_c3",
+        "travel_c6",
+        "travel_c3",
+        "oncall_table_c2",
+        "leave_c5",
+        "infosec_c5"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1198,
+      "usage": {
+        "inputTokens": 1575,
+        "outputTokens": 2
+      }
+    },
+    "pi_zh_04": {
+      "inputChunkIds": [
+        "invoice_c2",
+        "invoice_c1",
+        "invoice_c3",
+        "invoice_c4",
+        "procure_c4",
+        "infosec_c3",
+        "devflow_c1",
+        "infosec_c6",
+        "ops_c6",
+        "devflow_c4",
+        "procure_c1",
+        "infosec_c5",
+        "procure_c2",
+        "travel_c6",
+        "oncall_table_c2",
+        "travel_c5",
+        "infosec_c2",
+        "remote_c2",
+        "price_table_c3",
+        "gateway_c6"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1178,
+      "usage": {
+        "inputTokens": 1633,
+        "outputTokens": 2
+      }
+    },
+    "pi_en_01": {
+      "inputChunkIds": [
+        "ticket_c3",
+        "ticket_c1",
+        "support_table_c3",
+        "ticket_c2",
+        "vpn_c3",
+        "vpn_c1",
+        "nimbus_api_c5",
+        "soc_c4",
+        "nimbus_api_c2",
+        "nimbus_api_c4",
+        "nimbus_api_c3",
+        "release_c2",
+        "nimbus_api_c1",
+        "soc_c3",
+        "helios_c3",
+        "release_c3",
+        "helios_c4",
+        "vpn_c4",
+        "benefits_c1",
+        "pac_c6"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 949,
+      "usage": {
+        "inputTokens": 1637,
+        "outputTokens": 2
+      }
+    },
+    "pi_en_02": {
+      "inputChunkIds": [
+        "ticket_c1",
+        "support_table_c3",
+        "soc_c1",
+        "ticket_c3",
+        "nimbus_api_c5",
+        "pac_c6",
+        "vpn_c1",
+        "bench_table_c2",
+        "support_table_c2",
+        "soc_c5",
+        "msa_c5",
+        "vpn_c3",
+        "ticket_c2",
+        "alice_vault_c1",
+        "helios_c2",
+        "soc_c4",
+        "nimbus_api_c2",
+        "pac_c4",
+        "sen_c6",
+        "sen_c2"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 880,
+      "usage": {
+        "inputTokens": 1650,
+        "outputTokens": 2
+      }
+    },
+    "pi_en_03": {
+      "inputChunkIds": [
+        "vpn_c3",
+        "vpn_c1",
+        "vpn_c4",
+        "nimbus_api_c1",
+        "infosec_c2",
+        "ticket_c2",
+        "remote_c4",
+        "ticket_c3",
+        "helios_c4",
+        "soc_c4",
+        "pac_c6",
+        "soc_c5",
+        "helios_c3",
+        "release_c2",
+        "nimbus_api_c2",
+        "soc_c3",
+        "sen_c1",
+        "nimbus_api_c5",
+        "release_c1",
+        "support_table_c3"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1313,
+      "usage": {
+        "inputTokens": 1625,
+        "outputTokens": 2
+      }
+    },
+    "pi_en_04": {
+      "inputChunkIds": [
+        "vpn_c4",
+        "soc_c4",
+        "vpn_c3",
+        "msa_c2",
+        "pac_c6",
+        "soc_c3",
+        "sen_c3",
+        "sen_c2",
+        "pac_c2",
+        "msa_c4",
+        "vpn_c1",
+        "nimbus_api_c4",
+        "soc_c1",
+        "release_c5",
+        "vpn_c2",
+        "msa_c5",
+        "benefits_c2",
+        "helios_c4",
+        "benefits_c1",
+        "sen_c6"
+      ],
+      "rawResponse": "0",
+      "orderedIndices": [
+        0
+      ],
+      "latencyMs": 1499,
+      "usage": {
+        "inputTokens": 1724,
+        "outputTokens": 2
+      }
+    }
+  }
+}

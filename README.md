@@ -236,6 +236,20 @@ pnpm test:e2e                          # Playwright 根套件（前端套件：p
 - schema 变更必须用 `npx prisma migrate dev --name <desc>` 生成迁移（CI 有漂移检查）；新增环境变量需同步 `.env.example`。
 - API 错误响应统一 `{ error, code }`：服务端用 `src/lib/http/errors.ts` 的 `apiError()` / `apiUnauthorized()` 等构造，错误码目录在 `packages/shared/src/errors.ts`（文案在 `apiError.*`，中英各一份）；前端 `localizeApiError()` 按 code / HTTP 状态本地化，英文界面不再回显服务端中文 `error`。
 
+## 📏 离线评测
+
+仓库内置可复现、**离线零网络**的检索质量、ACL 隔离与提示注入评测套件（`evals/`，详细口径与限制见 [evals/README.md](evals/README.md)）：
+
+```bash
+pnpm eval:offline                 # 本地复算 7 组指标并刷新 evals/results/latest.{json,md}（无需 API key）
+npx tsx evals/run.ts --check       # 与提交的基准结果比对确定性指标漂移（1e-6）并强制校验零越权泄漏
+```
+
+- **语料**：30 篇合成/真实解析 PDF 文档、135 个 chunk、84 条黄金查询（`semantic` 28、`table` 14、`pdf_structured` 14、`no_answer` 12、`cross_acl` 8、`prompt_injection` 8），向量来自真实预训练 `intfloat/multilingual-e5-base`（768 维，非哈希向量）。
+- **离线实测（52 条有答案项）**：7 组 `cross_acl_leak_count` 全为 0；Recall@10 在本小规模语料上饱和为 1.0000，排序指标更能区分方案——MRR 为 `bm25` 0.9336、`vector` 0.9714、`hybrid` 0.9805、`hybrid_rewrite` 0.9883、`hybrid_rerank` 1.0000（但重排器丢弃未列出的候选，平均只返回 4.20 条）。
+- **GraphRAG 结论**：`graph_on` 相比 `graph_off` 的 Recall/MRR/nDCG 增量均为 0（仅重排 2 条列表的内部顺序、未改变 GT 位置），支持维持默认 `graphRag: false`。
+- **真实在线流式归档（一次性录制，离线报告直接引用，不重打网络）**：`sensenova-6.9-flash` 在 36 条代表性查询上 36/36 成功，TTFT p50 2591.45 ms / p95 4569.37 ms，平均 token 用量 input 584.47 / output 100.64，参考定价估算成本合计约 $0.00533；真实拒答准确率 1.0000（24 有答案 + 12 无答案/越权），6 次注入测试中 4 次上下文含注入载荷但 0 次命中 canary。默认不启用 CI Recall 阈值硬门禁，只提供漂移与零泄漏校验。
+
 ## 📄 文档
 
 - **API 文档**：启动后访问 `/docs`（Swagger UI），原始规范为 `GET /api/openapi.json`。注意口径：OpenAPI 文档化的是公开 API 子集（`src/lib/openapi/spec.ts` 中 7 个 path），不是全部内部接口——仓库内部 `/api` 的 route handler 实测为 98 个（`git ls-files 'src/app/api/**/route.ts' | wc -l`），前端页面与内部管理均走这套内部路由。

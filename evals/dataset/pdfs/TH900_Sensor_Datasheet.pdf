@@ -1,0 +1,80 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1065 >>
+stream
+BT /F2 12 Tf 54 735 Td (Section 1.2 Operating Environment \(Page 1 of 3\)) Tj ET
+BT /F1 10.5 Tf 54 720 Td (The TH-900 industrial temperature probe operates continuously in ambient temperatures from -40 degrees C to) Tj ET
+BT /F1 10.5 Tf 54 705 Td (+85 degrees C. Non-condensing relative humidity tolerance spans 0 to 95 percent. Storage temperature range) Tj ET
+BT /F1 10.5 Tf 54 690 Td (when powered off is -40 degrees C to +90 degrees C. Above +75 degrees C ambient, derate accuracy specifications.) Tj ET
+BT /F2 12 Tf 54 675 Td (Section 1.6 Ingress Protection Rating) Tj ET
+BT /F1 10.5 Tf 54 660 Td (The stainless-steel probe housing and factory-sealed cable gland carry an IP67 ingress protection rating under) Tj ET
+BT /F1 10.5 Tf 54 645 Td (IEC 60529. IP67 permits temporary immersion in fresh water at a depth of 1 meter for up to 30 minutes; it is) Tj ET
+BT /F1 10.5 Tf 54 630 Td (not rated for continuous submersion or high-pressure hot water washdown.) Tj ET
+BT /F1 10.5 Tf 54 615 Td (Engineering reference datasheet TH900-DS rev 2.6 - page 1 of 3.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 826 >>
+stream
+BT /F2 12 Tf 54 735 Td (Section 2.4 Power Supply Requirements \(Page 2 of 3\)) Tj ET
+BT /F1 10.5 Tf 54 720 Td (Nominal supply voltage is 24V DC. The accepted operating input voltage range is 19.2V DC to 28.8V DC.) Tj ET
+BT /F1 10.5 Tf 54 705 Td (Maximum steady-state power consumption is 1.8W. Reverse polarity protection tolerates up to -30V DC for 60 seconds.) Tj ET
+BT /F2 12 Tf 54 690 Td (Section 3.2 Modbus RTU Defaults) Tj ET
+BT /F1 10.5 Tf 54 675 Td (Factory default RS-485 communication parameters are baud rate 38400, parity even, 1 stop bit \(8E1\), and Modbus) Tj ET
+BT /F1 10.5 Tf 54 660 Td (slave address 17. Supported baud rates are 9600, 19200, 38400, and 57600. Address range is configurable from 1 to 247.) Tj ET
+BT /F1 10.5 Tf 54 645 Td (Engineering reference datasheet TH900-DS rev 2.6 - page 2 of 3.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 1058 >>
+stream
+BT /F2 12 Tf 54 735 Td (Section 4.1 Measurement Accuracy \(Page 3 of 3\)) Tj ET
+BT /F1 10.5 Tf 54 720 Td (Within the compensated temperature window of -10 degrees C to +50 degrees C, the sensor achieves a measurement) Tj ET
+BT /F1 10.5 Tf 54 705 Td (accuracy of plus or minus 0.15 degrees C after factory calibration. Outside this window up to +85 degrees C,) Tj ET
+BT /F1 10.5 Tf 54 690 Td (maximum permissible error expands linearly to plus or minus 0.35 degrees C.) Tj ET
+BT /F2 12 Tf 54 675 Td (Section 5.3 Calibration and Warranty) Tj ET
+BT /F1 10.5 Tf 54 660 Td (Recommended field calibration interval is every 18 months under normal industrial duty, shortened to 6 months) Tj ET
+BT /F1 10.5 Tf 54 645 Td (for food-grade thermal processing. Standard hardware warranty covers manufacturing defects for 42 months from) Tj ET
+BT /F1 10.5 Tf 54 630 Td (the invoice ship date; probe tip damage from mechanical impact is excluded.) Tj ET
+BT /F1 10.5 Tf 54 615 Td (End of datasheet TH900-DS rev 2.6 - contact applications engineering for custom ranges.) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000462 00000 n 
+0000001579 00000 n 
+0000001715 00000 n 
+0000002592 00000 n 
+0000002729 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+3840
+%%EOF

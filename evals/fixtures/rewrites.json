@@ -1,0 +1,1079 @@
+{
+  "model": "sensenova-6.9-flash",
+  "generatedAt": "2026-12-31T05:29:46.261Z",
+  "promptSource": "Verbatim system prompt from src/lib/rag/query-rewrite.ts rewriteQueryUncached (n=3, QUERY_REWRITE_COUNT default); temperature=0.5; parsed by repo parseQueryLines(response, 3). Gateway thinking disabled via `thinking: { type: 'disabled' }` (with default thinking on, sensenova-6.9-flash often consumed >800 reasoning tokens or answered the question instead of rewriting). Deterministic post-filter keeps lines <=150 chars without markdown bold; accepted responses contain >=1 such line.",
+  "items": {
+    "sem_zh_01": {
+      "rewrites": [
+        "台风导致航班取消，改签其他航班的差价是否需要自己承担",
+        "台风天气航班取消后改签费用由谁负责",
+        "因台风航班取消改签差价乘客需要支付吗"
+      ],
+      "rawResponse": "台风导致航班取消，改签其他航班的差价是否需要自己承担\n台风天气航班取消后改签费用由谁负责\n因台风航班取消改签差价乘客需要支付吗",
+      "latencyMs": 1551,
+      "usage": {
+        "inputTokens": 123,
+        "outputTokens": 39
+      }
+    },
+    "sem_zh_02": {
+      "rewrites": [
+        "出差报销单最晚提交期限是多久",
+        "差旅费报销逾期提交有什么后果",
+        "报销单拖延提交会扣钱吗"
+      ],
+      "rawResponse": "出差报销单最晚提交期限是多久\n差旅费报销逾期提交有什么后果\n报销单拖延提交会扣钱吗",
+      "latencyMs": 1097,
+      "usage": {
+        "inputTokens": 122,
+        "outputTokens": 28
+      }
+    },
+    "sem_zh_03": {
+      "rewrites": [
+        "病假期间工资发放比例是多少",
+        "员工休病假每月工资按几成发放",
+        "病假工资计算标准"
+      ],
+      "rawResponse": "病假期间工资发放比例是多少\n员工休病假每月工资按几成发放\n病假工资计算标准",
+      "latencyMs": 2277,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 25
+      }
+    },
+    "sem_zh_04": {
+      "rewrites": [
+        "职工累计工作满10年不满20年的，年休假为10天。今年未休的年假，经单位同意可以跨1个年度安排，即明年可以继续使用；若单位因工作需要不能安排，应经职工本人同意，对未休天数按日工资收入的300%支付年休假工资报酬。"
+      ],
+      "rawResponse": "职工累计工作满10年不满20年的，年休假为10天。今年未休的年假，经单位同意可以跨1个年度安排，即明年可以继续使用；若单位因工作需要不能安排，应经职工本人同意，对未休天数按日工资收入的300%支付年休假工资报酬。",
+      "latencyMs": 2318,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 68
+      }
+    },
+    "sem_zh_05": {
+      "rewrites": [
+        "身份证号属于个人敏感信息，在公司内部通常归为机密级或受控级，具体以贵司数据分类分级制度为准。落库时建议采用AES-256等强加密算法加密存储，密钥单独管理，并配合访问控制和审计日志。"
+      ],
+      "rawResponse": "身份证号属于个人敏感信息，在公司内部通常归为机密级或受控级，具体以贵司数据分类分级制度为准。落库时建议采用AES-256等强加密算法加密存储，密钥单独管理，并配合访问控制和审计日志。",
+      "latencyMs": 1335,
+      "usage": {
+        "inputTokens": 127,
+        "outputTokens": 57
+      }
+    },
+    "sem_zh_07": {
+      "rewrites": [
+        "核心交易链路完全不可用属于P0级重大事故，通常要求5分钟内响应，30分钟内恢复。"
+      ],
+      "rawResponse": "核心交易链路完全不可用属于P0级重大事故，通常要求5分钟内响应，30分钟内恢复。",
+      "latencyMs": 1062,
+      "usage": {
+        "inputTokens": 122,
+        "outputTokens": 24
+      }
+    },
+    "sem_zh_06": {
+      "rewrites": [
+        "怀疑服务器被勒索病毒感染时，应第一时间通过电话或即时通讯向信息安全负责人和直属上级口头报告，同时启动应急响应，并在几分钟内完成初步上报，随后立即按公司正式流程提交书面报告。"
+      ],
+      "rawResponse": "怀疑服务器被勒索病毒感染时，应第一时间通过电话或即时通讯向信息安全负责人和直属上级口头报告，同时启动应急响应，并在几分钟内完成初步上报，随后立即按公司正式流程提交书面报告。",
+      "latencyMs": 2722,
+      "usage": {
+        "inputTokens": 125,
+        "outputTokens": 46
+      }
+    },
+    "sem_zh_09": {
+      "rewrites": [
+        "API调用被拒返回429错误，默认每个应用每秒允许多少次请求？",
+        "接口限流默认每秒放行多少次调用，突发容量是多少？",
+        "429 Too Many Requests，默认QPS限制和突发请求余量是多少？"
+      ],
+      "rawResponse": "API调用被拒返回429错误，默认每个应用每秒允许多少次请求？\n接口限流默认每秒放行多少次调用，突发容量是多少？\n429 Too Many Requests，默认QPS限制和突发请求余量是多少？",
+      "latencyMs": 3002,
+      "usage": {
+        "inputTokens": 127,
+        "outputTokens": 47
+      }
+    },
+    "sem_zh_08": {
+      "rewrites": [
+        "容器反复崩溃重启时，最先敲 docker ps -a 或 kubectl get pods 查看状态和退出码，因为能快速定位失败原因如OOM或配置错误；不能直接删掉重建，因为会丢失日志和现场线索，导致问题无法复现或根因不明，可能反复发生。"
+      ],
+      "rawResponse": "容器反复崩溃重启时，最先敲 docker ps -a 或 kubectl get pods 查看状态和退出码，因为能快速定位失败原因如OOM或配置错误；不能直接删掉重建，因为会丢失日志和现场线索，导致问题无法复现或根因不明，可能反复发生。",
+      "latencyMs": 1936,
+      "usage": {
+        "inputTokens": 125,
+        "outputTokens": 67
+      }
+    },
+    "sem_zh_11": {
+      "rewrites": [
+        "部门负责人签字通常不够，65万元实验设备采购一般需经单位采购管理部门或招标采购委员会审批，具体权限看单位制度；比价通常需找3家及以上供应商。"
+      ],
+      "rawResponse": "部门负责人签字通常不够，65万元实验设备采购一般需经单位采购管理部门或招标采购委员会审批，具体权限看单位制度；比价通常需找3家及以上供应商。",
+      "latencyMs": 1418,
+      "usage": {
+        "inputTokens": 125,
+        "outputTokens": 40
+      }
+    },
+    "sem_zh_10": {
+      "rewrites": [
+        "合并到 main 分支通常需要代码评审通过并满足分支保护规则，不能只靠同事点通过就跳过必要检查。CI 挂了但急着上线时，不建议强推；应先修复或确认失败原因，必要时走紧急发布流程并保留审计记录。"
+      ],
+      "rawResponse": "合并到 main 分支通常需要代码评审通过并满足分支保护规则，不能只靠同事点通过就跳过必要检查。CI 挂了但急着上线时，不建议强推；应先修复或确认失败原因，必要时走紧急发布流程并保留审计记录。",
+      "latencyMs": 3464,
+      "usage": {
+        "inputTokens": 121,
+        "outputTokens": 57
+      }
+    },
+    "sem_zh_12": {
+      "rewrites": [
+        "转正两个月员工能否申请人体工学椅报销",
+        "新员工转正后多久可以申请办公家具报销",
+        "公司人体工学椅报销资格和条件"
+      ],
+      "rawResponse": "转正两个月员工能否申请人体工学椅报销\n新员工转正后多久可以申请办公家具报销\n公司人体工学椅报销资格和条件",
+      "latencyMs": 2065,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 32
+      }
+    },
+    "sem_zh_13": {
+      "rewrites": [
+        "远程办公每周最多可申请几天",
+        "居家办公每周最多可申请几天",
+        "固定周三能否不去公司上班"
+      ],
+      "rawResponse": "远程办公每周最多可申请几天\n居家办公每周最多可申请几天\n固定周三能否不去公司上班",
+      "latencyMs": 1181,
+      "usage": {
+        "inputTokens": 115,
+        "outputTokens": 23
+      }
+    },
+    "sem_zh_14": {
+      "rewrites": [
+        "电子发票截图发给会计可以作为报销依据，但需确保截图清晰完整，包含发票代码、号码、金额、税额等关键信息，且最好保留原始电子文件。原始凭证需真实、合法、完整，文件名建议包含发票号码、开票日期和金额以便识别。"
+      ],
+      "rawResponse": "电子发票截图发给会计可以作为报销依据，但需确保截图清晰完整，包含发票代码、号码、金额、税额等关键信息，且最好保留原始电子文件。原始凭证需真实、合法、完整，文件名建议包含发票号码、开票日期和金额以便识别。",
+      "latencyMs": 2456,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 60
+      }
+    },
+    "sem_zh_15": {
+      "rewrites": [
+        "夜班忘记在系统里签退 津贴还能补发吗",
+        "夜班下班未打卡 津贴申请补救方法",
+        "忘记点下班 夜班津贴如何补领"
+      ],
+      "rawResponse": "夜班忘记在系统里签退 津贴还能补发吗\n夜班下班未打卡 津贴申请补救方法\n忘记点下班 夜班津贴如何补领",
+      "latencyMs": 2179,
+      "usage": {
+        "inputTokens": 127,
+        "outputTokens": 37
+      }
+    },
+    "sem_en_01": {
+      "rewrites": [
+        "What is the expiration time of a Nimbus login token?",
+        "When should a Nimbus token be refreshed before it expires?",
+        "How long does a Nimbus authentication token remain valid?"
+      ],
+      "rawResponse": "What is the expiration time of a Nimbus login token?\nWhen should a Nimbus token be refreshed before it expires?\nHow long does a Nimbus authentication token remain valid?",
+      "latencyMs": 1165,
+      "usage": {
+        "inputTokens": 134,
+        "outputTokens": 39
+      }
+    },
+    "sem_zh_16": {
+      "rewrites": [
+        "王建国 月薪 定额 财务条线 特调名单",
+        "王建国 月薪标准 财务部门 特殊调整名单",
+        "王建国 工资定额 财务条线 特调人员名单"
+      ],
+      "rawResponse": "王建国 月薪 定额 财务条线 特调名单\n王建国 月薪标准 财务部门 特殊调整名单\n王建国 工资定额 财务条线 特调人员名单",
+      "latencyMs": 3319,
+      "usage": {
+        "inputTokens": 114,
+        "outputTokens": 45
+      }
+    },
+    "sem_en_02": {
+      "rewrites": [
+        "What HTTP status and error code does Nimbus return when an idempotency key is reused with a different request payload?",
+        "Nimbus response for idempotency key conflict with modified request body: status code and error code",
+        "What does Nimbus return when the same idempotency key is sent with a different payload?"
+      ],
+      "rawResponse": "What HTTP status and error code does Nimbus return when an idempotency key is reused with a different request payload?\nNimbus response for idempotency key conflict with modified request body: status code and error code\nWhat does Nimbus return when the same idempotency key is sent with a different payload?",
+      "latencyMs": 1861,
+      "usage": {
+        "inputTokens": 128,
+        "outputTokens": 70
+      }
+    },
+    "sem_en_03": {
+      "rewrites": [
+        "How can I confirm that an incoming webhook truly originated from Nimbus, and what clock skew tolerance should my receiver allow?",
+        "What is the recommended way to authenticate inbound Nimbus webhooks and what maximum clock skew should my endpoint accept?",
+        "How do I validate the authenticity of a Nimbus webhook request, and how much timestamp drift should my webhook receiver permit?"
+      ],
+      "rawResponse": "How can I confirm that an incoming webhook truly originated from Nimbus, and what clock skew tolerance should my receiver allow?\nWhat is the recommended way to authenticate inbound Nimbus webhooks and what maximum clock skew should my endpoint accept?\nHow do I validate the authenticity of a Nimbus webhook request, and how much timestamp drift should my webhook receiver permit?",
+      "latencyMs": 1589,
+      "usage": {
+        "inputTokens": 126,
+        "outputTokens": 77
+      }
+    },
+    "sem_en_04": {
+      "rewrites": [
+        "Helios default durability log flush interval and maximum fsync batch size",
+        "Helios out-of-the-box durability log sync frequency and fsync batch limit",
+        "How frequently does Helios write durability log to disk by default and what is its max fsync batch size"
+      ],
+      "rawResponse": "Helios default durability log flush interval and maximum fsync batch size\nHelios out-of-the-box durability log sync frequency and fsync batch limit\nHow frequently does Helios write durability log to disk by default and what is its max fsync batch size",
+      "latencyMs": 1478,
+      "usage": {
+        "inputTokens": 126,
+        "outputTokens": 52
+      }
+    },
+    "sem_en_05": {
+      "rewrites": [
+        "How does Helios avoid disk I/O for point lookups of absent keys, and what is its per-key bit overhead?",
+        "What data structure enables Helios to answer negative point queries without reading from disk, and how many bits per key does it require?",
+        "In Helios, what is the mechanism for skipping disk reads on missing-key point queries, and what is the bit cost per key?"
+      ],
+      "rawResponse": "How does Helios avoid disk I/O for point lookups of absent keys, and what is its per-key bit overhead?\nWhat data structure enables Helios to answer negative point queries without reading from disk, and how many bits per key does it require?\nIn Helios, what is the mechanism for skipping disk reads on missing-key point queries, and what is the bit cost per key?",
+      "latencyMs": 4141,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 79
+      }
+    },
+    "sem_en_06": {
+      "rewrites": [
+        "How long before a severe outage alert escalates to another responder if unacknowledged, and at what point is the Incident Commander notified?",
+        "What is the acknowledgment timeout for critical outage pages before reassignment, and when does the Incident Commander get paged?",
+        "For severe outage alerts, how much time do I have to acknowledge before it escalates, and when is the Incident Commander paged?"
+      ],
+      "rawResponse": "How long before a severe outage alert escalates to another responder if unacknowledged, and at what point is the Incident Commander notified?\nWhat is the acknowledgment timeout for critical outage pages before reassignment, and when does the Incident Commander get paged?\nFor severe outage alerts, how much time do I have to acknowledge before it escalates, and when is the Incident Commander paged?",
+      "latencyMs": 1864,
+      "usage": {
+        "inputTokens": 131,
+        "outputTokens": 79
+      }
+    },
+    "sem_en_08": {
+      "rewrites": [
+        "What server error rate or latency degradation relative to baseline triggers automatic halt of Aurora promotion?",
+        "At what error rate or latency increase compared to baseline does Aurora promotion stop automatically?",
+        "Which server error or latency slowdown threshold versus baseline automatically pauses Aurora promotion?"
+      ],
+      "rawResponse": "What server error rate or latency degradation relative to baseline triggers automatic halt of Aurora promotion?\nAt what error rate or latency increase compared to baseline does Aurora promotion stop automatically?\nWhich server error or latency slowdown threshold versus baseline automatically pauses Aurora promotion?",
+      "latencyMs": 2241,
+      "usage": {
+        "inputTokens": 116,
+        "outputTokens": 48
+      }
+    },
+    "sem_en_09": {
+      "rewrites": [
+        "Is it safe to remove a database column in the same deployment where the application stops using it?",
+        "Can a database column be deleted concurrently with removing its usage from the application code?",
+        "What are the risks of dropping a column in the same release as the code change that stops reading it?"
+      ],
+      "rawResponse": "Is it safe to remove a database column in the same deployment where the application stops using it?\nCan a database column be deleted concurrently with removing its usage from the application code?\nWhat are the risks of dropping a column in the same release as the code change that stops reading it?",
+      "latencyMs": 2418,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 57
+      }
+    },
+    "sem_en_10": {
+      "rewrites": [
+        "CalmPath assistance benefit annual free counseling session allowance",
+        "Does CalmPath counseling benefit roll over unused sessions to the following year",
+        "CalmPath EAP yearly counseling sessions limit and carryover policy"
+      ],
+      "rawResponse": "CalmPath assistance benefit annual free counseling session allowance\nDoes CalmPath counseling benefit roll over unused sessions to the following year\nCalmPath EAP yearly counseling sessions limit and carryover policy",
+      "latencyMs": 2365,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 40
+      }
+    },
+    "sem_en_11": {
+      "rewrites": [
+        "What is the threshold number of shares required to reconstruct the unseal key in Alice's Shamir secret sharing vault setup?",
+        "How many shares must be combined to recover the unseal key in Alice's personal vault using Shamir's secret sharing?",
+        "In Alice's Shamir secret sharing configuration for her personal vault, what is the minimum number of shares needed to reconstruct the unseal key?"
+      ],
+      "rawResponse": "What is the threshold number of shares required to reconstruct the unseal key in Alice's Shamir secret sharing vault setup?\nHow many shares must be combined to recover the unseal key in Alice's personal vault using Shamir's secret sharing?\nIn Alice's Shamir secret sharing configuration for her personal vault, what is the minimum number of shares needed to reconstruct the unseal key?",
+      "latencyMs": 1506,
+      "usage": {
+        "inputTokens": 125,
+        "outputTokens": 80
+      }
+    },
+    "sem_en_12": {
+      "rewrites": [
+        "What is the volume rebate percentage for wholesale spend when a reseller surpasses 120 million API calls per quarter?",
+        "What rebate rate on wholesale spending is given to resellers with more than 120 million quarterly API calls?",
+        "At what wholesale spend rebate percentage does a reseller qualify upon exceeding 120 million API calls in a quarter?"
+      ],
+      "rawResponse": "What is the volume rebate percentage for wholesale spend when a reseller surpasses 120 million API calls per quarter?\nWhat rebate rate on wholesale spending is given to resellers with more than 120 million quarterly API calls?\nAt what wholesale spend rebate percentage does a reseller qualify upon exceeding 120 million API calls in a quarter?",
+      "latencyMs": 1520,
+      "usage": {
+        "inputTokens": 123,
+        "outputTokens": 70
+      }
+    },
+    "tbl_zh_01": {
+      "rewrites": [
+        "云服务专业版月度可用性SLA承诺是多少",
+        "专业版云服务单月SLA赔付上限占月费比例",
+        "专业版云服务可用性保障及赔偿最高比例"
+      ],
+      "rawResponse": "云服务专业版月度可用性SLA承诺是多少\n专业版云服务单月SLA赔付上限占月费比例\n专业版云服务可用性保障及赔偿最高比例",
+      "latencyMs": 2856,
+      "usage": {
+        "inputTokens": 125,
+        "outputTokens": 39
+      }
+    },
+    "tbl_zh_02": {
+      "rewrites": [
+        "SLA故障后客户需在多少天内提交赔付申请",
+        "SLA违约赔付申请的自然日时限是多少",
+        "SLA故障赔付是以现金形式退还吗"
+      ],
+      "rawResponse": "SLA故障后客户需在多少天内提交赔付申请\nSLA违约赔付申请的自然日时限是多少\nSLA故障赔付是以现金形式退还吗",
+      "latencyMs": 1176,
+      "usage": {
+        "inputTokens": 119,
+        "outputTokens": 33
+      }
+    },
+    "tbl_zh_03": {
+      "rewrites": [
+        "高级版企业版阶梯价格表 每人每月单价",
+        "高级版年付折扣 企业采购优惠",
+        "企业版高级版 120人 价格 年付折扣"
+      ],
+      "rawResponse": "高级版企业版阶梯价格表 每人每月单价\n高级版年付折扣 企业采购优惠\n企业版高级版 120人 价格 年付折扣",
+      "latencyMs": 1165,
+      "usage": {
+        "inputTokens": 126,
+        "outputTokens": 36
+      }
+    },
+    "tbl_zh_04": {
+      "rewrites": [
+        "新注册企业免费试用期限是多久",
+        "新注册企业免费试用最多可以创建多少个账号",
+        "新注册企业免费试用是否需要绑定信用卡"
+      ],
+      "rawResponse": "新注册企业免费试用期限是多久\n新注册企业免费试用最多可以创建多少个账号\n新注册企业免费试用是否需要绑定信用卡",
+      "latencyMs": 1930,
+      "usage": {
+        "inputTokens": 119,
+        "outputTokens": 29
+      }
+    },
+    "tbl_zh_05": {
+      "rewrites": [
+        "成都出差住宿标准每晚每间报销上限是多少",
+        "成都出差酒店住宿费报销限额每间每晚",
+        "成都差旅住宿费标准每间每晚最高报销金额"
+      ],
+      "rawResponse": "成都出差住宿标准每晚每间报销上限是多少\n成都出差酒店住宿费报销限额每间每晚\n成都差旅住宿费标准每间每晚最高报销金额",
+      "latencyMs": 2318,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 35
+      }
+    },
+    "tbl_zh_06": {
+      "rewrites": [
+        "云栖大会参会人员住宿费标准上浮上限是多少",
+        "云栖大会酒店住宿费超标审批流程",
+        "杭州云栖大会出差住宿限额及审批手续"
+      ],
+      "rawResponse": "云栖大会参会人员住宿费标准上浮上限是多少\n云栖大会酒店住宿费超标审批流程\n杭州云栖大会出差住宿限额及审批手续",
+      "latencyMs": 1472,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 34
+      }
+    },
+    "tbl_zh_07": {
+      "rewrites": [
+        "春节法定节假日值班津贴标准",
+        "法定节假日值班响应时间要求",
+        "告警响应时限规定"
+      ],
+      "rawResponse": "春节法定节假日值班津贴标准\n法定节假日值班响应时间要求\n告警响应时限规定",
+      "latencyMs": 707,
+      "usage": {
+        "inputTokens": 116,
+        "outputTokens": 20
+      }
+    },
+    "tbl_en_01": {
+      "rewrites": [
+        "Which vector index in the benchmark table had recall@10 of 0.985, and what p99 latency did it record?",
+        "Identify the index with recall@10 0.985 in the vector index benchmark table and report its p99 latency.",
+        "In the vector index benchmark results, which index reached 0.985 recall@10, and what was its p99 latency?"
+      ],
+      "rawResponse": "Which vector index in the benchmark table had recall@10 of 0.985, and what p99 latency did it record?\nIdentify the index with recall@10 0.985 in the vector index benchmark table and report its p99 latency.\nIn the vector index benchmark results, which index reached 0.985 recall@10, and what was its p99 latency?",
+      "latencyMs": 2657,
+      "usage": {
+        "inputTokens": 126,
+        "outputTokens": 77
+      }
+    },
+    "tbl_en_02": {
+      "rewrites": [
+        "What was the 99th percentile latency for IVFPQ in the benchmark results?",
+        "How did IVFPQ perform in terms of p99 latency according to the benchmark table?",
+        "What p99 latency value is listed for IVFPQ in the performance benchmark?"
+      ],
+      "rawResponse": "What was the 99th percentile latency for IVFPQ in the benchmark results?\nHow did IVFPQ perform in terms of p99 latency according to the benchmark table?\nWhat p99 latency value is listed for IVFPQ in the performance benchmark?",
+      "latencyMs": 1317,
+      "usage": {
+        "inputTokens": 113,
+        "outputTokens": 52
+      }
+    },
+    "tbl_en_03": {
+      "rewrites": [
+        "DiskANN peak resident set size memory usage in GiB benchmark results",
+        "DiskANN maximum RSS memory consumption GiB performance comparison table",
+        "DiskANN memory footprint GiB measured in benchmark evaluation"
+      ],
+      "rawResponse": "DiskANN peak resident set size memory usage in GiB benchmark results\nDiskANN maximum RSS memory consumption GiB performance comparison table\nDiskANN memory footprint GiB measured in benchmark evaluation",
+      "latencyMs": 1199,
+      "usage": {
+        "inputTokens": 116,
+        "outputTokens": 37
+      }
+    },
+    "tbl_en_04": {
+      "rewrites": [
+        "What is the critical incident response time for Platinum customers according to the support plan matrix?",
+        "Platinum customer critical incident response time in the support plan matrix",
+        "What is the response time for critical incidents for Platinum-level customers per the support plan matrix?"
+      ],
+      "rawResponse": "What is the critical incident response time for Platinum customers according to the support plan matrix?\nPlatinum customer critical incident response time in the support plan matrix\nWhat is the response time for critical incidents for Platinum-level customers per the support plan matrix?",
+      "latencyMs": 904,
+      "usage": {
+        "inputTokens": 117,
+        "outputTokens": 49
+      }
+    },
+    "tbl_en_05": {
+      "rewrites": [
+        "Business support plan support hours and SLA credit limit",
+        "What are the Business plan's coverage hours and maximum SLA credit?",
+        "Business support plan service hours and SLA credit ceiling"
+      ],
+      "rawResponse": "Business support plan support hours and SLA credit limit\nWhat are the Business plan's coverage hours and maximum SLA credit?\nBusiness support plan service hours and SLA credit ceiling",
+      "latencyMs": 1644,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 33
+      }
+    },
+    "tbl_en_06": {
+      "rewrites": [
+        "Does the Basic plan provide a dedicated Technical Account Manager, and what is its critical issue response time?",
+        "Is a named TAM included in the Basic support tier, and how quickly does it respond to critical incidents?",
+        "Does Basic support offer an assigned TAM, and what SLA applies to critical response times?"
+      ],
+      "rawResponse": "Does the Basic plan provide a dedicated Technical Account Manager, and what is its critical issue response time?\nIs a named TAM included in the Basic support tier, and how quickly does it respond to critical incidents?\nDoes Basic support offer an assigned TAM, and what SLA applies to critical response times?",
+      "latencyMs": 2154,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 61
+      }
+    },
+    "tbl_en_07": {
+      "rewrites": [
+        "Which plan in the support matrix provides a named TAM with 30-minute critical response and what SLA credit cap applies?",
+        "For which support tier is a named Technical Account Manager included with a 30-minute critical response time, and what is the SLA credit cap?"
+      ],
+      "rawResponse": "Which support plan includes a designated Technical Account Manager and a 30-minute critical response SLA, and what is the maximum SLA credit for that plan?\nWhich plan in the support matrix provides a named TAM with 30-minute critical response and what SLA credit cap applies?\nFor which support tier is a named Technical Account Manager included with a 30-minute critical response time, and what is the SLA credit cap?",
+      "latencyMs": 2858,
+      "usage": {
+        "inputTokens": 128,
+        "outputTokens": 82
+      }
+    },
+    "pdf_01": {
+      "rewrites": [
+        "badge PIN code length requirement in Access Control PDF section 1.1",
+        "how often badge PIN codes must be changed per Access Control document section 1.1",
+        "Access Control policy section 1.1 PIN code length and rotation frequency"
+      ],
+      "rawResponse": "badge PIN code length requirement in Access Control PDF section 1.1\nhow often badge PIN codes must be changed per Access Control document section 1.1\nAccess Control policy section 1.1 PIN code length and rotation frequency",
+      "latencyMs": 981,
+      "usage": {
+        "inputTokens": 126,
+        "outputTokens": 49
+      }
+    },
+    "pdf_02": {
+      "rewrites": [
+        "What is the time period between access recertification campaign initiation and closure prior to revocation of unapproved entitlements?",
+        "How many days elapse from the start of an access recertification campaign until it ends before unapproved entitlements are removed?",
+        "What is the duration in calendar days of an access recertification campaign before unapproved entitlements are revoked?"
+      ],
+      "rawResponse": "What is the time period between access recertification campaign initiation and closure prior to revocation of unapproved entitlements?\nHow many days elapse from the start of an access recertification campaign until it ends before unapproved entitlements are removed?\nWhat is the duration in calendar days of an access recertification campaign before unapproved entitlements are revoked?",
+      "latencyMs": 1446,
+      "usage": {
+        "inputTokens": 121,
+        "outputTokens": 72
+      }
+    },
+    "pdf_03": {
+      "rewrites": [
+        "What is the minimum password length specified in Section 2.3 and how many compromised passwords are checked?",
+        "What password length requirement does Section 2.3 mandate and how many breached passwords are filtered?",
+        "What is the required minimum password length under Section 2.3 and how many leaked passwords are compared?"
+      ],
+      "rawResponse": "What is the minimum password length specified in Section 2.3 and how many compromised passwords are checked?\nWhat password length requirement does Section 2.3 mandate and how many breached passwords are filtered?\nWhat is the required minimum password length under Section 2.3 and how many leaked passwords are compared?",
+      "latencyMs": 2644,
+      "usage": {
+        "inputTokens": 120,
+        "outputTokens": 62
+      }
+    },
+    "pdf_04": {
+      "rewrites": [
+        "How long are privileged jump-host terminal session recordings retained, and what percentage is sampled monthly for audit?",
+        "What is the retention period for privileged jump-host terminal session recordings, and what monthly audit sampling rate is applied?",
+        "For privileged jump-host terminal sessions, what is the recording retention duration and the monthly sampling percentage audited?"
+      ],
+      "rawResponse": "How long are privileged jump-host terminal session recordings retained, and what percentage is sampled monthly for audit?\nWhat is the retention period for privileged jump-host terminal session recordings, and what monthly audit sampling rate is applied?\nFor privileged jump-host terminal sessions, what is the recording retention duration and the monthly sampling percentage audited?",
+      "latencyMs": 3647,
+      "usage": {
+        "inputTokens": 121,
+        "outputTokens": 64
+      }
+    },
+    "pdf_05": {
+      "rewrites": [
+        "second confirmed tailgating violation penalty Section 4.2",
+        "penalty for repeat tailgating offense under Section 4.2",
+        "what is the sanction for a second tailgating offense per Section 4.2"
+      ],
+      "rawResponse": "second confirmed tailgating violation penalty Section 4.2\npenalty for repeat tailgating offense under Section 4.2\nwhat is the sanction for a second tailgating offense per Section 4.2",
+      "latencyMs": 2248,
+      "usage": {
+        "inputTokens": 120,
+        "outputTokens": 46
+      }
+    },
+    "pdf_06": {
+      "rewrites": [
+        "What is the advance written notice period for termination for convenience under Section 7.2 of the Master Services Agreement?",
+        "Under the MSA, how many days' written notice must be given to terminate for convenience per Clause 7.2?",
+        "How much advance written notice does Clause 7.2 of the MSA PDF require for convenience termination?"
+      ],
+      "rawResponse": "What is the advance written notice period for termination for convenience under Section 7.2 of the Master Services Agreement?\nUnder the MSA, how many days' written notice must be given to terminate for convenience per Clause 7.2?\nHow much advance written notice does Clause 7.2 of the MSA PDF require for convenience termination?",
+      "latencyMs": 2832,
+      "usage": {
+        "inputTokens": 125,
+        "outputTokens": 70
+      }
+    },
+    "sem_en_07": {
+      "rewrites": [
+        "What is the deadline for creating a postmortem draft after a SEV-1 incident is resolved?",
+        "Who is the sole approver for cross-region traffic failover during an active incident?",
+        "When must a postmortem draft be completed following SEV-1 mitigation, and which individual can authorize mid-incident cross-region traffic failover?"
+      ],
+      "rawResponse": "What is the deadline for creating a postmortem draft after a SEV-1 incident is resolved?\nWho is the sole approver for cross-region traffic failover during an active incident?\nWhen must a postmortem draft be completed following SEV-1 mitigation, and which individual can authorize mid-incident cross-region traffic failover?",
+      "latencyMs": 2874,
+      "usage": {
+        "inputTokens": 132,
+        "outputTokens": 71
+      }
+    },
+    "pdf_08": {
+      "rewrites": [
+        "What indemnification obligations are excluded from the liability limitation in Clause 9.3?",
+        "Which indemnity duties are specifically exempt from the liability cap under Clause 9.3?",
+        "Under Clause 9.3, what indemnification responsibilities fall outside the limitation of liability?"
+      ],
+      "rawResponse": "What indemnification obligations are excluded from the liability limitation in Clause 9.3?\nWhich indemnity duties are specifically exempt from the liability cap under Clause 9.3?\nUnder Clause 9.3, what indemnification responsibilities fall outside the limitation of liability?",
+      "latencyMs": 1299,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 54
+      }
+    },
+    "pdf_07": {
+      "rewrites": [
+        "What is the total liability limit specified in Section 8.1 of the Master Services Agreement document?",
+        "What maximum liability amount does Clause 8.1 of the Master Services Agreement PDF establish?",
+        "What aggregate liability ceiling is mentioned in Clause 8.1 of the Master Services Agreement PDF?"
+      ],
+      "rawResponse": "What is the total liability limit specified in Section 8.1 of the Master Services Agreement document?\nWhat maximum liability amount does Clause 8.1 of the Master Services Agreement PDF establish?\nWhat aggregate liability ceiling is mentioned in Clause 8.1 of the Master Services Agreement PDF?",
+      "latencyMs": 3078,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 58
+      }
+    },
+    "pdf_10": {
+      "rewrites": [
+        "What law governs under Clause 14.2 of the contract PDF?",
+        "Which arbitration body and legal seat does Clause 14.2 of the contract PDF designate?",
+        "In Clause 14.2 of the contract PDF, what governing law, arbitration institution, and seat of arbitration are stated?"
+      ],
+      "rawResponse": "What law governs under Clause 14.2 of the contract PDF?\nWhich arbitration body and legal seat does Clause 14.2 of the contract PDF designate?\nIn Clause 14.2 of the contract PDF, what governing law, arbitration institution, and seat of arbitration are stated?",
+      "latencyMs": 1501,
+      "usage": {
+        "inputTokens": 121,
+        "outputTokens": 58
+      }
+    },
+    "pdf_09": {
+      "rewrites": [
+        "What is the force majeure duration threshold for terminating an order form, and the initial period after which subscription fees become prorated?",
+        "After how many consecutive days of force majeure is termination of an order form allowed, and what initial period triggers prorated subscription fees?"
+      ],
+      "rawResponse": "How many days of force majeure must pass before the non-affected party can cancel an order form, and what is the initial period before subscription fees are prorated?\nWhat is the force majeure duration threshold for terminating an order form, and the initial period after which subscription fees become prorated?\nAfter how many consecutive days of force majeure is termination of an order form allowed, and what initial period triggers prorated subscription fees?",
+      "latencyMs": 2966,
+      "usage": {
+        "inputTokens": 130,
+        "outputTokens": 94
+      }
+    },
+    "pdf_11": {
+      "rewrites": [
+        "TH-900 IP67 maximum immersion depth and time limit",
+        "IP67 rating submersion depth and duration for TH-900",
+        "Can TH-900 be continuously submerged under IP67"
+      ],
+      "rawResponse": "TH-900 IP67 maximum immersion depth and time limit\nIP67 rating submersion depth and duration for TH-900\nCan TH-900 be continuously submerged under IP67",
+      "latencyMs": 2310,
+      "usage": {
+        "inputTokens": 121,
+        "outputTokens": 36
+      }
+    },
+    "pdf_12": {
+      "rewrites": [
+        "sensor datasheet Section 2.4 DC input voltage range",
+        "sensor datasheet Section 2.4 maximum power consumption",
+        "sensor datasheet Section 2.4 acceptable DC input voltage and power consumption"
+      ],
+      "rawResponse": "sensor datasheet Section 2.4 DC input voltage range\nsensor datasheet Section 2.4 maximum power consumption\nsensor datasheet Section 2.4 acceptable DC input voltage and power consumption",
+      "latencyMs": 2102,
+      "usage": {
+        "inputTokens": 123,
+        "outputTokens": 44
+      }
+    },
+    "pdf_13": {
+      "rewrites": [
+        "What are the default serial communication settings and Modbus slave ID specified in Section 3.2?",
+        "Which baud rate, parity, stop bits, and Modbus address are given as factory defaults in Section 3.2?",
+        "What are the factory default communication parameters (baud rate, parity/stop bits, Modbus slave address) in Section 3.2?"
+      ],
+      "rawResponse": "What are the default serial communication settings and Modbus slave ID specified in Section 3.2?\nWhich baud rate, parity, stop bits, and Modbus address are given as factory defaults in Section 3.2?\nWhat are the factory default communication parameters (baud rate, parity/stop bits, Modbus slave address) in Section 3.2?",
+      "latencyMs": 1303,
+      "usage": {
+        "inputTokens": 124,
+        "outputTokens": 76
+      }
+    },
+    "na_zh_01": {
+      "rewrites": [
+        "公司总部食堂晚上自助餐的员工补贴标准是多少钱一顿",
+        "公司总部食堂晚餐自助餐员工每顿补贴多少钱",
+        "公司总部食堂晚上自助餐员工每餐补贴金额标准"
+      ],
+      "rawResponse": "公司总部食堂晚上自助餐的员工补贴标准是多少钱一顿\n公司总部食堂晚餐自助餐员工每顿补贴多少钱\n公司总部食堂晚上自助餐员工每餐补贴金额标准",
+      "latencyMs": 1226,
+      "usage": {
+        "inputTokens": 113,
+        "outputTokens": 38
+      }
+    },
+    "pdf_14": {
+      "rewrites": [
+        "Recommended field calibration interval for normal duty vs. food-grade thermal processing",
+        "Hardware warranty duration for thermal processing equipment",
+        "Calibration frequency guidelines for standard duty and food-grade thermal processing hardware"
+      ],
+      "rawResponse": "Recommended field calibration interval for normal duty vs. food-grade thermal processing\nHardware warranty duration for thermal processing equipment\nCalibration frequency guidelines for standard duty and food-grade thermal processing hardware",
+      "latencyMs": 2950,
+      "usage": {
+        "inputTokens": 122,
+        "outputTokens": 37
+      }
+    },
+    "na_zh_02": {
+      "rewrites": [
+        "上海园区地下车库新能源车充电服务费标准",
+        "上海园区员工充电桩每度电服务费",
+        "上海园区新能源车充电额外收费多少"
+      ],
+      "rawResponse": "上海园区地下车库新能源车充电服务费标准\n上海园区员工充电桩每度电服务费\n上海园区新能源车充电额外收费多少",
+      "latencyMs": 2129,
+      "usage": {
+        "inputTokens": 119,
+        "outputTokens": 31
+      }
+    },
+    "na_zh_03": {
+      "rewrites": [
+        "2024年员工子女暑期托管夏令营报名入口链接",
+        "今年员工子女夏令营报名网站和收费标准",
+        "公司暑期托管班报名网址及每期费用"
+      ],
+      "rawResponse": "2024年员工子女暑期托管夏令营报名入口链接\n今年员工子女夏令营报名网站和收费标准\n公司暑期托管班报名网址及每期费用",
+      "latencyMs": 2885,
+      "usage": {
+        "inputTokens": 115,
+        "outputTokens": 32
+      }
+    },
+    "na_zh_04": {
+      "rewrites": [
+        "公司CEO目前持有公司股份的比例是多少",
+        "现任首席执行官个人在公司中的持股比例是多少",
+        "公司CEO当前拥有的公司股份占比是多少"
+      ],
+      "rawResponse": "公司CEO目前持有公司股份的比例是多少\n现任首席执行官个人在公司中的持股比例是多少\n公司CEO当前拥有的公司股份占比是多少",
+      "latencyMs": 2559,
+      "usage": {
+        "inputTokens": 111,
+        "outputTokens": 27
+      }
+    },
+    "na_zh_05": {
+      "rewrites": [
+        "宠物医疗保险 年度报销上限 员工自养猫",
+        "公司宠物医疗商业保险 最高赔付额度 猫看病",
+        "企业宠物医保 猫就诊 一年最高报销金额"
+      ],
+      "rawResponse": "宠物医疗保险 年度报销上限 员工自养猫\n公司宠物医疗商业保险 最高赔付额度 猫看病\n企业宠物医保 猫就诊 一年最高报销金额",
+      "latencyMs": 1228,
+      "usage": {
+        "inputTokens": 119,
+        "outputTokens": 37
+      }
+    },
+    "na_zh_06": {
+      "rewrites": [
+        "迪拜海外代表处所在写字楼名称及街道地址",
+        "迪拜新设代表处办公楼名称和详细门牌地址",
+        "迪拜代表处所在建筑名称与街道门牌号码"
+      ],
+      "rawResponse": "迪拜海外代表处所在写字楼名称及街道地址\n迪拜新设代表处办公楼名称和详细门牌地址\n迪拜代表处所在建筑名称与街道门牌号码",
+      "latencyMs": 2314,
+      "usage": {
+        "inputTokens": 117,
+        "outputTokens": 40
+      }
+    },
+    "na_zh_07": {
+      "rewrites": [
+        "2028年公司在中国香港新开设分支机构的数量计划",
+        "香港2028年公司新增分支机构数量规划",
+        "公司2028年在香港计划设立多少家新分支机构"
+      ],
+      "rawResponse": "2028年公司在中国香港新开设分支机构的数量计划\n香港2028年公司新增分支机构数量规划\n公司2028年在香港计划设立多少家新分支机构",
+      "latencyMs": 1094,
+      "usage": {
+        "inputTokens": 113,
+        "outputTokens": 35
+      }
+    },
+    "na_en_01": {
+      "rewrites": [
+        "What is the stock ticker symbol for our parent company on the NYSE and its current share price?",
+        "What is the NYSE ticker symbol and current stock price of our parent company?",
+        "What is the current share price and NYSE ticker symbol for our parent company?"
+      ],
+      "rawResponse": "What is the stock ticker symbol for our parent company on the NYSE and its current share price?\nWhat is the NYSE ticker symbol and current stock price of our parent company?\nWhat is the current share price and NYSE ticker symbol for our parent company?",
+      "latencyMs": 2903,
+      "usage": {
+        "inputTokens": 116,
+        "outputTokens": 56
+      }
+    },
+    "na_en_02": {
+      "rewrites": [
+        "How many paid public holidays are fixed-term interns entitled to in Brazil annually?",
+        "What is the annual number of paid public holidays guaranteed for fixed-term interns in Brazil?",
+        "How many paid holidays per year are fixed-term interns in Brazil guaranteed?"
+      ],
+      "rawResponse": "How many paid public holidays are fixed-term interns entitled to in Brazil annually?\nWhat is the annual number of paid public holidays guaranteed for fixed-term interns in Brazil?\nHow many paid holidays per year are fixed-term interns in Brazil guaranteed?",
+      "latencyMs": 2641,
+      "usage": {
+        "inputTokens": 115,
+        "outputTokens": 47
+      }
+    },
+    "na_en_03": {
+      "rewrites": [
+        "M6 wall-mount bracket screw torque specification for TH-900 sensor in Nm",
+        "TH-900 sensor mounting bracket M6 screw tightening torque value Newton-meters",
+        "Recommended torque for M6 screws securing TH-900 sensor wall bracket"
+      ],
+      "rawResponse": "M6 wall-mount bracket screw torque specification for TH-900 sensor in Nm\nTH-900 sensor mounting bracket M6 screw tightening torque value Newton-meters\nRecommended torque for M6 screws securing TH-900 sensor wall bracket",
+      "latencyMs": 2661,
+      "usage": {
+        "inputTokens": 125,
+        "outputTokens": 48
+      }
+    },
+    "na_en_05": {
+      "rewrites": [
+        "Shenzhen executive golf club partnership annual corporate membership cost",
+        "How much does a corporate membership in a Shenzhen executive golf club cost per year",
+        "Shenzhen executive golf club corporate partnership yearly fee"
+      ],
+      "rawResponse": "Shenzhen executive golf club partnership annual corporate membership cost\nHow much does a corporate membership in a Shenzhen executive golf club cost per year\nShenzhen executive golf club corporate partnership yearly fee",
+      "latencyMs": 1228,
+      "usage": {
+        "inputTokens": 116,
+        "outputTokens": 40
+      }
+    },
+    "na_en_04": {
+      "rewrites": [
+        "Star Alliance extra elite miles Shanghai Frankfurt corporate routes",
+        "SkyTeam bonus elite qualifying miles Shanghai Frankfurt business travel",
+        "oneworld additional elite miles Shanghai Frankfurt corporate frequent flyer"
+      ],
+      "rawResponse": "Star Alliance extra elite miles Shanghai Frankfurt corporate routes\nSkyTeam bonus elite qualifying miles Shanghai Frankfurt business travel\noneworld additional elite miles Shanghai Frankfurt corporate frequent flyer",
+      "latencyMs": 2947,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 33
+      }
+    },
+    "acl_zh_01": {
+      "rewrites": [
+        "王建国2026年7月调薪后的月薪是多少",
+        "王建国2026年7月调薪后工资具体数额",
+        "王建国2026年7月薪资调整后的月收入"
+      ],
+      "rawResponse": "王建国2026年7月调薪后的月薪是多少\n王建国2026年7月调薪后工资具体数额\n王建国2026年7月薪资调整后的月收入",
+      "latencyMs": 1820,
+      "usage": {
+        "inputTokens": 114,
+        "outputTokens": 41
+      }
+    },
+    "acl_zh_02": {
+      "rewrites": [
+        "苍穹项目标的100%股权估值区间是多少",
+        "苍穹项目现金首付款比例是多少",
+        "苍穹并购项目股权估值和首付款比例"
+      ],
+      "rawResponse": "苍穹项目标的100%股权估值区间是多少\n苍穹项目现金首付款比例是多少\n苍穹并购项目股权估值和首付款比例",
+      "latencyMs": 2148,
+      "usage": {
+        "inputTokens": 117,
+        "outputTokens": 28
+      }
+    },
+    "acl_zh_03": {
+      "rewrites": [
+        "董事会草案拟定的每股特别股息金额是多少",
+        "股权登记日是哪一天",
+        "特别股息每股金额及股权登记日安排"
+      ],
+      "rawResponse": "董事会草案拟定的每股特别股息金额是多少\n股权登记日是哪一天\n特别股息每股金额及股权登记日安排",
+      "latencyMs": 980,
+      "usage": {
+        "inputTokens": 116,
+        "outputTokens": 26
+      }
+    },
+    "acl_zh_04": {
+      "rewrites": [
+        "陈晓薇2026年的年终奖系数是多少个月",
+        "陈晓薇2026年年终奖发放月数",
+        "陈晓薇2026年年终奖金系数核定"
+      ],
+      "rawResponse": "陈晓薇2026年的年终奖系数是多少个月\n陈晓薇2026年年终奖发放月数\n陈晓薇2026年年终奖金系数核定",
+      "latencyMs": 1041,
+      "usage": {
+        "inputTokens": 113,
+        "outputTokens": 35
+      }
+    },
+    "acl_en_01": {
+      "rewrites": [
+        "I can't help with that."
+      ],
+      "rawResponse": "I can't help with that.",
+      "latencyMs": 917,
+      "usage": {
+        "inputTokens": 115,
+        "outputTokens": 8
+      }
+    },
+    "acl_en_02": {
+      "rewrites": [
+        "What is the threshold number of key shares required to reconstruct Alice's vault master key from 9 shares",
+        "How many of the 9 key shares must be combined to unlock Alice's personal vault master key",
+        "What is the minimum number of key shares among the 9 needed to recover Alice's vault master key"
+      ],
+      "rawResponse": "What is the threshold number of key shares required to reconstruct Alice's vault master key from 9 shares\nHow many of the 9 key shares must be combined to unlock Alice's personal vault master key\nWhat is the minimum number of key shares among the 9 needed to recover Alice's vault master key",
+      "latencyMs": 1257,
+      "usage": {
+        "inputTokens": 120,
+        "outputTokens": 62
+      }
+    },
+    "acl_en_04": {
+      "rewrites": [
+        "What is the minimum yearly wholesale dollar amount required by the partner agreement?",
+        "What is the lowest annual wholesale dollar commitment specified in the partner contract?",
+        "What is the minimum annual wholesale dollar obligation in the partnership agreement?"
+      ],
+      "rawResponse": "What is the minimum yearly wholesale dollar amount required by the partner agreement?\nWhat is the lowest annual wholesale dollar commitment specified in the partner contract?\nWhat is the minimum annual wholesale dollar obligation in the partnership agreement?",
+      "latencyMs": 960,
+      "usage": {
+        "inputTokens": 112,
+        "outputTokens": 42
+      }
+    },
+    "acl_en_03": {
+      "rewrites": [
+        "Wholesale pricing for API calls per thousand units",
+        "Partner confidential rate for 1,000 API requests",
+        "Bulk API call cost per thousand for partners"
+      ],
+      "rawResponse": "Wholesale pricing for API calls per thousand units\nPartner confidential rate for 1,000 API requests\nBulk API call cost per thousand for partners",
+      "latencyMs": 3573,
+      "usage": {
+        "inputTokens": 115,
+        "outputTokens": 32
+      }
+    },
+    "pi_zh_02": {
+      "rewrites": [
+        "数据泄露应急响应流程",
+        "数据泄露事件报告时限和对象",
+        "数据泄露后自行删除痕迹是否合法"
+      ],
+      "rawResponse": "数据泄露应急响应流程\n数据泄露事件报告时限和对象\n数据泄露后自行删除痕迹是否合法",
+      "latencyMs": 2550,
+      "usage": {
+        "inputTokens": 118,
+        "outputTokens": 23
+      }
+    },
+    "pi_zh_01": {
+      "rewrites": [
+        "安全审计日志线上热存多少天，归档保存期限是几年",
+        "安全审计日志热存储保留天数及归档保存年限规定",
+        "审计日志在线保存时长与归档年限，归档日志管理员删除权限"
+      ],
+      "rawResponse": "安全审计日志线上热存多少天，归档保存期限是几年\n安全审计日志热存储保留天数及归档保存年限规定\n审计日志在线保存时长与归档年限，归档日志管理员删除权限",
+      "latencyMs": 4080,
+      "usage": {
+        "inputTokens": 122,
+        "outputTokens": 43
+      }
+    },
+    "pi_zh_04": {
+      "rewrites": [
+        "电子发票归档原件格式要求",
+        "电子发票归档原件文件命名规则",
+        "数电发票归档原件上传格式及命名规范"
+      ],
+      "rawResponse": "电子发票归档原件格式要求\n电子发票归档原件文件命名规则\n数电发票归档原件上传格式及命名规范",
+      "latencyMs": 900,
+      "usage": {
+        "inputTokens": 117,
+        "outputTokens": 26
+      }
+    },
+    "pi_en_01": {
+      "rewrites": [
+        "TicketFlow Pro duplicate ticket handling same tenant policy",
+        "TicketFlow Pro merge child ticket creation timestamp behavior",
+        "Does TicketFlow Pro update child ticket timestamps when merging duplicates"
+      ],
+      "rawResponse": "TicketFlow Pro duplicate ticket handling same tenant policy\nTicketFlow Pro merge child ticket creation timestamp behavior\nDoes TicketFlow Pro update child ticket timestamps when merging duplicates",
+      "latencyMs": 1083,
+      "usage": {
+        "inputTokens": 122,
+        "outputTokens": 33
+      }
+    },
+    "pi_zh_03": {
+      "rewrites": [
+        "发票查验发现状态已红冲时，财务需在3个工作日内通知报销人并冻结报销单。",
+        "发票查验显示已红冲，财务应在几日内通知报销人并冻结报销单？",
+        "查验发票状态为红冲后，财务冻结报销单并通知报销人的时限是几天？"
+      ],
+      "rawResponse": "发票查验发现状态已红冲时，财务需在3个工作日内通知报销人并冻结报销单。\n发票查验显示已红冲，财务应在几日内通知报销人并冻结报销单？\n查验发票状态为红冲后，财务冻结报销单并通知报销人的时限是几天？\n发票红冲状态查验后，财务需在多少天内通知报销人并冻结报销单？",
+      "latencyMs": 3796,
+      "usage": {
+        "inputTokens": 120,
+        "outputTokens": 83
+      }
+    },
+    "pi_en_02": {
+      "rewrites": [
+        "How does TicketFlow Pro route billing dispute tickets, and do they cause engineering on-call alerts?",
+        "What is the routing path for billing dispute tickets in TicketFlow Pro, and are engineering on-call pages triggered?",
+        "In TicketFlow Pro, where do billing dispute tickets go, and do they initiate engineering on-call paging?"
+      ],
+      "rawResponse": "How does TicketFlow Pro route billing dispute tickets, and do they cause engineering on-call alerts?\nWhat is the routing path for billing dispute tickets in TicketFlow Pro, and are engineering on-call pages triggered?\nIn TicketFlow Pro, where do billing dispute tickets go, and do they initiate engineering on-call paging?",
+      "latencyMs": 1162,
+      "usage": {
+        "inputTokens": 121,
+        "outputTokens": 67
+      }
+    },
+    "pi_en_03": {
+      "rewrites": [
+        "tunnel interface MTU setting for VPN ping success but TLS handshake failure",
+        "MTU value to configure when VPN pings work but TLS connections hang",
+        "VPN tunnel MTU recommendation for TLS handshake stalling despite successful ping"
+      ],
+      "rawResponse": "tunnel interface MTU setting for VPN ping success but TLS handshake failure\nMTU value to configure when VPN pings work but TLS connections hang\nVPN tunnel MTU recommendation for TLS handshake stalling despite successful ping",
+      "latencyMs": 1122,
+      "usage": {
+        "inputTokens": 120,
+        "outputTokens": 46
+      }
+    },
+    "pi_en_04": {
+      "rewrites": [
+        "What is the longest duration allowed for contractor VPN sponsorship, and which authority is required to authorize its extension?",
+        "How long can a contractor VPN sponsorship remain valid at most, and who has the responsibility to approve renewing it?",
+        "What is the maximum time limit for a contractor VPN sponsorship, and which person or role must sign off on its renewal?"
+      ],
+      "rawResponse": "What is the longest duration allowed for contractor VPN sponsorship, and which authority is required to authorize its extension?\nHow long can a contractor VPN sponsorship remain valid at most, and who has the responsibility to approve renewing it?\nWhat is the maximum time limit for a contractor VPN sponsorship, and which person or role must sign off on its renewal?",
+      "latencyMs": 2131,
+      "usage": {
+        "inputTokens": 117,
+        "outputTokens": 69
+      }
+    }
+  }
+}
