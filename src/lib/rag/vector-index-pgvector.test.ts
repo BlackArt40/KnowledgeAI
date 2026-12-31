@@ -176,4 +176,36 @@ describe("search", () => {
     await expect(store.search("kb_1", Float32Array.from([0.1]), 3)).resolves.toEqual([]);
     await expect(store.chunkCount("kb_1")).resolves.toBe(0);
   });
+
+  it("pushes visibleDocIds down into SQL WHERE before ORDER BY/LIMIT", async () => {
+    const store = await newStore();
+    mocks.query.mockResolvedValueOnce([
+      { doc_id: "pub_1", doc_name: "p.md", chunk_index: 0, text: "public", similarity: 0.9 },
+    ]);
+    const visible = new Set(["pub_1", "pub_2"]);
+    const hits = await store.search("kb_1", Float32Array.from([0.1, 0.2]), 2, visible);
+    expect(hits).toHaveLength(1);
+    expect(mocks.query).toHaveBeenCalledTimes(1);
+    const [sql, ...params] = mocks.query.mock.calls[0] as [string, ...unknown[]];
+    expect(sql).toContain("WHERE kb_id = $1 AND doc_id = ANY($4::text[])");
+    expect(params[0]).toBe("kb_1");
+    expect(params[2]).toBe(2);
+    expect(params[3]).toEqual(["pub_1", "pub_2"]);
+  });
+
+  it("short-circuits on an empty visibleDocIds set without querying", async () => {
+    const store = await newStore();
+    const hits = await store.search("kb_1", Float32Array.from([0.1]), 3, new Set());
+    expect(hits).toEqual([]);
+    expect(mocks.query).not.toHaveBeenCalled();
+    expect(mocks.exec).not.toHaveBeenCalled();
+  });
+
+  it("omits the visibility predicate when visibleDocIds is not passed", async () => {
+    const store = await newStore();
+    await store.search("kb_1", Float32Array.from([0.1]), 3);
+    const [sql, ...params] = mocks.query.mock.calls[0] as [string, ...unknown[]];
+    expect(sql).not.toContain("doc_id = ANY");
+    expect(params).toHaveLength(3);
+  });
 });

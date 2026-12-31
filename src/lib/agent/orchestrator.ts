@@ -50,6 +50,8 @@ export async function runTask(
     topic: task.topic,
     kbId: task.kbId,
     kbName: task.kbName,
+    userId: task.userId,
+    workspaceId: task.workspaceId,
     outline: [],
     citations: [],
     findings: [],

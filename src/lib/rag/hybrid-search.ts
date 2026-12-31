@@ -30,6 +30,12 @@ export interface HybridSearchOptions {
   /** Only return chunks from documents uploaded after this timestamp (ms epoch) */
   createdAfter?: number;
   /**
+   * 当前请求者可见的文档 ID 集合（opt-in）。
+   * 传入后：向量与 BM25 召回在取候选/截断前就过滤不可见 docId，融合后再做一层
+   * 兜底过滤，保证不可见候选绝不进入 RRF / rerank；空集合直接返回空结果。
+   */
+  visibleDocIds?: ReadonlySet<string>;
+  /**
    * 跳过向量召回，只用 BM25。用于“query 向量与知识库索引不在同一向量空间”
    * 的情况（见 vector-index.ts 的 embedding space 记录）：宁可少召回，也不
    * 拿不同空间的向量算相似度。
@@ -65,8 +71,14 @@ async function resolveDocFilter(
   }
 }
 
-function applyDocFilter<T extends { docId: string }>(rows: T[], filter: Set<string> | null): T[] {
-  return filter ? rows.filter((r) => filter.has(r.docId)) : rows;
+function applyDocFilter<T extends { docId: string }>(
+  rows: T[],
+  filter: Set<string> | null,
+  visibleDocIds?: ReadonlySet<string>
+): T[] {
+  let out = filter ? rows.filter((r) => filter.has(r.docId)) : rows;
+  if (visibleDocIds) out = out.filter((r) => visibleDocIds.has(r.docId));
+  return out;
 }
 
 /** RRF 融合：按排名累加 1/(k+rank)，同一 chunk 的两路分数相加。 */
@@ -123,6 +135,8 @@ export async function hybridSearch(
   options?: HybridSearchOptions
 ): Promise<RetrievedChunk[]> {
   const topK = options?.topK ?? 5;
+  const visibleDocIds = options?.visibleDocIds;
+  if (visibleDocIds && visibleDocIds.size === 0) return [];
   const docFilter = await resolveDocFilter(kbId, options);
 
   // Fetch more candidates than topK for better fusion
@@ -130,12 +144,14 @@ export async function hybridSearch(
 
   // Run both searches in parallel（skipVector: 向量与索引不同空间，只走 BM25）
   const [vectorResults, bm25Results] = await Promise.all([
-    options?.skipVector ? Promise.resolve([]) : search(kbId, queryVec, candidateK),
-    Promise.resolve(searchBM25(kbId, query, candidateK)),
+    options?.skipVector
+      ? Promise.resolve([])
+      : search(kbId, queryVec, candidateK, visibleDocIds),
+    Promise.resolve(searchBM25(kbId, query, candidateK, visibleDocIds)),
   ]);
 
-  const vFiltered = applyDocFilter(vectorResults, docFilter);
-  const bFiltered = applyDocFilter(bm25Results, docFilter);
+  const vFiltered = applyDocFilter(vectorResults, docFilter, visibleDocIds);
+  const bFiltered = applyDocFilter(bm25Results, docFilter, visibleDocIds);
 
   // If BM25 is empty, return vector results directly
   if (bFiltered.length === 0) return vFiltered.slice(0, topK);
