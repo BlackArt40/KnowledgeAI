@@ -101,5 +101,6 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 - 生产固定单副本（ADR-0011）；内存读真源决定了多副本一致性问题，扩容前先满足 ADR 条件。
 - `public/sw.js`（PWA 下线后的自注销清理桩，勿改回缓存壳逻辑）、运行时表 `kb_chunks`、Prisma 迁移目录不可删除；`public/index.html|home.html|assets/` 是构建生成物。
 - 队列 job 类型增删：`src/lib/queue/interface.ts` → `handlers.ts` → `registerAllHandlers()`。
+- 用户对话模型解析：`resolveChatConfig()` 在 `runWithUser(userId)` 上下文内先 `await ensureUserModelsFresh(userId)`（按 userId 查 DB，10s TTL + 单飞合并 + 2s 失败冷却，失败保留旧缓存），因此不执行 `hydrateFromDb()` 的独立 `worker.ts` 也能读取用户 DB 模型（API Key 落库加密，读回解密）再回退 env；embedding 配置固定走 env，不随用户模型变化（索引与查询必须同一向量空间）。
 - 排障入口：`/api/admin/monitoring`（store 条目数/水合/回源/队列）、`/api/admin/logs`、`/api/admin/ratelimit`、`/api/health/ready`。
 - 安全相关：SSRF 校验 `src/lib/security/ssrf.ts`；审计写入分安全审计（`recordAudit`）与团队活动（team store）两条线，别调错。
