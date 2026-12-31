@@ -1,6 +1,6 @@
 ---
 title: "ADR-0013：用户身份写入 DB-first、乐观并发控制与 RPO 边界"
-description: 用户注册、资料/密码、角色/封禁、重置与验证令牌、OAuth 绑定改为先 DB 后内存并以 version 做 OCC；明确 lastLoginAt 与 UserSecurity 的 RPO≠0 边界
+description: 用户注册、资料/密码、角色/封禁、重置与验证令牌、OAuth 绑定及 UserSecurity（2FA/会话/隐私）改为先 DB 后内存并以 version 做 OCC；明确仅 lastLoginAt 保留 RPO≠0 边界
 type: explanation
 category: architecture
 level: L1
@@ -80,15 +80,19 @@ ADR-0001 确立了「内存是读真源，DB 是恢复副本」与多数业务�
 - OAuth bridge / 解绑：解绑 DB 失败返回 `503`；OAuth bridge 内绑定/建号 DB 失败重定向回登录错误页（`oauth_link_failed` / `login`），不带着未落盘的绑定继续登录；
 - API 响应继续经 `sanitize()` 脱敏，剥离 `passwordHash`、令牌哈希与内部 `version` 字段，对外 JSON 结构不变。
 
-### 4. 明确保留 RPO ≠ 0 的边界
+### 4. RPO ≠ 0 边界收敛（UserSecurity 已治理）
 
-以下非关键或后续批次项**明确不保证零数据丢失（RPO ≠ 0）**：
+以下字段仍**明确不保证零数据丢失（RPO ≠ 0）**（`UserSecurity` 已于后续批次移出该边界）：
 
 1. **`lastLoginAt` 登录时间戳（本 ADR 内接受 RPO ≠ 0）**：属于非关键遥测字段。`verifyCredentials` 密码校验通过后调用
    `touchUserLastLogin(userId, lastLoginAt)` 仅更新 `lastLoginAt` 单列，不递增 `version`、不覆盖并发的角色/密码/令牌修改；
    采用有限重试（最多 3 次，退避 20ms / 40ms），连续 3 次失败只记 `log.error`，不阻断已完成密码验证的登录。DB 长故障期间该字段内存与 DB 可能有短暂偏差。
-2. **`UserSecurity`（2FA、会话列表等 `persistSecurityState`）仍为异步写穿（遗留边界，后续批次跟进）**：不在本次用户主表 DB-first 范围内；
-   2FA 开启/关闭与可信设备状态在 DB 写失败时仍有回滚风险，需按同样模式单独治理。
+2. **`UserSecurity`（2FA、会话列表、隐私设置等 `persistSecurityState`）——已由后续批次解决，不再是 RPO ≠ 0 边界**：
+   新增 `UserSecurity.version Int @default(1)` 列（迁移 `20261231140000_add_user_security_version`）；`persistSecurityState(userId, state, { expectedVersion })`
+   不再吞掉 DB 异常，`expectedVersion: 0` 走 `create`（P2002 映射为 `UserVersionConflictError`），`expectedVersion >= 1` 走 `updateMany` OCC 条件更新。
+   `security/store.ts` 的 10 个导出写入口与内部登录历史裁剪改为 `async` DB-first，在模块级按用户 Promise 链写锁（不占 `globalThis` 槽位）内深拷贝 draft、先落库成功再提交内存并递增版本；
+   TOTP `lastUsedStep` 重放校验与恢复码消费在同一写锁内完成，同一验证码/恢复码并发登录严格只有一个成功；错误码/锁定/已有当前会话等 NO-OP 路径不写库也不递增版本。
+   会话撤销的 `revokeJti` 与 2FA 失败计数清零只在 DB 提交后执行。DB 写失败路由返回 `503 service_unavailable`、OCC 冲突返回 `409 conflict`（`UserSecurity.version` 不向 API 响应暴露）。
 
 ### 5. 与单副本约束的关系
 

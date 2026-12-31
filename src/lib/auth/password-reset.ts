@@ -25,6 +25,8 @@ import { hashPassword } from "@/lib/auth/session";
 import { UserVersionConflictError } from "@/lib/db/persist";
 import { getSecurity, revokeSession } from "@/lib/security/store";
 import { hashToken } from "@/lib/auth/token-hash";
+import { revokeJti } from "@/lib/jti-blacklist";
+import { log } from "@/lib/observability/log";
 
 /** Reset links expire after 30 minutes. */
 const PASSWORD_RESET_TTL_MS = 30 * 60_000;
@@ -129,7 +131,15 @@ export async function resetPassword(
   // Forced re-login: blacklist every existing session's jti (including the
   // current one - we can't tell which device is which, so all must go).
   for (const s of getSecurity(user.id).sessions) {
-    revokeSession(user.id, s.id);
+    try {
+      await revokeSession(user.id, s.id);
+    } catch (err) {
+      // Password reset is already committed in DB: session-row cleanup failure
+      // must not report the reset as failed. Still blacklist the JWT jti locally
+      // so the old token cannot keep authenticating after a password change.
+      revokeJti(s.id);
+      log.error({ err, userId: user.id, sessionId: s.id }, "[auth] resetPassword revokeSession DB write failed");
+    }
   }
   clearLockout(user.email);
   return { ok: true, userId: user.id, email: user.email, name: user.name };

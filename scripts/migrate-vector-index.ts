@@ -1,4 +1,3 @@
-// @ts-nocheck
 // ---------------------------------------------------------------------------
 // Vector Store Migration Script
 //
@@ -75,7 +74,7 @@ async function main() {
   // Read all KBs and documents
   const { listAllKbs, listDocuments } = await import("../src/lib/kb/store");
   let kbs = listAllKbs();
-  if (kbFilter) kbs = kbs.filter((k: any) => k.id === kbFilter);
+  if (kbFilter) kbs = kbs.filter((k) => k.id === kbFilter);
 
   log.info(`[migrate] Source: in-memory KB store (${kbs.length} KBs)`);
   log.info(`[migrate] Target: ${target}${dryRun ? " (dry-run)" : ""}`);
@@ -94,7 +93,9 @@ async function main() {
 
   for (const kb of kbs) {
     const docs = listDocuments(kb.id);
-    const readyDocs = docs.filter((d: any) => d.content && d.content.trim());
+    const readyDocs = docs.filter(
+      (d): d is (typeof docs)[number] & { content: string } => Boolean(d.content && d.content.trim())
+    );
     if (readyDocs.length === 0) continue;
 
     log.info(`  📁 KB: ${kb.name} (${readyDocs.length} docs with content)`);
@@ -119,9 +120,9 @@ async function main() {
         totalChunks += chunks.length;
         totalDocs++;
         log.info(`     ✅ ${doc.name} (${chunks.length} chunks)`);
-      } catch (err: any) {
+      } catch (err) {
         skipped++;
-        log.error(`     ❌ ${doc.name}: ${err.message || err}`);
+        log.error(`     ❌ ${doc.name}: ${err instanceof Error ? err.message || String(err) : String(err)}`);
       }
     }
   }

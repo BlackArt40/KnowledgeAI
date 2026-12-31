@@ -145,8 +145,14 @@ async function handleGET(req: Request) {
 
   // Tie the JWT's jti to the session record so revoking this session
   // from settings immediately invalidates the token.
-  const sessions = addSession(user.id, info);
-  recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+  let sessions: Awaited<ReturnType<typeof addSession>>;
+  try {
+    sessions = await addSession(user.id, info);
+    await recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+  } catch (err) {
+    log.error({ err, userId: user.id }, "[oauth] bridge session DB write failed");
+    return redirectClearingAuthJs(login());
+  }
   recordAudit({
     actorId: user.id,
     actor: user.name,

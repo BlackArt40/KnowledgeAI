@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Acceptance verification: OAuth social login (Google / GitHub) via
 // Auth.js v5 + bridge, against a mock OAuth authorization server.
 //
@@ -16,7 +15,7 @@
 //      as the unconfigured reference; a prod build for :3100)
 
 import { spawn } from "node:child_process";
-import { createServer } from "node:http";
+import { createServer, type Server } from "node:http";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -43,7 +42,14 @@ function check(name: string, cond: boolean, detail = "") {
 // discovery document. profilePool: each entry becomes one provider account,
 // served by userinfo keyed by the access token (= the code). Set before each
 // flow.
-const profilePool = [];
+interface MockProfile {
+  sub: string;
+  id?: number;
+  name: string;
+  email: string;
+  picture?: string | null;
+}
+const profilePool: MockProfile[] = [];
 let codeCounter = 0;
 // ES256 (EC P-256) - modern curve, signs the mock id_tokens.
 const { publicKey, privateKey } = crypto.generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -60,11 +66,11 @@ function signIdToken(sub: string, email: string, clientId: string): string {
   return `${header}.${payload}.${sig}`;
 }
 
-function startMockProvider() {
-  return new Promise((resolve) => {
+function startMockProvider(): Promise<Server> {
+  return new Promise<Server>((resolve) => {
     const server = createServer((req, res) => {
-      const url = new URL(req.url, `http://127.0.0.1:${MOCK_PORT}`);
-      const respondJson = (obj, status = 200) => {
+      const url = new URL(req.url ?? "/", `http://127.0.0.1:${MOCK_PORT}`);
+      const respondJson = (obj: unknown, status = 200) => {
         res.writeHead(status, { "Content-Type": "application/json" });
         res.end(JSON.stringify(obj));
       };
@@ -268,7 +274,7 @@ async function main() {
   const jar1 = makeJar(url);
   const s1 = await oauthStart(jar1, "google");
   check("signin google 302 -> provider authorize", s1.status === 302 && !!s1.headers.get("location"), `${s1.status} ${s1.headers.get("location")}`);
-  const authUrl = new URL(s1.headers.get("location"));
+  const authUrl = new URL(s1.headers.get("location") ?? "http://localhost/invalid");
   // Google's Auth.js checks default to ["pkce"] (no state) - verify PKCE
   // challenge + client_id; the GitHub flow below asserts the state param.
   check("authorize URL 含 PKCE(S256) + client_id", !!authUrl.searchParams.get("code_challenge") && authUrl.searchParams.get("code_challenge_method") === "S256" && authUrl.searchParams.get("client_id") === "test-google-client", authUrl.searchParams.toString().slice(0, 160));
@@ -309,7 +315,8 @@ async function main() {
   // GitHub's Auth.js checks default to ["pkce"] too (checks = pkce only) -
   // verify the authorize URL goes to the MOCK issuer (not github.com) with
   // PKCE challenge + our client id.
-  const ghAuthUrl = s2start.status === 302 ? new URL(s2start.headers.get("location")) : null;
+  const ghLocation = s2start.headers.get("location");
+  const ghAuthUrl = s2start.status === 302 && ghLocation ? new URL(ghLocation) : null;
   check("github authorize URL 走 mock issuer（非 github.com）", !!ghAuthUrl && ghAuthUrl.host === `127.0.0.1:${MOCK_PORT}`, ghAuthUrl?.toString().slice(0, 160) ?? String(s2start.status));
   check("github authorize URL 含 PKCE(S256) + client_id", !!ghAuthUrl && !!ghAuthUrl.searchParams.get("code_challenge") && ghAuthUrl.searchParams.get("code_challenge_method") === "S256" && ghAuthUrl.searchParams.get("client_id") === "test-github-client", ghAuthUrl?.searchParams.toString().slice(0, 160) ?? String(s2start.status));
   await completeOAuth(jar2, "github");

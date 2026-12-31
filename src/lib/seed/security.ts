@@ -2,7 +2,7 @@
 // also start from this blank state until their first persisted row).
 import type { SecurityState } from "@/lib/security/types";
 
-export type SecurityUserState = SecurityState & { seeded: boolean; authVersion?: number };
+export type SecurityUserState = SecurityState & { seeded: boolean; authVersion?: number; version?: number };
 
 export function blankTwoFactor(): SecurityState["twoFactor"] {
   return {

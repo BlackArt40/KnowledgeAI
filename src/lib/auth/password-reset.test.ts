@@ -81,7 +81,7 @@ describe("resetPassword", () => {
     const user = findUserByEmail("viewer@knowledgeai.dev")!;
 
     // simulate an active session (jti = session id) so revocation is observable
-    const sessions = addSession(user.id, { device: "Mac", browser: "Chrome", ip: "127.0.0.1", location: "本地网络" });
+    const sessions = await addSession(user.id, { device: "Mac", browser: "Chrome", ip: "127.0.0.1", location: "本地网络" });
 
     const r = await resetPassword(token, "brandnewpass1");
     expect((r as { ok?: boolean }).ok).toBe(true);

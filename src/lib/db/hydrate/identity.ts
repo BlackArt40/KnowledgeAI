@@ -60,7 +60,7 @@ export async function hydrateSecurityStates(): Promise<number> {
 
 function hydrateSecurityRow(
   row: Omit<UserSecurity, "sessions" | "loginHistory"> & { sessions: unknown; loginHistory: unknown },
-  hydrateSecurityState: (userId: string, state: SecurityState) => void
+  hydrateSecurityState: (userId: string, state: SecurityState, version?: number) => void
 ): void {
   const tf = (row.twoFactor ?? {}) as Record<string, unknown>;
   const backupCodes = Array.isArray(tf.backupCodes)
@@ -93,7 +93,7 @@ function hydrateSecurityRow(
       trainingOptIn: privacy.trainingOptIn === true,
       dataRetentionDays: typeof privacy.dataRetentionDays === "number" ? privacy.dataRetentionDays : 90,
     },
-  });
+  }, row.version ?? 1);
 }
 
 
