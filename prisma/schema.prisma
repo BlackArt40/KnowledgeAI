@@ -1,8 +1,8 @@
 // KnowledgeAI - Prisma schema for PostgreSQL
 // Production database schema. Run: npx prisma migrate deploy
-// 🔌 The in-memory stores (src/lib/*/store.ts) act as a write-through cache.
-//    On startup, data is hydrated from DB (src/lib/db/hydrate.ts).
-//    On mutation, changes are persisted to DB (src/lib/db/persist.ts).
+// 🔌 In-memory stores (src/lib/*/store.ts) are the runtime read source of truth
+//    (single replica, ADR-0011); DB is the durable recovery copy. On startup,
+//    stores hydrate from DB; writes update memory then persist (deletes await DB).
 
 generator client {
   provider = "prisma-client-js"
@@ -86,9 +86,9 @@ model Team {
   logoInitial    String          @default("K")
   plan           String          @default("专业版")
   kbAccess       Json            @default("{}")
-  // M-7: per-KB member role overrides (kbId -> email -> role). Used to live
-  // only in memory (setKbMemberRole persisted just kbAccess) so overrides
-  // were lost on restart - the P4-2 permission drift bug.
+  // M-7: per-KB member role overrides (kbId -> userId -> role at runtime;
+  // legacy email keys are converted at hydration and API boundaries map
+  // emails <-> userIds). Durable persistence of per-KB role overrides.
   kbMemberRoles  Json            @default("{}")
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
@@ -115,7 +115,7 @@ model TeamMember {
 /// Pending team-invite seat reservations: stateless invite tokens cannot be
 /// listed, so the seat budget needs a durable row per (workspace, email) until
 /// the invite is accepted/rejected (or expires). Strong consistency across
-/// restarts for multi-instance/DB deployments.
+/// restarts (production runs a single replica per ADR-0011).
 model TeamInviteReservation {
   id          String   @id
   workspaceId String
@@ -368,9 +368,9 @@ model LoginEvent {
   createdAt DateTime @default(now())
 }
 
-// ── Vector Chunks (for pgvector) ──────────────────────────
-// Created automatically by PgVectorStore when VECTOR_STORE=pgvector.
-// Requires: CREATE EXTENSION IF NOT EXISTS vector;
+// ── Vector Chunks (pgvector kb_chunks table — NOT a Prisma model) ──
+// Created/managed by PgVectorStore via raw DDL when VECTOR_STORE=pgvector
+// (extension ensured at runtime, or DBA runs CREATE EXTENSION vector).
 // ── Notifications ────────────────────────────────────────────────────────
 model Notification {
   id        String   @id @default(cuid())
@@ -416,9 +416,9 @@ model ModelConfig {
 }
 
 // ── Usage metering (workspace, daily) ────────────────────────────────────
-// Mirrors the Java Flyway V18 table so a Prisma-managed DB and a
-// Flyway-managed DB share the same metering contract. Quota checks read
-// these counters, so they must survive restarts / multi-instance rollouts.
+// Managed by Prisma migrations (Flyway retired; see ADR-0010). Durable daily
+// workspace counters: summed over the current month at boot to hydrate the
+// in-memory usage store (quota/usage.alert source) and upserted on each call.
 model UsageDaily {
   workspaceId String
   day         DateTime @db.Date

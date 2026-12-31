@@ -6,9 +6,11 @@
 // are the documented (public) subset of it. Undocumented routes stay
 // internal-only.
 //
-// 请求体 schema 不再手写 —— 直接从 @kai/shared/contracts 的 zod
-// schema 生成（与路由校验、前端类型同一事实源）。响应 schema 仍是本文件的
-// JSON Schema 字面量（服务端没有 zod 响应模型，这一层没有第二份来源）。
+// 请求体 schema 与已建 zod 响应契约的响应 schema 均从 @kai/shared/contracts
+// 单源生成（与路由校验/序列化契约、前端类型同一事实源，不再手写第二份）。
+// 尚未建立 zod 响应契约的响应（MeResponse、Webhook 系列响应、Error 错误体）
+// 仍为下方 JSON Schema 字面量；/api/chat、/api/agent/run 为 SSE 事件流，
+// 以 text/event-stream + 事件说明描述，不走 JSON schema。
 //
 // Auth: either an API key (`Authorization: Bearer kai_sk_...`, scope-gated
 // per operation) or a session JWT (same header). Swagger UI's "Authorize"
@@ -19,6 +21,7 @@ import { CreateKbRequest } from "@kai/shared/contracts/kb";
 import { AskRequest } from "@kai/shared/contracts/chat";
 import { AgentRunRequest } from "@kai/shared/contracts/agent";
 import { CreateWebhookRequest, UpdateWebhookRequest } from "@kai/shared/contracts/webhooks";
+import { KbListResponseSchema, KbCreateResponseSchema } from "@kai/shared/contracts/responses";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Spec = Record<string, any>;
@@ -31,6 +34,17 @@ function requestSchema(schema: z.ZodType<unknown>): Record<string, unknown> {
   return z.toJSONSchema(schema, {
     target: "openapi-3.0",
     io: "input",
+    unrepresentable: "any",
+  }) as Record<string, unknown>;
+}
+
+/**
+ * zod -> OpenAPI 3.0 JSON Schema（io: "output"：描述服务端实际返回给客户端的字段）。
+ */
+function responseSchema(schema: z.ZodType<unknown>): Record<string, unknown> {
+  return z.toJSONSchema(schema, {
+    target: "openapi-3.0",
+    io: "output",
     unrepresentable: "any",
   }) as Record<string, unknown>;
 }
@@ -49,6 +63,13 @@ const REQUEST_SCHEMAS: Record<string, Record<string, unknown>> = {
   AgentRunRequest: requestSchema(AgentRunRequest),
   CreateWebhookRequest: requestSchema(CreateWebhookRequest),
   UpdateWebhookRequest: requestSchema(UpdateWebhookRequest),
+};
+
+/** 文档化的响应 schema：zod 契约 -> OpenAPI components.schemas（键名保持已有 $ref 不变）。 */
+const RESPONSE_SCHEMAS: Record<string, Record<string, unknown>> = {
+  KbListResponse: responseSchema(KbListResponseSchema),
+  // KbResponse 对应 POST /api/knowledge-base 201 响应体（KbCreateResponseSchema）。
+  KbResponse: responseSchema(KbCreateResponseSchema),
 };
 
 export const OPENAPI_SPEC: Spec = {
@@ -366,6 +387,7 @@ export const OPENAPI_SPEC: Spec = {
       },
     },
     schemas: {
+      // 错误响应尚无 zod 响应契约（apiError 运行时组装），保留 JSON Schema 字面量。
       Error: {
         type: "object",
         properties: {
@@ -374,6 +396,7 @@ export const OPENAPI_SPEC: Spec = {
           dimension: { type: "string", description: "限流维度（429 时出现）" },
         },
       },
+      // MeResponse 尚无对应 zod 响应契约，保留字面量并与 /api/auth/me 路由响应对齐。
       MeResponse: {
         type: "object",
         properties: {
@@ -395,51 +418,11 @@ export const OPENAPI_SPEC: Spec = {
           },
         },
       },
-      KbStats: {
-        type: "object",
-        properties: {
-          total: { type: "number" },
-          ready: { type: "number" },
-          processing: { type: "number" },
-          chunks: { type: "number" },
-        },
-      },
-      KbResponse: {
-        type: "object",
-        properties: {
-          kb: {
-            type: "object",
-            properties: {
-              id: { type: "string" },
-              name: { type: "string" },
-              desc: { type: "string", description: "描述" },
-              ownerId: { type: "string" },
-              stats: { $ref: "#/components/schemas/KbStats" },
-            },
-          },
-        },
-      },
-      KbListResponse: {
-        type: "object",
-        properties: {
-          kbs: {
-            type: "array",
-            items: {
-              type: "object",
-              properties: {
-                id: { type: "string" },
-                name: { type: "string" },
-                desc: { type: "string", description: "描述" },
-                shared: { type: "boolean" },
-                ownerName: { type: "string" },
-                stats: { $ref: "#/components/schemas/KbStats" },
-              },
-            },
-          },
-        },
-      },
-      // 请求体 schema 由 zod 契约生成（见文件头 REQUEST_SCHEMAS），不要在这里手写。
+      // 请求体与已建契约的响应体 schema 由 zod 单源生成（见上方 REQUEST_SCHEMAS / RESPONSE_SCHEMAS），
+      // 不要在这里手写（KbStats 已内联在 KbListResponse 的 zod 生成结果中，不再单独维护字面量）。
       ...REQUEST_SCHEMAS,
+      ...RESPONSE_SCHEMAS,
+      // Webhook 响应尚无 zod 响应契约（仅请求体在 contracts/webhooks.ts），保留字面量。
       WebhookResponse: {
         type: "object",
         properties: {

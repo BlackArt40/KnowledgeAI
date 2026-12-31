@@ -10,6 +10,7 @@
 services:
   app:
     build: .
+    image: ${KAI_IMAGE:-knowledgeai:local}
     env_file: ${KAI_ENV_FILE:-.env.local}
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://user:knowledgeai-dev@postgres:5432/knowledgeai}
@@ -49,6 +50,7 @@ services:
   # so the app (producer) and worker (consumer) talk to the same queue.
   worker:
     build: .
+    image: ${KAI_IMAGE:-knowledgeai:local}
     command: ["node", "worker.mjs"]
     env_file: ${KAI_ENV_FILE:-.env.local}
     environment:
@@ -173,8 +175,9 @@ services:
         condition: service_completed_successfully
     restart: "no"
 
-  # pgvector image: the KbChunk embedding column needs the `vector` extension
-  # (created via raw SQL - see prisma migrations / src/lib/rag).
+  # pgvector image: the runtime `kb_chunks` table (maintained by
+  # src/lib/rag/vector-store-pgvector.ts, not the dropped KbChunk model) stores
+  # vector embeddings and needs the `vector` extension (see prisma migrations).
   postgres:
     image: pgvector/pgvector:pg16
     environment:
