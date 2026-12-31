@@ -46,6 +46,10 @@ beforeEach(() => {
   vi.stubEnv("OPENAI_API_KEY", "test-key");
   vi.stubEnv("OPENAI_BASE_URL", "https://llm.example.com/v1");
   vi.stubEnv("CHAT_MODEL", "gpt-test");
+  // Adapter contract tests pin single-attempt behavior; retry governance is
+  // covered in provider-governance.test.ts.
+  vi.stubEnv("LLM_MAX_RETRIES", "0");
+  vi.stubEnv("LLM_RETRY_BASE_DELAY_MS", "1");
 });
 
 afterEach(() => {
@@ -76,13 +80,18 @@ describe("chatComplete (generateText)", () => {
     expect(llm.completionTokens).toBe(5);
   });
 
-  it("forwards AbortSignal as abortSignal to AI SDK generateText", async () => {
-    mockGenerateText("ok");
+  it("forwards caller abort to the attempt abortSignal passed to generateText", async () => {
     const controller = new AbortController();
-    await chatComplete([msg({ content: "hi" })], { signal: controller.signal });
-    expect(generateText).toHaveBeenCalledWith(
-      expect.objectContaining({ abortSignal: controller.signal })
-    );
+    let abortSeen = false;
+    vi.mocked(generateText).mockImplementation((opts: { abortSignal?: AbortSignal }) => {
+      opts.abortSignal?.addEventListener("abort", () => { abortSeen = true; }, { once: true });
+      controller.abort(); // caller aborts while the upstream attempt is in flight
+      return new Promise(() => {}) as ReturnType<typeof generateText>;
+    });
+    await expect(chatComplete([msg({ content: "hi" })], { signal: controller.signal })).rejects.toBeDefined();
+    expect(abortSeen).toBe(true);
+    expect(generateText).toHaveBeenCalledTimes(1);
+    expect(generateText).toHaveBeenCalledWith(expect.objectContaining({ maxRetries: 0 }));
   });
 
   it("passes system messages through (generator uses messages[0] as the prompt)", async () => {

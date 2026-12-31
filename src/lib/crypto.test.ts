@@ -32,10 +32,16 @@ describe("crypto.ts (AES-256-GCM + HKDF)", () => {
 
   it("密文被篡改时 GCM auth tag 校验失败抛错，不静默返回明文", () => {
     vi.stubEnv("AUTH_SECRET", "crypto-unit-test-secret-0123456789abcdef");
-    const parsed = JSON.parse(encryptToString("sensitive-value")) as { data: string };
-    parsed.data = "AAAA" + parsed.data.slice(4);
+    const stored = encryptToString("sensitive-value");
+    const parts = stored.split(".");
+    parts[4] = "AAAA" + parts[4].slice(4);
 
-    expect(() => decryptFromString(JSON.stringify(parsed))).toThrow();
+    expect(() => decryptFromString(parts.join("."))).toThrow();
+
+    // Legacy JSON format tamper also throws
+    const enc = encrypt("sensitive-value");
+    const legacy = JSON.stringify({ iv: enc.iv, data: "AAAA" + enc.data.slice(4), tag: enc.tag });
+    expect(() => decryptFromString(legacy)).toThrow();
   });
 
   it("AUTH_SECRET 轮换后旧密文解密失败抛错", () => {
