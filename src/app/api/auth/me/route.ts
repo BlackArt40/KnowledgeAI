@@ -26,8 +26,10 @@ import {
   apiForbidden,
   apiInternalError,
   apiNotFound,
+  apiServiceUnavailable,
   apiUnauthorized,
 } from "@/lib/http/errors";
+import { UserVersionConflictError } from "@/lib/db/persist";
 import { log } from "@/lib/observability/log";
 import { UpdateProfileRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
@@ -118,12 +120,21 @@ async function handlePATCH(req: Request) {
     return apiBadRequest("没有需要更新的字段");
   }
 
-  const result = await updateUser(id, {
-    name: body.name,
-    currentPassword: body.currentPassword,
-    newPassword: body.newPassword,
-    locale: body.locale,
-  });
+  let result: Awaited<ReturnType<typeof updateUser>>;
+  try {
+    result = await updateUser(id, {
+      name: body.name,
+      currentPassword: body.currentPassword,
+      newPassword: body.newPassword,
+      locale: body.locale,
+    });
+  } catch (err) {
+    if (err instanceof UserVersionConflictError) {
+      return apiError(409, "conflict", "账号信息已被并发修改，请刷新后重试");
+    }
+    log.error({ err, userId: id }, "[auth/me] updateUser DB write failed");
+    return apiServiceUnavailable("资料保存暂时不可用，请稍后重试");
+  }
 
   if ("error" in result) {
     return apiError(400, "invalid_body", result.error);

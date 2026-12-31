@@ -1,14 +1,10 @@
 // ---------------------------------------------------------------------------
-// Persistence - write-through layer that syncs in-memory store mutations
-// to PostgreSQL.
+// Persistence - DB layer for User identity rows and UserSecurity state.
 //
-// Each function is a fire-and-forget async operation:
-//   - If DB is enabled: writes to Prisma (errors logged, not thrown)
-//   - If DB is not configured: no-op
-//
-// The in-memory store remains the source of truth for reads (ADR-0001). The DB
-// is the recovery copy that survives restarts; multi-instance shared reads still
-// need a separate evolution per that ADR.
+// `persistUser` is a DB-first writer: DB errors propagate to the caller (never
+// swallowed) and updates use optimistic concurrency control on `User.version`.
+// `persistSecurityState` remains a fire-and-forget write-through helper (see
+// ADR-0013 for the residual RPO boundary on UserSecurity).
 // ---------------------------------------------------------------------------
 
 
@@ -17,14 +13,17 @@ import { getDb, isDbEnabled } from "../prisma";
 import { encryptToString } from "@/lib/crypto";
 import { log } from "@/lib/observability/log";
 
-/**
- * Best-effort persistence helper. Deletes are idempotent, so a P2025 ("row not
- * found") is expected and ignored; every other failure is logged. Previously
- * these paths used `.catch((err) => bestEffort(err))`, which silently diverged memory from DB.
- */
+/** `updateMany` matched 0 rows: row missing or `version` advanced concurrently. */
+export class UserVersionConflictError extends Error {
+  readonly userId: string;
+  constructor(userId: string) {
+    super(`[db] user version conflict: ${userId}`);
+    this.name = "UserVersionConflictError";
+    this.userId = userId;
+  }
+}
 
-
-export async function persistUser(user: {
+interface UserPersistInput {
   id: string;
   email: string;
   name: string;
@@ -44,46 +43,62 @@ export async function persistUser(user: {
   emailVerifiedAt?: number;
   verificationTokenHash?: string;
   verificationExpires?: number;
-}): Promise<void> {
+}
+
+/**
+ * Insert (`{ create: true }`) or OCC-update (`{ expectedVersion }`) a User row.
+ * Throws on any DB failure (including when DB is enabled but client is null)
+ * and on version conflict (`count !== 1`); callers must update memory only
+ * after this resolves.
+ */
+export async function persistUser(user: UserPersistInput, mode: { create: true } | { expectedVersion: number }): Promise<void> {
   if (!isDbEnabled()) return;
   const db = await getDb();
-  if (!db) return;
-  try {
-    // Atomic upsert: findUnique+create/update races (fire-and-forget writers)
-    // could double-create the same row and hit the unique constraint.
-    const data = {
-      email: user.email,
-      name: user.name,
-      passwordHash: user.passwordHash,
-      role: user.role.toUpperCase() as Role,
-      status: user.status.toUpperCase() as UserStatus,
-      // 不再写 users.plan（列已删除）。套餐只存在工作区上，
-      // defaultSubscription 也改为读工作区套餐，所以重启不会再降级。
-      // LastLoginAt was declared on the input but never written, so every
-      // restart reset it to null.
-      lastLoginAt: user.lastLoginAt ? new Date(user.lastLoginAt) : null,
-      locale: user.locale ?? "zh-CN",
-      // OAuth links: JSONB column; null keeps rows backwards compatible.
-      // Prisma 7 类型层拒绝 Json? 裸 null，保留原运行时 SQL NULL 写入值。
-      oauthLinks: (user.oauthLinks ?? null) as Prisma.InputJsonValue,
-      // Only the token HASH is persisted; null after use/expiry.
-      passwordResetTokenHash: user.passwordResetTokenHash ?? null,
-      passwordResetExpires: user.passwordResetExpires
-        ? new Date(user.passwordResetExpires)
-        : null,
-      // Email verification state (timestamp + token hash + expiry).
-      emailVerifiedAt: user.emailVerifiedAt ? new Date(user.emailVerifiedAt) : null,
-      verificationTokenHash: user.verificationTokenHash ?? null,
-      verificationExpires: user.verificationExpires ? new Date(user.verificationExpires) : null,
-    };
-    await db.user.upsert({
-      where: { id: user.id },
-      update: data,
-      create: { id: user.id, ...data },
-    });
-  } catch (err) {
-    log.error({ err }, "[db] persistUser error");
+  if (!db) throw new Error(`[db] persistUser: DB enabled but client unavailable (${user.id})`);
+  const data = {
+    email: user.email,
+    name: user.name,
+    passwordHash: user.passwordHash,
+    role: user.role.toUpperCase() as Role,
+    status: user.status.toUpperCase() as UserStatus,
+    lastLoginAt: user.lastLoginAt ? new Date(user.lastLoginAt) : null,
+    locale: user.locale ?? "zh-CN",
+    // OAuth links: JSONB column; null keeps rows backwards compatible.
+    // Prisma 7 类型层拒绝 Json? 裸 null，保留原运行时 SQL NULL 写入值。
+    oauthLinks: (user.oauthLinks ?? null) as Prisma.InputJsonValue,
+    // Only the token HASH is persisted; null after use/expiry.
+    passwordResetTokenHash: user.passwordResetTokenHash ?? null,
+    passwordResetExpires: user.passwordResetExpires
+      ? new Date(user.passwordResetExpires)
+      : null,
+    emailVerifiedAt: user.emailVerifiedAt ? new Date(user.emailVerifiedAt) : null,
+    verificationTokenHash: user.verificationTokenHash ?? null,
+    verificationExpires: user.verificationExpires ? new Date(user.verificationExpires) : null,
+  };
+  if ("create" in mode) {
+    await db.user.create({ data: { id: user.id, ...data, version: 1 } });
+    return;
   }
+  const res = await db.user.updateMany({
+    where: { id: user.id, version: mode.expectedVersion },
+    data: { ...data, version: mode.expectedVersion + 1 },
+  });
+  if (res.count !== 1) throw new UserVersionConflictError(user.id);
+}
+
+/**
+ * Non-critical login telemetry write (`lastLoginAt`). Updates ONLY that column
+ * (not `version`) so a stale snapshot never clobbers concurrent role/password/
+ * token writes. Throws on DB failure; caller retries with bounded backoff.
+ */
+export async function touchUserLastLogin(userId: string, lastLoginAt: number): Promise<void> {
+  if (!isDbEnabled()) return;
+  const db = await getDb();
+  if (!db) throw new Error(`[db] touchUserLastLogin: DB enabled but client unavailable (${userId})`);
+  await db.user.updateMany({
+    where: { id: userId },
+    data: { lastLoginAt: new Date(lastLoginAt) },
+  });
 }
 
 // ── Security state (2FA / sessions / login history / privacy) ─────────────

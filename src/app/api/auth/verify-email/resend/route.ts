@@ -7,6 +7,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { clientInfoFromRequest } from "@/lib/security/ua";
 import { ResendVerificationRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,11 @@ async function handlePOST(req: Request) {
   }
 
   const info = clientInfoFromRequest(req);
-  const token = await issueEmailVerification(email);
+  // 同 forgot-password：写库失败保持统一响应，避免反枚举接口泄露邮箱存在性。
+  const token = await issueEmailVerification(email).catch((err: unknown) => {
+    log.error({ err }, "[auth/verify-email/resend] issueEmailVerification DB write failed");
+    return null;
+  });
 
   if (token) {
     recordAudit({

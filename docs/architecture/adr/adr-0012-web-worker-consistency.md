@@ -71,7 +71,7 @@ ADR-0011 的多副本条件没有覆盖这种既有的双进程情形，需要�
        `DELETE /api/admin/users/[id]` 同口径，整链任一失败返回 5xx、用户行保留。
    - **仍允许 fire-and-forget 的删除**：知识图谱实体/关系（`knowledge-graph/store`，可由文档
      重建）、邀请席位预留（`invite-seats`，派生的配额账本）以及所有**非删除**的
-     write-through 写穿（`persistTask` / `persistConversation` / `persistUser` 等）。
+     write-through 写穿（`persistTask` / `persistConversation` 等；`persistUser` 已于 ADR-0013 改为 DB-first）。
 2. **跨进程读允许陈旧，但回源责任必须显式**：
    - 允许陈旧：web 内存里的 Agent 任务状态/文档处理状态在 worker 写入后可能滞后；
      任务终态通过 SSE `done` 帧快照传递，文档详情页通过 `refreshDocsWithBackoff`

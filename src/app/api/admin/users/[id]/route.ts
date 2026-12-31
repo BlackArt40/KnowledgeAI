@@ -8,7 +8,8 @@ import { UserStatusRequest } from "@kai/shared/contracts/admin";
 import { parseBody } from "@/lib/http/body";
 import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
-import { apiBadRequest, apiForbidden, apiInternalError, apiNotFound } from "@/lib/http/errors";
+import { apiBadRequest, apiError, apiForbidden, apiInternalError, apiNotFound, apiServiceUnavailable } from "@/lib/http/errors";
+import { UserVersionConflictError } from "@/lib/db/persist";
 export const dynamic = "force-dynamic";
 type Params = { params: Promise<{ id: string }> };
 export const PATCH = withRoute("PATCH /api/admin/users/[id]", handlePATCH);
@@ -28,7 +29,16 @@ async function handlePATCH(req: Request, { params }: Params) {
   if (!outranks(guard.user.platformRole, target.role)) {
     return apiForbidden("无权修改同级或更高角色用户的状态");
   }
-  const user = await setUserStatus(target.id, status);
+  let user: Awaited<ReturnType<typeof setUserStatus>>;
+  try {
+    user = await setUserStatus(target.id, status);
+  } catch (err) {
+    if (err instanceof UserVersionConflictError) {
+      return apiError(409, "conflict", "用户状态已被并发修改，请刷新后重试");
+    }
+    log.error({ err, userId: target.id }, "[admin/users] setUserStatus DB write failed");
+    return apiServiceUnavailable("更新用户状态暂时不可用，请稍后重试");
+  }
   if (!user) return apiNotFound("用户不存在");
   recordAudit({
     actorId: guard.user.id,

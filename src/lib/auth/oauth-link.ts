@@ -14,12 +14,11 @@
 //     one login method (a password or another provider).
 //
 // The link map is stored on User.oauthLinks (provider -> providerAccountId)
-// in memory + persisted via persistUser (Prisma JSONB column, migration
-// p3_2_oauth_links). OAuth-only accounts keep passwordHash null.
+// via DB-first OCC writes (updateUserPersisted) then memory (Prisma JSONB column,
+// migration p3_2_oauth_links). OAuth-only accounts keep passwordHash null.
 // ---------------------------------------------------------------------------
 
-import { listUsers, findUserByEmail, createOAuthUser, type User } from "@/lib/auth/store";
-import { persistUser } from "@/lib/db/persist";
+import { listUsers, findUserByEmail, getUserById, createOAuthUser, updateUserPersisted, type User } from "@/lib/auth/store";
 import { ensurePersonalWorkspace } from "@/lib/workspace/store";
 
 /** Supported OAuth providers (keep in sync with authjs.ts providers). */
@@ -69,9 +68,10 @@ export async function upsertOauthUser(
   //    (首次 OAuth 登录自动关联同名邮箱账号).
   const byEmail = findUserByEmail(profile.email);
   if (byEmail) {
-    byEmail.oauthLinks = { ...(byEmail.oauthLinks ?? {}), [profile.provider]: profile.providerUserId };
-    void persistUser(byEmail);
-    return { user: byEmail, created: false };
+    const updated = await updateUserPersisted(byEmail, (draft) => {
+      draft.oauthLinks = { ...(draft.oauthLinks ?? {}), [profile.provider]: profile.providerUserId };
+    });
+    return { user: updated, created: false };
   }
 
   // 3. New identity -> auto-create a passwordless account.
@@ -102,16 +102,20 @@ export async function linkOauthToUser(
 ): Promise<{ user: User } | { error: string }> {
   if (!isOAuthProvider(profile.provider)) return { error: "不支持的登录方式" };
   if (!profile.email) return { error: "该社交账号未提供邮箱" };
+  // 调用方可能持有早先快照引用：一律以当前 store 中的最新记录做状态判断。
+  const live = getUserById(target.id);
+  if (!live) return { error: "用户不存在" };
 
   const other = findUserByProvider(profile.provider, profile.providerUserId);
-  if (other && other.id !== target.id) return { error: "该社交账号已绑定其他用户" };
+  if (other && other.id !== live.id) return { error: "该社交账号已绑定其他用户" };
 
   const byEmail = findUserByEmail(profile.email);
-  if (byEmail && byEmail.id !== target.id) return { error: "该社交账号的邮箱已被其他账号使用" };
+  if (byEmail && byEmail.id !== live.id) return { error: "该社交账号的邮箱已被其他账号使用" };
 
-  target.oauthLinks = { ...(target.oauthLinks ?? {}), [profile.provider]: profile.providerUserId };
-  void persistUser(target);
-  return { user: target };
+  const updated = await updateUserPersisted(live, (draft) => {
+    draft.oauthLinks = { ...(draft.oauthLinks ?? {}), [profile.provider]: profile.providerUserId };
+  });
+  return { user: updated };
 }
 
 /** Remove a provider link. Refuses when it would leave the account with no
@@ -121,16 +125,19 @@ export async function unlinkOauthProvider(
   provider: string
 ): Promise<{ user: User } | { error: string }> {
   if (!isOAuthProvider(provider)) return { error: "不支持的登录方式" };
-  if (!user.oauthLinks?.[provider]) return { error: "该账号未绑定此登录方式" };
+  const live = getUserById(user.id);
+  if (!live) return { error: "用户不存在" };
+  if (!live.oauthLinks?.[provider]) return { error: "该账号未绑定此登录方式" };
 
-  const remaining = Object.keys(user.oauthLinks).filter((p) => p !== provider);
-  if (remaining.length === 0 && !user.passwordHash) {
+  const remaining = Object.keys(live.oauthLinks).filter((p) => p !== provider);
+  if (remaining.length === 0 && !live.passwordHash) {
     return { error: "至少保留一种登录方式（密码或其他社交账号）" };
   }
 
-  const next = { ...user.oauthLinks };
-  delete next[provider];
-  user.oauthLinks = next;
-  void persistUser(user);
-  return { user };
+  const updated = await updateUserPersisted(live, (draft) => {
+    const next = { ...(draft.oauthLinks ?? {}) };
+    delete next[provider];
+    draft.oauthLinks = next;
+  });
+  return { user: updated };
 }

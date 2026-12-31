@@ -6,13 +6,14 @@
 // ---------------------------------------------------------------------------
 
 import type { Role } from "@/lib/roles";
-import { persistUser, deleteUserFromDb } from "@/lib/db/persist";
+import { persistUser, deleteUserFromDb, touchUserLastLogin, UserVersionConflictError } from "@/lib/db/persist";
 import { hashPassword, verifyPassword } from "@/lib/auth/session";
 import { DEMO_USERS } from "@/lib/seed/users";
 import { isDbEnabled } from "@/lib/db/prisma";
 import { hashPasswordSync } from "@/lib/auth/password-format";
 import { uid } from "@/lib/ids";
 import { ROLE_LABEL, ROLE_DESC } from "@/lib/roles";
+import { log } from "@/lib/observability/log";
 
 export interface User {
   id: string;
@@ -26,6 +27,8 @@ export interface User {
   status: "active" | "banned";
   createdAt: number;
   lastLoginAt: number | null;
+  /** DB 乐观并发版本号（默认 1，可选以兼容内存测试构造对象）。 */
+  version?: number;
   /** Preferred UI language ("zh-CN" | "en"), persisted to the DB. */
   locale?: string;
   /** OAuth provider links (provider -> providerAccountId), e.g.
@@ -157,16 +160,37 @@ export async function verifyCredentials(email: string, password: string): Promis
   }
   // Success clears the fail counter.
   lockoutStore().delete(email);
-  // Migrate legacy SHA-256 hashes to PBKDF2 on successful login.
-  if (!hash.startsWith("pbkdf2$")) {
-    user.passwordHash = await hashPassword(password);
+  const lastLoginAt = Date.now();
+  // `lastLoginAt` 是非关键遥测字段：采用有限重试（3 次短退避）的写穿，DB 短暂故障
+  // 不阻断已完成密码校验的登录；RPO≠0 边界在 ADR-0013 明确记录。仅更新这一列，
+  // 不触碰 version，也不覆盖并发修改的角色/密码/令牌。
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      await touchUserLastLogin(user.id, lastLoginAt);
+      break;
+    } catch (err) {
+      if (attempt === 3) {
+        log.error({ err, userId: user.id }, "[auth] lastLoginAt write-through failed after 3 attempts");
+      } else {
+        await new Promise((resolve) => setTimeout(resolve, 20 * attempt));
+      }
+    }
   }
-  // Update last login and persist before returning: the login response must
-  // not report success before the password-hash migration and lastLoginAt are
-  // durable (otherwise a restart rolls them back silently).
-  user.lastLoginAt = Date.now();
-  await persistUser(user);
+  user.lastLoginAt = lastLoginAt;
   return user;
+}
+
+async function insertUserToDb(user: User): Promise<{ error: string } | null> {
+  try {
+    await persistUser(user, { create: true });
+    return null;
+  } catch (err) {
+    // Prisma 唯一约束冲突（并发重复邮箱）：映射为业务错误且不写入内存索引。
+    if (err && typeof err === "object" && (err as { code?: string }).code === "P2002") {
+      return { error: "该邮箱已被注册" };
+    }
+    throw err;
+  }
 }
 
 export async function createUser(name: string, email: string, password: string, role: Role = "editor"): Promise<User | { error: string }> {
@@ -184,11 +208,16 @@ export async function createUser(name: string, email: string, password: string, 
     status: "active",
     createdAt: Date.now(),
     lastLoginAt: null,
+    version: 1,
   };
+  const insertErr = await insertUserToDb(user);
+  if (insertErr) return insertErr;
+  if (s.emailIndex.has(email.toLowerCase())) {
+    return { error: "该邮箱已被注册" };
+  }
+  // 账号创建必须先落盘成功再写入内存索引（ADR-0013）。
   s.users.set(user.id, user);
   s.emailIndex.set(email.toLowerCase(), user.id);
-  // 账号创建必须落盘后才返回，否则注册成功但重启即丢失。
-  await persistUser(user);
   return user;
 }
 
@@ -216,11 +245,15 @@ export async function createOAuthUser(
     createdAt: Date.now(),
     lastLoginAt: null,
     oauthLinks: { [provider]: providerUserId },
+    version: 1,
   };
+  const insertErr = await insertUserToDb(user);
+  if (insertErr) return insertErr;
+  if (s.emailIndex.has(email.toLowerCase())) {
+    return { error: "该邮箱已被注册" };
+  }
   s.users.set(user.id, user);
   s.emailIndex.set(email.toLowerCase(), user.id);
-  // 同 createUser，OAuth 建号也要落盘后才算成功。
-  await persistUser(user);
   return user;
 }
 
@@ -238,47 +271,103 @@ export interface UpdateUserInput {
   locale?: string;
 }
 
+/** 进程内按用户串行化写锁（模块级即可，完成即清理条目）。 */
+const userWriteLocks = new Map<string, Promise<unknown>>();
+
+/** 按用户串行化写：demo 模式下保证令牌单次消费，DB 模式下配合 OCC 避免无谓冲突。 */
+async function withUserWriteLock<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  const locks = userWriteLocks;
+  const prev = locks.get(userId) ?? Promise.resolve();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const tail = prev.then(() => gate);
+  locks.set(userId, tail);
+  await prev.catch(() => undefined);
+  try {
+    return await fn();
+  } finally {
+    release();
+    if (locks.get(userId) === tail) locks.delete(userId);
+  }
+}
+
+/** 校验未通过时由 mutator 抛出；调用方映射为业务 `{ error }`，不写 DB 也不改内存。 */
+export class UserValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserValidationError";
+  }
+}
+
+/**
+ * DB-first 用户更新核心：在按用户串行锁内重读最新记录并在隔离副本上执行变更，
+ * 然后以 `expectedVersion` 做 DB OCC 更新；只有 DB 成功后才提交回内存 Map。
+ * DB 失败或版本冲突（`UserVersionConflictError`）直接抛错，内存保持不变。
+ */
+export async function updateUserPersisted(
+  user: User,
+  mutate: (draft: User) => void | Promise<void>
+): Promise<User> {
+  seed();
+  return withUserWriteLock(user.id, async () => {
+    const s = store();
+    const current = s.users.get(user.id);
+    if (!current) throw new UserVersionConflictError(user.id);
+    const expectedVersion = current.version ?? 1;
+    const draft: User = {
+      ...current,
+      oauthLinks: current.oauthLinks ? { ...current.oauthLinks } : undefined,
+      version: expectedVersion + 1,
+    };
+    await mutate(draft);
+    await persistUser(draft, { expectedVersion });
+    s.users.set(user.id, draft);
+    s.emailIndex.set(draft.email.toLowerCase(), user.id);
+    return draft;
+  });
+}
+
 /** Update a user's profile (name) and/or password.
  *  Password change requires verifying the current password. */
 export async function updateUser(
   userId: string,
   input: UpdateUserInput
 ): Promise<User | { error: string }> {
-  seed();
-  const s = store();
-  const user = s.users.get(userId);
+  const user = getUserById(userId);
   if (!user) return { error: "用户不存在" };
-
-  if (input.name !== undefined) {
-    const name = input.name.trim();
-    if (!name) return { error: "姓名不能为空" };
-    user.name = name;
-  }
-
-  if (input.newPassword) {
-    // OAuth-only accounts have no password yet - setting one does not
-    // require a current password (it's an initial password, not a change).
-    const current = input.currentPassword;
-    if (user.passwordHash) {
-      if (!current) return { error: "修改密码需提供当前密码" };
-      if (!(await verifyPassword(current, user.passwordHash))) {
-        return { error: "当前密码不正确" };
+  try {
+    return await updateUserPersisted(user, async (draft) => {
+      if (input.name !== undefined) {
+        const name = input.name.trim();
+        if (!name) throw new UserValidationError("姓名不能为空");
+        draft.name = name;
       }
-    }
-    if (input.newPassword.length < 8) return { error: "新密码至少 8 位" };
-    user.passwordHash = await hashPassword(input.newPassword);
-  }
 
-  if (input.locale !== undefined) {
-    if (input.locale !== "zh-CN" && input.locale !== "en") return { error: "不支持的语言" };
-    user.locale = input.locale;
-  }
+      if (input.newPassword) {
+        // OAuth-only accounts have no password yet - setting one does not
+        // require a current password (it's an initial password, not a change).
+        const current = input.currentPassword;
+        if (draft.passwordHash) {
+          if (!current) throw new UserValidationError("修改密码需提供当前密码");
+          if (!(await verifyPassword(current, draft.passwordHash))) {
+            throw new UserValidationError("当前密码不正确");
+          }
+        }
+        if (input.newPassword.length < 8) throw new UserValidationError("新密码至少 8 位");
+        draft.passwordHash = await hashPassword(input.newPassword);
+      }
 
-  s.users.set(user.id, user);
-  // 改密 / 改名必须落盘后才返回，否则用户收到成功而
-  // 新密码在重启后消失（且旧密码无法再登录）。
-  await persistUser(user);
-  return user;
+      if (input.locale !== undefined) {
+        if (input.locale !== "zh-CN" && input.locale !== "en") throw new UserValidationError("不支持的语言");
+        draft.locale = input.locale;
+      }
+    });
+  } catch (err) {
+    if (err instanceof UserValidationError) return { error: err.message };
+    throw err;
+  }
 }
 
 /** Team role management: mirror a member's team role onto their account.
@@ -288,9 +377,9 @@ export async function updateUser(
 export async function setUserRole(email: string, role: Role): Promise<boolean> {
   const user = findUserByEmail(email);
   if (!user || user.role === role) return false;
-  user.role = role;
-  // 角色变更直接决定权限，必须落盘。
-  await persistUser(user);
+  await updateUserPersisted(user, (draft) => {
+    draft.role = role;
+  });
   return true;
 }
 
@@ -299,13 +388,11 @@ export async function setUserStatus(
   userId: string,
   status: "active" | "banned"
 ): Promise<User | null> {
-  seed();
-  const s = store();
-  const u = s.users.get(userId);
-  if (!u) return null;
-  u.status = status;
-  await persistUser(u);
-  return u;
+  const user = getUserById(userId);
+  if (!user) return null;
+  return updateUserPersisted(user, (draft) => {
+    draft.status = status;
+  });
 }
 
 /** Account deletion: remove user from auth store.
@@ -314,29 +401,32 @@ export async function setUserStatus(
  *  rows that resurrect on the next hydration. */
 export async function deleteUser(userId: string): Promise<boolean> {
   seed();
-  const s = store();
-  const u = s.users.get(userId);
-  if (!u) return false;
-  const persisted = await deleteUserFromDb(userId);
-  if (persisted === false) throw new Error(`deleteUser: DB delete failed for ${userId}`);
-  s.emailIndex.delete(u.email.toLowerCase());
-  s.users.delete(userId);
-  // Cascade WorkspaceMember rows already deleted by FK in DB; clean memory mirror.
-  const { purgeUserFromWorkspaceMembersLocal } = await import("@/lib/workspace/store");
-  purgeUserFromWorkspaceMembersLocal(userId);
-  return true;
+  return withUserWriteLock(userId, async () => {
+    const s = store();
+    const u = s.users.get(userId);
+    if (!u) return false;
+    const persisted = await deleteUserFromDb(userId);
+    if (persisted === false) throw new Error(`deleteUser: DB delete failed for ${userId}`);
+    s.emailIndex.delete(u.email.toLowerCase());
+    s.users.delete(userId);
+    // Cascade WorkspaceMember rows already deleted by FK in DB; clean memory mirror.
+    const { purgeUserFromWorkspaceMembersLocal } = await import("@/lib/workspace/store");
+    purgeUserFromWorkspaceMembersLocal(userId);
+    return true;
+  });
 }
 
 // Strip sensitive fields for API responses. The token fields only ever
 // hold one-way hashes + expiry, but they're internal state - never expose
 // them (same reason the password hash is stripped).
-export function sanitize(user: User): Omit<User, "passwordHash" | "passwordResetTokenHash" | "passwordResetExpires" | "verificationTokenHash" | "verificationExpires"> {
+export function sanitize(user: User): Omit<User, "passwordHash" | "passwordResetTokenHash" | "passwordResetExpires" | "verificationTokenHash" | "verificationExpires" | "version"> {
   const {
     passwordHash,
     passwordResetTokenHash,
     passwordResetExpires,
     verificationTokenHash,
     verificationExpires,
+    version,
     ...rest
   } = user;
   // Referenced (not used) to keep them out of `rest` without lint noise.
@@ -345,6 +435,7 @@ export function sanitize(user: User): Omit<User, "passwordHash" | "passwordReset
   void passwordResetExpires;
   void verificationTokenHash;
   void verificationExpires;
+  void version;
   return rest;
 }
 

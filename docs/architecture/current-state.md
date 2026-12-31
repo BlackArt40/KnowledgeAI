@@ -71,7 +71,7 @@ pnpm start                  # :3000，页面与 API 同源
 
 | 维度 | 默认（无配置） | 生产配置 |
 |---|---|---|
-| 数据 | `globalThis` 内存 store，重启即失 | `DATABASE_URL` + Prisma；启动 `hydrateFromDb()`，多数写先改内存再异步 `persistX()`（删除与 `WorkspaceMember` 成员/角色写为先 DB 后内存；`persistUser` 内部吞错仅记日志属已知待修缺口） |
+| 数据 | `globalThis` 内存 store，重启即失 | `DATABASE_URL` + Prisma；启动 `hydrateFromDb()`，多数写先改内存再异步 `persistX()`（删除、`WorkspaceMember` 成员/角色写与用户身份关键写——ADR-0013，含 `version` OCC——为先 DB 后内存；仅 `lastLoginAt` 有限重试与 `UserSecurity` 2FA/会话写穿保留 RPO ≠ 0 边界） |
 | 队列 | 进程内队列，`QUEUE_CONSUMER=web` | `REDIS_URL` + BullMQ，独立 `worker` |
 | 向量 | 内存向量 + BM25 | `VECTOR_STORE=pgvector`；`kb_chunks` 由 `vector-index-pgvector.ts` 运行时创建 |
 | LLM | 本地抽取式回退 | `OPENAI_API_KEY` / `CHAT_MODEL` / `EMBEDDING_MODEL` |
@@ -85,7 +85,7 @@ pnpm start                  # :3000，页面与 API 同源
 
 ## 4. 数据与迁移
 
-- 唯一迁移来源：`prisma/migrations/`，当前 **31** 个目录；`prisma/schema.prisma` 当前 **29** 个 model。
+- 唯一迁移来源：`prisma/migrations/`，当前 **32** 个目录；`prisma/schema.prisma` 当前 **29** 个 model。
 - Prisma 7：CLI 配置在根目录 `prisma.config.ts`（连接串 / shadow / seed），Client 经
   `src/lib/db/adapter.ts` 的 driver adapter 连接；连接串里的 `?schema=` 由 adapter 转成
   schema + `search_path`（原始 SQL 也生效）。

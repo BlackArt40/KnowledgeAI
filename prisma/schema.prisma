@@ -41,6 +41,8 @@ model User {
   emailVerifiedAt       DateTime?
   verificationTokenHash String?
   verificationExpires   DateTime?
+  // P0-5: 乐观并发版本号，DB-first 更新用 updateMany({ where: { id, version } }) 防并发覆盖
+  version          Int        @default(1)
 
   teamMemberships  TeamMember[]
   workspaceMembers WorkspaceMember[]
