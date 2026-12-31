@@ -178,3 +178,52 @@ describe("password hashing", () => {
     expect(await verifyPassword("wrong-pass", hash)).toBe(false);
   });
 });
+
+describe("session JWT HKDF key separation & kid rotation", () => {
+  it("signs with a kid header and verifies old-kid tokens during AUTH_SECRET_PREVIOUS grace", async () => {
+    const { decodeProtectedHeader } = await import("jose");
+    const { kidForSecret } = await import("@/lib/keyring");
+    vi.stubEnv("AUTH_SECRET", "jwt-master-A-0123456789abcdef012345");
+    vi.stubEnv("AUTH_SECRET_PREVIOUS", "");
+    const tokenA = await createToken(user, 3600, { jti: "ses_rot_a" });
+    const headerA = decodeProtectedHeader(tokenA);
+    expect(headerA.kid).toBe(kidForSecret("jwt-master-A-0123456789abcdef012345"));
+
+    // Rotate master to B without keyring -> A-kid token rejected
+    vi.stubEnv("AUTH_SECRET", "jwt-master-B-9876543210fedcba987654");
+    expect(await verifyToken(tokenA)).toBeNull();
+
+    // With AUTH_SECRET_PREVIOUS -> old token accepted, new tokens minted with B's kid
+    vi.stubEnv("AUTH_SECRET_PREVIOUS", "jwt-master-A-0123456789abcdef012345");
+    expect(await verifyToken(tokenA)).toMatchObject({ id: user.id, email: user.email });
+    const tokenB = await createToken(user, 3600, { jti: "ses_rot_b" });
+    expect(decodeProtectedHeader(tokenB).kid).toBe(kidForSecret("jwt-master-B-9876543210fedcba987654"));
+    expect(await verifyToken(tokenB)).toMatchObject({ id: user.id });
+  });
+
+  it("verifies pre-auth tokens and legacy raw-secret tokens across rotation grace", async () => {
+    vi.stubEnv("AUTH_SECRET", "jwt-master-A-0123456789abcdef012345");
+    vi.stubEnv("AUTH_SECRET_PREVIOUS", "");
+    const preA = await createPreAuthToken(user);
+    expect(await verifyPreAuthToken(preA)).toMatchObject({ purpose: "2fa-enroll" });
+
+    // Legacy raw-secret token minted under A (no kid header)
+    const { SignJWT } = await import("jose");
+    const legacyRawToken = await new SignJWT({ ...user })
+      .setProtectedHeader({ alg: "HS256" })
+      .setExpirationTime(Math.floor(Date.now() / 1000) + 3600)
+      .sign(new TextEncoder().encode("jwt-master-A-0123456789abcdef012345"));
+
+    vi.stubEnv("AUTH_SECRET", "jwt-master-B-9876543210fedcba987654");
+    vi.stubEnv("AUTH_SECRET_PREVIOUS", "jwt-master-A-0123456789abcdef012345");
+    expect(await verifyPreAuthToken(preA)).toMatchObject({ id: user.id, purpose: "2fa-enroll" });
+    expect(await verifyToken(legacyRawToken)).toMatchObject({ id: user.id });
+
+    // Unknown kid header is rejected outright
+    const forgedKid = await new SignJWT({ ...user })
+      .setProtectedHeader({ alg: "HS256", kid: "0000000000000000" })
+      .setExpirationTime(Math.floor(Date.now() / 1000) + 3600)
+      .sign(new TextEncoder().encode("jwt-master-B-9876543210fedcba987654"));
+    expect(await verifyToken(forgedKid)).toBeNull();
+  });
+});
