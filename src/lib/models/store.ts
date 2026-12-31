@@ -6,7 +6,10 @@
 
 import type { ModelConfig, ModelConfigSafe, ProviderPreset, ProviderId } from "./types";
 import { deleteModelConfigFromDb, persistModelConfig } from "@/lib/db/persist";
+import { getDb, isDbEnabled } from "@/lib/db/prisma";
+import { log } from "@/lib/observability/log";
 import { uid } from "@/lib/ids";
+import { mapModelConfigRow } from "@/lib/db/model-config-row";
 
 // ── Provider presets ────────────────────────────────────────────────────
 
@@ -138,6 +141,96 @@ function userModels(userId: string): Map<string, ModelConfig> {
   return m;
 }
 
+// Per-user DB refresh cache for processes that never run boot hydration
+// (standalone worker.ts). Keyed by Store instance via WeakMap so resetting
+// __KAI_MODEL_STORE__ in tests never reuses stale timestamps. Module-local only
+// (no new __KAI_* global slot).
+interface ModelRefreshState {
+  loadedAt: number;
+  rev: number;
+  failedAt: number;
+}
+
+const USER_MODELS_TTL_MS = 10_000;
+const USER_MODELS_FAIL_COOLDOWN_MS = 2_000;
+const dbRefreshStates = new WeakMap<Store, Map<string, ModelRefreshState>>();
+const dbLoadsInFlight = new Map<string, { store: Store; promise: Promise<void> }>();
+
+function refreshStatesFor(s: Store): Map<string, ModelRefreshState> {
+  let m = dbRefreshStates.get(s);
+  if (!m) {
+    m = new Map();
+    dbRefreshStates.set(s, m);
+  }
+  return m;
+}
+
+function markLocalWrite(userId: string): void {
+  const states = refreshStatesFor(store());
+  const prev = states.get(userId);
+  states.set(userId, {
+    loadedAt: Date.now(),
+    rev: (prev?.rev ?? 0) + 1,
+    failedAt: prev?.failedAt ?? 0,
+  });
+}
+
+/** Ensure a user's model configs are fresh enough for LLM resolution.
+ *  - Demo mode (`DATABASE_URL` unset): no-op; never clobbers local demo models.
+ *  - Fresh within `ttlMs`: cache hit, no DB query.
+ *  - Concurrent callers for the same user share one in-flight `findMany`.
+ *  - DB error: keeps stale cached configs (cold cache → env fallback) and
+ *    applies a short failure cooldown to avoid hammering a struggling DB.
+ */
+export async function ensureUserModelsFresh(
+  userId: string,
+  ttlMs = USER_MODELS_TTL_MS
+): Promise<void> {
+  if (!isDbEnabled()) return;
+  const s = store();
+  const states = refreshStatesFor(s);
+  const prev = states.get(userId);
+  const now = Date.now();
+  if (prev && now - prev.loadedAt < ttlMs) return;
+  if (prev?.failedAt && now - prev.failedAt < USER_MODELS_FAIL_COOLDOWN_MS) return;
+
+  const inflight = dbLoadsInFlight.get(userId);
+  if (inflight && inflight.store === s) return inflight.promise;
+
+  const revAtStart = prev?.rev ?? 0;
+  const run = async (): Promise<void> => {
+    try {
+      const db = await getDb();
+      if (!db) throw new Error("[models] DATABASE_URL is set but Prisma client is unavailable");
+      const rows = await db.modelConfig.findMany({ where: { userId } });
+      const cur = states.get(userId);
+      // A local CRUD write happened while findMany was in flight; its
+      // fire-and-forget persist may still be committing, so don't overwrite it.
+      if ((cur?.rev ?? 0) !== revAtStart) return;
+      const next = new Map<string, ModelConfig>();
+      for (const r of rows) next.set(r.id, mapModelConfigRow(r));
+      s.set(userId, next);
+      states.set(userId, { loadedAt: Date.now(), rev: cur?.rev ?? 0, failedAt: 0 });
+    } catch (err) {
+      const cur = states.get(userId);
+      states.set(userId, {
+        loadedAt: cur?.loadedAt ?? 0,
+        rev: cur?.rev ?? 0,
+        failedAt: Date.now(),
+      });
+      log.warn({ err, userId }, "[models] 从 DB 刷新用户模型配置失败，保留当前缓存");
+    }
+  };
+  const tracked = run().finally(() => {
+    const entry = dbLoadsInFlight.get(userId);
+    if (entry && entry.store === s && entry.promise === tracked) {
+      dbLoadsInFlight.delete(userId);
+    }
+  });
+  dbLoadsInFlight.set(userId, { store: s, promise: tracked });
+  return tracked;
+}
+
 function maskKey(key: string): string {
   if (!key) return "";
   if (key.length <= 8) return "•".repeat(key.length);
@@ -203,6 +296,7 @@ export function createModel(
     createdAt: Date.now(),
   };
   userModels(userId).set(m.id, m);
+  markLocalWrite(userId);
   // Write-through so the user's provider config and API key survive restarts.
   void persistModelConfig(m);
   return m;
@@ -243,6 +337,7 @@ export function updateModel(
   }
 
   models.set(id, m);
+  markLocalWrite(userId);
   void persistModelConfig(m);
   return m;
 }
@@ -254,7 +349,9 @@ export async function deleteModel(userId: string, id: string): Promise<boolean> 
   if (!models.has(id)) return false;
   const persisted = await deleteModelConfigFromDb(id);
   if (persisted === false) throw new Error(`deleteModel: DB delete failed for ${id}`);
-  return models.delete(id);
+  const deleted = models.delete(id);
+  if (deleted) markLocalWrite(userId);
+  return deleted;
 }
 
 export function setTestResult(userId: string, id: string, ok: boolean) {
@@ -262,6 +359,7 @@ export function setTestResult(userId: string, id: string, ok: boolean) {
   if (!m) return;
   m.lastTestedAt = Date.now();
   m.lastTestOk = ok;
+  markLocalWrite(userId);
   void persistModelConfig(m);
 }
 
