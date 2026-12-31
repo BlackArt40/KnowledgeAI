@@ -34,4 +34,4 @@ async function handleGET(req: Request, ctx: { params: Promise<{ id: string }> })
   });
 }
 
-export const GET = withRoute("api /api/knowledge-base/graph", handleGET);
+export const GET = withRoute("GET /api/knowledge-base/[id]/graph", handleGET);

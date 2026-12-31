@@ -77,5 +77,5 @@ async function handlePOST(req: Request) {
   return NextResponse.json({ webhook: sub }, { status: 201 });
 }
 
-export const GET = withRoute("api /api/webhooks GET", handleGET);
-export const POST = withRoute("api /api/webhooks POST", handlePOST);
+export const GET = withRoute("GET /api/webhooks", handleGET);
+export const POST = withRoute("POST /api/webhooks", handlePOST);

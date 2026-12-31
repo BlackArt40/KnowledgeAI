@@ -6,6 +6,7 @@ import {
 import { publicShareRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
 import { withRoute } from "@/lib/http/route";
+import { apiError } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ async function handleGET(req: Request, { params }: Params) {
 
   const result = checkKbShare(token, password, { countView: !docId });
   if (!result.ok) {
-    return Response.json({ error: "分享链接不可用", code: result.code }, { status: result.status });
+    return apiError(result.status, result.code, "分享链接不可用");
   }
 
   const { share, kb, docs } = result;
@@ -54,7 +55,7 @@ async function handleGET(req: Request, { params }: Params) {
     // doc-level "private" override therefore stays hidden (404, no oracle).
     const target = docs.find((d) => d.id === docId);
     if (!target) {
-      return Response.json({ error: "文档不存在", code: "notFound" }, { status: 404 });
+      return apiError(404, "notFound", "文档不存在");
     }
     doc = {
       id: target.id,

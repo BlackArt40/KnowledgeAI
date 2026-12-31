@@ -1,0 +1,2004 @@
+{
+  "version": 1,
+  "generatedBy": "pnpm exec tsx scripts/tools/route-test-matrix.ts",
+  "heuristic": "static-route-import-or-http-call-literal-v1 (not runtime statement coverage)",
+  "scannedGlobs": [
+    "src/**/*.test.ts",
+    "tests/**/*.test.ts",
+    "frontend/e2e/**/*.spec.ts"
+  ],
+  "summary": {
+    "routeFiles": 99,
+    "operations": 137,
+    "directlyMappedOperations": 90,
+    "unmappedOperations": 47,
+    "mappedPercent": 65.69
+  },
+  "entries": [
+    {
+      "method": "GET",
+      "path": "/api/admin/audit",
+      "routeFile": "src/app/api/admin/audit/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/cleanup",
+      "routeFile": "src/app/api/admin/cleanup/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/config",
+      "routeFile": "src/app/api/admin/config/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/config",
+      "routeFile": "src/app/api/admin/config/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/kbs",
+      "routeFile": "src/app/api/admin/kbs/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/logs",
+      "routeFile": "src/app/api/admin/logs/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monitoring",
+      "routeFile": "src/app/api/admin/monitoring/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monitoring/traces",
+      "routeFile": "src/app/api/admin/monitoring/traces/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ratelimit",
+      "routeFile": "src/app/api/admin/ratelimit/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin",
+      "routeFile": "src/app/api/admin/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/users/[id]",
+      "routeFile": "src/app/api/admin/users/[id]/route.ts",
+      "testFiles": [
+        "src/lib/admin/users-status-route.test.ts",
+        "src/lib/auth/user-db-first-routes.test.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/admin/users-status-route.test.ts",
+        "src/lib/auth/user-db-first-routes.test.ts",
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/admin/users-status-route.test.ts",
+        "src/lib/auth/user-db-first-routes.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/admin/users/[id]",
+      "routeFile": "src/app/api/admin/users/[id]/route.ts",
+      "testFiles": [
+        "src/lib/admin/users-delete-route.test.ts",
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/admin/users-delete-route.test.ts",
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/admin/users-delete-route.test.ts",
+        "src/lib/security/authz-matrix.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/users",
+      "routeFile": "src/app/api/admin/users/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/workspace/member-authority.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/workspace/member-authority.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/public/[id]",
+      "routeFile": "src/app/api/agent/public/[id]/route.ts",
+      "testFiles": [
+        "src/lib/agent/public-route.test.ts",
+        "src/lib/security/share-rate-limit.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/public-route.test.ts",
+        "src/lib/security/share-rate-limit.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/agent/public-route.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/run",
+      "routeFile": "src/app/api/agent/run/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/run-handler.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/agent/run-handler.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/tasks/[id]/cancel",
+      "routeFile": "src/app/api/agent/tasks/[id]/cancel/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/tasks/[id]/comments/[cid]",
+      "routeFile": "src/app/api/agent/tasks/[id]/comments/[cid]/route.ts",
+      "testFiles": [
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/task-access-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/task-access-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/agent/task-access-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/comments",
+      "routeFile": "src/app/api/agent/tasks/[id]/comments/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/tasks/[id]/comments",
+      "routeFile": "src/app/api/agent/tasks/[id]/comments/route.ts",
+      "testFiles": [
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/task-access-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/task-access-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/agent/task-access-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/export",
+      "routeFile": "src/app/api/agent/tasks/[id]/export/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/tasks/[id]/report",
+      "routeFile": "src/app/api/agent/tasks/[id]/report/route.ts",
+      "testFiles": [
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/task-access-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/task-access-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/agent/task-access-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]",
+      "routeFile": "src/app/api/agent/tasks/[id]/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/agent/tasks/[id]",
+      "routeFile": "src/app/api/agent/tasks/[id]/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/agent/route-access.test.ts",
+        "src/lib/agent/task-access-route.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/agent/task-access-route.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/share",
+      "routeFile": "src/app/api/agent/tasks/[id]/share/route.ts",
+      "testFiles": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/agent/tasks/[id]/share",
+      "routeFile": "src/app/api/agent/tasks/[id]/share/route.ts",
+      "testFiles": [
+        "src/lib/agent/route-access.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/versions/[vid]",
+      "routeFile": "src/app/api/agent/tasks/[id]/versions/[vid]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/tasks/[id]/versions/[vid]",
+      "routeFile": "src/app/api/agent/tasks/[id]/versions/[vid]/route.ts",
+      "testFiles": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/versions",
+      "routeFile": "src/app/api/agent/tasks/[id]/versions/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/tasks/[id]/versions",
+      "routeFile": "src/app/api/agent/tasks/[id]/versions/route.ts",
+      "testFiles": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "importTests": [
+        "src/lib/agent/route-access.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks",
+      "routeFile": "src/app/api/agent/tasks/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/security/degradation.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/security/degradation.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/security/degradation.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/api-keys/[id]",
+      "routeFile": "src/app/api/api-keys/[id]/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/api-keys/[id]",
+      "routeFile": "src/app/api/api-keys/[id]/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/api-keys/logs",
+      "routeFile": "src/app/api/api-keys/logs/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/api-keys",
+      "routeFile": "src/app/api/api-keys/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/api-keys",
+      "routeFile": "src/app/api/api-keys/route.ts",
+      "testFiles": [
+        "src/lib/auth/apikey-management.test.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/apikey-management.test.ts",
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/apikey-management.test.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/2fa-enroll",
+      "routeFile": "src/app/api/auth/2fa-enroll/route.ts",
+      "testFiles": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/[...nextauth]",
+      "routeFile": "src/app/api/auth/[...nextauth]/route.ts",
+      "testFiles": [
+        "src/lib/auth/oauth-bridge-session.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "src/lib/auth/oauth-bridge-session.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/[...nextauth]",
+      "routeFile": "src/app/api/auth/[...nextauth]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/forgot-password",
+      "routeFile": "src/app/api/auth/forgot-password/route.ts",
+      "testFiles": [
+        "frontend/e2e/auth.spec.ts",
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/auth.spec.ts",
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/login",
+      "routeFile": "src/app/api/auth/login/route.ts",
+      "testFiles": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/logout",
+      "routeFile": "src/app/api/auth/logout/route.ts",
+      "testFiles": [
+        "src/lib/auth/logout-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/logout-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/logout-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/me",
+      "routeFile": "src/app/api/auth/me/route.ts",
+      "testFiles": [
+        "frontend/e2e/auth.spec.ts",
+        "src/lib/admin/users-delete-route.test.ts",
+        "src/lib/auth/me-password-sessions.test.ts",
+        "src/lib/auth/me-route.test.ts",
+        "src/lib/http/cookies.test.ts",
+        "src/lib/workspace/member-authority.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/admin/users-delete-route.test.ts",
+        "src/lib/auth/me-password-sessions.test.ts",
+        "src/lib/auth/me-route.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/auth.spec.ts",
+        "src/lib/admin/users-delete-route.test.ts",
+        "src/lib/auth/me-password-sessions.test.ts",
+        "src/lib/auth/me-route.test.ts",
+        "src/lib/http/cookies.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/auth/me",
+      "routeFile": "src/app/api/auth/me/route.ts",
+      "testFiles": [
+        "src/lib/auth/me-password-sessions.test.ts",
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/me-password-sessions.test.ts",
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/me-password-sessions.test.ts",
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/auth/me",
+      "routeFile": "src/app/api/auth/me/route.ts",
+      "testFiles": [
+        "src/lib/auth/me-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/me-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/me-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/oauth/bridge",
+      "routeFile": "src/app/api/auth/oauth/bridge/route.ts",
+      "testFiles": [
+        "src/lib/auth/oauth-bridge-redirect.test.ts",
+        "src/lib/auth/oauth-bridge-session.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/oauth-bridge-redirect.test.ts",
+        "src/lib/auth/oauth-bridge-session.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/oauth-bridge-redirect.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/auth/oauth/link",
+      "routeFile": "src/app/api/auth/oauth/link/route.ts",
+      "testFiles": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/register",
+      "routeFile": "src/app/api/auth/register/route.ts",
+      "testFiles": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/reset-password",
+      "routeFile": "src/app/api/auth/reset-password/route.ts",
+      "testFiles": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-email/resend",
+      "routeFile": "src/app/api/auth/verify-email/resend/route.ts",
+      "testFiles": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/verify-email",
+      "routeFile": "src/app/api/auth/verify-email/route.ts",
+      "testFiles": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/auth/user-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/conversations/[id]/events",
+      "routeFile": "src/app/api/chat/conversations/[id]/events/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/chat/conversations/[id]/messages/[mid]/feedback",
+      "routeFile": "src/app/api/chat/conversations/[id]/messages/[mid]/feedback/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/conversations/[id]",
+      "routeFile": "src/app/api/chat/conversations/[id]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/chat/conversations/[id]",
+      "routeFile": "src/app/api/chat/conversations/[id]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/chat/conversations/[id]",
+      "routeFile": "src/app/api/chat/conversations/[id]/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/conversations",
+      "routeFile": "src/app/api/chat/conversations/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/chat/conversations",
+      "routeFile": "src/app/api/chat/conversations/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/conversations/shared",
+      "routeFile": "src/app/api/chat/conversations/shared/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/feedback",
+      "routeFile": "src/app/api/chat/feedback/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/chat",
+      "routeFile": "src/app/api/chat/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "src/lib/chat/ask.test.ts",
+        "src/lib/chat/regenerate-guard.property.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "src/lib/chat/ask.test.ts",
+        "src/lib/chat/regenerate-guard.property.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/db",
+      "routeFile": "src/app/api/health/db/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/ready",
+      "routeFile": "src/app/api/health/ready/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "routeFile": "src/app/api/health/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "PUT",
+      "path": "/api/knowledge-base/[id]/documents/[docId]/content",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/content/route.ts",
+      "testFiles": [
+        "src/lib/kb/doc-content-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/kb/doc-content-route.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/documents/[docId]/reindex",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/reindex/route.ts",
+      "testFiles": [
+        "src/lib/kb/reindex-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/kb/reindex-route.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/documents/[docId]",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/knowledge-base/[id]/documents/[docId]",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/knowledge-base/[id]/documents/[docId]",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/documents/[docId]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/share/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/documents/[docId]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/share/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/knowledge-base/[id]/documents/[docId]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/share/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/documents",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/events",
+      "routeFile": "src/app/api/knowledge-base/[id]/events/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/graph",
+      "routeFile": "src/app/api/knowledge-base/[id]/graph/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/graph/search",
+      "routeFile": "src/app/api/knowledge-base/[id]/graph/search/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/reindex",
+      "routeFile": "src/app/api/knowledge-base/[id]/reindex/route.ts",
+      "testFiles": [
+        "src/lib/kb/reindex-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/kb/reindex-route.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]",
+      "routeFile": "src/app/api/knowledge-base/[id]/route.ts",
+      "testFiles": [
+        "frontend/e2e/kb.spec.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/security/degradation.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/security/degradation.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/kb.spec.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/security/degradation.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/knowledge-base/[id]",
+      "routeFile": "src/app/api/knowledge-base/[id]/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/knowledge-base/[id]",
+      "routeFile": "src/app/api/knowledge-base/[id]/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/collab.spec.ts",
+        "frontend/e2e/share.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/collab.spec.ts",
+        "frontend/e2e/share.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/share/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/share/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/knowledge-base/[id]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/share/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/upload",
+      "routeFile": "src/app/api/knowledge-base/[id]/upload/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/recommend",
+      "routeFile": "src/app/api/knowledge-base/recommend/route.ts",
+      "testFiles": [
+        "src/lib/kb/recommend-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/kb/recommend-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/kb/recommend-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base",
+      "routeFile": "src/app/api/knowledge-base/route.ts",
+      "testFiles": [
+        "src/lib/api-keys/scopes.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "src/lib/api-keys/scopes.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base",
+      "routeFile": "src/app/api/knowledge-base/route.ts",
+      "testFiles": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/chat-agent.spec.ts",
+        "frontend/e2e/viewer-permissions.spec.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/models/[id]",
+      "routeFile": "src/app/api/models/[id]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/models/[id]",
+      "routeFile": "src/app/api/models/[id]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/models/fetch-list",
+      "routeFile": "src/app/api/models/fetch-list/route.ts",
+      "testFiles": [
+        "src/lib/security/fetch-list-redirect.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/fetch-list-redirect.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/fetch-list-redirect.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/models",
+      "routeFile": "src/app/api/models/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/models",
+      "routeFile": "src/app/api/models/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/models/test",
+      "routeFile": "src/app/api/models/test/route.ts",
+      "testFiles": [
+        "src/lib/security/model-test-redirect.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/model-test-redirect.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/model-test-redirect.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/notifications/[id]/read",
+      "routeFile": "src/app/api/notifications/[id]/read/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/events",
+      "routeFile": "src/app/api/notifications/events/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/preferences",
+      "routeFile": "src/app/api/notifications/preferences/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/notifications/preferences",
+      "routeFile": "src/app/api/notifications/preferences/route.ts",
+      "testFiles": [
+        "frontend/e2e/collab.spec.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "frontend/e2e/collab.spec.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "routeFile": "src/app/api/notifications/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications",
+      "routeFile": "src/app/api/notifications/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/obs/report",
+      "routeFile": "src/app/api/obs/report/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/openapi.json",
+      "routeFile": "src/app/api/openapi.json/route.ts",
+      "testFiles": [
+        "frontend/e2e/admin-developer.spec.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "frontend/e2e/admin-developer.spec.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/search",
+      "routeFile": "src/app/api/search/route.ts",
+      "testFiles": [
+        "src/lib/kb/global-search-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/kb/global-search-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/kb/global-search-route.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/security/2fa",
+      "routeFile": "src/app/api/security/2fa/route.ts",
+      "testFiles": [
+        "src/lib/security/security-db-first-routes.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/security/export",
+      "routeFile": "src/app/api/security/export/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/security/privacy",
+      "routeFile": "src/app/api/security/privacy/route.ts",
+      "testFiles": [
+        "src/lib/security/security-db-first-routes.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/security",
+      "routeFile": "src/app/api/security/route.ts",
+      "testFiles": [
+        "src/lib/security/security-db-first-routes.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/security-db-first-routes.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/security/sessions/[id]",
+      "routeFile": "src/app/api/security/sessions/[id]/route.ts",
+      "testFiles": [
+        "src/lib/security/security-db-first-routes.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/security-db-first-routes.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/security/sessions",
+      "routeFile": "src/app/api/security/sessions/route.ts",
+      "testFiles": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/security-db-first-routes.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/share/doc/[token]",
+      "routeFile": "src/app/api/share/doc/[token]/route.ts",
+      "testFiles": [
+        "src/lib/security/share-rate-limit.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/share-rate-limit.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/share/kb/[token]",
+      "routeFile": "src/app/api/share/kb/[token]/route.ts",
+      "testFiles": [
+        "src/lib/security/share-rate-limit.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/share-rate-limit.test.ts"
+      ],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/activity",
+      "routeFile": "src/app/api/team/activity/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/audit",
+      "routeFile": "src/app/api/team/audit/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/team/invite/accept",
+      "routeFile": "src/app/api/team/invite/accept/route.ts",
+      "testFiles": [
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "importTests": [
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/team/invite/reject",
+      "routeFile": "src/app/api/team/invite/reject/route.ts",
+      "testFiles": [
+        "src/lib/team/invite-flow.test.ts"
+      ],
+      "importTests": [
+        "src/lib/team/invite-flow.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/team/invite-flow.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/team/invite",
+      "routeFile": "src/app/api/team/invite/route.ts",
+      "testFiles": [
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "importTests": [
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/team/kb-access",
+      "routeFile": "src/app/api/team/kb-access/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/team/kb-access-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/team/kb-access-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/team/kb-access-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/presence/events",
+      "routeFile": "src/app/api/team/presence/events/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/team",
+      "routeFile": "src/app/api/team/route.ts",
+      "testFiles": [
+        "frontend/e2e/collab.spec.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "frontend/e2e/collab.spec.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/team",
+      "routeFile": "src/app/api/team/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload/chunk/[uploadId]/complete",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/complete/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload/chunk/[uploadId]",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/upload/chunk/[uploadId]",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/upload/chunk/[uploadId]/status",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/status/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload/chunk/init",
+      "routeFile": "src/app/api/upload/chunk/init/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "GET",
+      "path": "/api/usage",
+      "routeFile": "src/app/api/usage/route.ts",
+      "testFiles": [
+        "src/lib/usage/usage-route.test.ts",
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [
+        "src/lib/usage/usage-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/usage/usage-route.test.ts",
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks/[id]",
+      "routeFile": "src/app/api/webhooks/[id]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/webhooks/[id]",
+      "routeFile": "src/app/api/webhooks/[id]/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/webhooks/[id]",
+      "routeFile": "src/app/api/webhooks/[id]/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks/[id]/test",
+      "routeFile": "src/app/api/webhooks/[id]/test/route.ts",
+      "testFiles": [
+        "src/lib/webhooks/test-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/webhooks/test-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/webhooks/test-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks",
+      "routeFile": "src/app/api/webhooks/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/webhooks",
+      "routeFile": "src/app/api/webhooks/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces/members",
+      "routeFile": "src/app/api/workspaces/members/route.ts",
+      "testFiles": [
+        "src/lib/workspace/member-authority.test.ts",
+        "src/lib/workspace/members-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/workspace/member-authority.test.ts",
+        "src/lib/workspace/members-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/workspace/members-route.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces/members",
+      "routeFile": "src/app/api/workspaces/members/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/workspace/member-authority.test.ts",
+        "src/lib/workspace/members-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts",
+        "src/lib/workspace/member-authority.test.ts",
+        "src/lib/workspace/members-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/workspaces/members",
+      "routeFile": "src/app/api/workspaces/members/route.ts",
+      "testFiles": [
+        "frontend/e2e/collab.spec.ts",
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "importTests": [
+        "src/lib/team/invite-flow.test.ts",
+        "src/lib/workspace/member-authority.test.ts"
+      ],
+      "requestTests": [
+        "frontend/e2e/collab.spec.ts",
+        "src/lib/team/invite-flow.test.ts"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/workspaces/members",
+      "routeFile": "src/app/api/workspaces/members/route.ts",
+      "testFiles": [
+        "src/lib/workspace/member-authority.test.ts",
+        "src/lib/workspace/members-route.test.ts"
+      ],
+      "importTests": [
+        "src/lib/workspace/member-authority.test.ts",
+        "src/lib/workspace/members-route.test.ts"
+      ],
+      "requestTests": [
+        "src/lib/workspace/members-route.test.ts"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/workspaces",
+      "routeFile": "src/app/api/workspaces/route.ts",
+      "testFiles": [
+        "tests/integration/api.test.ts"
+      ],
+      "importTests": [],
+      "requestTests": [
+        "tests/integration/api.test.ts"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces",
+      "routeFile": "src/app/api/workspaces/route.ts",
+      "testFiles": [],
+      "importTests": [],
+      "requestTests": []
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/workspaces",
+      "routeFile": "src/app/api/workspaces/route.ts",
+      "testFiles": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "importTests": [
+        "src/lib/security/authz-matrix.test.ts"
+      ],
+      "requestTests": []
+    }
+  ],
+  "unmappedOperations": [
+    {
+      "method": "GET",
+      "path": "/api/admin/audit",
+      "routeFile": "src/app/api/admin/audit/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/admin/cleanup",
+      "routeFile": "src/app/api/admin/cleanup/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/logs",
+      "routeFile": "src/app/api/admin/logs/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monitoring",
+      "routeFile": "src/app/api/admin/monitoring/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/monitoring/traces",
+      "routeFile": "src/app/api/admin/monitoring/traces/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/ratelimit",
+      "routeFile": "src/app/api/admin/ratelimit/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/agent/tasks/[id]/cancel",
+      "routeFile": "src/app/api/agent/tasks/[id]/cancel/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/comments",
+      "routeFile": "src/app/api/agent/tasks/[id]/comments/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/export",
+      "routeFile": "src/app/api/agent/tasks/[id]/export/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/versions/[vid]",
+      "routeFile": "src/app/api/agent/tasks/[id]/versions/[vid]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/agent/tasks/[id]/versions",
+      "routeFile": "src/app/api/agent/tasks/[id]/versions/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/[...nextauth]",
+      "routeFile": "src/app/api/auth/[...nextauth]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/conversations/[id]/events",
+      "routeFile": "src/app/api/chat/conversations/[id]/events/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/chat/conversations/[id]/messages/[mid]/feedback",
+      "routeFile": "src/app/api/chat/conversations/[id]/messages/[mid]/feedback/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/conversations/[id]",
+      "routeFile": "src/app/api/chat/conversations/[id]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/chat/conversations/[id]",
+      "routeFile": "src/app/api/chat/conversations/[id]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/conversations/shared",
+      "routeFile": "src/app/api/chat/conversations/shared/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/chat/feedback",
+      "routeFile": "src/app/api/chat/feedback/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/db",
+      "routeFile": "src/app/api/health/db/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health/ready",
+      "routeFile": "src/app/api/health/ready/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/health",
+      "routeFile": "src/app/api/health/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/documents/[docId]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/share/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/knowledge-base/[id]/documents/[docId]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/[docId]/share/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/documents",
+      "routeFile": "src/app/api/knowledge-base/[id]/documents/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/events",
+      "routeFile": "src/app/api/knowledge-base/[id]/events/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/knowledge-base/[id]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/share/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/knowledge-base/[id]/share",
+      "routeFile": "src/app/api/knowledge-base/[id]/share/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/knowledge-base/[id]/upload",
+      "routeFile": "src/app/api/knowledge-base/[id]/upload/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/models/[id]",
+      "routeFile": "src/app/api/models/[id]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/models/[id]",
+      "routeFile": "src/app/api/models/[id]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/models",
+      "routeFile": "src/app/api/models/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/models",
+      "routeFile": "src/app/api/models/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/events",
+      "routeFile": "src/app/api/notifications/events/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications/preferences",
+      "routeFile": "src/app/api/notifications/preferences/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/notifications",
+      "routeFile": "src/app/api/notifications/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/notifications",
+      "routeFile": "src/app/api/notifications/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/obs/report",
+      "routeFile": "src/app/api/obs/report/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/team/presence/events",
+      "routeFile": "src/app/api/team/presence/events/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/team",
+      "routeFile": "src/app/api/team/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload/chunk/[uploadId]/complete",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/complete/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload/chunk/[uploadId]",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/upload/chunk/[uploadId]",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/upload/chunk/[uploadId]/status",
+      "routeFile": "src/app/api/upload/chunk/[uploadId]/status/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/upload/chunk/init",
+      "routeFile": "src/app/api/upload/chunk/init/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "GET",
+      "path": "/api/webhooks/[id]",
+      "routeFile": "src/app/api/webhooks/[id]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/webhooks/[id]",
+      "routeFile": "src/app/api/webhooks/[id]/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    },
+    {
+      "method": "POST",
+      "path": "/api/workspaces",
+      "routeFile": "src/app/api/workspaces/route.ts",
+      "note": "未被 import/HTTP 字面量静态规则直接命中；可能经共享 helper/service 间接覆盖，需人工核对，不等于已验证"
+    }
+  ]
+}

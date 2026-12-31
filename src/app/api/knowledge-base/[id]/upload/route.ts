@@ -152,4 +152,4 @@ async function handleUpload(req: Request, { params }: Params) {
 }
 
 // Request tracing + SLI metrics for the upload route.
-export const POST = withRoute("api /api/knowledge-base/[id]/upload", handleUpload);
+export const POST = withRoute("POST /api/knowledge-base/[id]/upload", handleUpload);

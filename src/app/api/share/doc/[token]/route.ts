@@ -2,6 +2,7 @@ import { checkDocShare } from "@/lib/kb/doc-share";
 import { publicShareRateLimit, rateLimitResponse } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
 import { withRoute } from "@/lib/http/route";
+import { apiError } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +28,7 @@ async function handleGET(req: Request, { params }: Params) {
   const result = checkDocShare(token, password);
 
   if (!result.ok) {
-    return Response.json({ error: "分享链接不可用", code: result.code }, { status: result.status });
+    return apiError(result.status, result.code, "分享链接不可用");
   }
 
   const { share, doc } = result;

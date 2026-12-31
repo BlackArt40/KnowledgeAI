@@ -14,7 +14,7 @@ import {
 } from "@/lib/workspace/member-store";
 import { findMemberByEmail, findMemberByUserId, updateMemberRole } from "@/lib/team/store";
 import { findUserByEmail, getUserById } from "@/lib/auth/store";
-import { getRequestUser } from "@/lib/auth/guard";
+import { authorize, type RequestUser } from "@/lib/auth/guard";
 import { can, outranks } from "@/lib/auth/policy";
 import { notifyMember, roleLabel } from "@/lib/team/notify";
 import { reserveInviteSeat } from "@/lib/team/invite-seats";
@@ -32,16 +32,14 @@ import {
   apiForbidden,
   apiInternalError,
   apiNotFound,
-  apiUnauthorized,
 } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
 /** Resolve the workspace named in the request (defaults to the active one) and
  *  require the caller to be a WorkspaceMember of it (or its owner). */
-async function loadWorkspace(req: Request, workspaceId?: string) {
-  const u = await getRequestUser(req);
-  if (!u) return { error: apiUnauthorized() };
+function loadWorkspace(u: RequestUser, workspaceId?: string) {
+  // u 已由 handler 的 authorize() 解析；这里只按目标 workspaceId 校验成员身份与目标租户角色。
   const ws = getWorkspace(workspaceId || u.workspaceId);
   if (!ws) return { error: apiNotFound("工作区不存在") };
   if (ws.ownerId !== u.id && !workspaceOf(ws.id, u.id)) {
@@ -59,10 +57,13 @@ function rawWorkspaceId(raw: unknown): string | undefined {
 }
 
 async function handleGET(req: Request) {
+  const auth = await authorize(req);
+  if (auth.error) return auth.error;
+  const { user: u } = auth;
   const url = new URL(req.url);
-  const r = await loadWorkspace(req, url.searchParams.get("workspaceId") ?? undefined);
+  const r = loadWorkspace(u, url.searchParams.get("workspaceId") ?? undefined);
   if ("error" in r) return r.error;
-  const { u, ws } = r;
+  const { ws } = r;
   const members = listWorkspaceMemberRecords(ws.id).map((rec) => {
     const account = getUserById(rec.userId);
     const roster = findMemberByUserId(rec.userId);
@@ -85,15 +86,16 @@ async function handleGET(req: Request) {
 
 /** POST /api/workspaces/members { workspaceId?, email, role? } - owner adds a member. */
 async function handlePOST(req: Request) {
-  const u = await getRequestUser(req);
-  if (!u) return apiUnauthorized();
+  const auth = await authorize(req);
+  if (auth.error) return auth.error;
+  const { user: u } = auth;
   // 鉴权先于字段校验：越权调用者应先拿到 403，而不是被 email 格式的 400 挡在
   // 前面（authz 矩阵测试固定了这个顺序）。因此这里先取 body 里的 workspaceId
   // 定位租户，通过所有权闸门后再跑完整契约校验。
   const read = await readJsonBody(req);
   const { raw } = read;
   const workspaceId = rawWorkspaceId(raw) ?? new URL(req.url).searchParams.get("workspaceId") ?? undefined;
-  const r = await loadWorkspace(req, typeof workspaceId === "string" ? workspaceId : undefined);
+  const r = loadWorkspace(u, typeof workspaceId === "string" ? workspaceId : undefined);
   if ("error" in r) return r.error;
   const { ws } = r;
   if (ws.ownerId !== u.id) {
@@ -136,12 +138,13 @@ async function handlePOST(req: Request) {
 
 /** PATCH /api/workspaces/members { workspaceId?, email, role } - workspace admin updates role. */
 async function handlePATCH(req: Request) {
-  const u = await getRequestUser(req);
-  if (!u) return apiUnauthorized();
+  const auth = await authorize(req);
+  if (auth.error) return auth.error;
+  const { user: u } = auth;
   const read = await readJsonBody(req);
   const { raw } = read;
   const workspaceId = rawWorkspaceId(raw) ?? new URL(req.url).searchParams.get("workspaceId") ?? undefined;
-  const r = await loadWorkspace(req, typeof workspaceId === "string" ? workspaceId : undefined);
+  const r = loadWorkspace(u, typeof workspaceId === "string" ? workspaceId : undefined);
   if ("error" in r) return r.error;
   const { ws, actorRole } = r;
   if (!can(actorRole, "member.manage")) {
@@ -203,10 +206,11 @@ async function handlePATCH(req: Request) {
 
 /** DELETE /api/workspaces/members?workspaceId=&email= - owner/admin removes non-owner member. */
 async function handleDELETE(req: Request) {
-  const u = await getRequestUser(req);
-  if (!u) return apiUnauthorized();
+  const auth = await authorize(req);
+  if (auth.error) return auth.error;
+  const { user: u } = auth;
   const url = new URL(req.url);
-  const r = await loadWorkspace(req, url.searchParams.get("workspaceId") ?? undefined);
+  const r = loadWorkspace(u, url.searchParams.get("workspaceId") ?? undefined);
   if ("error" in r) return r.error;
   const { ws, actorRole } = r;
   if (ws.ownerId !== u.id && !can(actorRole, "member.manage")) {
@@ -242,7 +246,7 @@ async function handleDELETE(req: Request) {
   return NextResponse.json({ ok: true });
 }
 
-export const GET = withRoute("api /api/workspaces/members GET", handleGET);
-export const POST = withRoute("api /api/workspaces/members POST", handlePOST);
-export const PATCH = withRoute("api /api/workspaces/members PATCH", handlePATCH);
-export const DELETE = withRoute("api /api/workspaces/members DELETE", handleDELETE);
+export const GET = withRoute("GET /api/workspaces/members", handleGET);
+export const POST = withRoute("POST /api/workspaces/members", handlePOST);
+export const PATCH = withRoute("PATCH /api/workspaces/members", handlePATCH);
+export const DELETE = withRoute("DELETE /api/workspaces/members", handleDELETE);

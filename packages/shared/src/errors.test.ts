@@ -7,6 +7,7 @@ import {
   API_ERROR_GENERIC_KEY,
   API_ERROR_I18N_KEYS,
   API_ERROR_STATUS_KEYS,
+  isApiErrorCode,
 } from "./errors";
 
 function lookup(pack: unknown, key: string): unknown {
@@ -42,6 +43,15 @@ describe("API error code catalog", () => {
     expect(API_ERROR_I18N_KEYS.version_conflict).toBe("apiError.versionConflict");
     expect(API_ERROR_I18N_KEYS.queue_busy).toBe("apiError.queueBusy");
     expect(API_ERROR_I18N_KEYS.upstream_quota).toBe("apiError.upstreamQuota");
+  });
+
+  it("narrows only codes registered in the catalog", () => {
+    expect(isApiErrorCode("conflict")).toBe(true);
+    expect(isApiErrorCode("invalid_body")).toBe(true);
+    expect(isApiErrorCode("toString")).toBe(false);
+    expect(isApiErrorCode("unregistered_code")).toBe(false);
+    expect(isApiErrorCode(undefined)).toBe(false);
+    expect(isApiErrorCode(400)).toBe(false);
   });
 
   it("falls back by HTTP status when no code is present", () => {

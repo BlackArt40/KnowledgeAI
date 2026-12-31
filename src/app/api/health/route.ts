@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // livenessProbe and the container HEALTHCHECK. Public + short-circuited in
 // src/proxy.ts (isHealthProbePath) before hydration/rate limiting, so frequent
 // probing is never blocked by DB readiness or throttled.
-export const GET = withRoute("api /api/health", () =>
+export const GET = withRoute("GET /api/health", () =>
   Response.json({
     status: "ok",
     version: process.env.npm_package_version || "0.1.0",

@@ -161,4 +161,4 @@ async function handleSearch(req: Request) {
 }
 
 // Request tracing + SLI metrics (api span + status-aware record).
-export const GET = withRoute("api /api/search", handleSearch);
+export const GET = withRoute("GET /api/search", handleSearch);

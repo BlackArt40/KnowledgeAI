@@ -89,4 +89,4 @@ async function handlePUT(req: Request, { params }: Params) {
   });
 }
 
-export const PUT = withRoute("api /api/knowledge-base/[id]/documents/[docId]/content", handlePUT);
+export const PUT = withRoute("PUT /api/knowledge-base/[id]/documents/[docId]/content", handlePUT);

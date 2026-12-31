@@ -16,4 +16,4 @@ async function handleGET(req: Request, ctx: { params: Promise<{ id: string }> })
   return NextResponse.json({ entities: searchEntities(id, q) });
 }
 
-export const GET = withRoute("api /api/knowledge-base/graph/search", handleGET);
+export const GET = withRoute("GET /api/knowledge-base/[id]/graph/search", handleGET);
