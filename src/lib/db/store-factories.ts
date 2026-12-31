@@ -44,7 +44,7 @@ export interface NotificationStore {
   seededUsers: Set<string>;
   hydrated?: boolean;
 }
-export type SecurityUserState = SecurityState & { seeded: boolean; authVersion?: number };
+export type SecurityUserState = SecurityState & { seeded: boolean; authVersion?: number; version?: number };
 export interface SecurityStore { byUser: Map<string, SecurityUserState> }
 export interface TeamStore {
   team: Team;

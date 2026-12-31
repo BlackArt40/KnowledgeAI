@@ -6,6 +6,7 @@ import { recordAudit } from "@/lib/security/audit";
 import { clientIpFromHeaders } from "@/lib/security/client-ip";
 import { readRequestCookie } from "@/lib/http/cookies";
 import { withRoute } from "@/lib/http/route";
+import { log } from "@/lib/observability/log";
 export const dynamic = "force-dynamic";
 
 /** Extract the JWT from cookie (kai-token) or Authorization: Bearer header. */
@@ -32,7 +33,11 @@ async function handlePOST(req: Request) {
   if (claims) {
     if (claims.jti) {
       revokeJti(claims.jti);
-      revokeSession(claims.id, claims.jti);
+      await revokeSession(claims.id, claims.jti).catch((err) => {
+        // jti is already blacklisted above, so logout still terminates this JWT;
+        // only the session-list row removal failed to persist.
+        log.error({ err, userId: claims.id }, "[auth/logout] revokeSession DB write failed");
+      });
     }
     const user = getUserById(claims.id);
     const ip = clientIpFromHeaders(req.headers);

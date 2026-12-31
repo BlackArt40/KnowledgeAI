@@ -148,16 +148,24 @@ async function handlePATCH(req: Request) {
     const oldClaims = rawToken ? await verifyTokenClaims(rawToken) : null;
     // Revoke every existing session (including the caller's old token) so a
     // stolen 7-day JWT stops working immediately after a password change.
-    for (const s of getSecurity(id).sessions) revokeSession(id, s.id);
-    if (oldClaims?.jti) revokeJti(oldClaims.jti);
-    const info = clientInfoFromRequest(req);
-    const sessions = addSession(id, info);
-    token = await createToken({
-      id: result.id,
-      email: result.email,
-      name: result.name,
-      role: result.role,
-    }, 7 * 86400, { jti: sessions[0]?.id });
+    try {
+      for (const s of getSecurity(id).sessions) await revokeSession(id, s.id);
+      if (oldClaims?.jti) revokeJti(oldClaims.jti);
+      const info = clientInfoFromRequest(req);
+      const sessions = await addSession(id, info);
+      token = await createToken({
+        id: result.id,
+        email: result.email,
+        name: result.name,
+        role: result.role,
+      }, 7 * 86400, { jti: sessions[0]?.id });
+    } catch (err) {
+      if (err instanceof UserVersionConflictError) {
+        return apiError(409, "conflict", "会话更新发生并发冲突，请重试");
+      }
+      log.error({ err, userId: id }, "[auth/me] password-change session rotation DB write failed");
+      return apiServiceUnavailable("会话更新暂时不可用，请稍后重试");
+    }
   } else {
     token = await createToken({
       id: result.id,

@@ -22,7 +22,7 @@ async function createAccount() {
 describe("PATCH /api/auth/me 改密会话管理", () => {
   it("改密后旧 token 立即失效，新 token 绑定到新会话记录", async () => {
     const user = await createAccount();
-    const sessions = addSession(user.id, { device: "Desktop", browser: "Test", ip: "127.0.0.1", location: "本地" });
+    const sessions = await addSession(user.id, { device: "Desktop", browser: "Test", ip: "127.0.0.1", location: "本地" });
     const oldToken = await createToken(
       { id: user.id, email: user.email, name: user.name, role: user.role },
       3600,
