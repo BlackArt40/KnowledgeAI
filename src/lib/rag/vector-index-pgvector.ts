@@ -250,25 +250,32 @@ export class PgVectorStore implements VectorStore {
   async search(
     kbId: string,
     queryVec: Float32Array,
-    topK: number
+    topK: number,
+    visibleDocIds?: ReadonlySet<string>
   ): Promise<SearchResult[]> {
+    // 权限集合为空时直接短路：无需查库，也避免拼接空数组占位符。
+    if (visibleDocIds && visibleDocIds.size === 0) return [];
     const db = await this.db();
     if (!db) return [];
 
     try {
       await ensureSchema(db, queryVec.length);
 
-      // Cosine distance via pgvector <=> operator (1 - cosine_similarity)
+      // Cosine distance via pgvector <=> operator (1 - cosine_similarity).
+      // 权限条件下推进 SQL WHERE（参数化 text[]），在 ORDER BY/LIMIT 之前过滤，
+      // 不可见文档既不占 topK 名额也不回传正文。
+      const filterSql =
+        visibleDocIds !== undefined ? " AND doc_id = ANY($4::text[])" : "";
+      const params: unknown[] = [kbId, toPgVector(queryVec), topK];
+      if (visibleDocIds !== undefined) params.push(Array.from(visibleDocIds));
       const rows = await db.$queryRawUnsafe<PgChunkRow[]>(
         `SELECT doc_id, doc_name, chunk_index, text,
                 1 - (embedding <=> $2::vector) AS similarity
          FROM kb_chunks
-         WHERE kb_id = $1
+         WHERE kb_id = $1${filterSql}
          ORDER BY embedding <=> $2::vector
          LIMIT $3`,
-        kbId,
-        toPgVector(queryVec),
-        topK
+        ...params
       );
 
       return rows.map((r) => ({

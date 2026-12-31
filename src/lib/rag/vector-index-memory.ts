@@ -59,9 +59,13 @@ export class MemoryVectorStore implements VectorStore {
   async search(
     kbId: string,
     queryVec: Float32Array,
-    topK: number
+    topK: number,
+    visibleDocIds?: ReadonlySet<string>
   ): Promise<SearchResult[]> {
-    const list = store().get(kbId) ?? [];
+    if (visibleDocIds && visibleDocIds.size === 0) return [];
+    const all = store().get(kbId) ?? [];
+    // 权限下推：先过滤不可见文档再打分/截断，避免私有块挤占 topK。
+    const list = visibleDocIds ? all.filter((c) => visibleDocIds.has(c.docId)) : all;
     return list
       .map((c) => ({
         docId: c.docId,

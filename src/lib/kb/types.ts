@@ -44,6 +44,9 @@ export interface KbSettings {
   topK: number; // retrieval count
   /** GraphRAG re-ranking + graph indexing (opt-in; default false when absent). */
   graphRag?: boolean;
+  /** 系统维护（非用户可 PATCH）：首次写入向量时记录的 embedding 空间标识，
+   *  随 KnowledgeBase.settings JSON 落库，重启后用于拦截跨向量空间写入。 */
+  embeddingSpace?: { dim: number; model: string; at: number };
 }
 
 export interface KnowledgeBase {

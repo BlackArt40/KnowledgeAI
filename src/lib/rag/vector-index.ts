@@ -13,6 +13,11 @@ import { MemoryVectorStore } from "./vector-index-memory";
 import { PgVectorStore } from "./vector-index-pgvector";
 import { clearBM25Doc, clearBM25Kb } from "./bm25";
 import type { VectorStore } from "./vector-index-interface";
+import type { Prisma } from "@prisma/client";
+import type { KnowledgeBase, KbSettings } from "@/lib/kb/types";
+import { getDb, isDbEnabled } from "@/lib/db/prisma";
+import { persistKb } from "@/lib/db/persist";
+import { getGlobalSlot } from "@/lib/db/global-slot";
 import { log } from "@/lib/observability/log";
 
 let _instance: VectorStore | null = null;
@@ -97,6 +102,102 @@ function clearKbEmbeddingSpace(kbId: string): void {
   spaces().delete(kbId);
 }
 
+function isValidSpace(raw: unknown): raw is KbEmbeddingSpace {
+  if (!raw || typeof raw !== "object") return false;
+  const s = raw as Record<string, unknown>;
+  return typeof s.dim === "number" && Number.isFinite(s.dim) && s.dim > 0 && typeof s.model === "string";
+}
+
+/** Read KB entry from the raw global slot WITHOUT triggering demo seedKbStore(). */
+function kbFromMemory(kbId: string): KnowledgeBase | undefined {
+  const store = getGlobalSlot<{ kbs?: Map<string, KnowledgeBase> }>("__KAI_KB_STORE__");
+  return store?.kbs?.get(kbId);
+}
+
+/**
+ * Resolve a KB's embedding space across restarts:
+ *   1. in-process cache (`__KAI_KB_EMBED_SPACE__`);
+ *   2. in-memory KB `settings.embeddingSpace` (persisted settings already merged);
+ *   3. DB `KnowledgeBase.settings.embeddingSpace` — hydrateKb only picks the
+ *      user-facing settings keys into memory, so on cold boot we read the raw
+ *      settings JSON column and re-attach it to the in-memory KB (read-only, no DB write).
+ */
+export async function resolveKbEmbeddingSpace(kbId: string): Promise<KbEmbeddingSpace | undefined> {
+  const cached = spaces().get(kbId);
+  if (cached) return cached;
+
+  const kb = kbFromMemory(kbId);
+  const fromSettings = kb?.settings?.embeddingSpace;
+  if (isValidSpace(fromSettings)) {
+    spaces().set(kbId, fromSettings);
+    return fromSettings;
+  }
+
+  if (!isDbEnabled()) return undefined;
+  try {
+    const db = await getDb();
+    if (!db) return undefined;
+    const row = await db.knowledgeBase.findUnique({ where: { id: kbId }, select: { settings: true } });
+    const raw = (row?.settings as Record<string, unknown> | null)?.embeddingSpace;
+    if (isValidSpace(raw)) {
+      const space: KbEmbeddingSpace = {
+        dim: raw.dim,
+        model: raw.model,
+        at: typeof raw.at === "number" ? raw.at : 0,
+      };
+      spaces().set(kbId, space);
+      if (kb) kb.settings = { ...kb.settings, embeddingSpace: space };
+      return space;
+    }
+  } catch (err) {
+    log.warn({ err, kbId }, "[rag] failed to load persisted KB embedding space from DB");
+  }
+  return undefined;
+}
+
+/** Persist the space marker into KnowledgeBase.settings (write-through to DB).
+ *  Skips the DB write when the same space is already recorded in KB settings. */
+async function persistSpaceToKbSettings(kbId: string, space: KbEmbeddingSpace): Promise<void> {
+  const kb = kbFromMemory(kbId);
+  if (!kb) return;
+  const prev = kb.settings.embeddingSpace;
+  kb.settings = { ...kb.settings, embeddingSpace: space };
+  if (prev?.dim === space.dim && prev?.model === space.model) return;
+  await persistKb(kb);
+}
+
+/** Strip embeddingSpace from persisted settings (clearKb / reindex reset).
+ *  Uses updateMany (never upsert) so the KB-delete path's already-deleted row is
+ *  never resurrected. */
+async function clearSpaceInKbSettings(kbId: string): Promise<void> {
+  const kb = kbFromMemory(kbId);
+  if (kb) {
+    const settings: KbSettings = { ...kb.settings };
+    delete settings.embeddingSpace;
+    kb.settings = settings;
+  }
+  if (!isDbEnabled()) return;
+  try {
+    const db = await getDb();
+    if (!db) return;
+    let nextSettings: Record<string, unknown>;
+    if (kb) {
+      nextSettings = { ...(kb.settings as unknown as Record<string, unknown>) };
+    } else {
+      const row = await db.knowledgeBase.findUnique({ where: { id: kbId }, select: { settings: true } });
+      if (!row) return;
+      nextSettings = { ...((row.settings as Record<string, unknown>) ?? {}) };
+    }
+    delete nextSettings.embeddingSpace;
+    await db.knowledgeBase.updateMany({
+      where: { id: kbId },
+      data: { settings: nextSettings as Prisma.InputJsonValue },
+    });
+  } catch (err) {
+    log.warn({ err, kbId }, "[rag] failed to clear KB embedding space in DB settings");
+  }
+}
+
 export interface IndexChunksResult {
   /** true = 向量已写入；false = 因跨空间跳过（或没有可索引内容）。 */
   indexed: boolean;
@@ -124,7 +225,7 @@ export async function indexChunks(
   const dim = vectors[0]?.length ?? 0;
   if (dim === 0) return { indexed: false, dim: 0, skipped: "empty" };
 
-  const known = getKbEmbeddingSpace(kbId);
+  const known = await resolveKbEmbeddingSpace(kbId);
   if (known && known.dim !== dim) {
     log.warn(
       `[rag] skip vector index for kb=${kbId}: 向量空间不一致（已建索引 dim=${known.dim} model=${known.model}，` +
@@ -135,7 +236,9 @@ export async function indexChunks(
   }
 
   await getStore().indexChunks(kbId, docId, docName, chunks, vectors);
-  spaces().set(kbId, { dim, model: await embeddingModelLabel(), at: Date.now() });
+  const space: KbEmbeddingSpace = { dim, model: await embeddingModelLabel(), at: Date.now() };
+  spaces().set(kbId, space);
+  await persistSpaceToKbSettings(kbId, space);
   return { indexed: true, dim };
 }
 
@@ -151,15 +254,17 @@ export async function clearKb(kbId: string): Promise<void> {
   clearBM25Kb(kbId);
   // 清空后允许用新的 embedding 模型重建索引，否则记录会一直拦住写入。
   clearKbEmbeddingSpace(kbId);
+  await clearSpaceInKbSettings(kbId);
 }
 
-/** Search for top-K similar chunks given a query vector. */
+/** Search for top-K similar chunks given a query vector (optionally filtered by visible docs). */
 export async function search(
   kbId: string,
   queryVec: Float32Array,
-  topK: number
+  topK: number,
+  visibleDocIds?: ReadonlySet<string>
 ) {
-  return getStore().search(kbId, queryVec, topK);
+  return getStore().search(kbId, queryVec, topK, visibleDocIds);
 }
 
 /** Count chunks in a KB. */

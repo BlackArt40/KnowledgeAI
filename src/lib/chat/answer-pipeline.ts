@@ -14,7 +14,7 @@
 //     clients - SSE serialization picks only `type/code/message`).
 // ---------------------------------------------------------------------------
 import type { ApiErrorCode } from "@kai/shared/errors";
-import { getKb, getDocument, canViewDoc } from "@/lib/kb/store";
+import { getKb, getDocument, listDocuments, canViewDoc } from "@/lib/kb/store";
 import type { KnowledgeBase } from "@/lib/kb/types";
 import { retrieve } from "@/lib/rag/retriever";
 import { generateStream } from "@/lib/rag/generator";
@@ -234,7 +234,14 @@ async function* generateAnswerEvents(ctx: AnswerContext): AsyncGenerator<AnswerE
   const { user, kb, conv, history, effectiveQuery, query } = ctx;
   try {
     const topK = Math.min(Math.max(ctx.topK ?? kb.settings.topK, 1), 20);
-    let chunks: RetrievedChunk[] = await retrieve(ctx.kbId, effectiveQuery, topK);
+    // 权限前置：在 retrieve（内部含候选截断与第三方 LLM rerank）之前算出可见文档集合，
+    // 使私有文档正文不进入重排请求，也不挤占 topK。下方后置 canViewDoc 过滤保留作纵深防御。
+    const visibleDocIds = new Set(
+      listDocuments(kb.id)
+        .filter((d) => canViewDoc(kb, d, user.id, user.workspaceId))
+        .map((d) => d.id)
+    );
+    let chunks: RetrievedChunk[] = await retrieve(ctx.kbId, effectiveQuery, topK, visibleDocIds);
     // GraphRAG - opt-in entity expansion re-ranks semantically related chunks (default OFF on mainline).
     if (kb.settings.graphRag === true) {
       try {

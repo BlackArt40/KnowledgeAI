@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 import { retrieve } from "@/lib/rag/retriever";
 import { embed, cosine } from "@/lib/llm/embeddings";
-import { getKb } from "@/lib/kb/store";
+import { getKb, listDocuments, canViewDoc } from "@/lib/kb/store";
 import { searchExternal, isExternalEnabled } from "@/lib/external";
 import type { ExternalResult } from "@/lib/external";
 import type {
@@ -52,6 +52,9 @@ export interface AgentGraphState extends GraphState {
   topic: string;
   kbId?: string;
   kbName?: string;
+  /** 任务属主（请求者）：检索权限过滤按此人判定，缺失时按非 owner 安全降级。 */
+  userId?: string;
+  workspaceId?: string;
   outline: string[];
   citations: AgentCitation[];
   findings: { section: string; text: string; nums: number[] }[];
@@ -217,17 +220,28 @@ async function gatherSources(
   if (hasKb) {
     const kb = getKb(state.kbId!);
     const topK = kb?.settings.topK ?? 5;
+    // 权限前置到 retrieve 内部截断与 rerank 之前：非 owner 只能召回自己可见的文档。
+    // 缺 userId 时传 ""（永不等于 ownerId），私有文档一律不可见，绝不放行全量私有内容。
+    const visibleDocIds = kb
+      ? new Set(
+          listDocuments(kb.id)
+            .filter((d) =>
+              canViewDoc(kb, d, state.userId ?? "", state.workspaceId ?? kb.workspaceId)
+            )
+            .map((d) => d.id)
+        )
+      : undefined;
 
     if (parallelSearch) {
       await emit?.({ type: "parallel_start", nodeId: "searcher", targets: sections.map(s => s.id), detail: `${sections.length} sections in parallel` });
       const results = await Promise.all(
-        sections.map((s) => retrieve(state.kbId!, `${topic} ${s.title}`, topK))
+        sections.map((s) => retrieve(state.kbId!, `${topic} ${s.title}`, topK, visibleDocIds))
       );
       sections.forEach((s, i) => sectionChunks.set(s.id, results[i]));
       await emit?.({ type: "parallel_end", nodeId: "searcher", targets: sections.map(s => s.id) });
     } else {
       for (const s of sections) {
-        const chunks = await retrieve(state.kbId!, `${topic} ${s.title}`, topK);
+        const chunks = await retrieve(state.kbId!, `${topic} ${s.title}`, topK, visibleDocIds);
         sectionChunks.set(s.id, chunks);
       }
     }
