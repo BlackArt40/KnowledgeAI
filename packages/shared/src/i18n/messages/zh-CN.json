@@ -1627,6 +1627,8 @@
       "analyzing": "正在提炼关键洞察…",
       "analyzed": "已提炼 {count} 条关键洞察",
       "findingFallback": "关于「{section}」，当前知识库资料有限，建议结合更多行业数据深入调研。",
+      "writing": "正在撰写结构化报告…",
+      "written": "已生成包含 {count} 个小节的报告",
       "failed": "执行失败"
     },
     "version": {
@@ -1646,7 +1648,8 @@
       "hintMindmap": "Markdown 思维导图格式（缩进列表）",
       "hintReport": "调研报告格式（## 章节）",
       "systemPrompt": "你是 KnowledgeAI 的调研写作 Agent。请根据以下分析结果与引用来源，撰写一份关于「{topic}」的{formatHint}。\n\n要求：\n1. 使用中文，专业简洁\n2. 保留来源引用标记 [n]\n3. 使用 Markdown 格式\n\n【分析结果】\n{findings}\n\n【引用来源】\n{sources}",
-      "userPrompt": "请撰写关于「{topic}」的{formatLabel}。"
+      "userPrompt": "请撰写关于「{topic}」的{formatLabel}。",
+      "jsonInstruction": "请优先返回 JSON 对象：{\"markdown\":\"完整 Markdown 正文\",\"sections\":[{\"title\":\"小节标题\",\"content\":\"小节正文\",\"citations\":[1]}]}（也可直接返回 Markdown 正文）。"
     },
     "source": {
       "publicSearch": "公开检索",

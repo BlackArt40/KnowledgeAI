@@ -73,6 +73,7 @@ const INTERNAL_ROUTES: Record<string, string[]> = {
   "/api/admin/users/{id}": ["DELETE", "PATCH"],
   "/api/agent/public/{id}": ["GET"],
   "/api/agent/tasks": ["GET"],
+  "/api/agent/tasks/{id}/cancel": ["POST"],
   "/api/agent/tasks/{id}": ["DELETE", "GET"],
   "/api/agent/tasks/{id}/comments": ["GET", "POST"],
   "/api/agent/tasks/{id}/comments/{cid}": ["DELETE"],

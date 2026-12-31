@@ -243,6 +243,8 @@ export async function chatComplete(
       messages: wireMessages(messages),
       temperature: opts?.temperature ?? 0.3,
       maxOutputTokens: opts?.maxTokens,
+      // Propagate task/SSE cancellation to the upstream LLM fetch.
+      abortSignal: opts?.signal,
       // generator.ts passes the system prompt as the first message
       allowSystemInMessages: true,
     });

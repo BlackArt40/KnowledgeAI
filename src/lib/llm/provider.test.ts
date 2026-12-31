@@ -76,6 +76,15 @@ describe("chatComplete (generateText)", () => {
     expect(llm.completionTokens).toBe(5);
   });
 
+  it("forwards AbortSignal as abortSignal to AI SDK generateText", async () => {
+    mockGenerateText("ok");
+    const controller = new AbortController();
+    await chatComplete([msg({ content: "hi" })], { signal: controller.signal });
+    expect(generateText).toHaveBeenCalledWith(
+      expect.objectContaining({ abortSignal: controller.signal })
+    );
+  });
+
   it("passes system messages through (generator uses messages[0] as the prompt)", async () => {
     mockGenerateText("ok");
     await chatComplete([msg({ role: "system", content: "你是助手" }), msg({ content: "hi" })]);

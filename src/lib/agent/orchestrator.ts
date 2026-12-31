@@ -1,10 +1,9 @@
 // ---------------------------------------------------------------------------
-// Agent task orchestration: runs the template StateGraph (./workflow.ts),
-// emits step events, renders the report (./report.ts), persists v1 and
-// notifies the owner. Workflow graph construction and report formatting live
-// in sibling modules; keep this file focused on task lifecycle.
+// Agent task orchestration: runs the template StateGraph (./workflow.ts) where
+// the writer node composes and validates the report, emits step events, saves
+// v1 and notifies the owner. Report formatting lives in ./report.ts; task
+// lifecycle + run cancellation ownership stay here.
 // ---------------------------------------------------------------------------
-import { isLLMEnabled } from "@/lib/llm/provider";
 import { notify } from "@/lib/notifications/store";
 import type { AgentTask, AgentStep } from "@kai/shared/agent/types";
 import { runGraph } from "./graph";
@@ -12,7 +11,9 @@ import { saveVersion } from "./store";
 import { getI18nInstance, normalizeLocale } from "@kai/shared/i18n/translate";
 import type { TemplateId } from "@kai/shared/agent/templates";
 import { buildDag, buildGraph, type AgentGraphState, type TFn } from "./workflow";
-import { composeReport, generateLlmReport } from "./report";
+import { composeReport } from "./report";
+import type { BranchCondition } from "./branch";
+import { registerTaskRun, clearTaskRun } from "./cancellation";
 
 export interface AgentEvent {
   type: "step" | "done" | "error";
@@ -25,6 +26,16 @@ export interface RunTaskOptions {
   locale?: string;
   /** Per-step progress pacing in ms (demo-only; default 0 = no artificial wait). */
   progressPaceMs?: number;
+  /** External cancellation signal (e.g. from an inline caller). */
+  signal?: AbortSignal;
+  /** Override per-node timeout for this run (defaults to env AGENT_NODE_TIMEOUT_MS / 120s). */
+  nodeTimeoutMs?: number;
+  /** Retries after the initial attempt on node failure/timeout (default 1; never on abort). */
+  maxNodeRetries?: number;
+  /** Backoff between node retries in ms (default 200; pass 0 in tests). */
+  nodeRetryDelayMs?: number;
+  /** Optional condition override for templates supporting conditional expansion. */
+  branchCondition?: BranchCondition;
 }
 
 export async function runTask(
@@ -39,7 +50,10 @@ export async function runTask(
   const templateId = (task.template as TemplateId) ?? "default";
   const envPace = Number(process.env.AGENT_PROGRESS_PACE_MS || 0);
   const paceMs = opts.progressPaceMs ?? (Number.isFinite(envPace) && envPace > 0 ? envPace : 0);
-  const { graph } = buildGraph(templateId, t, paceMs);
+  const { graph } = buildGraph(templateId, t, paceMs, {
+    locale,
+    ...(opts.branchCondition ? { branchCondition: opts.branchCondition } : {}),
+  });
 
   // Build DAG visualization metadata.
   const { nodes: dagNodes, edges: dagEdges } = buildDag(templateId, task.agents, t);
@@ -48,6 +62,7 @@ export async function runTask(
 
   const initialState: AgentGraphState = {
     topic: task.topic,
+    outputFormat: task.outputFormat,
     kbId: task.kbId,
     kbName: task.kbName,
     userId: task.userId,
@@ -65,47 +80,65 @@ export async function runTask(
   const enabledNodes = new Set(task.agents);
   task.status = "running";
   task.steps = [];
+  task.branchTriggered = false;
+
+  // Register in the process-local cancellation registry so SSE disconnect /
+  // timeout or the explicit cancel route can abort this run by taskId.
+  const runController = registerTaskRun(task.id);
+  const onExternalAbort = () => {
+    if (!runController.signal.aborted) {
+      runController.abort(opts.signal?.reason ?? new Error("Agent run cancelled"));
+    }
+  };
+  if (opts.signal?.aborted) onExternalAbort();
+  else opts.signal?.addEventListener("abort", onExternalAbort, { once: true });
 
   try {
     const finalState = await runGraph(graph, initialState, {
       enabledNodes,
+      // Existing runGraph budget semantics allow maxSteps+1 node visits: UI
+      // depth min 3 -> 4 core nodes; default maxSteps 5 -> up to 6 visits
+      // (planner, searcher, expand_search, analyzer, writer = 5).
+      maxSteps: Number.isFinite(task.maxSteps) ? task.maxSteps : 50,
+      signal: runController.signal,
+      ...(opts.nodeTimeoutMs !== undefined ? { nodeTimeoutMs: opts.nodeTimeoutMs } : {}),
+      ...(opts.maxNodeRetries !== undefined ? { maxRetries: opts.maxNodeRetries } : {}),
+      ...(opts.nodeRetryDelayMs !== undefined ? { retryDelayMs: opts.nodeRetryDelayMs } : {}),
       emit: async (gEvent) => {
         if (gEvent.type === "parallel_start") {
           task.parallelExecuted = true;
         }
-        if (gEvent.type === "branch") {
+        if (gEvent.type === "branch" && gEvent.targets?.includes("expand_search")) {
           task.branchTriggered = true;
         }
       },
     });
 
-    // Emit all steps in order.
-    for (const step of finalState.steps) {
-      await emit({ type: "step", step: { ...step } });
-    }
-
-    // Generate report.
     const ctx = {
       outline: finalState.outline,
       citations: finalState.citations,
       findings: finalState.findings,
     };
 
-    if (await isLLMEnabled()) {
-      const llmReport = await generateLlmReport(task, ctx, t);
-      task.report = llmReport ?? composeReport(task, ctx, locale, t);
-    } else {
-      task.report = composeReport(task, ctx, locale, t);
-    }
-
+    // Report was produced by the writer DAG node. Only compose a local fallback
+    // outside the graph when the writer node itself was disabled/skipped.
+    task.report = finalState.report ?? composeReport(task, ctx, locale, t);
+    task.steps = finalState.steps;
     task.outline = ctx.outline;
     task.citations = ctx.citations;
     task.parallelExecuted = finalState.parallelExecuted;
+    task.branchTriggered = finalState.branchTriggered;
 
-    // Update DAG node statuses.
+    // Emit all steps in order (includes the writer step when writer ran).
+    for (const step of task.steps) {
+      await emit({ type: "step", step: { ...step } });
+    }
+
+    // Update DAG node statuses from roles that actually produced a step.
+    const executedRoles = new Set(task.steps.map((s) => s.role));
     if (task.dagNodes) {
       for (const n of task.dagNodes) {
-        n.status = n.enabled ? "done" : "skipped";
+        n.status = executedRoles.has(n.role) ? "done" : "skipped";
       }
     }
 
@@ -123,9 +156,18 @@ export async function runTask(
     await emit({ type: "done", task });
   } catch (e) {
     task.status = "failed";
+    task.durationMs = Date.now() - start;
+    const message = runController.signal.aborted
+      ? runController.signal.reason instanceof Error
+        ? runController.signal.reason.message
+        : "Agent run cancelled"
+      : e instanceof Error ? e.message : t("agentReport.step.failed");
     await emit({
       type: "error",
-      message: e instanceof Error ? e.message : t("agentReport.step.failed"),
+      message,
     });
+  } finally {
+    opts.signal?.removeEventListener("abort", onExternalAbort);
+    clearTaskRun(task.id, runController);
   }
 }

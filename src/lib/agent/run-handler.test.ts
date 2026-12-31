@@ -284,3 +284,64 @@ describe("agent run 访问控制与事件转发", () => {
     ).resolves.toBeUndefined();
   });
 });
+
+describe("agent run SSE 断开/取消联动任务中止", () => {
+  beforeEach(() => {
+    bus.emit = null;
+    jobs.length = 0;
+    fail.enqueue = null;
+    meter.calls.length = 0;
+  });
+
+  it("request.signal abort 触发 cleanup 并中止注册表中的运行控制器", async () => {
+    const { registerTaskRun, clearTaskRun } = await import("@/lib/agent/cancellation");
+    const reqAbort = new AbortController();
+    const req = new Request("http://localhost/api/agent/run", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ topic: "SSE request.signal 中止", outputFormat: "report" }),
+      signal: reqAbort.signal,
+    });
+    await handleAgentRun(req);
+    const task = listTasks("usr_owner", "ws_default").find((t) => t.topic === "SSE request.signal 中止")!;
+    const runController = registerTaskRun(task.id);
+    try {
+      expect(runController.signal.aborted).toBe(false);
+      reqAbort.abort();
+      await vi.waitFor(() => expect(runController.signal.aborted).toBe(true));
+    } finally {
+      clearTaskRun(task.id, runController);
+    }
+  });
+
+  it("客户端取消读取（reader.cancel / disconnect）中止任务运行", async () => {
+    const { registerTaskRun, clearTaskRun } = await import("@/lib/agent/cancellation");
+    const res = await handleAgentRun(runRequest("SSE reader.cancel 中止"));
+    const taskId = jobs[0].payload.taskId as string;
+    const runController = registerTaskRun(taskId);
+    try {
+      await res.body!.getReader().cancel();
+      await vi.waitFor(() => expect(runController.signal.aborted).toBe(true));
+    } finally {
+      clearTaskRun(taskId, runController);
+    }
+  });
+
+  it("SSE 超时时同时中止本进程内任务控制器", async () => {
+    vi.stubEnv("AGENT_STREAM_TIMEOUT_SECONDS", "1");
+    try {
+      const { registerTaskRun, clearTaskRun } = await import("@/lib/agent/cancellation");
+      const res = await handleAgentRun(runRequest("SSE 超时联动中止"));
+      const taskId = jobs[0].payload.taskId as string;
+      const runController = registerTaskRun(taskId);
+      try {
+        await readJsonFrame<ErrorPayload>(res, "error");
+        await vi.waitFor(() => expect(runController.signal.aborted).toBe(true));
+      } finally {
+        clearTaskRun(taskId, runController);
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  }, 10_000);
+});
