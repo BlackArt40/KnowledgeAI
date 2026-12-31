@@ -72,7 +72,7 @@ pnpm -C frontend lint && pnpm -C frontend typecheck
 
 ## 🔑 演示账号
 
-登录页提供 4 个演示账号（密码均为 `password123`），覆盖不同权限角色：
+内存演示模式（未配置 `DATABASE_URL`）或显式执行演示种子后，可用以下 4 个演示账号登录（密码均为 `password123`），覆盖不同权限角色：
 
 | 邮箱 | 角色 | 权限范围 |
 | --- | --- | --- |
@@ -89,9 +89,12 @@ pnpm -C frontend lint && pnpm -C frontend typecheck
 # 复制环境变量，并把 AUTH_SECRET 替换为随机值（openssl rand -hex 32）
 cp .env.example .env.local
 
-# 一条命令完成：建表迁移 + 演示数据 + 单镜像页面/API(:3000) + worker
-# （migrate 一次性服务自动执行；幂等，重复 up 不会产生重复数据）
+# 一条命令完成：建表迁移 + 单镜像页面/API(:3000) + worker（默认不写入演示账号）
+# （migrate 一次性服务自动执行迁移；幂等，重复 up 不会产生重复数据）
 docker compose up -d
+# 需要演示账号与演示语料时，显式执行一次种子服务（opt-in，跑完即退出）：
+# docker compose --profile seed up seed
+# 生产注意：数据库中存在上述演示账号时应用默认拒绝启动（豁免变量见 .env.example）
 # 页面与 API 同源：http://localhost:3000（镜像内已包含 Vue public/）
 curl -s http://localhost:3000/api/health
 

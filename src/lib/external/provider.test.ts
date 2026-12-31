@@ -3,7 +3,12 @@
 //
 // 所有网络调用用 stubGlobal("fetch") 拦掉；env 用 stubEnv 控制源开关。
 // 未配置或请求失败一律返回空数组，绝不回退到伪造的外部来源。
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const dnsLookup = vi.fn();
+vi.mock("node:dns/promises", () => ({
+  default: { lookup: (...args: unknown[]) => dnsLookup(...args) },
+}));
 
 import {
   crawlUrl,
@@ -28,6 +33,13 @@ const WEB_ONLY = { web: true, arxiv: false, github: false };
 const ARXIV_ONLY = { web: false, arxiv: true, github: false };
 const GITHUB_ONLY = { web: false, arxiv: false, github: true };
 const NONE = { web: false, arxiv: false, github: false };
+
+beforeEach(() => {
+  // resolveSafeUrl does a real DNS lookup; keep unit tests on a public IP.
+  dnsLookup.mockReset();
+  dnsLookup.mockResolvedValue([{ address: "93.184.216.34", family: 4 }]);
+  vi.stubEnv("SSRF_ALLOW_PRIVATE_HOSTS", "false");
+});
 
 afterEach(() => {
   vi.unstubAllEnvs();
