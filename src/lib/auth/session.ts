@@ -2,13 +2,15 @@
 // Auth — JWT session utilities via jose (HS256, Web Crypto underneath).
 // jose is already in the dependency tree through Auth.js v5.
 //
-// Tokens are standard HS256 JWTs signed with AUTH_SECRET (wire-compat is
-// asserted in session.test.ts). Any token that is not a standard HS256 JWT
-// is rejected by the signature check.
+// Tokens are standard HS256 JWTs signed with an HKDF-derived key from
+// AUTH_SECRET (protected header carries `kid`). Legacy tokens signed directly
+// with raw AUTH_SECRET remain verifiable during grace (wire-compat asserted in
+// session.test.ts). Any token that is not a standard HS256 JWT is rejected.
 // ---------------------------------------------------------------------------
 
-import { SignJWT, jwtVerify, base64url } from "jose";
+import { SignJWT, jwtVerify, base64url, decodeProtectedHeader } from "jose";
 import { getAuthSecret } from "@/lib/secrets";
+import { derivePurposeKey, findSecretByKid, getMasterKeyring, kidForSecret } from "@/lib/keyring";
 import { isJtiRevoked, rememberRevokedJti, sharedIsJtiRevoked } from "@/lib/jti-blacklist";
 
 // Compat re-exports: the blacklist implementation lives in @/lib/jti-blacklist
@@ -18,8 +20,53 @@ export { isJtiRevoked };
 
 // Production refuses to start without AUTH_SECRET - never fall back to
 // a hardcoded signing key in prod (would let anyone forge sessions).
-const SECRET = getAuthSecret("dev-secret-change-in-production");
-const secretKey = new TextEncoder().encode(SECRET);
+// Resolved dynamically per call so AUTH_SECRET rotation / AUTH_SECRET_PREVIOUS
+// grace (and per-test env stubs) take effect without a process restart of module
+// caches. Keys are HKDF-derived per purpose ("jwt") with a `kid` header.
+const LEGACY_SECRET_FALLBACK = "dev-secret-change-in-production";
+
+function jwtKeyring(): string[] {
+  return getMasterKeyring(getAuthSecret(LEGACY_SECRET_FALLBACK));
+}
+
+function signingKey(): { key: Uint8Array; kid: string } {
+  const master = jwtKeyring()[0];
+  return { key: new Uint8Array(derivePurposeKey(master, "jwt")), kid: kidForSecret(master) };
+}
+
+/** Verify HS256 signature against current/previous HKDF JWT keys (matched by
+ *  `kid` header) plus grace candidates: headerless tokens also accept derived
+ *  keys for previous secrets and legacy raw-AUTH_SECRET HMAC keys. Token `exp`
+ *  is still enforced by jwtVerify on every attempt. */
+async function verifyHs256Jwt(token: string) {
+  const header = decodeProtectedHeader(token);
+  if (header.alg !== "HS256") throw new Error("unsupported JWT alg");
+  const ring = jwtKeyring();
+  const keys: Uint8Array[] = [];
+  if (typeof header.kid === "string" && header.kid) {
+    const master = findSecretByKid(ring, header.kid);
+    if (!master) throw new Error("unknown JWT kid");
+    keys.push(new Uint8Array(derivePurposeKey(master, "jwt")));
+  } else {
+    for (const secret of ring) {
+      keys.push(new Uint8Array(derivePurposeKey(secret, "jwt")));
+    }
+    // Legacy grace: sessions minted before HKDF separation signed HMAC directly
+    // with AUTH_SECRET. Bounded by their original exp (7d session / 5m pre-auth).
+    for (const secret of ring) {
+      keys.push(new TextEncoder().encode(secret));
+    }
+  }
+  let lastErr: unknown;
+  for (const key of keys) {
+    try {
+      return await jwtVerify(token, key, { algorithms: ["HS256"] });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
 
 export interface AuthUser {
   id: string;
@@ -36,6 +83,7 @@ export async function createToken(
   expiresInSeconds = 7 * 86400,
   opts: { jti?: string } = {}
 ): Promise<string> {
+  const { key, kid } = signingKey();
   return new SignJWT({
     id: user.id,
     email: user.email,
@@ -43,9 +91,9 @@ export async function createToken(
     role: user.role,
     jti: opts.jti ?? crypto.randomUUID(),
   })
-    .setProtectedHeader({ alg: "HS256" })
+    .setProtectedHeader({ alg: "HS256", kid })
     .setExpirationTime(Math.floor(Date.now() / 1000) + expiresInSeconds)
-    .sign(secretKey);
+    .sign(key);
 }
 
 // ── Pre-auth token (2FA forced enrollment) ────────────────────────────────
@@ -67,6 +115,7 @@ export interface PreAuthPayload {
 
 /** Create a short-lived pre-auth token for 2FA forced enrollment (default 5 min). */
 export async function createPreAuthToken(user: AuthUser, expiresInSeconds = 5 * 60): Promise<string> {
+  const { key, kid } = signingKey();
   return new SignJWT({
     id: user.id,
     email: user.email,
@@ -74,15 +123,15 @@ export async function createPreAuthToken(user: AuthUser, expiresInSeconds = 5 * 
     role: user.role,
     purpose: "2fa-enroll",
   })
-    .setProtectedHeader({ alg: "HS256" })
+    .setProtectedHeader({ alg: "HS256", kid })
     .setExpirationTime(Math.floor(Date.now() / 1000) + expiresInSeconds)
-    .sign(secretKey);
+    .sign(key);
 }
 
 /** Verify a pre-auth token and return its payload, or null if invalid/expired/wrong purpose. */
 export async function verifyPreAuthToken(token: string): Promise<PreAuthPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, secretKey, { algorithms: ["HS256"] });
+    const { payload } = await verifyHs256Jwt(token);
     if (payload.purpose !== "2fa-enroll") return null;
     if (typeof payload.id !== "string" || typeof payload.email !== "string") return null;
     return {
@@ -113,7 +162,7 @@ export async function verifyTokenClaims(
   token: string
 ): Promise<(AuthUser & { jti?: string }) | null> {
   try {
-    const { payload } = await jwtVerify(token, secretKey, { algorithms: ["HS256"] });
+    const { payload } = await verifyHs256Jwt(token);
     // Reject scoped tokens such as the 2FA-enrollment pre-auth token. Only
     // purposeless session JWTs issued by createToken() are valid session
     // credentials; a token carrying a `purpose` field must be verified by its

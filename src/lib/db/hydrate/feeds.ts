@@ -14,6 +14,9 @@ import { getGlobalSlot, setGlobalSlot } from "../global-slot";
 import { mapModelConfigRow } from "../model-config-row";
 import type { UsagePoint } from "@kai/shared/billing/types";
 import { log } from "@/lib/observability/log";
+import { getAuthSecret } from "@/lib/secrets";
+import { getMasterKeyring } from "@/lib/keyring";
+import { parseV2Hash, setAuditWindowAnchor, verifyAuditEntryMac } from "@/lib/audit-chain";
 
 
 // Coalesce concurrent first-request calls (the proxy fires
@@ -112,23 +115,69 @@ export async function hydrateAudit(): Promise<number> {
       orderBy: { createdAt: "desc" },
       take: maxEntries + 1,
     });
+    const keyring = getMasterKeyring(getAuthSecret("knowledgeai-dev-secret-change-me"));
+    const allEvents = rows.map((r) => {
+      const parsed = parseV2Hash(r.hash);
+      return {
+        id: r.id,
+        actorId: r.actorId,
+        actor: r.actor,
+        action: r.action,
+        target: r.target,
+        detail: r.detail,
+        ip: r.ip,
+        prevHash: r.prevHash,
+        hash: r.hash,
+        createdAt: r.createdAt.getTime(),
+        ...(parsed ? { v: 2, seq: parsed.seq, kid: parsed.kid } : {}),
+      };
+    });
+    // Pure v2 chains carry a monotonic seq: order by seq desc so identical-ms
+    // createdAt values can never scramble chain adjacency. Legacy/mixed rows
+    // keep the DB createdAt order.
+    if (allEvents.length > 0 && allEvents.every((e) => typeof e.seq === "number")) {
+      allEvents.sort((a, b) => b.seq! - a.seq!);
+    }
     const truncated = rows.length > maxEntries;
-    const events = (truncated ? rows.slice(0, maxEntries) : rows).map((r) => ({
-      id: r.id,
-      actorId: r.actorId,
-      actor: r.actor,
-      action: r.action,
-      target: r.target,
-      detail: r.detail,
-      ip: r.ip,
-      prevHash: r.prevHash,
-      hash: r.hash,
-      createdAt: r.createdAt.getTime(),
-    }));
-    // The oldest loaded entry may point at a predecessor outside the retained
-    // window (cap or retention). Rebuild the truncation flag from DB on every
-    // hydration (resetting stale true values) so verifyAuditChain() tolerates
-    // that boundary link after restart without masking HMAC tampering.
+    const events = truncated ? allEvents.slice(0, maxEntries) : allEvents;
+    // Rebuild the truncation anchor from DB on every hydration (clearing stale
+    // anchors). When capped, the extra (maxEntries+1)-th row is a boundary
+    // witness: the oldest retained row must link directly to it (prevHash,
+    // plus seq-1 for v2) and the witness HMAC must be authentic. A row deleted
+    // at the window's tail edge in DB breaks this adjacency, leaving NO valid
+    // anchor so verifyAuditChain() reports valid:false instead of trusting
+    // the `truncated` flag blindly.
+    if (truncated && events.length > 0) {
+      const tail = events[events.length - 1];
+      const witness = allEvents[maxEntries];
+      const linkOk =
+        !!witness &&
+        tail.prevHash === witness.hash &&
+        verifyAuditEntryMac(witness, keyring) &&
+        (tail.seq === undefined || witness.seq === undefined || tail.seq === witness.seq + 1);
+      setAuditWindowAnchor(
+        linkOk
+          ? {
+              tailHash: tail.hash,
+              tailPrevHash: tail.prevHash,
+              tailSeq: tail.seq,
+              headHash: events[0].hash,
+              headSeq: events[0].seq,
+            }
+          : null
+      );
+    } else if (events.length > 0) {
+      const tail = events[events.length - 1];
+      setAuditWindowAnchor({
+        tailHash: tail.hash,
+        tailPrevHash: tail.prevHash,
+        tailSeq: tail.seq,
+        headHash: events[0].hash,
+        headSeq: events[0].seq,
+      });
+    } else {
+      setAuditWindowAnchor(null);
+    }
     setGlobalSlot("__KAI_AUDIT_TRUNCATED__", truncated);
     // Seed the audit store directly (globalThis pattern, same as the other
     // hydrators) - this keeps db/ free of store-module imports. Chain
