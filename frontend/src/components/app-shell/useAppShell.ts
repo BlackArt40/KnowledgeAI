@@ -115,6 +115,7 @@ export function useAppShell() {
     "/knowledge-base": "page.app-shell.knowledgeBase",
     "/chat": "page.app-shell.qAndA",
     "/agent": "page.app-shell.agentResearch",
+    "/agent/tasks": "page.agent-tasks.title",
     "/team": "page.app-shell.team",
     "/usage": "page.app-shell.usage",
     "/api-keys": "page.app-shell.apiKeys",

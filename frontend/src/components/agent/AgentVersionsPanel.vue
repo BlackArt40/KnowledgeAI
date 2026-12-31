@@ -69,7 +69,7 @@ const removedCount = computed(() => diffLinesState.value.filter((d) => d.op === 
       </div>
       <el-button
         size="small"
-        text
+        plain
         @click="showDiff(v)"
       >
         {{ t("page.agent.compareWithCurrent") }}
@@ -77,7 +77,6 @@ const removedCount = computed(() => diffLinesState.value.filter((d) => d.op === 
       <el-button
         v-if="canEdit"
         size="small"
-        text
         :icon="RefreshRight"
         :disabled="restoreBusy"
         @click="onRestore(v)"
@@ -97,7 +96,7 @@ const removedCount = computed(() => diffLinesState.value.filter((d) => d.op === 
       <span class="diff-title">{{ t("page.agent.diffOfVsCurrent", { label: diffSelected.label }) }}</span>
       <el-button
         size="small"
-        text
+        plain
         :icon="Close"
         @click="diffVid = null"
       >

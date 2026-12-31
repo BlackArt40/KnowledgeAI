@@ -133,7 +133,7 @@ async function createWs() {
           <router-link
             :to="item.href"
             class="nav-item"
-            :class="{ active: route.path === item.href }"
+            :class="{ active: route.path === item.href || (item.href === '/agent' && route.path === '/agent/tasks') }"
           >
             <el-icon :size="16">
               <component :is="item.icon" />

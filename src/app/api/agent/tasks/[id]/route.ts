@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getTask, deleteTask, canAccessTask } from "@/lib/agent/store";
 import { getRequestUser } from "@/lib/auth/guard";
+import { getUserById } from "@/lib/auth/store";
 import { can } from "@/lib/team/rbac";
 import { recordAudit } from "@/lib/security/audit";
 import { apiForbidden, apiInternalError, apiNotFound, apiUnauthorized } from "@/lib/http/errors";
@@ -25,7 +26,8 @@ async function handleGET(req: Request, { params }: Params) {
   const { id } = await params;
   const r = await loadOwned(req, id);
   if ("error" in r) return r.error;
-  return NextResponse.json({ task: r.task });
+  const userName = (r.task.userId ? getUserById(r.task.userId)?.name : undefined) ?? undefined;
+  return NextResponse.json({ task: { ...r.task, userName } });
 }
 
 export const DELETE = withRoute("DELETE /api/agent/tasks/[id]", handleDELETE);

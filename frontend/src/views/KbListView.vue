@@ -5,7 +5,7 @@
 import { onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useTranslation } from "i18next-vue";
-import { Plus } from "@element-plus/icons-vue";
+import { ArrowRight, Plus } from "@element-plus/icons-vue";
 import { createKb, deleteKb, fetchKbs, type KbListItem } from "@/api/kb";
 import { ApiError, errorMessage } from "@/api/client";
 import { kbAvatarBackground } from "@/lib/ui/kb-color";
@@ -153,8 +153,8 @@ async function remove(kb: KbListItem) {
             {{ kb.desc || t("page.kb.noDesc") }}
           </p>
           <div class="kb-stats">
-            <span class="stat">{{ kb.stats.total }} {{ t("page.kb.docs", { count: kb.stats.total }) }}</span>
-            <span class="stat">{{ kb.stats.chunks }} chunks</span>
+            <span class="stat">{{ t("page.kb.docs", { count: kb.stats.total }) }}</span>
+            <span class="stat">{{ t("page.document-list.chunks", { count: kb.stats.chunks }) }}</span>
             <span
               v-if="kb.stats.processing > 0"
               class="stat processing"
@@ -168,18 +168,27 @@ async function remove(kb: KbListItem) {
           </div>
         </router-link>
         <div class="kb-actions">
-          <router-link
-            v-if="kb.settings?.graphRag === true"
-            :to="`/knowledge-base/${kb.id}/graph`"
-            class="graph-link"
-          >
-            {{ t("page.knowledge-graph.knowledgeGraph") }}
-          </router-link>
+          <div class="kb-actions-left">
+            <router-link
+              :to="`/knowledge-base/${kb.id}`"
+              class="kb-enter-btn"
+            >
+              {{ t("page.kb.enterKb") }}
+              <el-icon :size="13"><ArrowRight /></el-icon>
+            </router-link>
+            <router-link
+              v-if="kb.settings?.graphRag === true"
+              :to="`/knowledge-base/${kb.id}/graph`"
+              class="btn outline small graph-link"
+            >
+              {{ t("page.knowledge-graph.knowledgeGraph") }}
+            </router-link>
+          </div>
           <el-button
             v-if="!kb.shared"
             size="small"
-            text
             type="danger"
+            plain
             @click="remove(kb)"
           >
             {{ t("page.kb.deleteKb") }}
@@ -249,155 +258,4 @@ async function remove(kb: KbListItem) {
   </div>
 </template>
 
-<style scoped>
-.wrap {
-  max-width: 72rem;
-  margin: 0 auto;
-  display: grid;
-  gap: 20px;
-}
-.head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.head h2 {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
-}
-.kb-card {
-  border: 1px solid hsl(var(--border));
-  background: hsl(var(--card));
-  border-radius: var(--radius);
-  padding: 16px;
-  display: grid;
-  gap: 8px;
-}
-.kb-main {
-  text-decoration: none;
-  color: inherit;
-  display: grid;
-  gap: 8px;
-}
-.kb-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.kb-avatar {
-  display: flex;
-  height: 36px;
-  width: 36px;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  border-radius: 10px;
-  color: #fff;
-  font-size: 14px;
-  font-weight: 700;
-}
-.kb-name {
-  font-size: 15px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.badge.shared {
-  margin-left: auto;
-  background: hsl(var(--primary) / 0.1);
-  color: hsl(var(--primary));
-}
-.badge { padding: 2px 8px; background: hsl(var(--muted)); color: hsl(var(--muted-foreground)); flex-shrink: 0; }
-
-.kb-desc {
-  margin: 0;
-  font-size: 13px;
-  color: hsl(var(--muted-foreground));
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-height: 34px;
-}
-.kb-stats {
-  display: flex;
-  gap: 12px;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
-}
-.stat.processing {
-  color: hsl(var(--warning));
-}
-.kb-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: hsl(var(--muted-foreground));
-}
-.kb-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1px solid hsl(var(--border));
-  padding-top: 8px;
-}
-.graph-link {
-  font-size: 12px;
-  color: hsl(var(--primary));
-  text-decoration: none;
-}
-/* 暗色下品牌 --primary 落在 4.47:1（差 0.03）——链接态再提亮一档。 */
-html.dark .graph-link {
-  color: color-mix(in srgb, hsl(var(--primary)) 78%, #fff);
-}
-.empty { display: grid; gap: 12px; justify-items: center; padding: 60px 0; font-size: 14px; }
-
-.form {
-  display: grid;
-  gap: 14px;
-}
-.field {
-  display: grid;
-  gap: 6px;
-}
-.label {
-  font-size: 13px;
-  font-weight: 500;
-}
-.colors {
-  display: flex;
-  gap: 8px;
-}
-.color-dot {
-  height: 26px;
-  width: 26px;
-  padding: 0;
-  border: 2px solid transparent;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-}
-.color-dot.active {
-  border-color: hsl(var(--foreground));
-}
-.err {
-  margin: 0;
-  font-size: 13px;
-  color: hsl(var(--destructive));
-}
-.action-err {
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid hsl(var(--destructive) / 0.35);
-  background: hsl(var(--destructive) / 0.08);
-}
-
-</style>
+<style scoped src="../styles/kb-list-view.css"></style>

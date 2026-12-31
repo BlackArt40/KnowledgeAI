@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useTranslation } from "i18next-vue";
-import { EditPen, RefreshRight, Share } from "@element-plus/icons-vue";
+import { DocumentAdd, EditPen, RefreshRight, Share } from "@element-plus/icons-vue";
 import { formatRelative } from "@kai/shared/format";
 import type { KbDoc, KbStats } from "@/api/kb";
 
@@ -20,6 +20,7 @@ const emit = defineEmits<{
   share: [KbDoc];
   reindex: [KbDoc];
   remove: [KbDoc];
+  upload: [];
 }>();
 
 const STATUS_LABEL: Record<string, string> = {
@@ -58,10 +59,29 @@ const STATUS_LABEL: Record<string, string> = {
     <div class="card-body">
       <div
         v-if="docs.length === 0"
-        class="hint"
-        style="padding: 24px 0; text-align: center"
+        class="docs-empty"
       >
-        {{ t("page.document-list.noDocumentsYet") }}
+        <el-icon
+          :size="28"
+          color="hsl(var(--primary))"
+        >
+          <DocumentAdd />
+        </el-icon>
+        <p class="docs-empty-title">
+          {{ t("page.document-list.noDocumentsYet") }}
+        </p>
+        <p class="docs-empty-sub">
+          {{ t("page.document-list.uploadFilesOrAddWebLinks") }}
+        </p>
+        <el-button
+          v-if="canEdit"
+          size="small"
+          type="primary"
+          plain
+          @click="emit('upload')"
+        >
+          {{ t("page.knowledge-base-[id].addDocuments") }}
+        </el-button>
       </div>
       <div
         v-for="d in docs"
@@ -94,7 +114,6 @@ const STATUS_LABEL: Record<string, string> = {
           </span>
           <el-button
             size="small"
-            text
             :icon="EditPen"
             @click="emit('open', d)"
           >
@@ -107,7 +126,6 @@ const STATUS_LABEL: Record<string, string> = {
           >
             <el-button
               size="small"
-              text
               :icon="Share"
               :aria-label="t('page.share-link-dialog.shareDocument')"
               @click="emit('share', d)"
@@ -116,7 +134,6 @@ const STATUS_LABEL: Record<string, string> = {
           <el-button
             v-if="!['queued', 'parsing', 'chunking', 'vectorizing'].includes(d.status)"
             size="small"
-            text
             :icon="RefreshRight"
             @click="emit('reindex', d)"
           >
@@ -124,8 +141,8 @@ const STATUS_LABEL: Record<string, string> = {
           </el-button>
           <el-button
             size="small"
-            text
             type="danger"
+            plain
             @click="emit('remove', d)"
           >
             {{ t("page.document-list.deleteDocument") }}

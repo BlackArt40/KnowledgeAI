@@ -23,6 +23,8 @@
   font-weight: 600;
 }
 .card-body { display: grid; gap: 12px; }
+/* Grid 默认 stretch 会把直接子按钮拉满整行，恢复按钮自然宽度左对齐 */
+.card-body > .el-button { justify-self: start; }
 
 .hint.ok {
   color: hsl(var(--primary));

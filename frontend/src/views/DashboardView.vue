@@ -117,10 +117,10 @@ const {
       >
         <div class="card-head between">
           <h3>{{ t("page.dashboard.agentTasks") }}</h3>
-          <a
-            href="/agent"
+          <router-link
+            to="/agent/tasks"
             class="more-link"
-          >{{ t("page.dashboard.all") }} →</a>
+          >{{ t("page.dashboard.all") }} →</router-link>
         </div>
         <div class="card-body">
           <template v-if="loading">

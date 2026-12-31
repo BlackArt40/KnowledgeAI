@@ -16,7 +16,8 @@
     "moduleDetection": "force",
     "jsx": "react-jsx",
     "incremental": true,
-    "baseUrl": ".",
+    // baseUrl 已弃用并将于 TS 7.0 移除；省略时 paths 按本 tsconfig 所在目录
+    // 解析，下面的 ./src/* 与 ./packages/shared/src/* 写法不变。
     "plugins": [
       {
         "name": "next"

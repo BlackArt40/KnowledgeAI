@@ -89,8 +89,8 @@ onMounted(load);
         <el-button
           v-if="data.canManage && m.email !== meEmail"
           size="small"
-          text
           type="danger"
+          plain
           :disabled="busy"
           @click="remove(m.email)"
         >
