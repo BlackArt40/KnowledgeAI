@@ -12,6 +12,7 @@ import { CreateKbRequest } from "@kai/shared/contracts/kb";
 import { AskRequest } from "@kai/shared/contracts/chat";
 import { AgentRunRequest } from "@kai/shared/contracts/agent";
 import { CreateWebhookRequest, UpdateWebhookRequest } from "@kai/shared/contracts/webhooks";
+import { KbListResponseSchema, KbCreateResponseSchema } from "@kai/shared/contracts/responses";
 
 type Op = {
   summary?: string;
@@ -317,6 +318,40 @@ describe("spec ↔ contracts", () => {
         if (!ref) continue;
         expect(generated.has(ref), `${method.toUpperCase()} ${path} -> ${ref}`).toBe(true);
       }
+    }
+  });
+
+  // 已建 zod 响应契约的响应 schema 同样单源生成（io: "output"），防止文档与序列化契约漂移。
+  const responseCases: [string, z.ZodType][] = [
+    ["KbListResponse", KbListResponseSchema],
+    ["KbResponse", KbCreateResponseSchema],
+  ];
+
+  it("generates every contracted response schema from its zod contract", () => {
+    for (const [name, schema] of responseCases) {
+      const expected = z.toJSONSchema(schema, {
+        target: "openapi-3.0",
+        io: "output",
+        unrepresentable: "any",
+      });
+      expect(spec.components?.schemas?.[name], name).toEqual(expected);
+    }
+  });
+
+  it("points KB responses at the zod-generated component schemas", () => {
+    const successRef = (path: string, method: string, status: string): string | undefined =>
+      (
+        (spec.paths![path][method] as Op).responses?.[status] as
+          | { content?: Record<string, { schema?: { $ref?: string } }> }
+          | undefined
+      )?.content?.["application/json"]?.schema?.$ref;
+
+    expect(successRef("/api/knowledge-base", "get", "200")).toBe("#/components/schemas/KbListResponse");
+    expect(successRef("/api/knowledge-base", "post", "201")).toBe("#/components/schemas/KbResponse");
+
+    // 未接回 zod 契约的组件仍是字面量 schema（非 undefined），由上方 $ref 测试保证可解析。
+    for (const literal of ["Error", "MeResponse", "WebhookResponse", "WebhookListResponse"]) {
+      expect(spec.components?.schemas?.[literal], literal).toBeDefined();
     }
   });
 });
