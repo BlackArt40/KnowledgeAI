@@ -543,3 +543,24 @@ describe("runGraph - 超时、有限重试与取消信号", () => {
     expect(events).not.toContain("graph_end");
   });
 });
+
+describe("outer abort prompt rejection", () => {
+  it("外层 abort 在节点忽略 signal 永久挂起时也立即拒绝且不重试", async () => {
+    let calls = 0;
+    const graph = new GraphBuilder()
+      .addNode("hang", "hang", async () => {
+        calls++;
+        return new Promise(() => {});
+      })
+      .setEntry("hang")
+      .build();
+    const outer = new AbortController();
+    const started = Date.now();
+    setTimeout(() => outer.abort(new Error("immediate cancel")), 20);
+    await expect(
+      runGraph(graph, {}, { signal: outer.signal, maxRetries: 3, retryDelayMs: 0, nodeTimeoutMs: 60_000 })
+    ).rejects.toThrow("immediate cancel");
+    expect(Date.now() - started).toBeLessThan(2_000);
+    expect(calls).toBe(1);
+  });
+});

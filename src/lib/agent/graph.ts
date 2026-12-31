@@ -187,17 +187,28 @@ async function runNodeAttempt<S extends GraphState>(
       reject(err);
     }, timeoutMs);
   });
+  // Reject promptly on outer cancellation even when a node ignores ctx.signal.
+  let onOuterReject: (() => void) | undefined;
+  const outerAbortPromise = new Promise<never>((_, reject) => {
+    onOuterReject = () => {
+      reject(outerSignal?.reason instanceof Error ? outerSignal.reason : new Error("StateGraph: run aborted"));
+    };
+    if (outerSignal?.aborted) onOuterReject();
+    else outerSignal?.addEventListener("abort", onOuterReject, { once: true });
+  });
 
   try {
     const update = await Promise.race([
       node.fn(state, emit, { signal: attemptController.signal }),
       timeoutPromise,
+      outerAbortPromise,
     ]);
     throwIfAborted(outerSignal);
     return update;
   } finally {
     if (timer) clearTimeout(timer);
     outerSignal?.removeEventListener("abort", linkAbort);
+    if (onOuterReject) outerSignal?.removeEventListener("abort", onOuterReject);
   }
 }
 
