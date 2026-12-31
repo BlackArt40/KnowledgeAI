@@ -1,4 +1,3 @@
-// @ts-nocheck
 // End-to-end persistence test for.
 //   mode "write"  : perform store mutations, then verify they landed in Postgres.
 //   mode "verify" : fresh process -> init stores -> hydrate from DB -> verify data survived.
@@ -30,8 +29,8 @@ async function writeMode() {
   const { updateConfig } = await import("../../src/lib/admin/store");
 
   console.log("[write] performing mutations...");
-  const u = createUser("测试用户", TEST_EMAIL, "password123", "editor") as any;
-  if (u?.error) throw new Error("createUser failed: " + u.error);
+  const u = await createUser("测试用户", TEST_EMAIL, "password123", "editor");
+  if ("error" in u) throw new Error("createUser failed: " + u.error);
   const userId = u.id;
   await sleep(400); // let persistUser flush before team invite resolves userId
 
@@ -108,11 +107,11 @@ async function verifyMode() {
   await prisma.$disconnect();
 
   const checks: [string, boolean][] = [
-    ["test user hydrated", users.some((u: any) => u.email === TEST_EMAIL)],
-    ["test KB hydrated", kbs.some((k: any) => k.name === TEST_KB)],
+    ["test user hydrated", users.some((u) => u.email === TEST_EMAIL)],
+    ["test KB hydrated", kbs.some((k) => k.name === TEST_KB)],
     ["document access hydrated", !!dbDoc && getDocument(dbDoc.id)?.access === "private"],
-    ["test member hydrated", members.some((m: any) => m.email === TEST_EMAIL)],
-    ["audit hydrated", audit.some((a: any) => a.target === "测试" && a.actor === "测试者")],
+    ["test member hydrated", members.some((m) => m.email === TEST_EMAIL)],
+    ["audit hydrated", audit.some((a) => a.target === "测试" && a.actor === "测试者")],
     ["team.plan hydrated", getTeam().plan === "企业版"],
     ["systemConfig hydrated", cfg.rateLimitPerMin === 123 && cfg.maintenanceMode === true],
   ];

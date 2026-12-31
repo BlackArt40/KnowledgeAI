@@ -1,4 +1,3 @@
-// @ts-nocheck
 // V6/V7 acceptance (http): the single-image static carrier.
 //   - `/` serves the build-time prerendered home.html (SEO), not the empty shell
 //   - unknown app routes (`/dashboard`, ...) fall back to index.html (SPA)
@@ -22,15 +21,15 @@ const HTML = "text/html";
 const MIN_HOME_BYTES = 10_000; // prerendered home.html is ~44KB; the shell is ~1.5KB
 const MAX_SHELL_BYTES = 5_000;
 
-const results = [];
+const results: string[] = [];
 let failures = 0;
 
-function check(label, ok, detail = "") {
+function check(label: string, ok: boolean, detail = "") {
   results.push(`  ${ok ? "✅" : "❌"} ${label}${detail ? ` | ${detail}` : ""}`);
   if (!ok) failures++;
 }
 
-async function get(path) {
+async function get(path: string) {
   const res = await fetch(`${BASE}${path}`, { redirect: "manual" }).catch(() => null);
   const body = res ? await res.text().catch(() => "") : "";
   return { status: res?.status ?? 0, headers: res?.headers, body };
@@ -73,7 +72,7 @@ async function main() {
   const health = await get("/api/health");
   check("GET /api/health = 200", health.status === 200, String(health.status));
   check("/api 不被 SPA fallback 吞掉", (health.headers?.get("content-type") ?? "").includes("application/json"));
-  let healthJson = null;
+  let healthJson: unknown = null;
   try { healthJson = JSON.parse(health.body); } catch {}
   check("/api/health 返回 JSON", healthJson !== null);
 

@@ -1,4 +1,3 @@
-// @ts-nocheck
 // Acceptance verification (HTTP): health checks & readiness probes.
 //   - GET /api/health -> 200 (liveness, independent of dependencies)
 //   - GET /api/health/ready -> 200 in demo mode (deps skipped = valid state)
@@ -24,17 +23,17 @@ import { killTree, assertPortFree } from "./lib/proc";
 const BASE = resolveSmokeBase();
 const BROKEN_PORT = 3100;
 const BROKEN = `http://localhost:${BROKEN_PORT}`;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-async function runCmd(cmd, args) {
-  return new Promise((resolve, reject) => {
+async function runCmd(cmd: string, args: string[]): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
     const p = spawn(cmd, args, { cwd: process.cwd(), stdio: "inherit" });
     p.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited ${code}`))));
     p.on("error", reject);
   });
 }
 
-async function waitFor(base, path, timeoutMs = 60000) {
+async function waitFor(base: string, path: string, timeoutMs = 60000): Promise<boolean> {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {
@@ -48,8 +47,8 @@ async function waitFor(base, path, timeoutMs = 60000) {
 
 async function main() {
   let failures = 0;
-  const results = [];
-  function check(name, cond, detail = "") {
+  const results: string[] = [];
+  function check(name: string, cond: boolean, detail = "") {
     if (cond) results.push(`✅ ${name}`);
     else { results.push(`❌ ${name} ${detail}`); failures++; }
   }
@@ -60,7 +59,7 @@ async function main() {
 
   // ── 1. 存活探针 ──
   console.log("\n── 1. /api/health（存活） ──");
-  const liveness = await fetch(`${BASE}/api/health`).then((r) => r.json());
+  const liveness = (await fetch(`${BASE}/api/health`).then((r) => r.json())) as { status?: string; uptimeMs?: number; ts?: number };
   check("200 + status ok", liveness.status === "ok");
   check("uptimeMs 数字", typeof liveness.uptimeMs === "number" && liveness.uptimeMs >= 0);
   check("ts 数字", typeof liveness.ts === "number");
@@ -68,17 +67,17 @@ async function main() {
   // ── 2. 就绪探针（demo 模式：依赖 skipped = 合法就绪态） ──
   console.log("\n── 2. /api/health/ready（demo 模式） ──");
   const readyRes = await fetch(`${BASE}/api/health/ready`);
-  const ready = await readyRes.json();
+  const ready = (await readyRes.json()) as { status?: string; checks?: Array<{ name: string; status: string }> };
   check("200（demo 模式就绪）", readyRes.status === 200, `status=${readyRes.status}`);
   check("status ok", ready.status === "ok");
   const names = ready.checks?.map((c) => c.name) ?? [];
   check("checks 含 db/redis/llm", names.includes("db") && names.includes("redis") && names.includes("llm"));
-  check("demo 模式全 skipped", ready.checks.every((c) => c.status === "skipped"), JSON.stringify(ready.checks));
+  check("demo 模式全 skipped", ready.checks?.every((c) => c.status === "skipped") ?? false, JSON.stringify(ready.checks));
 
   // ── 3. 数据库探针（demo 模式） ──
   console.log("\n── 3. /api/health/db（demo 模式） ──");
   const dbRes = await fetch(`${BASE}/api/health/db`);
-  const dbCheck = await dbRes.json();
+  const dbCheck = (await dbRes.json()) as { check?: { status?: string } };
   check("200（skipped）", dbRes.status === 200, `status=${dbRes.status}`);
   check("check.status ok", dbCheck.check?.status === "skipped", JSON.stringify(dbCheck.check));
 
@@ -121,20 +120,20 @@ async function main() {
     check(`坏依赖实例启动（:${BROKEN_PORT}）`, brokenUp);
 
     const brokenReady = await fetch(`${BROKEN}/api/health/ready`);
-    const brokenReadyData = await brokenReady.json();
+    const brokenReadyData = (await brokenReady.json()) as { status?: string; degraded?: string[]; degradedSince?: number };
     check("就绪探针 503", brokenReady.status === 503, `status=${brokenReady.status}`);
     check("status degraded", brokenReadyData.status === "degraded");
-    check("degraded 含 db", brokenReadyData.degraded?.includes("db"), JSON.stringify(brokenReadyData.degraded));
-    check("degraded 含 redis", brokenReadyData.degraded?.includes("redis"), JSON.stringify(brokenReadyData.degraded));
+    check("degraded 含 db", brokenReadyData.degraded?.includes("db") === true, JSON.stringify(brokenReadyData.degraded));
+    check("degraded 含 redis", brokenReadyData.degraded?.includes("redis") === true, JSON.stringify(brokenReadyData.degraded));
     check("degradedSince 非空", typeof brokenReadyData.degradedSince === "number");
 
     const brokenDb = await fetch(`${BROKEN}/api/health/db`);
-    const brokenDbData = await brokenDb.json();
+    const brokenDbData = (await brokenDb.json()) as { check?: { status?: string } };
     check("数据库探针 503", brokenDb.status === 503, `status=${brokenDb.status}`);
     check("数据库探针 degraded", brokenDbData.check?.status === "degraded", JSON.stringify(brokenDbData.check));
 
     const brokenLive = await fetch(`${BROKEN}/api/health`);
-    const brokenLiveData = await brokenLive.json();
+    const brokenLiveData = (await brokenLive.json()) as { status?: string };
     check("存活探针仍 200（与依赖解耦）", brokenLive.status === 200 && brokenLiveData.status === "ok", `status=${brokenLive.status}`);
 
     // ── 6. DB 模式不加载 demo seed（内存 store 为空） ──
@@ -143,7 +142,7 @@ async function main() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: "owner@knowledgeai.dev", password: DEMO_PASSWORD }),
-    }).then((r) => r.json());
+    }).then((r) => r.json()) as { token?: string };
     check("坏依赖实例不加载 demo 用户（无 token）", !login.token, JSON.stringify(login).slice(0, 120));
   } finally {
     // 清理坏依赖实例
