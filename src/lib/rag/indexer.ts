@@ -131,3 +131,33 @@ export async function rebuildDocIndex(
   const vectorIndexed = localEmbed ? (await indexChunks(doc.kbId, doc.id, doc.name, chunks)).indexed : false;
   return { chunks: chunks.length, vectorIndexed };
 }
+
+/**
+ * 跨进程回源后的本进程索引替换（如 web 发现 worker 已把文档处理为 ready）：
+ * 按传入的已落库正文快照重建本地 BM25 / parent map / memory 向量，不修改 doc
+ * 业务字段、不递增 version、不写库也不发事件，调用方不会因此陷入回源循环。
+ *
+ * 与冷启动 rebuildDocIndex 的差异：memory 后端始终写入本进程向量（worker 的内存
+ * 向量对本进程不可见，远端 embedding 同样需要在本进程补齐）；pgvector 后端的向量
+ * 已在共享 PG 中，只重建本地 BM25，且绝不调用 clearDoc 以免误删 DB 向量。
+ */
+export async function rebuildLocalDocIndex(
+  doc: KbDocument,
+  settings: KbSettings
+): Promise<RebuildIndexResult> {
+  clearBM25Doc(doc.kbId, doc.id);
+  clearParentMap(doc.kbId, doc.id);
+  if (!doc.content || !doc.content.trim()) {
+    return { chunks: 0, vectorIndexed: false };
+  }
+
+  const chunks = chunkDocument(doc, settings);
+  indexBM25(doc.kbId, doc.id, doc.name, chunks);
+
+  if ((process.env.VECTOR_STORE || "memory") === "pgvector") {
+    return { chunks: chunks.length, vectorIndexed: false };
+  }
+  // MemoryVectorStore.indexChunks 会先移除该 docId 的旧向量再写入，重索引安全。
+  const vector = await indexChunks(doc.kbId, doc.id, doc.name, chunks);
+  return { chunks: chunks.length, vectorIndexed: vector.indexed };
+}

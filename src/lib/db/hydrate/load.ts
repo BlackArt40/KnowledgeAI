@@ -14,6 +14,7 @@
 import { getDb } from "../prisma";
 import { getGlobalSlot } from "../global-slot";
 import { hydrateKb, hydrateDoc, hydrateTask } from "./identity";
+import { ensureLocalDocIndexSynced } from "./local-index";
 
 import { log } from "@/lib/observability/log";
 import { recordStaleRead } from "@/lib/observability/metrics";
@@ -27,10 +28,22 @@ export async function loadDocFromDb(docId: string): Promise<boolean> {
   try {
     const row = await db.kbDocument.findUnique({ where: { id: docId } });
     if (!row) return false;
+    const kbStore = getGlobalSlot<{
+      docs: Map<string, { status: string; version?: number }>;
+    }>("__KAI_KB_STORE__");
+    const prev = kbStore?.docs.get(docId);
     hydrateDoc(row);
     // The processing pipeline resolves the owning KB from the store too.
     const kbRow = await db.knowledgeBase.findUnique({ where: { id: row.kbId } });
     if (kbRow) hydrateKb(kbRow);
+    // Cross-process (BullMQ worker + memory vector store): worker finished
+    // indexing in its own process; rebuild web's local index before returning
+    // so callers that observe status === "ready" can search it immediately.
+    try {
+      await ensureLocalDocIndexSynced(docId, row.status, row.version ?? 1, prev);
+    } catch (err) {
+      log.warn({ err, docId }, "[db] loadDocFromDb local index rebuild failed");
+    }
     found = true;
     return true;
   } catch (err) {

@@ -61,21 +61,38 @@ export async function persistWorkspace(ws: {
 
 /** Delete a workspace row (管理员删号 / 清理测试租户).
  *
- *  先清 KbChunk（向量表无 FK，会残留），再删工作区；KB/文档/会话/任务都通过
- *  workspaceId 级联或上游路由已删除，这里只兜底 workspace 本身。
+ *  kb_chunks 是 pgvector 运行期表（无 FK），只有 VECTOR_STORE=pgvector 才会建；
+ *  默认 memory 向量库下直接 DELETE 会报 42P01。这里在同一事务内先按 search_path
+ *  用 to_regclass('kb_chunks') 探测表存在性，存在才删向量行，再删 Workspace。
+ *  KB/文档/会话/任务由上游路由先删或按 userId 级联清理。
  *  Returns false on failure so callers delete memory only after the DB
  *  row is gone (previously fire-and-forget -> workspace resurrected). */
 export async function deleteWorkspaceFromDb(workspaceId: string): Promise<boolean> {
   if (!isDbEnabled()) return true;
   const db = await getDb();
   if (!db) return true;
+  type RawTx = {
+    $queryRawUnsafe?: (query: string, ...values: unknown[]) => Promise<unknown>;
+    $executeRawUnsafe?: (query: string, ...values: unknown[]) => Promise<unknown>;
+  };
+  const runDeletes = async (tx: RawTx): Promise<void> => {
+    const found = (await tx.$queryRawUnsafe?.(
+      "SELECT to_regclass('kb_chunks')::text AS regclass"
+    )) as Array<{ regclass?: string | null }> | undefined;
+    if (found?.[0]?.regclass) {
+      await tx.$executeRawUnsafe?.(
+        'DELETE FROM kb_chunks WHERE kb_id IN (SELECT id FROM "KnowledgeBase" WHERE "workspaceId" = $1)',
+        workspaceId
+      );
+    }
+    await tx.$executeRawUnsafe?.('DELETE FROM "Workspace" WHERE id = $1', workspaceId);
+  };
   try {
-    // KbChunk 没有指向 Workspace 的 FK，删租户前先按 KB 清掉向量行
-    await db.$executeRawUnsafe?.(
-      'DELETE FROM kb_chunks WHERE kb_id IN (SELECT id FROM "KnowledgeBase" WHERE "workspaceId" = $1)',
-      workspaceId
-    );
-    await db.$executeRawUnsafe?.('DELETE FROM "Workspace" WHERE id = $1', workspaceId);
+    if (typeof db.$transaction === "function") {
+      await db.$transaction(async (tx) => runDeletes(tx));
+    } else {
+      await runDeletes(db);
+    }
     return true;
   } catch (err) {
     log.error({ err }, "[db] deleteWorkspaceFromDb error");

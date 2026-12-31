@@ -95,6 +95,39 @@ jobs:
         env:
           DATABASE_URL: ${{ env.REPLAY_DATABASE_URL }}
 
+      # P0-6：pgvector 模式下 kb_chunks 存在时的删工作区专项（上面 service 是
+      # 普通 postgres:16-alpine，无 vector 扩展；独立起一个临时 pgvector 容器
+      # 到 127.0.0.1:55432 跑迁移 + 单文件用例，跑完无论成败强制删除容器）。
+      - name: Start temporary pgvector for workspace-delete test
+        run: |
+          docker run -d --name kai-quality-pgvector \
+            -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=kai_vec_test \
+            -p 127.0.0.1:55432:5432 \
+            --health-cmd "pg_isready -h 127.0.0.1 -U postgres -d kai_vec_test" \
+            --health-interval=2s --health-timeout=3s --health-retries=30 \
+            pgvector/pgvector:pg16
+          for i in $(seq 1 40); do
+            st=$(docker inspect --format '{{.State.Health.Status}}' kai-quality-pgvector)
+            if [ "$st" = "healthy" ]; then break; fi
+            sleep 2
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' kai-quality-pgvector)" = "healthy"
+
+      - name: Run pgvector workspace-delete test
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/kai_vec_test
+          # 覆盖全局 SHADOW_DATABASE_URL，避免 migrate 配置校验跨端口库引用。
+          SHADOW_DATABASE_URL: ""
+          VECTOR_STORE: pgvector
+        run: |
+          npx prisma migrate deploy
+          # 单文件跑 --coverage.enabled=false，避免全目录覆盖率阈值误伤单文件。
+          npx vitest run --config vitest.db.config.ts --coverage.enabled=false tests/db/workspace-delete.test.ts
+
+      - name: Remove temporary pgvector container
+        if: always()
+        run: docker rm -f kai-quality-pgvector || true
+
       - name: Lint
         run: pnpm lint
 
@@ -500,6 +533,209 @@ jobs:
             frontend/test-results/
             frontend/playwright-report/
           retention-days: 7
+
+  # ── P0-1 跨进程拓扑验收：app(web 入队) + worker(消费) + 共享 PG/Redis，无 seed ──
+  compose-topology:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Start compose topology (build + up)
+        run: |
+          docker compose -f docker-compose.ci-topology.yml config
+          docker compose -f docker-compose.ci-topology.yml up -d --build
+          docker compose -f docker-compose.ci-topology.yml ps -a
+
+      - name: Verify upload -> worker ready -> web chat hit
+        env:
+          BASE_URL: http://127.0.0.1:3000
+        run: |
+          node <<'P01_VERIFY_EOF'
+          // P0-1 cross-process topology acceptance:
+          // register -> create KB -> upload unique-keyword file -> poll until worker marks
+          // it ready -> POST /api/chat on the WEB port and assert `sources` cites the doc.
+          import assert from "node:assert/strict";
+
+          const BASE_URL = (process.env.BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+          const suffix = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+          const TOKEN = `ZqxCrossProcIndex${suffix}`;
+          const email = `p01-topology-${suffix}@example.test`;
+
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+          async function req(path, options = {}) {
+            const res = await fetch(`${BASE_URL}${path}`, {
+              ...options,
+              signal: AbortSignal.timeout(20_000),
+            });
+            return res;
+          }
+
+          async function reqJson(path, options = {}) {
+            const res = await req(path, options);
+            const text = await res.text();
+            let body;
+            try { body = JSON.parse(text); } catch { body = { raw: text }; }
+            if (!res.ok) {
+              throw new Error(`${options.method || "GET"} ${path} -> ${res.status}: ${text}`);
+            }
+            return body;
+          }
+
+          // 1. Wait for web liveness (proxy ensureHydrated / health short-circuit).
+          const healthDeadline = Date.now() + 120_000;
+          for (;;) {
+            try {
+              const r = await req("/api/health", { signal: AbortSignal.timeout(5_000) });
+              if (r.ok) break;
+            } catch {}
+            if (Date.now() > healthDeadline) throw new Error("web /api/health not ready within 120s");
+            await sleep(2000);
+          }
+          console.log("[p01] web is healthy at", BASE_URL);
+
+          // 2. Register a fresh tenant user.
+          const auth = await reqJson("/api/auth/register", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ name: "P01 Topology", email, password: "P01TopologyPass!2026" }),
+          });
+          assert.ok(auth.token, "register must return a JWT token");
+          const headers = {
+            "content-type": "application/json",
+            authorization: `Bearer ${auth.token}`,
+          };
+          console.log("[p01] registered user", auth.user?.id);
+
+          // 3. Create knowledge base.
+          const kbRes = await reqJson("/api/knowledge-base", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ name: `P01 topology ${suffix}`, desc: "cross-process index verification" }),
+          });
+          const kbId = kbRes.kb.id;
+          console.log("[p01] created KB", kbId);
+
+          // 4. Upload text document carrying the unique keyword.
+          const content = [
+            `Knowledge base cross process index note.`,
+            `The unique retrieval marker is ${TOKEN}.`,
+            `Only the document containing ${TOKEN} should be returned for this exact query.`,
+            `Worker processes the queue while the web process only enqueues jobs.`,
+          ].join("\n\n").repeat(4) + "\n";
+          const form = new FormData();
+          form.append("files", new Blob([content], { type: "text/markdown" }), `p01-${suffix}.md`);
+          const upRes = await fetch(`${BASE_URL}/api/knowledge-base/${kbId}/upload`, {
+            method: "POST",
+            headers: { authorization: `Bearer ${auth.token}` },
+            body: form,
+            signal: AbortSignal.timeout(30_000),
+          });
+          if (!upRes.ok) throw new Error(`upload failed ${upRes.status}: ${await upRes.text()}`);
+          const upBody = await upRes.json();
+          const docId = upBody.docs?.[0]?.id;
+          assert.ok(docId, "upload response must contain doc id");
+          console.log("[p01] uploaded doc", docId, "waiting for worker to mark ready...");
+
+          // 5. Poll KB detail on web until the worker-processed doc becomes ready.
+          // Each poll triggers loadDocFromDb (via refreshDocsWithBackoff) which rebuilds
+          // the web-local index before returning status=ready.
+          const readyDeadline = Date.now() + 180_000;
+          let lastStatus = "";
+          for (;;) {
+            const detail = await reqJson(`/api/knowledge-base/${kbId}`, {
+              headers: { authorization: `Bearer ${auth.token}` },
+            });
+            const doc = detail.docs?.find((d) => d.id === docId);
+            lastStatus = doc?.status ?? "missing";
+            if (lastStatus === "ready") break;
+            if (lastStatus === "failed") {
+              throw new Error(`doc failed on worker: ${JSON.stringify(doc)}`);
+            }
+            if (Date.now() > readyDeadline) {
+              throw new Error(`doc did not reach ready in 180s (last status=${lastStatus})`);
+            }
+            process.stdout.write(`[p01] status=${lastStatus}\n`);
+            await sleep(2000);
+          }
+          console.log("[p01] doc is ready on web; querying web /api/chat for sources...");
+
+          // 6. Query real chat endpoint on web port and assert sources cite our document.
+          let hit = false;
+          let lastSummary = "";
+          for (let attempt = 1; attempt <= 6 && !hit; attempt++) {
+            const res = await fetch(`${BASE_URL}/api/chat`, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ kbId, query: TOKEN, topK: 5 }),
+              signal: AbortSignal.timeout(45_000),
+            });
+            if (!res.ok) {
+              throw new Error(`POST /api/chat -> ${res.status}: ${await res.text()}`);
+            }
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder();
+            let buf = "";
+            try {
+              for (;;) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                buf += decoder.decode(value, { stream: true });
+                const parts = buf.split("\n\n");
+                buf = parts.pop() ?? "";
+                for (const part of parts) {
+                  const dataLine = part.split("\n").find((l) => l.startsWith("data:"));
+                  if (!dataLine) continue;
+                  const payload = dataLine.slice(5).trim();
+                  if (!payload || payload === "[DONE]") continue;
+                  let evt;
+                  try { evt = JSON.parse(payload); } catch { continue; }
+                  if (evt.type === "sources") {
+                    const chunks = Array.isArray(evt.chunks) ? evt.chunks : [];
+                    lastSummary = `count=${evt.count} docIds=${chunks.map((c) => c.docId).join(",")}`;
+                    if (chunks.some((c) => c.docId === docId || String(c.snippet || "").includes(TOKEN))) {
+                      hit = true;
+                    }
+                  }
+                }
+                if (hit) break;
+              }
+            } finally {
+              await reader.cancel().catch(() => {});
+            }
+            console.log(`[p01] chat attempt ${attempt}: hit=${hit} (${lastSummary})`);
+            if (!hit) await sleep(3000);
+          }
+
+          assert.ok(hit, `web /api/chat sources did not cite uploaded doc ${docId} (token=${TOKEN})`);
+          console.log(`TOPOLOGY_VERIFY_OK docId=${docId} token=${TOKEN}`);
+          process.exit(0);
+          P01_VERIFY_EOF
+          # 硬断言进程分工：独立 worker 存活并完成 doc-process，web 未消费该任务。
+          # 先落文件再 grep，避免 pipefail 下 grep -q 提前退出触发上游 SIGPIPE(141)。
+          docker compose -f docker-compose.ci-topology.yml logs worker > /tmp/p01-worker.log
+          docker compose -f docker-compose.ci-topology.yml logs app > /tmp/p01-app.log
+          docker compose -f docker-compose.ci-topology.yml ps --status running --services > /tmp/p01-running.txt
+          grep -q "Worker ready, waiting for jobs" /tmp/p01-worker.log
+          grep -q '"job":"doc-process"' /tmp/p01-worker.log
+          ! grep -q '"job":"doc-process"' /tmp/p01-app.log
+          grep -qx worker /tmp/p01-running.txt
+
+      - name: Dump app/worker/migrate logs on failure
+        if: failure()
+        run: |
+          docker compose -f docker-compose.ci-topology.yml ps -a
+          docker compose -f docker-compose.ci-topology.yml logs --tail=300
+
+      - name: Cleanup compose topology
+        if: always()
+        run: docker compose -f docker-compose.ci-topology.yml down -v --remove-orphans
 
   # 文档门禁（docs job）已于 2026-11-28 移除：docs/ 与 deliverables/ 属于内部
   # 设计/开发文档，不再纳入版本控制与 CI（对外说明只有 README）。
