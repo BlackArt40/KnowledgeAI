@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { persistUser, touchUserLastLogin, UserVersionConflictError } from "@/lib/db/persist/identity";
+import { persistUser, persistSecurityState, touchUserLastLogin, UserVersionConflictError } from "@/lib/db/persist/identity";
+import { decryptFromString } from "@/lib/crypto";
 import { getDb, isDbEnabled } from "@/lib/db/prisma";
 
 vi.mock("@/lib/db/prisma", () => ({
@@ -24,6 +25,10 @@ const baseUser = {
 function fakeDb() {
   return {
     user: {
+      create: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+    },
+    userSecurity: {
       create: vi.fn().mockResolvedValue({}),
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
@@ -104,5 +109,81 @@ describe("persistUser (P0-5 DB-first + OCC)", () => {
     db.user.updateMany.mockClear();
     await touchUserLastLogin(baseUser.id, ts);
     expect(db.user.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+const securityStateInput = {
+  twoFactor: {
+    enabled: true,
+    method: "app",
+    secret: "JBSWY3DPEHPK3PXP",
+    backupCodes: ["hash1"],
+    enrolledAt: 1_700_000_000_000,
+    pendingSecret: "PENDINGSECRETBASE32",
+    pendingBackupCodes: ["hash2"],
+    lastUsedStep: 12345,
+  },
+  sessions: [{ id: "ses_1" }],
+  loginHistory: [{ id: "log_1" }],
+  privacy: { analytics: true },
+};
+
+describe("persistSecurityState (DB-first + UserSecurity.version OCC)", () => {
+  let db: ReturnType<typeof fakeDb>;
+
+  beforeEach(() => {
+    db = fakeDb();
+    isDbEnabledMock.mockReset().mockReturnValue(true);
+    getDbMock.mockReset().mockResolvedValue(db as never);
+  });
+
+  it("demo 模式不触碰 DB；DB 开启但 getDb 返回 null 时抛错", async () => {
+    isDbEnabledMock.mockReturnValue(false);
+    await persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 0 });
+    expect(getDbMock).not.toHaveBeenCalled();
+
+    isDbEnabledMock.mockReturnValue(true);
+    getDbMock.mockResolvedValue(null);
+    await expect(persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 0 })).rejects.toThrow("client unavailable");
+    await expect(persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 1 })).rejects.toThrow("client unavailable");
+  });
+
+  it("expectedVersion=0 走 create(version:1) 并加密 secret/pendingSecret；P2002 映射为版本冲突", async () => {
+    await persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 0 });
+    const arg = db.userSecurity.create.mock.calls[0]![0] as { data: Record<string, unknown> };
+    expect(arg.data.userId).toBe("usr_sec");
+    expect(arg.data.version).toBe(1);
+    const tf = arg.data.twoFactor as { secret: string; pendingSecret: string };
+    expect(tf.secret).not.toBe(securityStateInput.twoFactor.secret);
+    expect(decryptFromString(tf.secret)).toBe(securityStateInput.twoFactor.secret);
+    expect(decryptFromString(tf.pendingSecret)).toBe(securityStateInput.twoFactor.pendingSecret);
+    expect(db.userSecurity.updateMany).not.toHaveBeenCalled();
+
+    db.userSecurity.create.mockRejectedValueOnce(Object.assign(new Error("dup"), { code: "P2002" }));
+    await expect(persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 0 })).rejects.toBeInstanceOf(
+      UserVersionConflictError
+    );
+
+    const other = new Error("fk violated");
+    db.userSecurity.create.mockRejectedValueOnce(other);
+    await expect(persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 0 })).rejects.toBe(other);
+  });
+
+  it("expectedVersion>=1 走 updateMany 条件更新；count!=1 与其他 DB 异常均抛出", async () => {
+    await persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 4 });
+    expect(db.userSecurity.updateMany).toHaveBeenCalledWith({
+      where: { userId: "usr_sec", version: 4 },
+      data: expect.objectContaining({ version: 5 }),
+    });
+    expect(db.userSecurity.create).not.toHaveBeenCalled();
+
+    db.userSecurity.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 4 })).rejects.toBeInstanceOf(
+      UserVersionConflictError
+    );
+
+    const failure = new Error("connection lost");
+    db.userSecurity.updateMany.mockRejectedValueOnce(failure);
+    await expect(persistSecurityState("usr_sec", securityStateInput, { expectedVersion: 4 })).rejects.toBe(failure);
   });
 });

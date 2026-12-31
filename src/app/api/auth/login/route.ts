@@ -9,7 +9,9 @@ import { effectiveWorkspacePlan } from "@/lib/workspace/store";
 import { ensureHydrated } from "@/lib/db/hydrate";
 import { LoginRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
-import { apiError } from "@/lib/http/errors";
+import { apiError, apiServiceUnavailable } from "@/lib/http/errors";
+import { UserVersionConflictError } from "@/lib/db/persist";
+import { log } from "@/lib/observability/log";
 import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 
@@ -84,8 +86,22 @@ async function handlePOST(req: Request) {
     }
     // Verify TOTP or backup code. A wrong code is a failed login attempt -
     // record it so brute-force tries surface in the user's login history.
-    if (!verify2FALogin(user.id, totpCode.trim())) {
-      recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: false });
+    let ok: boolean;
+    try {
+      ok = await verify2FALogin(user.id, totpCode.trim());
+    } catch (err) {
+      if (err instanceof UserVersionConflictError) {
+        return apiError(409, "conflict", "两步验证状态已被并发修改，请重试");
+      }
+      log.error({ err, userId: user.id }, "[auth/login] verify2FALogin DB write failed");
+      return apiServiceUnavailable("两步验证服务暂时不可用，请稍后重试");
+    }
+    if (!ok) {
+      // Failed-attempt audit history is non-critical telemetry: a DB failure
+      // here must never mask the wrong-code 401/429 or interfere with lockout.
+      await recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: false }).catch((err) => {
+        log.error({ err, userId: user.id }, "[auth/login] failed-2FA recordLogin DB write failed");
+      });
       recordAudit({
         actorId: user.id,
         actor: user.name,
@@ -119,8 +135,17 @@ async function handlePOST(req: Request) {
   // Record this real login: an active session + a login-history entry.
   // Sessions[0].id doubles as the JWT's jti - revoking the session
   // from settings invalidates the 7-day token immediately.
-  const sessions = addSession(user.id, info);
-  recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+  let sessions: Awaited<ReturnType<typeof addSession>>;
+  try {
+    sessions = await addSession(user.id, info);
+    await recordLogin(user.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+  } catch (err) {
+    if (err instanceof UserVersionConflictError) {
+      return apiError(409, "conflict", "登录会话已被并发修改，请重试");
+    }
+    log.error({ err, userId: user.id }, "[auth/login] session DB write failed");
+    return apiServiceUnavailable("登录会话服务暂时不可用，请稍后重试");
+  }
   recordAudit({
     actorId: user.id,
     actor: user.name,

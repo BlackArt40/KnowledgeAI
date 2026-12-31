@@ -13,7 +13,9 @@ import { ensureHydrated } from "@/lib/db/hydrate";
 import { TwoFactorManageRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
 import { withRoute } from "@/lib/http/route";
-import { apiBadRequest, apiError, apiUnauthorized } from "@/lib/http/errors";
+import { apiBadRequest, apiError, apiServiceUnavailable, apiUnauthorized } from "@/lib/http/errors";
+import { UserVersionConflictError } from "@/lib/db/persist";
+import { log } from "@/lib/observability/log";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +35,13 @@ async function handlePOST(req: Request) {
   if (!parsed.ok) return parsed.response;
   const { code } = parsed.data;
 
+  const dbWriteErrorResponse = (err: unknown) => {
+    if (err instanceof UserVersionConflictError) {
+      return apiError(409, "conflict", "两步验证状态已被并发修改，请刷新后重试");
+    }
+    log.error({ err, userId: u.id, action }, "[security/2fa] DB write failed");
+    return apiServiceUnavailable("两步验证服务暂时不可用，请稍后重试");
+  };
   const action = parsed.data.action ?? "enroll";
   const lockedResponse = () =>
     apiError(429, "rate_limited", "验证码失败次数过多，请 15 分钟后重试", { locked: true });
@@ -40,7 +49,12 @@ async function handlePOST(req: Request) {
   switch (action) {
     case "enroll": {
       // Start enrollment: generate TOTP secret + backup codes
-      const result = start2FAEnrollment(u.id, u.email);
+      let result: Awaited<ReturnType<typeof start2FAEnrollment>>;
+      try {
+        result = await start2FAEnrollment(u.id, u.email);
+      } catch (err) {
+        return dbWriteErrorResponse(err);
+      }
       const qr = await renderOtpAuthQR(result.qrCodeUri);
       return NextResponse.json({
         action: "enroll",
@@ -60,7 +74,12 @@ async function handlePOST(req: Request) {
       if (is2FAVerificationLocked(u.id)) {
         return lockedResponse();
       }
-      const ok = verify2FAEnrollment(u.id, code.trim());
+      let ok: boolean;
+      try {
+        ok = await verify2FAEnrollment(u.id, code.trim());
+      } catch (err) {
+        return dbWriteErrorResponse(err);
+      }
       if (!ok) {
         if (is2FAVerificationLocked(u.id)) {
           return lockedResponse();
@@ -89,14 +108,20 @@ async function handlePOST(req: Request) {
       if (is2FAVerificationLocked(u.id)) {
         return lockedResponse();
       }
-      const ok = verify2FALogin(u.id, code.trim());
-      if (!ok) {
+      let ok: boolean;
+      let tf: Awaited<ReturnType<typeof disable2FA>> | undefined;
+      try {
+        ok = await verify2FALogin(u.id, code.trim());
+        if (ok) tf = await disable2FA(u.id);
+      } catch (err) {
+        return dbWriteErrorResponse(err);
+      }
+      if (!ok || !tf) {
         if (is2FAVerificationLocked(u.id)) {
           return lockedResponse();
         }
         return apiError(400, "twofa_invalid", "验证码不正确");
       }
-      const tf = disable2FA(u.id);
       recordAudit({
         actorId: u.id,
         actor: u.name,

@@ -12,6 +12,7 @@ import { RegisterRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
 import { apiError, apiServiceUnavailable } from "@/lib/http/errors";
 import { log } from "@/lib/observability/log";
+import { UserVersionConflictError } from "@/lib/db/persist";
 import { withRoute } from "@/lib/http/route";
 export const dynamic = "force-dynamic";
 
@@ -50,8 +51,17 @@ async function handlePOST(req: Request) {
   // Register the session + tie the JWT jti to it (consistent with the
   // login flow) so "注销设备" revokes this token too.
   const info = clientInfoFromRequest(req);
-  const sessions = addSession(result.id, info);
-  recordLogin(result.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+  let sessions: Awaited<ReturnType<typeof addSession>>;
+  try {
+    sessions = await addSession(result.id, info);
+    await recordLogin(result.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+  } catch (err) {
+    if (err instanceof UserVersionConflictError) {
+      return apiError(409, "conflict", "会话创建发生并发冲突，请重试");
+    }
+    log.error({ err, userId: result.id }, "[auth/register] initial session DB write failed");
+    return apiServiceUnavailable("登录会话创建暂时不可用，请稍后重试");
+  }
 
   const token = await createToken({
     id: result.id,

@@ -8,7 +8,9 @@ import { ensureHydrated } from "@/lib/db/hydrate";
 import { TwoFactorEnrollRequest } from "@kai/shared/contracts/auth";
 import { parseBody } from "@/lib/http/body";
 import { withRoute } from "@/lib/http/route";
-import { apiBadRequest, apiError, apiUnauthorized } from "@/lib/http/errors";
+import { apiBadRequest, apiError, apiServiceUnavailable, apiUnauthorized } from "@/lib/http/errors";
+import { UserVersionConflictError } from "@/lib/db/persist";
+import { log } from "@/lib/observability/log";
 
 export const dynamic = "force-dynamic";
 
@@ -48,9 +50,22 @@ async function handlePOST(req: Request) {
   const lockedResponse = () =>
     apiError(429, "rate_limited", "验证码失败次数过多，请 15 分钟后重试", { locked: true });
 
+  const dbWriteErrorResponse = (err: unknown) => {
+    if (err instanceof UserVersionConflictError) {
+      return apiError(409, "conflict", "两步验证状态已被并发修改，请重试");
+    }
+    log.error({ err, userId: preAuth.id, action }, "[auth/2fa-enroll] DB write failed");
+    return apiServiceUnavailable("两步验证服务暂时不可用，请稍后重试");
+  };
+
   switch (action) {
     case "enroll": {
-      const result = start2FAEnrollment(preAuth.id, preAuth.email);
+      let result: Awaited<ReturnType<typeof start2FAEnrollment>>;
+      try {
+        result = await start2FAEnrollment(preAuth.id, preAuth.email);
+      } catch (err) {
+        return dbWriteErrorResponse(err);
+      }
       const qr = await renderOtpAuthQR(result.qrCodeUri);
       return NextResponse.json({
         action: "enroll",
@@ -69,7 +84,12 @@ async function handlePOST(req: Request) {
       if (is2FAVerificationLocked(preAuth.id)) {
         return lockedResponse();
       }
-      const ok = verify2FAEnrollment(preAuth.id, code.trim());
+      let ok: boolean;
+      try {
+        ok = await verify2FAEnrollment(preAuth.id, code.trim());
+      } catch (err) {
+        return dbWriteErrorResponse(err);
+      }
       if (!ok) {
         if (is2FAVerificationLocked(preAuth.id)) {
           return lockedResponse();
@@ -79,8 +99,13 @@ async function handlePOST(req: Request) {
       // Enrollment complete: create the real session now.
       // Session id = JWT jti (revoking the session kills the token).
       const info = clientInfoFromRequest(req);
-      const sessions = addSession(preAuth.id, info);
-      recordLogin(preAuth.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+      let sessions: Awaited<ReturnType<typeof addSession>>;
+      try {
+        sessions = await addSession(preAuth.id, info);
+        await recordLogin(preAuth.id, { device: info.device, ip: info.ip, location: info.location, success: true });
+      } catch (err) {
+        return dbWriteErrorResponse(err);
+      }
       notify(
         preAuth.id,
         "securityAlert",
