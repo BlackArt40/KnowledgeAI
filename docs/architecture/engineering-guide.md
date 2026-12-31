@@ -67,6 +67,14 @@ Vue (frontend/src, :5173 dev / public/ in prod)
 - **演示模式**：未配置外部依赖时自动回退本地实现（无 `DATABASE_URL` 即纯内存 + 种子数据）。Provider 开关与状态聚合见 `src/lib/providers/status.ts`。
 - **问答与 Agent 管线**：问答从 `startAnswer(input)` 返回 `AnswerEvent` 流（`sources/token/done/error`），HTTP 层只做认证/解析/SSE 序列化；Agent 步骤动画默认不等待，需要演示节奏时设 `AGENT_PROGRESS_PACE_MS` 或传 `progressPaceMs`。
 
+**密钥分离与审计链硬化（P1-6）**：
+- **HKDF 子密钥（`src/lib/keyring.ts`）**：AES、JWT、审计 HMAC 统一从主密钥 `AUTH_SECRET` 以 HKDF-SHA256（不同 `info`：`knowledgeai/p1-6/{aes-256-gcm,jwt-hs256,audit-hmac-sha256}`）派生 32 字节子密钥，不再直接用原值；`kid` 确定性取 `sha256("kai-kid:" + secret)` 前 16 hex（不单独配置，避免 kid 与主密钥漂移）；派生缓存按 secret 值作 key。新代码禁止拿 `getAuthSecret` 原值直接做 AES/HMAC 密钥。
+- **轮换与 `AUTH_SECRET_PREVIOUS`**：可选逗号分隔旧主密钥列表；keyring = `[当前主密钥, ...previous]`。轮换时设 `AUTH_SECRET_PREVIOUS=<old>`：新写入立即用新主密钥，`kid` 匹配旧主密钥的 v2 数据可正常解开/验签。
+- **密文格式（`src/lib/crypto.ts`）**：新格式为带前缀字符串 `v2.<kid>.<ivB64>.<tagB64>.<dataB64>`（`.` 不会出现在 base64 中，且 legacy 以 `{` 开头，零碰撞）；旧 JSON `{iv,data,tag}`（HKDF salt `knowledgeai`、info `encryption-key`）用当前+previous 主密钥尝试解密，legacy 明文仍透传；未设 `AUTH_SECRET_PREVIOUS` 时换 `AUTH_SECRET` 旧密文照旧抛错（fail-closed）。
+- **JWT（`src/lib/auth/session.ts`）**：HS256 签名用派生 JWT key，protected header 带 `kid`；验证按 header `kid` 匹配 keyring 派生 key（未知 `kid` 拒绝）。宽限：无 `kid` 的旧 token 也尝试派生 key 与 legacy 原值 HMAC key（含 previous），有效期受原 `exp` 约束（会话 7d、预认证 5m），不会因升级或带 keyring 的轮换立刻踢下线。`kai-token` cookie 与 `resolveAuth` 语义不变。Auth.js 仅加密 10 分钟 OAuth 握手 JWE，`@auth/core` 内部已按 HKDF 派生 JWE key，故 `authjs.ts` 与 bridge `getToken` 保持传同一 `getAuthSecret` 原值（避免握手 cookie 解不开）。
+- **审计 v2 链（`src/lib/audit-chain.ts` + `security/audit.ts`）**：纯逻辑放顶层 `src/lib/audit-chain.ts` 以免 `db/hydrate` 静态 import `security` 产生模块环。无 Prisma 迁移：`hash = "v2$<kid>$<seq>$<hmacHex>"`、`prevHash` = 前一条完整 `hash` 字符串、`seq` 从 1 起严格 +1（借 `hash`/`prevHash` 文本列落库，内存对象同时展开 `v/seq/kid` 字段）。HMAC 输入为 canonical JSON（key 字典序、显式 `null`/数字类型，覆盖 `v/seq/kid/prevHash` 及全部业务字段），修掉 `"|"` 拼接跨字段碰撞。旧 legacy 行仍按原 `"|"` HMAC（key 可为当前或 previous 主密钥）+ 多进程兄弟链接规则校验，不伪造 v2 签名；信任边界为升级后首条 v2 行的 `prevHash` 锚定其前驱 legacy 行。
+- **截断锚点与删行检出（窗口 newest-first，s[0] 最新）**：模块级 window anchor 记录窗口首尾 `hash` 及尾部 `prevHash`/`seq`，在 `recordAudit`（含 cap 淘汰）、`trimAudit` 和 `hydrateAudit` 时重建。校验规则：① 所有行 HMAC 有效；② v2 行在非尾部位置必须 `prevHash === s[i+1].hash` 且与下一个 v2 行 `seq` 连续（legacy 非尾部 `prevHash` 必须在窗口内或为 GENESIS）；③ 若 anchor 有 `headHash`，`s[0].hash` 必须等于它（抓窗口首行删除）；④ 最老保留行 `prevHash === GENESIS`（v2 还须 `seq === 1`）或匹配 anchor 的尾部记录且 `__KAI_AUDIT_TRUNCATED__` 为 true 才合法截断（返回 `{ valid: true, truncated: true }`）；其余窗口内/首/尾删行返回 `valid: false`（附 `reason`）。`hydrateAudit` 拉 `maxEntries+1` 行，以最老保留行必须直接链接第 `maxEntries+1` 行（boundary witness）且 witness HMAC 有效为条件生成锚点，链接断裂则不设锚点使链判无效；纯 v2 按 `seq` 降序排，避免同毫秒 `createdAt` 打乱链接。已知固有限制：无外部锚点时，对 DB 与内存同时回滚最新头记录这类整链前缀重放不做超出哈希链能力的承诺；进程内窗口首删已由 head anchor 覆盖。
+
 ## 4. 按改动类型选测试
 
 | 你改了什么 | 最小必跑 | 备注 |
