@@ -10,6 +10,7 @@
 import { startQueue, stopQueue } from "@/lib/queue";
 import { recoverInterruptedJobs } from "@/lib/queue/recovery";
 import { log } from "./src/lib/observability/log";
+import { assertNoProductionDemoUsers } from "@/lib/security/seed-guard";
 
 // P0-2 fail-fast: getAuthSecret() skips its throw during `next build`, so
 // production boot must assert the secret here - before any queue job can
@@ -20,6 +21,10 @@ if (process.env.NODE_ENV === "production" && !process.env.AUTH_SECRET) {
     "AUTH_SECRET 未配置：生产环境拒绝启动（JWT 签名 / AES 加密 / 审计 HMAC 共用该密钥，缺省回退硬编码密钥可导致任意账号伪造与敏感数据解密）"
   );
 }
+
+// P0-9 fail-fast: refuse production boot against a DB that still carries the
+// publicly-known demo accounts (unless explicitly exempted). No-op without DB.
+await assertNoProductionDemoUsers();
 
 // P1: with Redis a separate worker process owns consumption. Starting a
 // consumer here too doubles concurrency and lets long jobs run in the web

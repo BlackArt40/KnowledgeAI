@@ -1,5 +1,3 @@
-// @ts-nocheck
-
 // ---------------------------------------------------------------------------
 // Prisma Seed Script - migrates demo data to PostgreSQL.
 //
@@ -9,13 +7,16 @@
 //   npx prisma migrate deploy
 //   npx prisma db seed
 //
-// Or run directly:
+// Or run directly (dev/test; production requires SEED_DEMO=true AND
+// ALLOW_PRODUCTION_DEMO_SEED=true):
 //   npx tsx prisma/seed.ts
+//   docker compose --profile seed up seed
 //
 // Creates: 4 demo users, 5 knowledge bases, sample documents,
 // and a team - matching the in-memory demo data.
 // ---------------------------------------------------------------------------
 
+import type { Role, UserStatus } from "@prisma/client";
 import { log } from "../src/lib/observability/log";
 // PBKDF2（与 src/lib/auth/session.ts 同格式），不写旧的无盐 SHA-256。
 import { hashPasswordSync as hashPwd } from "../src/lib/auth/password-format";
@@ -28,19 +29,22 @@ import { hashPasswordSync as hashPwd } from "../src/lib/auth/password-format";
 // consumes the same user / KB-access records instead of keeping a second copy.
 import { DEMO_PASSWORD, DEMO_USERS } from "../src/lib/seed/users";
 import { SEED_KB_ACCESS } from "../src/lib/seed/kb-data";
+import { assertSeedScriptAllowed } from "../src/lib/security/seed-guard";
 
 const SEED_USERS = DEMO_USERS.map((u) => ({
   id: u.id,
   email: u.email,
   name: u.name,
-  role: u.role.toUpperCase(),
-  status: u.status.toUpperCase(),
+  role: u.role.toUpperCase() as Role,
+  status: u.status.toUpperCase() as UserStatus,
 }));
 
 // 演示语料（B3）：每库 1-3 篇真实内容文档（数据在 src/lib/seed/prisma-kbs.ts）
 import { SEED_KBS } from "../src/lib/seed/prisma-kbs";
 
 async function main() {
+  assertSeedScriptAllowed();
+
   const [{ PrismaClient }, { createPgAdapter }] = await Promise.all([
     import("@prisma/client"),
     import("../src/lib/db/adapter"),
@@ -62,8 +66,8 @@ async function main() {
         email: u.email,
         name: u.name,
         passwordHash: hashPwd(DEMO_PASSWORD),
-        role: u.role as never,
-        status: u.status as never,
+        role: u.role,
+        status: u.status,
         lastLoginAt: null,
       },
     });
@@ -76,7 +80,7 @@ async function main() {
   // ids. Merge missing defaults into existing rows without overwriting values
   // that an admin changed at runtime.
   const owner = SEED_USERS[0];
-  const seedKbIdMap = new Map();
+  const seedKbIdMap = new Map<string, string>();
   for (const kbSeed of SEED_KBS) {
     const existingKb = await prisma.knowledgeBase.findFirst({
       where: { ownerId: owner.id, name: kbSeed.name },
@@ -114,7 +118,7 @@ async function main() {
       create: {
         teamId: team.id,
         userId: u.id,
-        role: u.role as never,
+        role: u.role,
       },
     });
   }
@@ -140,7 +144,7 @@ async function main() {
       create: {
         workspaceId: "ws_default",
         userId: u.id,
-        role: u.role as never,
+        role: u.role,
       },
     });
   }
