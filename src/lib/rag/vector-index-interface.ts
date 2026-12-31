@@ -33,8 +33,14 @@ export interface VectorStore {
   /** Remove all chunks for an entire KB. */
   clearKb(kbId: string): Promise<void>;
 
-  /** Search for top-K similar chunks given a query vector. */
-  search(kbId: string, queryVec: Float32Array, topK: number): Promise<SearchResult[]>;
+  /** Search for top-K similar chunks given a query vector (optionally restricted
+   *  to visible document IDs, filtered before truncation). */
+  search(
+    kbId: string,
+    queryVec: Float32Array,
+    topK: number,
+    visibleDocIds?: ReadonlySet<string>
+  ): Promise<SearchResult[]>;
 
   /** Count chunks in a KB (optional, for stats). */
   chunkCount(kbId: string): Promise<number>;

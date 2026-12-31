@@ -41,4 +41,31 @@ describe("embeddings", () => {
     const a = embed("same phrase here");
     expect(cosine(a, a)).toBeCloseTo(1, 5);
   });
+
+  it("computes dot product over actual length for 1536 / 3072 / 2048 dims", () => {
+    for (const dim of [1536, 2048, 3072]) {
+      const a = new Float32Array(dim);
+      const b = new Float32Array(dim);
+      a[dim - 1] = 1;
+      b[dim - 1] = 1;
+      // 若循环仍写死 DIM=2048，3072 维最后一位根本不会参与计算。
+      expect(cosine(a, b)).toBeCloseTo(1, 6);
+
+      const c = new Float32Array(dim);
+      c[dim - 1] = -1;
+      expect(cosine(a, c)).toBeCloseTo(-1, 6);
+    }
+  });
+
+  it("returns 0 safely on dimension mismatch or zero-length vectors (never NaN)", () => {
+    const a1536 = new Float32Array(1536).fill(1);
+    const b2048 = new Float32Array(2048).fill(1);
+    expect(cosine(a1536, b2048)).toBe(0);
+    expect(cosine(b2048, a1536)).toBe(0);
+    expect(Number.isNaN(cosine(a1536, b2048))).toBe(false);
+
+    expect(cosine(new Float32Array(0), new Float32Array(0))).toBe(0);
+    expect(cosine(new Float32Array(0), a1536)).toBe(0);
+    expect(cosine(a1536, new Float32Array(0))).toBe(0);
+  });
 });

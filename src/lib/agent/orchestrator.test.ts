@@ -60,6 +60,8 @@ vi.mock("@/lib/notifications/store", () => ({
 vi.mock("@/lib/kb/store", () => ({
   getKb: (id: string) =>
     id === "kb_1" ? { id, name: "产品文档", settings: { topK: 3 } } : undefined,
+  listDocuments: () => [],
+  canViewDoc: () => true,
 }));
 
 vi.mock("@/lib/external", () => ({

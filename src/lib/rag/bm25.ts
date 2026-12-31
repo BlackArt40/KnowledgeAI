@@ -169,14 +169,19 @@ export interface BM25Result {
 export function searchBM25(
   kbId: string,
   query: string,
-  topK: number
+  topK: number,
+  visibleDocIds?: ReadonlySet<string>
 ): BM25Result[] {
   const ms = store().get(kbId);
   if (!ms) return [];
+  if (visibleDocIds && visibleDocIds.size === 0) return [];
   if (tokenize(query).length === 0) return [];
 
-  return ms
-    .search(query, { bm25: { k: 1.5, b: 0.75, d: 0.5 } })
+  const hits = ms.search(query, { bm25: { k: 1.5, b: 0.75, d: 0.5 } });
+  // 权限过滤必须在 slice(topK) 截断之前，否则私有高分块会把可见结果挤出名额。
+  const visible = visibleDocIds ? hits.filter((r) => visibleDocIds.has(r.docId)) : hits;
+
+  return visible
     .slice(0, topK)
     .map((r) => ({
       docId: r.docId,

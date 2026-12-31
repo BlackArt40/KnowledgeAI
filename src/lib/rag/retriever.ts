@@ -11,7 +11,7 @@
 
 import { embedText } from "@/lib/llm/provider";
 import { hybridSearch } from "./hybrid-search";
-import { getKbEmbeddingSpace } from "./vector-index";
+import { resolveKbEmbeddingSpace, type KbEmbeddingSpace } from "./vector-index";
 import { rewriteQuery } from "./query-rewrite";
 import { rerank } from "./reranker";
 import { getParentText } from "./indexer";
@@ -32,8 +32,7 @@ const warnedSpaceMismatch = new Set<string>();
  * 直接抛维度错误），而且这通常意味着 embedding 服务抖动过一次，属于需要
  * 重建索引的状态，不是可以静默兜底的场景。
  */
-function spaceMismatch(kbId: string, queryDim: number): boolean {
-  const space = getKbEmbeddingSpace(kbId);
+function spaceMismatch(kbId: string, space: KbEmbeddingSpace | undefined, queryDim: number): boolean {
   if (!space || space.dim === queryDim) return false;
   if (!warnedSpaceMismatch.has(kbId)) {
     warnedSpaceMismatch.add(kbId);
@@ -68,16 +67,21 @@ function rewriteBudgetMs(): number {
 async function multiQueryRetrieve(
   kbId: string,
   queries: string[],
-  candidateK: number
+  candidateK: number,
+  visibleDocIds?: ReadonlySet<string>
 ): Promise<RetrievedChunk[]> {
+  if (visibleDocIds && visibleDocIds.size === 0) return [];
+  // 所有子查询共用同一 embedding 空间记录，先解析一次再并行召回。
+  const space = await resolveKbEmbeddingSpace(kbId);
   const perQueryResults = await Promise.all(
     queries.map(async (q) => {
       const qv = await embedText(q);
-      // 只在跨空间时显式传 skipVector，保证普通路径的调用形状不变。
-      const mismatch = spaceMismatch(kbId, qv.length);
+      // 只在跨空间 / 指定可见集合时显式传参，保证普通路径的调用形状不变。
+      const mismatch = spaceMismatch(kbId, space, qv.length);
       return hybridSearch(kbId, q, qv, {
         topK: candidateK,
         ...(mismatch ? { skipVector: true } : {}),
+        ...(visibleDocIds ? { visibleDocIds } : {}),
       });
     })
   );
@@ -102,6 +106,7 @@ async function multiQueryRetrieve(
   return Array.from(fused.values())
     .sort((a, b) => b.score - a.score)
     .map((v) => v.chunk)
+    .filter((c) => !visibleDocIds || visibleDocIds.has(c.docId))
     .slice(0, candidateK);
 }
 
@@ -139,11 +144,14 @@ function expandWithParent(
 export async function retrieve(
   kbId: string,
   query: string,
-  topK: number
+  topK: number,
+  visibleDocIds?: ReadonlySet<string>
 ): Promise<RetrievedChunk[]> {
   const start = Date.now();
   let failed = false;
   try {
+    // 权限集合为空：短路返回空，不做改写/向量化/召回/rerank，绝不退化为全量检索。
+    if (visibleDocIds && visibleDocIds.size === 0) return [];
     return await withSpan("rag.retrieve", "rag", { kbId, queryLen: query.length, topK }, async () => {
       const candidateK = Math.max(candidatePoolSize(), topK);
       // 改写与预算竞速：预算内返回 → 多路融合；超时/禁用 → 原查询单路。
@@ -160,8 +168,12 @@ export async function retrieve(
         ]);
         queries = winner ? winner.queries : [query];
       }
-      const candidates = await multiQueryRetrieve(kbId, queries, candidateK);
-      const reranked = await rerank(query, candidates, topK);
+      const candidates = await multiQueryRetrieve(kbId, queries, candidateK, visibleDocIds);
+      // 兜底过滤后再重排：传给第三方 LLM reranker 的候选绝不包含不可见文档正文。
+      const safeCandidates = visibleDocIds
+        ? candidates.filter((c) => visibleDocIds.has(c.docId))
+        : candidates;
+      const reranked = await rerank(query, safeCandidates, topK);
       return expandWithParent(reranked, kbId);
     });
   } catch (err) {
