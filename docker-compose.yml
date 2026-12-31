@@ -131,15 +131,15 @@ services:
       retries: 5
 
   # ── Bootstrap（新电脑部署零手动步骤）────────────────────────────────────
-  # 一次性容器：prisma migrate deploy（空库建全部表）+ 演示数据 seed。
+  # 一次性容器：prisma migrate deploy（空库建全部表）。默认仅迁移；种子需显式启用
+  # （下方 seed 服务，docker compose --profile seed up seed）。
   # 使用 deps 阶段镜像（含 prisma CLI / tsx / pino），挂载 prisma/ 与 src/。
-  # 幂等：重复 up 为 no-op；已有数据时 KB 种子自动跳过。
   migrate:
     build:
       context: .
       target: deps
     working_dir: /app
-    command: sh -c "npx prisma generate && npx prisma migrate deploy && npx tsx prisma/seed.ts"
+    command: sh -c "npx prisma generate && npx prisma migrate deploy"
     env_file: ${KAI_ENV_FILE:-.env.local}
     environment:
       DATABASE_URL: ${DATABASE_URL:-postgresql://user:knowledgeai-dev@postgres:5432/knowledgeai}
@@ -149,6 +149,28 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: "no"
+
+  # 可选演示数据种子（opt-in，profile=seed）：默认 `docker compose up -d` 不启动、不写入
+  # 任何演示账号。需要 demo 数据时显式执行 `docker compose --profile seed up seed`，
+  # 在 migrate 成功后运行一次并退出（幂等，重复执行只补缺不覆盖）。显式带上
+  # SEED_DEMO / ALLOW_PRODUCTION_DEMO_SEED 双重确认变量以通过 seed 脚本的生产保护。
+  seed:
+    profiles: ["seed"]
+    build:
+      context: .
+      target: deps
+    working_dir: /app
+    command: sh -c "npx prisma generate && SEED_DEMO=true ALLOW_PRODUCTION_DEMO_SEED=true npx tsx prisma/seed.ts"
+    env_file: ${KAI_ENV_FILE:-.env.local}
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgresql://user:knowledgeai-dev@postgres:5432/knowledgeai}
+    volumes:
+      - ./prisma:/app/prisma:ro
+      - ./src:/app/src:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
     restart: "no"
 
   # pgvector image: the KbChunk embedding column needs the `vector` extension

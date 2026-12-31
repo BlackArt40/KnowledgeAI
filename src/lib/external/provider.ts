@@ -5,6 +5,7 @@
 import type { ExternalResult, SourceConfig } from "./types";
 import { qualityScore, deduplicateResults } from "./types";
 import { log } from "@/lib/observability/log";
+import { resolveSafeUrl, MAX_SSRF_REDIRECTS } from "@/lib/security/ssrf";
 
 // ── Source config (env-gated) ────────────────────────────────────────────
 export function getSourceConfig(): SourceConfig {
@@ -96,22 +97,81 @@ async function braveSearch(query: string, maxResults: number): Promise<ExternalR
 }
 
 // ── Web crawler ───────────────────────────────────────────────────────────
+const CRAWL_TIMEOUT_MS = 10_000;
+// Hard cap on the raw response body buffered in memory (search-result URLs are
+// attacker-influenceable and must never OOM the process with a huge download).
+const MAX_CRAWL_BYTES = 2 * 1024 * 1024;
+
+/** Read response text up to `maxBytes`; returns null when the body exceeds it. */
+async function readCappedBody(res: Response, maxBytes: number): Promise<string | null> {
+  const declared = Number(res.headers.get("content-length") ?? "");
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel();
+    return null;
+  }
+  if (!res.body) return res.text();
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let total = 0;
+  let text = "";
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    return text + decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
+}
+
 export async function crawlUrl(url: string): Promise<string | null> {
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "KnowledgeAI-Bot/1.0" },
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!res.ok) return null;
-    const html = await res.text();
-    return html
-      .replace(/<script[\s\S]*?<\/script>/gi, "")
-      .replace(/<style[\s\S]*?<\/style>/gi, "")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&[a-z]+;/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 2000);
+    // SSRF: validate scheme + every DNS record (http/https, public IPs only),
+    // then follow redirects manually and re-validate every Location hop.
+    let current = await resolveSafeUrl(url);
+    for (let hop = 0; hop <= MAX_SSRF_REDIRECTS; hop++) {
+      const res = await fetch(current, {
+        headers: {
+          "User-Agent": "KnowledgeAI-Bot/1.0",
+          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9",
+        },
+        redirect: "manual",
+        signal: AbortSignal.timeout(CRAWL_TIMEOUT_MS),
+      });
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) return null;
+        current = await resolveSafeUrl(new URL(loc, current).toString());
+        continue;
+      }
+      if (!res.ok) return null;
+      const ct = (res.headers.get("content-type") ?? "").toLowerCase();
+      const isTextual =
+        ct.includes("text/html") ||
+        ct.includes("application/xhtml+xml") ||
+        ct.includes("text/plain");
+      if (!isTextual) return null;
+
+      const html = await readCappedBody(res, MAX_CRAWL_BYTES);
+      if (html === null) return null;
+      return html
+        .replace(/<script[\s\S]*?<\/script>/gi, "")
+        .replace(/<style[\s\S]*?<\/style>/gi, "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/&[a-z]+;/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 2000);
+    }
+    return null; // too many redirects
   } catch { return null; }
 }
 
