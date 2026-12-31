@@ -6,6 +6,8 @@ import { createPgAdapter } from "@/lib/db/adapter";
 import { persistSecurityState, persistUser, UserVersionConflictError } from "@/lib/db/persist";
 import { hydrateSecurityStates } from "@/lib/db/hydrate/identity";
 import { decryptFromString } from "@/lib/crypto";
+import { start2FAEnrollment, verify2FAEnrollment, verify2FALogin, getSecurity } from "@/lib/security/store";
+import { generateTOTP } from "@/lib/security/totp";
 
 const DB_URL = process.env.DATABASE_URL;
 const suite = DB_URL ? describe : describe.skip;
@@ -121,5 +123,35 @@ suite("UserSecurity OCC persistence (real Postgres)", () => {
     await persistSecurityState(id, baseState, { expectedVersion: 0 });
     await prisma.user.delete({ where: { id } });
     expect(await prisma.userSecurity.findUnique({ where: { userId: id } })).toBeNull();
+  });
+  it("经 security/store.ts 端到端落库：开启 2FA → 重启重新水合 → TOTP 防重放且 OCC 版本连续", async () => {
+    const id = `${PREFIX}_e2e`;
+    await createParentUser(id);
+
+    const enroll = await start2FAEnrollment(id, `${id}@example.test`);
+    expect(enroll.secret).toBeTruthy();
+    const pendingRow = await prisma.userSecurity.findUniqueOrThrow({ where: { userId: id } });
+    expect(pendingRow.version).toBe(1);
+    expect(JSON.stringify(pendingRow.twoFactor)).not.toContain(enroll.secret!);
+
+    expect(await verify2FAEnrollment(id, generateTOTP(enroll.secret!))).toBe(true);
+    const enabledRow = await prisma.userSecurity.findUniqueOrThrow({ where: { userId: id } });
+    expect(enabledRow.version).toBe(2);
+    expect(getSecurity(id).twoFactor.enabled).toBe(true);
+
+    // Simulate process restart: drop memory store and hydrate from DB.
+    (globalThis as Record<string, unknown>).__KAI_SECURITY_STORE__ = undefined;
+    await hydrateSecurityStates();
+    expect(getSecurity(id).twoFactor.enabled).toBe(true);
+    expect(getSecurity(id).twoFactor.backupCodesRemaining).toBe(8);
+
+    // Next time-step TOTP code succeeds once (DB commit + version bump), replay rejected without write.
+    const nextCode = generateTOTP(enroll.secret!, Date.now() + 30_000);
+    expect(await verify2FALogin(id, nextCode)).toBe(true);
+    expect(await verify2FALogin(id, nextCode)).toBe(false);
+    const finalRow = await prisma.userSecurity.findUniqueOrThrow({ where: { userId: id } });
+    expect(finalRow.version).toBe(3);
+
+    (globalThis as Record<string, unknown>).__KAI_SECURITY_STORE__ = undefined;
   });
 });
