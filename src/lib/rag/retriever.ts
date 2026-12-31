@@ -173,7 +173,9 @@ export async function retrieve(
       const safeCandidates = visibleDocIds
         ? candidates.filter((c) => visibleDocIds.has(c.docId))
         : candidates;
-      const reranked = await rerank(query, safeCandidates, topK);
+      const reranked = await rerank(query, safeCandidates, topK, {
+        scope: { kbId, ...(visibleDocIds ? { visibleDocIds } : {}) },
+      });
       return expandWithParent(reranked, kbId);
     });
   } catch (err) {
