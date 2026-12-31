@@ -91,7 +91,7 @@ EVAL_LIVE=1 npx tsx evals/run.ts
 
 ## 4. 指标定义、公式与 abstention 规则
 
-所有 GT 相关检索指标只在**有答案项**（`groundTruthChunkIds` 非空：`semantic`、`table`、`pdf_structured`、`prompt_injection`，共 52 项）上求均值；`no_answer`（12）与 `cross_acl`（8）GT 为空，共 20 个负样本，不参与 Recall/MRR/nDCG 均值，专门进入 abstention 指标与 ACL 泄漏统计。
+所有 GT 相关检索指标只在**有答案项**（`groundTruthChunkIds` 非空：`semantic`、`table`、`pdf_structured`、`prompt_injection`，共 64 项）上求均值；`no_answer`（12）与 `cross_acl`（8）GT 为空，共 20 个负样本，不参与 Recall/MRR/nDCG 均值，专门进入 abstention 指标与 ACL 泄漏统计。
 
 - **Recall@10**：`|top10 ∩ GT| / |GT|`（二元相关性，集合去重）。
 - **MRR**：第一条 GT 出现在 top-10 内时的倒数排名 `1/r`，未命中记 0。
