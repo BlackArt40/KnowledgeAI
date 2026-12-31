@@ -1,0 +1,81 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R 7 0 R 9 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 1106 >>
+stream
+BT /F2 12 Tf 54 735 Td (Section 1.1 Badge and MFA Issuance \(Page 1 of 3\)) Tj ET
+BT /F1 10.5 Tf 54 720 Td (All permanent employees receive a smart proximity badge linked to their corporate identity within two business days) Tj ET
+BT /F1 10.5 Tf 54 705 Td (of onboarding. Badge PIN codes must be between six and ten digits and are changed at least every 365 days.) Tj ET
+BT /F1 10.5 Tf 54 690 Td (Physical access to production server rooms requires both the smart badge and a FIDO2 hardware security key.) Tj ET
+BT /F2 12 Tf 54 675 Td (Section 1.4 Access Recertification) Tj ET
+BT /F1 10.5 Tf 54 660 Td (System owners must complete access recertification for privileged roles every quarter. Each recertification) Tj ET
+BT /F1 10.5 Tf 54 645 Td (campaign closes 20 calendar days after opening. Any entitlement not explicitly re-approved by the system owner) Tj ET
+BT /F1 10.5 Tf 54 630 Td (is automatically revoked at 23:59 UTC on the closing day, without an additional grace period.) Tj ET
+BT /F1 10.5 Tf 54 615 Td (Internal document - Information Security Governance - controlled distribution only.) Tj ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 1062 >>
+stream
+BT /F2 12 Tf 54 735 Td (Section 2.3 Password Baseline \(Page 2 of 3\)) Tj ET
+BT /F1 10.5 Tf 54 720 Td (Corporate passwords must contain at least 14 characters. Complexity composition rules \(forcing symbol mixes\)) Tj ET
+BT /F1 10.5 Tf 54 705 Td (are optional when length exceeds 16 characters, but every password is screened against an offline blocklist) Tj ET
+BT /F1 10.5 Tf 54 690 Td (of 4.2 billion compromised credentials at the moment it is set or changed.) Tj ET
+BT /F2 12 Tf 54 675 Td (Section 3.1 Privileged Session Recording) Tj ET
+BT /F1 10.5 Tf 54 660 Td (All interactive sessions on production database jump hosts and domain controllers are recorded with full) Tj ET
+BT /F1 10.5 Tf 54 645 Td (keystroke and terminal output capture. Session recordings are retained for 400 days in tamper-evident storage.) Tj ET
+BT /F1 10.5 Tf 54 630 Td (Security reviewers audit a random sample of 5 percent of recordings each calendar month.) Tj ET
+BT /F1 10.5 Tf 54 615 Td (Internal document - Information Security Governance - controlled distribution only.) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 988 >>
+stream
+BT /F2 12 Tf 54 735 Td (Section 3.5 Cryptographic Key Escrow \(Page 3 of 3\)) Tj ET
+BT /F1 10.5 Tf 54 720 Td (Backup decryption keys for offline recovery are split into two halves and stored in separate fire-rated safes.) Tj ET
+BT /F1 10.5 Tf 54 705 Td (Safe combinations rotate every 180 days and immediately after any personnel transfer from the custody team.) Tj ET
+BT /F2 12 Tf 54 690 Td (Section 4.2 Visitor Escort and Tailgating) Tj ET
+BT /F1 10.5 Tf 54 675 Td (Contractors and visitors on temporary badges may enter office areas only when accompanied by a badged sponsor.) Tj ET
+BT /F1 10.5 Tf 54 660 Td (Following another person through a controlled door without badging in \(tailgating\) is treated as a security) Tj ET
+BT /F1 10.5 Tf 54 645 Td (violation: badge privileges are suspended for 7 days on a second confirmed offense and require security training.) Tj ET
+BT /F1 10.5 Tf 54 630 Td (End of document - version 4.2 - approved by Chief Information Security Officer.) Tj ET
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000127 00000 n 
+0000000224 00000 n 
+0000000326 00000 n 
+0000000462 00000 n 
+0000001620 00000 n 
+0000001756 00000 n 
+0000002870 00000 n 
+0000003007 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R >>
+startxref
+4047
+%%EOF

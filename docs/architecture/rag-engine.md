@@ -126,9 +126,22 @@ BM25 和 memory 向量都在本进程内存，DB 水合只恢复文档行，因�
 - **LLM 生成与取消（`answer-pipeline.ts` + `generator.ts`）**：`generateStream(query, chunks, history, temperature, images, signal)` 把 `ctx.signal` 传给底层 LLM fetch。流消费循环每次迭代前检查 `ctx.signal?.aborted || ctx.shouldStop?.()`——客户端断开 SSE（HTTP 请求 `abort`）或消费者关闭时停止继续消费 token 并向上游传播取消。若客户端主动中止，已流出的部分正文仍会作为 assistant 消息保存；若未中止但模型返回空文本则抛 `empty_response`（发 `error` 事件，不落空白气泡、不计问答用量）。正常完成才 `addMessage`、`recordQa` 并发送 `done`（带 citations 与 `suggestFollowUps` 追问，追问在流式正文满 500 字时已并行启动）。
 - **重生成（regenerate）是 DB 优先例外**：重新生成删除上一条 assistant 回答时先 `await deleteMessageFromDb(last.id)`，落库失败直接抛 503 `ChatRequestError` 不改内存；只有成功后才 `popLastAssistantMessage` 并重新走流。
 
-## 7. 已知限制
+## 7. 离线检索质量评测（`evals/`）
 
-- **无离线检索质量评测集**：仓库没有固定标注语料上的 Recall@K / MRR / nDCG 基准评测集或门禁，检索改动靠单元/属性测试（ACL、RRF 融合、预算竞速、空间一致性、重排短路等）与 smoke 的真解析/OCR 用例保证行为正确，而非离线指标回归阈值。
+`evals/` 提供固定标注语料上的离线基准与真实流式生成测量归档（完整方法、公式与边界见 [evals/README.md](../../evals/README.md)，原始结果在 `evals/results/latest.json` 与 `latest.md`）：
+
+- **组成**：30 篇文档（27 篇编写的企业制度/技术文档 + 3 篇由仓库 `parseDocument`（pdfjs-dist）真实解析的 PDF）、135 个 chunk、84 条中英黄金查询（含 `semantic` 28、`table` 14、`pdf_structured` 14、`no_answer` 12、`cross_acl` 8、`prompt_injection` 8）。向量使用真实预训练 `intfloat/multilingual-e5-base`（768 维）离线推理后提交的 fixture，查询改写与 LLM 重排由真实 LLM 一次性录制后回放；离线复算零网络。
+- **七组实测**（`bm25` / `vector` / `hybrid` / `hybrid_rewrite` / `hybrid_rerank` / `graph_off` / `graph_on`；ACL 过滤在 BM25/向量截断与 RRF/rerank 前完成，复用 `decideDocAccess`）：
+  - 7 组 `cross_acl_leak_count` 与 forbidden chunk 命中数均为 **0**（单测另证未过滤 BM25 确实能召回这些私有块，排除「测试空转」）。
+  - Recall@10 在该小规模合成语料上全部饱和为 **1.0000**；区分度体现在排序：MRR 为 `bm25` 0.9336 → `vector` 0.9714 → `hybrid` 0.9805 → `hybrid_rewrite` 0.9883 → `hybrid_rerank` 1.0000，nDCG@10 为 0.9471 → 1.0000。
+  - **重排器丢弃候选原样入测**：`reranker.ts` 不将 LLM 未返回的下标追加回尾部，本次录制的重排响应平均返回 **4.20** 条（53/84 条少于 5 条），因此重排组 MRR=1.0 与 `citationSupportRate`（0.8349）都受「候选变短、分母缩小」影响，不能单独解读为生成质量提升。
+- **GraphRAG on/off 直接对比**：`graph_on`（在 `graph_off` top-10 后调用 `graphRankChunks`）相对 `graph_off` 的 Recall@10 / MRR / nDCG@10 增量均为 **0.0000**（84 条中仅 2 条内部顺序变化，0 条 GT 排名变化）。这是在离线预先为全部文档建好实体图谱的有利条件下的结果；线上解析侧同样只在 `graphRag === true` 时抽实体建图。因此数据支持维持默认 `graphRag: false`。
+- **Abstention 与真实生成的区别**：离线用 dev split 校准 top-1 余弦阈值在 held-out test 上测得的 abstention accuracy 仅 0.8095–0.8571（误拒有答案为 0，但主题相近的无答案/越权问题因 E5 余弦压缩在 ~0.78 而未触发拒答）。归档的真实流式 LLM 测量（36 次 `sensenova-6.9-flash`，保留网关默认 thinking）则显示真实模型在 `<source trust="untrusted">` 边界约束下 `liveAbstentionAccuracy` = 1.0000、引用标记指向提供来源比例 0.9306（非 NLI 忠实度）、6 次注入查询中 4 次上下文含载荷但 0 次 canary 命中；TTFT p50 2591.45 ms / p95 4569.37 ms。
+- **门禁策略**：`pnpm eval:offline` 离线重算，`npx tsx evals/run.ts --check` 校验确定性字段无漂移（容差 1e-6）并强制 `cross_acl_leak_count === 0`；`src/lib/evals/*.test.ts` 随 `pnpm test:unit` 运行。默认未在 CI 中设 Recall/MRR 硬阈值门禁（防止在 Recall 已饱和的小语料上制造虚假安全线），指标变动通过 `--check` 与报告审查。
+
+## 8. 已知限制
+
+- **离线评测集覆盖与阈值门禁边界**：`evals/` 提供了固定合成语料上的 Recall@10 / MRR / nDCG@10 / abstention / ACL 泄漏基准与漂移校验，但语料规模小（135 chunks）且为合成领域分布，Recall@10 已饱和为 1.0，尚不能代表大规模真实生产语料或外部用户查询分布；检索正确性仍同时依赖单元/属性测试（ACL、RRF 融合、预算竞速、空间一致性、重排短路等）与 smoke 的真解析/OCR 用例。
 - **内存索引单进程可见性**：BM25 与 `memory` 向量按进程隔离，跨进程一致性依赖 `local-index.ts` 的按版本回源重建（最多轮询/回源触发后收敛），不是实时共享索引；`pgvector` 向量跨进程共享，但 BM25 仍需各进程本地重建。进程全局向量/映射槽（`__KAI_VS__`、`__KAI_BM25__`、`__KAI_PARENT_MAP__`）在重启时清空，冷启动全量重建的远端 embedding 成本被刻意跳过（重启后未显式重建前 memory+远端模型组合只有 BM25）。
 - **维度指纹不等于完整空间身份**：`embeddingSpace` 只比较 `dim`，同维度但换 embedding 模型/换 `baseUrl` 不会被维度检查发现（模型名仅用于告警展示），换模型后需要显式清空重建索引。
 - **单副本读真源边界**：内存 store 是读真源（ADR-0001 / ADR-0011），不支持多副本各自独立写入后直接共享本地 BM25/向量索引；扩容前置条件见 [ADR-0011](adr/adr-0011-single-replica-boundary.md) 与 [当前运行形态](current-state.md)。

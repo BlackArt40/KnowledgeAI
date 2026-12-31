@@ -18,6 +18,7 @@
     "test:db": "vitest run --config vitest.db.config.ts --coverage",
     "verify:migrations": "tsx scripts/db/verify-migrations.ts",
     "test:perf": "node scripts/performance/load.mjs",
+    "eval:offline": "tsx evals/run.ts",
     "gen:openapi": "tsx scripts/tools/gen-openapi-json.ts"
   },
   "dependencies": {
