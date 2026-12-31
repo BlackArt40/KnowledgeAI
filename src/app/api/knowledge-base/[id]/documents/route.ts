@@ -39,4 +39,4 @@ async function handlePOST(req: Request, { params }: { params: Promise<{ id: stri
   return NextResponse.json({ doc }, { status: 201 });
 }
 
-export const POST = withRoute("api /api/knowledge-base/[id]/documents POST", handlePOST);
+export const POST = withRoute("POST /api/knowledge-base/[id]/documents", handlePOST);

@@ -61,6 +61,17 @@ export const API_ERROR_I18N_KEYS = {
 /** 已知错误码（apiError() 的类型约束；既有小写/驼峰 code 也都在目录里）。 */
 export type ApiErrorCode = keyof typeof API_ERROR_I18N_KEYS;
 
+/** 统一错误响应的稳定字段；路由附加的 extra 字段在此基础上展开。 */
+export interface ApiErrorPayload {
+  error: string;
+  code: ApiErrorCode;
+}
+
+/** 运行时收窄网络/第三方返回的未知 code，避免未登记字符串进入 i18n 目录索引。 */
+export function isApiErrorCode(value: unknown): value is ApiErrorCode {
+  return typeof value === "string" && Object.prototype.hasOwnProperty.call(API_ERROR_I18N_KEYS, value);
+}
+
 /** 无 code / code 未登记时按 HTTP 状态兜底。 */
 export const API_ERROR_STATUS_KEYS: Readonly<Record<number, string>> = {
   400: "apiError.invalidBody",

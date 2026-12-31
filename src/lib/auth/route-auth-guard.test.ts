@@ -49,4 +49,25 @@ describe("route authorization guard", () => {
     // The shared helper exists and is actually used by public + admin routes.
     expect(routeCode.match(/\bauthorize\(/g)?.length ?? 0).toBeGreaterThanOrEqual(20);
   });
+
+  it("member-management routes do not bypass authorize() via getRequestUser()+can()", () => {
+    // 原 team/members/[id] 的越权绕过在 C1 合并成员接口后迁入此文件；不能只靠
+    // 全局 authorize 调用计数掩盖局部绕过。
+    const memberRoutes = ROUTE_FILES.filter((f) =>
+      f.slice(API_ROOT.length + 1).endsWith("members/route.ts")
+    );
+    expect(memberRoutes.map((f) => f.slice(API_ROOT.length + 1))).toContain(
+      "workspaces/members/route.ts"
+    );
+    const violations: string[] = [];
+    for (const file of memberRoutes) {
+      const rel = file.slice(API_ROOT.length + 1);
+      const code = stripComments(readFileSync(file, "utf8"));
+      if (!/\bauthorize\s*\(/.test(code)) violations.push(`${rel}: missing authorize()`);
+      if (/\bgetRequestUser\s*\(/.test(code)) {
+        violations.push(`${rel}: uses getRequestUser() instead of authorize()`);
+      }
+    }
+    expect(violations).toEqual([]);
+  });
 });

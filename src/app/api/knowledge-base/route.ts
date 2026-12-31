@@ -74,5 +74,5 @@ async function handlePOST(req: Request) {
 }
 
 // Request tracing + SLI metrics.
-export const GET = withRoute("api /api/knowledge-base GET", handleGET);
-export const POST = withRoute("api /api/knowledge-base POST", handlePOST);
+export const GET = withRoute("GET /api/knowledge-base", handleGET);
+export const POST = withRoute("POST /api/knowledge-base", handlePOST);

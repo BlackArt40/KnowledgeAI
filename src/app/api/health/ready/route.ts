@@ -64,4 +64,4 @@ async function handleGET(req: Request) {
     { status: degraded.length > 0 ? 503 : 200 }
   );
 }
-export const GET = withRoute("api /api/health/ready", handleGET);
+export const GET = withRoute("GET /api/health/ready", handleGET);

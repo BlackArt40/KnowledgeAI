@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // Single API surface: API-key callers (SDK / widget / extensions)
 // must hold the `chat:read` scope; JWT sessions pass through untouched.
 export const POST = withRoute(
-  "api /api/chat",
+  "POST /api/chat",
   async (req: Request, _ctx: unknown, trace: ApiTraceHandle) => {
     const auth = await authorize(req, { allowApiKey: true, apiKeyScope: "chat:read" });
     if (auth.error) {

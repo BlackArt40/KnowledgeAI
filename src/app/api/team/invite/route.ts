@@ -60,9 +60,10 @@ async function handlePOST(req: Request) {
     }
     const usedCount = used.size;
     if (usedCount >= seats) {
-      return NextResponse.json(
-        { error: `当前套餐席位已满（${usedCount}/${seats}），请升级套餐后再邀请`, code: "seats_full" },
-        { status: 409 }
+      return apiError(
+        409,
+        "seats_full",
+        `当前套餐席位已满（${usedCount}/${seats}），请升级套餐后再邀请`
       );
     }
   }

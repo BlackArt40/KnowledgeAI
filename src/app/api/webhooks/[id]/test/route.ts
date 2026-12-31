@@ -36,4 +36,4 @@ async function handlePOST(req: Request, ctx: { params: Promise<{ id: string }> }
   return NextResponse.json({ ok: true });
 }
 
-export const POST = withRoute("api /api/webhooks test", handlePOST);
+export const POST = withRoute("POST /api/webhooks/[id]/test", handlePOST);

@@ -239,6 +239,6 @@ async function handleDELETE(req: Request) {
 }
 
 // Request tracing + SLI metrics.
-export const GET = withRoute("api /api/auth/me GET", handleGET);
-export const PATCH = withRoute("api /api/auth/me PATCH", handlePATCH);
-export const DELETE = withRoute("api /api/auth/me DELETE", handleDELETE);
+export const GET = withRoute("GET /api/auth/me", handleGET);
+export const PATCH = withRoute("PATCH /api/auth/me", handlePATCH);
+export const DELETE = withRoute("DELETE /api/auth/me", handleDELETE);

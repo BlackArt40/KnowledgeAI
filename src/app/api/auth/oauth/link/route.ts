@@ -46,4 +46,4 @@ async function handleDELETE(req: Request) {
   return NextResponse.json({ ok: true, oauthLinks: result.user.oauthLinks ?? {} });
 }
 
-export const DELETE = withRoute("api /api/auth/oauth/link DELETE", handleDELETE);
+export const DELETE = withRoute("DELETE /api/auth/oauth/link", handleDELETE);

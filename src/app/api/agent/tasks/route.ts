@@ -35,4 +35,4 @@ async function handleGET(req: Request) {
 }
 
 // Request tracing + SLI metrics.
-export const GET = withRoute("api /api/agent/tasks GET", handleGET);
+export const GET = withRoute("GET /api/agent/tasks", handleGET);
