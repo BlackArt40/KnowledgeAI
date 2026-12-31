@@ -1,21 +1,39 @@
-name: Deploy Production (Blue/Green)
+name: Deploy Production
 
-# P6-3: 生产部署。手动触发 + environment 保护规则（GitHub 手动审批门）→
-# 构建镜像推 GHCR → 服务器执行蓝绿切换（健康检查通过才接管 :3000）。
+# P0-8 生产部署（诚实单副本 compose 部署，非蓝绿 / 非零停机）：
+#   build job（无人工审批门）：构建单镜像并推 GHCR（tag: prod-<tag> / latest-prod）。
+#   deploy job：挂 `environment: production` 手动审批门 → SSH 到服务器同步本仓库
+#   docker-compose.yml / deploy.sh / prisma / src 到本次构建对应的 git commit，
+#   执行 scripts/deploy/deploy.sh 完成「拉镜像 → prisma migrate deploy → 重建
+#   app/worker → 轮询 /api/health/ready（失败回滚旧镜像代码）」。
 #
-# 使用前:
-#   1. GitHub → Settings → Environments → 创建 `production` environment，
-#      启用 "Required reviewers"（手动审批门）。
-#   2. 配置仓库 secrets: PROD_HOST / PROD_USER / PROD_SSH_KEY / PROD_PORT。
-#   3. 服务器侧: scripts/deploy/blue-green.sh 依赖 docker + .env 文件。
+# 架构与维护窗口说明（ADR-0011）：
+#   本系统为单副本架构（内存为读事实源），compose 重建容器存在秒级维护窗口。
+#   回滚只回滚 app/worker 镜像代码，不回退已执行的 DB schema 迁移；迁移须向后兼容。
 #
-# 回滚: 重新触发本 workflow 并指定上一个镜像 tag，蓝绿脚本会自动回滚失败的切换。
+# 使用前（GitHub 侧）：
+#   1. GitHub → Settings → Environments → 创建 `production` environment 并配置
+#      Required reviewers（人工审批门作用于执行部署的 deploy job）。
+#   2. 配置仓库 secrets：
+#      - 必填：PROD_HOST / PROD_USER / PROD_SSH_KEY（未配置 PROD_HOST 时 deploy job
+#        显式失败，不再静默绿跳过）。
+#      - 可选：PROD_PORT（SSH 端口，默认 22）、PROD_DIR（服务器目录，默认
+#        /srv/knowledgeai）、PROD_ENV_FILE（服务器上的 env 文件路径，默认自动探测
+#        .env.local / .env）。
 #
-# 注意:
-# - job 级 `if` 不允许 secrets 上下文（GitHub 限制），未配置 PROD_HOST
-#   时的跳过判断经 job 级 env 代理后在 step 级 `if` 里用 env 完成。
-# - GHCR 镜像名必须小写：github.repository 保留原始大小写，经 shell
-#   ${VAR,,} 转小写后通过 build job 的 outputs 传递（steps 上下文不能跨 job）。
+# 服务器侧契约（PROD_DIR 目录，默认 /srv/knowledgeai）：
+#   1. 是本仓库的 git clone，带 `origin` remote，且 SSH 用户有权 `git fetch` / `git
+#      checkout`（workflow 会执行 `git fetch --depth 1 origin <github.sha>` 并
+#      `git checkout --detach <github.sha>`，请保持工作区已跟踪文件无本地未提交改动）。
+#   2. 已安装 Docker Engine 与 Compose v2 插件（`docker compose version` 可用），
+#      SSH 用户在 docker 用户组（或免 sudo 运行 docker）。
+#   3. 若 GHCR package 为私有，服务器已 `docker login ghcr.io` 具备拉取权限。
+#   4. 环境文件就绪：默认探测 PROD_DIR/.env.local 或 PROD_DIR/.env（含 AUTH_SECRET 等），
+#      也可通过 PROD_ENV_FILE secret 指定；compose 的 migrate 服务会从该目录挂载
+#      ./prisma 与 ./src（checkout 已保证其与目标镜像同 commit）。
+#   5. 端口与数据服务：compose 对外暴露 :3000；postgres / redis 由 compose 管理或
+#      通过环境变量指向外部实例（DATABASE_URL / REDIS_URL）。部署脚本不会停止
+#      postgres / redis，也不会额外暴露备用端口。
 
 on:
   workflow_dispatch:
@@ -33,7 +51,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    environment: production # 手动审批门
+    # 构建/推镜像不挂人工审批环境；审批门在真正变更生产的 deploy job 上。
     outputs:
       image: ${{ steps.img.outputs.value }}
       tag: ${{ steps.tag.outputs.value }}
@@ -77,27 +95,45 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  blue-green:
+  deploy:
     runs-on: ubuntu-latest
     needs: build
+    environment: production # 人工审批门挂在实际执行部署的 job 上
     env:
       PROD_HOST: ${{ secrets.PROD_HOST }}
     steps:
-      - uses: actions/checkout@v7
+      # job 级 if 不允许引用 secrets 上下文（GitHub 限制），且不允许缺 PROD_HOST
+      # 时静默绿跳过——显式 test -n 失败使部署 job 变红。
+      - name: Verify PROD_HOST is configured
+        run: |
+          if [ -z "$PROD_HOST" ]; then
+            echo "::error::PROD_HOST secret is required for production deployment; refusing to skip silently."
+            exit 1
+          fi
 
-      - name: Blue/green deploy over SSH
-        if: ${{ env.PROD_HOST != '' }}
+      - name: Run single-replica compose deploy over SSH
         uses: appleboy/ssh-action@v1
+        env:
+          KAI_IMAGE: ${{ needs.build.outputs.image }}:prod-${{ needs.build.outputs.tag }}
+          GIT_SHA: ${{ github.sha }}
+          KAI_ENV_FILE: ${{ secrets.PROD_ENV_FILE }}
+          DEPLOY_DIR: ${{ secrets.PROD_DIR || '/srv/knowledgeai' }}
         with:
           host: ${{ secrets.PROD_HOST }}
           username: ${{ secrets.PROD_USER }}
           key: ${{ secrets.PROD_SSH_KEY }}
           port: ${{ secrets.PROD_PORT || '22' }}
+          envs: KAI_IMAGE,GIT_SHA,KAI_ENV_FILE,DEPLOY_DIR
           script: |
-            cd ${{ secrets.PROD_DIR || '/srv/knowledgeai' }}
-            # 同步更新 worker 容器，保证队列消费端与 app 版本一致
-            export KAI_WORKER_IMAGE=${{ needs.build.outputs.image }}:prod-${{ needs.build.outputs.tag }}
-            bash scripts/deploy/blue-green.sh ${{ needs.build.outputs.image }}:prod-${{ needs.build.outputs.tag }} \
-              ${{ secrets.PROD_APP_NAME || 'kai-app' }} \
-              ${{ secrets.PROD_PORT_EXTERNAL || '3000' }} \
-              ${{ secrets.PROD_ENV_FILE || '.env' }}
+            set -euo pipefail
+            cd "$DEPLOY_DIR"
+            # 服务器 compose / deploy.sh / prisma / src 与镜像构建 commit 严格一致
+            git fetch --depth 1 origin "$GIT_SHA"
+            git checkout --detach "$GIT_SHA"
+            export KAI_IMAGE
+            if [ -n "${KAI_ENV_FILE:-}" ]; then
+              export KAI_ENV_FILE
+            else
+              unset KAI_ENV_FILE
+            fi
+            bash scripts/deploy/deploy.sh

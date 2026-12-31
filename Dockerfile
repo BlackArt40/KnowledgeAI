@@ -41,7 +41,7 @@ RUN npx prisma generate
 # 产出的镜像可以带类型错误上线。
 RUN pnpm exec tsc --noEmit && pnpm -C frontend typecheck
 RUN pnpm build
-# Bundle the worker entrypoint into a standalone worker.js that resolves the
+# Bundle the worker entrypoint into a standalone worker.mjs that resolves the
 # @/ path alias via tsconfig and marks bullmq/ioredis/prisma as external
 # (they are provided by the standalone node_modules at runtime).
 # @napi-rs/canvas is external too: bundling it would pull its native .node
@@ -88,7 +88,7 @@ RUN apk add --no-cache libc6-compat && \
     adduser --system --uid 1001 nextjs && \
     # Upload dir: an empty named volume inherits this directory's owner on
     # first mount, so the non-root nextjs user can write uploads in compose
-    # / k8s / blue-green deployments (EACCES otherwise).
+    # / k8s / single-replica compose deployments (EACCES otherwise).
     mkdir -p /app/.uploads && chown nextjs:nodejs /app/.uploads
 
 COPY --from=builder /app/public ./public
