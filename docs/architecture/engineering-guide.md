@@ -1,6 +1,6 @@
 ---
 title: 工程上手指南（新人必读）
-description: 5 个必须先掌握的心智模型、模块地图、目录与命名约定、按改动类型选测试的矩阵
+description: 6 个必须先掌握的心智模型、模块地图、目录与命名约定、按改动类型选测试的矩阵
 type: explanation
 category: architecture
 level: L1
@@ -8,26 +8,28 @@ version: 1.0.0
 authors:
   - tech-lead
 owner: 技术负责人
-reviewed_at: 2026-12-22
+reviewed_at: 2026-12-31
 review_interval: 90
 status: published
 related:
   - current-state.md
+  - rag-engine.md
+  - agent-orchestration.md
   - adr/README.md
 ---
 
 # 工程上手指南
 
-> 先读本页和 [current-state.md](current-state.md)，再读对应 ADR。更细的设计文档只在本地文档站点维护，不进仓库。
+> 先读本页和 [current-state.md](current-state.md)，再读 [RAG 引擎](rag-engine.md)、[Agent 编排](agent-orchestration.md)与对应 ADR。运维手册、个人工作笔记等文档只在本地维护，不进仓库。
 > 本页只写当前代码的不变式；与旧注释/旧文档冲突时以代码与本页为准。
 
-## 1. 五个必须先记住的心智模型
+## 1. 六个必须先记住的心智模型
 
-1. **内存是读真源，PostgreSQL 是恢复副本**（ADR-0001）。读永远走 `globalThis` 上的内存 store；写先改内存，再异步 `persistX()` 写穿。**删除是例外**：必须 `await` 落库成功后才改内存，失败抛错由路由返回 5xx。
+1. **内存是读真源，PostgreSQL 是恢复副本**（ADR-0001）。读永远走 `globalThis` 上的内存 store；多数业务写先改内存，再异步 `persistX()` 写穿。**先 DB 后内存的例外**：删除（P0-6，含 KB/文档删除编排，失败抛错返回 5xx）以及 C1 的 `WorkspaceMember` 成员/角色新增、变更与移除（成员写先落库成功再改内存，失败即失败，避免权限半生效）。**已知待修缺口**：用户身份/密码等写（`updateProfile`、改密等）虽已 `await persistUser()`，但仍先改内存，且 `persistUser`（`src/lib/db/persist/identity.ts`）内部捕获 DB 错误只记日志不抛出（best-effort），DB 写失败时接口仍返回成功、重启后可能回滚，后续批次再改为严格先 DB 后内存。
 2. **`src/proxy.ts` 不是认证层**。它做 trace id、CORS、健康探针短路、`await ensureHydrated()`、全局限流；认证在每个 Route Handler / `src/lib/auth/guard.ts`。限流豁免规则在 `src/lib/http/proxy-rules.ts`，不要改回前缀匹配。
 3. **租户（workspace）过滤不是自动的**。每个涉及数据的请求都要显式校验 `workspaceId` 与权限；决策规则集中在 `src/lib/auth/policy.ts`，不要再在路由里手写角色数组或直接比较 owner。
 4. **`Workspace` 是租户，`WorkspaceMember` 是成员与角色的唯一权威，`Team` 不是**。成员与角色由 `WorkspaceMember(workspaceId, userId, role)`（`src/lib/workspace/member-store.ts`，`__KAI_WORKSPACE_MEMBER_STORE__`）承载：`resolveWorkspace/workspaceOf/listWorkspaces/addWorkspaceMember/removeWorkspaceMember` 均读它，`Workspace.ownerId` 恒为 `owner`；`Workspace.memberIds` 只是派生的内存镜像。`User.role` 是全局平台角色（`owner/admin` = 平台超管），`RequestUser.role` 是目标工作区角色，`RequestUser.platformRole` 是全局平台角色；`/api/admin/**` 通过 `authorize(req, { platform: true, ... })` 按平台角色鉴权，`/api/auth/me` 同时返回 `role`（工作区角色）与 `platformRole`。成员管理唯一入口为 `/api/workspaces/members`（GET/POST/PATCH/DELETE，按邮箱入参映射 userId），角色变更/移除先落库再改内存，且**绝不改写 `User.role`**。`Team`（`src/lib/team/store.ts`）只保留成员名册投影 / 邀请与团队活动审计 + KB 授权（`kbAccess`、`kbMemberRoles` 以 userId 为键），不决定租户成员或工作区角色；旧 `Workspace.members` DB 列不再写入，仅由迁移/水合一次性回填兼容。工作区角色仍保留四层 `owner/admin/editor/viewer`。
-5. **持久化实体要同时改 5 处**：`prisma/schema.prisma`（+迁移）→ 内存形状（`store.ts` 与 `src/lib/db/store-factories.ts`）→ `src/lib/db/persist/*`（按领域分文件，barrel `persist.ts` 汇总）→ `src/lib/db/hydrate/*`。漏一处只会在“DB 模式重启后”暴露。全量进程全局状态（`__KAI_*` 槽）分类见 `src/lib/db/store-registry.ts`：`db` 会恢复、`memory` 是显式内存态（如 `kb-share.ts` / `doc-share.ts` 分享链接、上传会话、协作 Y.Doc、锁定计数，重启即失）、`process` 是运行时设施/缓存；新增全局槽必须登记（`store-registry.test.ts` 守卫）。
+5. **持久化实体要同时改 5 处**：`prisma/schema.prisma`（+迁移）→ 内存形状（`store.ts` 与 `src/lib/db/store-factories.ts`）→ `src/lib/db/persist/*`（按领域分文件，barrel `persist.ts` 汇总）→ `src/lib/db/hydrate/*`。漏一处只会在“DB 模式重启后”暴露。全量进程全局状态（`__KAI_*` 槽）分类见 `src/lib/db/store-registry.ts`：`db` 会恢复、`memory` 是显式内存态（如 `kb-share.ts` / `doc-share.ts` 分享链接 `__KAI_KB_SHARE_STORE__` / `__KAI_DOC_SHARE_STORE__`、上传会话 `__KAI_UPLOAD_STORE__`、用量告警去重 `__KAI_USAGE_ALERT_STORE__`、登录/2FA 锁定计数 `__KAI_LOGIN_LOCKOUT__` / `__KAI_2FA_LOCKOUT__`，重启即失）、`process` 是运行时设施/缓存；新增全局槽必须登记（`store-registry.test.ts` 守卫）。
 6. **加载入口按语义区分**：`hydrateFromDb()`/`ensureHydrated()` 启动一次性全量水合；`load*FromDb()` 单行跨进程回源；`refreshDocsWithBackoff()` 轮询页的文档刷新退避。KB 删除编排（DB→向量→内存→文件/图谱/队列）在 `src/lib/kb/lifecycle.ts`，`kb/store.ts` 只做内存读写。
 
 ## 2. 请求与模块地图

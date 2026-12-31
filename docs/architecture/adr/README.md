@@ -8,7 +8,7 @@ version: 1.0.0
 authors:
   - tech-lead
 owner: 技术负责人
-reviewed_at: 2026-11-12
+reviewed_at: 2026-12-31
 review_interval: 180
 status: published
 applies_to: ">=1.2.0"
@@ -16,7 +16,9 @@ applies_to: ">=1.2.0"
 
 # 架构决策记录（ADR）索引
 
-本目录收录 KnowledgeAI 的全部架构决策记录。模板见[ADR 模板](../../standards/templates/adr.md)。
+本目录收录 KnowledgeAI 的全部架构决策记录。结构可参照仓库内既有 [ADR-0001](adr-0001-in-memory-store-write-through-db.md)，
+正文包含：frontmatter（title / description / type / category / level / version / authors / owner / reviewed_at / review_interval / status / related）、
+`# ADR-XXXX：标题`、`## 状态`（accepted / superseded 等）、`## 背景`、`## 决策`、`## 备选方案`、`## 后果`、`## 相关 ADR`。
 
 ## 索引
 
@@ -36,12 +38,12 @@ applies_to: ">=1.2.0"
 ## 编号规则
 
 - 编号 `ADR-XXXX` 顺序递增，**永不复用**：即使某篇 ADR 被废弃或取代，其编号也只标注 `superseded`，新决策不得占用旧号。
-- 新增 ADR 复制模板（本地 `docs/standards/templates/adr.md`）到本目录，命名 `adr-00XX-<kebab-case>.md`，并同步登记到上表。
+- 新增 ADR 参照上述结构或复制既有 ADR（本地工作文档目录另有 `docs/standards/templates/adr.md` 模板，属本地工作文档、不随仓库分发）到本目录，命名 `adr-00XX-<kebab-case>.md`，并同步登记到上表。
 - 被取代的 ADR 在正文"状态"章节注明取代它的编号，索引表保留原行。
 
 ## 仓库收录范围
 
-本仓库只收录**决策记录与上手文档**：ADR、`../current-state.md` 与 `../engineering-guide.md`。`overview.md`、`ops/`、`api/` 等页面只在本地文档站点中存在，因此 ADR 正文里指向它们的相对链接在 GitHub 上不可达——那是本地阅读路径，不是失效链接。
+本仓库收录的架构文档位于 `docs/architecture/`：ADR、`current-state.md`、`engineering-guide.md`、`rag-engine.md`、`agent-orchestration.md`。`overview.md`、`ops/` 等页面属于本地工作文档、不随仓库分发，因此入库文档正文只保留指向仓库内真实文件的相对链接。
 
 ## 编号断档说明
 

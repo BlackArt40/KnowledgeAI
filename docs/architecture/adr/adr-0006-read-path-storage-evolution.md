@@ -27,7 +27,7 @@ related:
 
 > 本 ADR 的全部收益只在**多副本**（`replicas > 1` 且配置 `REDIS_URL`）下成立：
 > apiKey 跨实例可见性、jti 撤销跨实例生效。当前生产形态是单镜像单副本
-> （[k8s 示例](../../ops/k8s-example.md) 明确要求 `replicas: 1`，uploads 卷仍为 RWO），
+> （见[当前运行形态](../current-state.md)与 [ADR-0011](adr-0011-single-replica-boundary.md)：生产固定 `replicas: 1`），
 > 因此这些机制**代码保留、默认路径不产生额外收益**；无 Redis 时
 > `revocationDegraded` 只是配置降级的噪音，不代表故障。
 >

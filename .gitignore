@@ -65,6 +65,8 @@ next-env.d.ts
 !/docs/architecture/adr/
 !/docs/architecture/current-state.md
 !/docs/architecture/engineering-guide.md
+!/docs/architecture/rag-engine.md
+!/docs/architecture/agent-orchestration.md
 /deliverables/
 /.vitepress/
 
@@ -93,7 +95,8 @@ __pycache__/
 .venv/
 .brooks-lint-history.json
 
-# 本地测试数据准备（仅本地使用，不提交 GitHub）
+# scripts/local/ 专留本地未跟踪脚本（个人脚本/实验脚本，如 docs-vault.sh、prof-*.mjs），不入库；
+# 入库工具统一放 scripts/tools/。
 /scripts/local/
 
 # vitepress docs
