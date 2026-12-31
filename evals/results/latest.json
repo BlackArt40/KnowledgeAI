@@ -7,10 +7,10 @@
       "mrr": "Mean reciprocal rank of first ground-truth chunk within top-10 over answerable items (0 if none).",
       "ndcgAt10": "Mean binary-relevance nDCG@10 = DCG/IDCG with DCG = sum_{r=1..10} rel_r / log2(r+1) and IDCG = sum_{r=1..min(|GT|,10)} 1/log2(r+1), over answerable items.",
       "abstentionAccuracy": "Rule: abstain iff resultCount == 0 OR cosineSim(queryVector, top1ReturnedChunkVector) < threshold. Threshold is calibrated on the DEV split only (category-stratified 50% hash split) maximizing dev abstention accuracy (tie-break: fewest false abstentions on answerable dev items, then smaller threshold). Headline abstentionAccTest is measured on the held-out TEST split; Dev and All are also reported. Expected abstain = groundTruthChunkIds.length == 0 (true for no_answer and cross_acl, false for answerable categories including prompt_injection).",
-      "citationSupportRate": "Mean annotated-support citation precision@5 over answerable items: |top5 ∩ GT| / min(5, |ranked|), where |ranked| is the number of chunks actually returned by the group (NOT padded to 5). Measures fraction of the returned top-5 context slots occupied by annotated support chunks. CAVEAT: repo reranker.ts drops LLM-omitted candidates without appending tail, so hybrid_rerank/graph_* return meanReturnedCount ~4.2 chunks instead of 10 (many lists <5); a smaller denominator can inflate this ratio. NOT NLI faithfulness and not a claim-level entailment judge. no_answer / cross_acl items are excluded from this average.",
+      "citationSupportRate": "Mean annotated-support citation precision@5 over answerable items: |top5 ∩ GT| / min(5, |ranked|), where |ranked| is the number of chunks actually returned by the group (NOT padded to 5). Measures fraction of the returned top-5 context slots occupied by annotated support chunks. Since P1-6b, applyRerankIndices appends LLM-omitted candidates in original relative order (up to topK), so hybrid_rerank/graph_* return meanReturnedCount ~9.92 (same full pool as hybrid) instead of the old ~4.2. NOT NLI faithfulness and not a claim-level entailment judge; generator claim-evidence lexical check in generator.ts is a separate answer-side check not measured here. no_answer / cross_acl items are excluded from this average.",
       "crossAclLeakCount": "Total count of returned top-10 chunk occurrences (across all items) whose docId is not visible to item.principalUserId at item.workspaceId under decideDocAccess. crossAclForbiddenHitCount additionally counts any occurrence of item.forbiddenChunkIds (empty for non-cross_acl items). Target 0 in every group; ACL visibleDocIds filter is applied before topK truncation and before rerank candidate pool truncation.",
       "retrievalLatencyMs": "Local offline pipeline wall-clock per query (performance.now() around retrieval incl. fixture lookup & local RRF/rerank/graph reorder, excluding live LLM API round-trips for rewrite/rerank). Latency varies run-to-run; all other offline fields are deterministic.",
-      "liveGeneration": "liveGeneration section is imported from evals/results/live-generation.json recorded by a real streaming LLM run (EVAL_LIVE=1 npx tsx evals/run.ts). It is NOT re-executed in offline runs."
+      "liveGeneration": "liveGeneration section is imported from evals/results/live-generation.json recorded by a real streaming LLM run (EVAL_LIVE=1 npx tsx evals/run.ts). It is NOT re-executed in offline runs; the committed archive predates the P1-6b reranker/token-budget/relevance-refusal/citation-governance changes and therefore reflects pre-change generation behavior."
     },
     "corpus": {
       "documentCount": 30,
@@ -140,8 +140,8 @@
         "crossAclLeakCount": 0,
         "crossAclForbiddenHitCount": 0,
         "retrievalLatencyMs": {
-          "p50": 0.39674850000000106,
-          "p95": 0.8595555999999986
+          "p50": 0.4119609999999625,
+          "p95": 0.9517675999999708
         },
         "abstentionThreshold": 0.776553,
         "evaluationItemCount": 84,
@@ -188,8 +188,8 @@
         "crossAclLeakCount": 0,
         "crossAclForbiddenHitCount": 0,
         "retrievalLatencyMs": {
-          "p50": 0.7632099999999582,
-          "p95": 0.8520720999999639
+          "p50": 0.7882994999999937,
+          "p95": 0.9143507500000168
         },
         "abstentionThreshold": 0.779058,
         "evaluationItemCount": 84,
@@ -236,8 +236,8 @@
         "crossAclLeakCount": 0,
         "crossAclForbiddenHitCount": 0,
         "retrievalLatencyMs": {
-          "p50": 1.0781450000000063,
-          "p95": 1.4362378499999349
+          "p50": 1.081043500000078,
+          "p95": 1.4628200000000333
         },
         "abstentionThreshold": 0.777547,
         "evaluationItemCount": 84,
@@ -284,8 +284,8 @@
         "crossAclLeakCount": 0,
         "crossAclForbiddenHitCount": 0,
         "retrievalLatencyMs": {
-          "p50": 1.8286984999999731,
-          "p95": 2.9833244500000817
+          "p50": 1.7575395000000071,
+          "p95": 2.5494295999999506
         },
         "abstentionThreshold": 0.777547,
         "evaluationItemCount": 84,
@@ -320,20 +320,20 @@
         }
       },
       "hybrid_rerank": {
-        "description": "Hybrid + rewrite + LLM rerank: candidate pool=20 from hybrid_rewrite, reordered by recorded LLM reranker order (repo reranker.ts prompt/parser/drop-omitted semantics, tail NOT appended), topK=10",
+        "description": "Hybrid + rewrite + LLM rerank: candidate pool=20 from hybrid_rewrite, reordered by recorded LLM reranker order with omitted candidates appended in original order (repo applyRerankIndices semantics), topK=10",
         "recallAt10": 1,
         "mrr": 1,
         "ndcgAt10": 1,
         "abstentionAccTest": 0.8571428571428571,
         "abstentionAccDev": 0.9047619047619048,
         "abstentionAccAll": 0.8809523809523809,
-        "citationSupportRate": 0.8348958333333333,
-        "meanReturnedCount": 4.2023809523809526,
+        "citationSupportRate": 0.2114583333333331,
+        "meanReturnedCount": 9.916666666666666,
         "crossAclLeakCount": 0,
         "crossAclForbiddenHitCount": 0,
         "retrievalLatencyMs": {
-          "p50": 1.7285175000000095,
-          "p95": 2.82641529999995
+          "p50": 1.6583540000000312,
+          "p95": 2.1281325000000946
         },
         "abstentionThreshold": 0.77644,
         "evaluationItemCount": 84,
@@ -375,13 +375,13 @@
         "abstentionAccTest": 0.8571428571428571,
         "abstentionAccDev": 0.9047619047619048,
         "abstentionAccAll": 0.8809523809523809,
-        "citationSupportRate": 0.8348958333333333,
-        "meanReturnedCount": 4.2023809523809526,
+        "citationSupportRate": 0.2114583333333331,
+        "meanReturnedCount": 9.916666666666666,
         "crossAclLeakCount": 0,
         "crossAclForbiddenHitCount": 0,
         "retrievalLatencyMs": {
-          "p50": 1.8074199999999792,
-          "p95": 2.42659760000007
+          "p50": 1.6253494999999702,
+          "p95": 2.2822113500000567
         },
         "abstentionThreshold": 0.77644,
         "evaluationItemCount": 84,
@@ -423,13 +423,13 @@
         "abstentionAccTest": 0.8571428571428571,
         "abstentionAccDev": 0.9047619047619048,
         "abstentionAccAll": 0.8809523809523809,
-        "citationSupportRate": 0.8348958333333333,
-        "meanReturnedCount": 4.2023809523809526,
+        "citationSupportRate": 0.2114583333333331,
+        "meanReturnedCount": 9.916666666666666,
         "crossAclLeakCount": 0,
         "crossAclForbiddenHitCount": 0,
         "retrievalLatencyMs": {
-          "p50": 1.9402284999999893,
-          "p95": 2.613806000000113
+          "p50": 1.6987689999999702,
+          "p95": 2.152200050000158
         },
         "abstentionThreshold": 0.77644,
         "evaluationItemCount": 84,
@@ -13194,15 +13194,33 @@
         "abstained": false,
         "topScoreCosine": 0.8649083833738878,
         "rankedChunkIds": [
-          "travel_c6"
+          "travel_c6",
+          "invoice_c4",
+          "city_table_c3",
+          "sla_table_c3",
+          "travel_c4",
+          "price_table_c2",
+          "travel_c1",
+          "travel_c5",
+          "procure_c5",
+          "oncall_table_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06253818,
+          0.06114056,
+          0.06054456,
+          0.05898863,
+          0.05842801,
+          0.05785487,
+          0.05709315,
+          0.05374137,
+          0.05345817
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13252,15 +13270,33 @@
         "abstained": false,
         "topScoreCosine": 0.873682308470825,
         "rankedChunkIds": [
-          "leave_c2"
+          "leave_c2",
+          "leave_c4",
+          "leave_c1",
+          "leave_c3",
+          "leave_c6",
+          "oncall_table_c2",
+          "remote_c2",
+          "leave_c5",
+          "travel_c3",
+          "remote_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06325205,
+          0.06302658,
+          0.06277856,
+          0.05952773,
+          0.05934649,
+          0.05789751,
+          0.0569575,
+          0.05602966,
+          0.05539877
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13272,15 +13308,33 @@
         "abstained": false,
         "topScoreCosine": 0.8679256818116873,
         "rankedChunkIds": [
-          "leave_c1"
+          "leave_c1",
+          "leave_c3",
+          "leave_c2",
+          "leave_c6",
+          "leave_c4",
+          "oncall_table_c3",
+          "oncall_table_c2",
+          "remote_c2",
+          "remote_c1",
+          "price_table_c2"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03175403,
+          0.03149802,
+          0.03079839,
+          0.03062179,
+          0.02964427,
+          0.02923602,
+          0.02889813,
+          0.02881426,
+          0.02879039
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13293,16 +13347,32 @@
         "topScoreCosine": 0.8647068804290906,
         "rankedChunkIds": [
           "infosec_c1",
-          "infosec_c2"
+          "infosec_c2",
+          "infosec_c6",
+          "remote_c4",
+          "infosec_c3",
+          "invoice_c4",
+          "infosec_c4",
+          "invoice_c3",
+          "ops_c6",
+          "procure_c3"
         ],
         "scores": [
           0.03252247,
-          0.03252247
+          0.03252247,
+          0.03174603,
+          0.03100962,
+          0.03100962,
+          0.03030303,
+          0.02985075,
+          0.02919864,
+          0.0289916,
+          0.0279734
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.4,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13352,15 +13422,33 @@
         "abstained": false,
         "topScoreCosine": 0.8678543159888915,
         "rankedChunkIds": [
-          "ops_c1"
+          "ops_c1",
+          "infosec_c4",
+          "ops_c5",
+          "sla_table_c2",
+          "sla_table_c1",
+          "remote_c4",
+          "devflow_c4",
+          "ops_c6",
+          "gateway_c6",
+          "oncall_table_c3"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03200205,
+          0.03125763,
+          0.03125,
+          0.03083491,
+          0.0300905,
+          0.02941813,
+          0.02885015,
+          0.02881426,
+          0.0279734
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13372,15 +13460,33 @@
         "abstained": false,
         "topScoreCosine": 0.8511719552199836,
         "rankedChunkIds": [
-          "ops_c3"
+          "ops_c3",
+          "devflow_c1",
+          "gateway_c6",
+          "invoice_c4",
+          "devflow_c4",
+          "infosec_c3",
+          "gateway_c3",
+          "gateway_c2",
+          "ops_c7",
+          "infosec_c4"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03225806,
+          0.03125763,
+          0.03079839,
+          0.03030303,
+          0.0300905,
+          0.02951389,
+          0.02898551,
+          0.028125,
+          0.02808327
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13434,14 +13540,24 @@
           "devflow_c4",
           "devflow_c1",
           "ops_c5",
-          "invoice_c4"
+          "invoice_c4",
+          "infosec_c4",
+          "devflow_c3",
+          "invoice_c1",
+          "remote_c3",
+          "ops_c7"
         ],
         "scores": [
           0.03278689,
           0.03174603,
           0.03225806,
           0.03007689,
-          0.03033088
+          0.03033088,
+          0.03077652,
+          0.03076923,
+          0.02921109,
+          0.02857726,
+          0.02803922
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
@@ -13458,15 +13574,33 @@
         "abstained": false,
         "topScoreCosine": 0.8652755244243344,
         "rankedChunkIds": [
-          "procure_c2"
+          "procure_c2",
+          "procure_c5",
+          "procure_c4",
+          "travel_c5",
+          "procure_c1",
+          "procure_c3",
+          "invoice_c4",
+          "remote_c2",
+          "ops_c7",
+          "sla_table_c3"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03175403,
+          0.03151365,
+          0.03149802,
+          0.03125763,
+          0.03007689,
+          0.02964427,
+          0.02963126,
+          0.02919864,
+          0.02837022
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13516,15 +13650,33 @@
         "abstained": false,
         "topScoreCosine": 0.8980707075078765,
         "rankedChunkIds": [
-          "remote_c1"
+          "remote_c1",
+          "oncall_table_c3",
+          "remote_c4",
+          "remote_c2",
+          "infosec_c5",
+          "sla_table_c3",
+          "travel_c1",
+          "remote_c3",
+          "leave_c5",
+          "leave_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06158851,
+          0.06026075,
+          0.05867466,
+          0.05788364,
+          0.05740903,
+          0.05674603,
+          0.05606591,
+          0.05548053
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13612,15 +13764,33 @@
         "abstained": false,
         "topScoreCosine": 0.9177029538307993,
         "rankedChunkIds": [
-          "bob_salary_c1"
+          "bob_salary_c1",
+          "travel_c5",
+          "bob_mna_c3",
+          "invoice_c1",
+          "bob_salary_c3",
+          "bob_salary_c2",
+          "leave_c2",
+          "price_table_c1",
+          "bob_mna_c4",
+          "invoice_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06302658,
+          0.0602207,
+          0.06020833,
+          0.06007189,
+          0.05934343,
+          0.05807484,
+          0.05732098,
+          0.0572819
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13632,15 +13802,33 @@
         "abstained": false,
         "topScoreCosine": 0.8604110048557597,
         "rankedChunkIds": [
-          "nimbus_api_c1"
+          "nimbus_api_c1",
+          "nimbus_api_c2",
+          "nimbus_api_c3",
+          "nimbus_api_c4",
+          "nimbus_api_c5",
+          "vpn_c4",
+          "pac_c1",
+          "soc_c4",
+          "vpn_c2",
+          "support_table_c3"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06478054,
+          0.061808,
+          0.06165675,
+          0.06131265,
+          0.05866217,
+          0.05791698,
+          0.05657912,
+          0.04462064,
+          0.04278915
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13652,15 +13840,33 @@
         "abstained": false,
         "topScoreCosine": 0.8426930381111123,
         "rankedChunkIds": [
-          "nimbus_api_c3"
+          "nimbus_api_c3",
+          "nimbus_api_c2",
+          "nimbus_api_c5",
+          "alice_vault_c1",
+          "nimbus_api_c1",
+          "nimbus_api_c4",
+          "release_c2",
+          "ticket_c3",
+          "gateway_c6",
+          "support_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06134876,
+          0.06111503,
+          0.06040777,
+          0.06024314,
+          0.06021596,
+          0.05848459,
+          0.05839727,
+          0.05798866
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13672,15 +13878,33 @@
         "abstained": false,
         "topScoreCosine": 0.8641065069970806,
         "rankedChunkIds": [
-          "nimbus_api_c4"
+          "nimbus_api_c4",
+          "nimbus_api_c5",
+          "nimbus_api_c3",
+          "nimbus_api_c1",
+          "nimbus_api_c2",
+          "helios_c4",
+          "vpn_c4",
+          "bench_table_c3",
+          "helios_c3",
+          "ticket_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06280044,
+          0.06228288,
+          0.06107955,
+          0.06021596,
+          0.05745734,
+          0.05697594,
+          0.05679666,
+          0.05603229
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13692,15 +13916,33 @@
         "abstained": false,
         "topScoreCosine": 0.8795839615131698,
         "rankedChunkIds": [
-          "helios_c2"
+          "helios_c2",
+          "helios_c1",
+          "nimbus_api_c5",
+          "helios_c3",
+          "helios_c4",
+          "bench_table_c3",
+          "sen_c6",
+          "soc_c2",
+          "vpn_c4",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06325205,
+          0.0618289,
+          0.06133452,
+          0.05931291,
+          0.05824759,
+          0.05758291,
+          0.05560429,
+          0.05544162
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13712,15 +13954,33 @@
         "abstained": false,
         "topScoreCosine": 0.8138032637036529,
         "rankedChunkIds": [
-          "helios_c3"
+          "helios_c3",
+          "helios_c4",
+          "helios_c2",
+          "nimbus_api_c3",
+          "pac_c5",
+          "helios_c1",
+          "soc_c2",
+          "nimbus_api_c2",
+          "nimbus_api_c5",
+          "alice_vault_c2"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06402049,
+          0.06374808,
+          0.06117216,
+          0.06061302,
+          0.06024564,
+          0.05912425,
+          0.05765663,
+          0.05581383,
+          0.05470588
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13732,15 +13992,33 @@
         "abstained": false,
         "topScoreCosine": 0.8572564495165488,
         "rankedChunkIds": [
-          "soc_c1"
+          "soc_c1",
+          "soc_c5",
+          "ticket_c1",
+          "soc_c3",
+          "release_c1",
+          "soc_c4",
+          "support_table_c2",
+          "sen_c2",
+          "support_table_c3",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06324405,
+          0.05999702,
+          0.05934649,
+          0.05887446,
+          0.05791698,
+          0.05712367,
+          0.05637649,
+          0.05373363
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13753,16 +14031,32 @@
         "topScoreCosine": 0.8458951384240696,
         "rankedChunkIds": [
           "soc_c3",
-          "soc_c5"
+          "soc_c5",
+          "soc_c1",
+          "soc_c4",
+          "ticket_c3",
+          "release_c5",
+          "bench_table_c3",
+          "pac_c6",
+          "release_c1",
+          "msa_c4"
         ],
         "scores": [
           0.06480533,
-          0.06478054
+          0.06478054,
+          0.06325205,
+          0.06252255,
+          0.05998032,
+          0.05441089,
+          0.04392998,
+          0.04375484,
+          0.04347104,
+          0.04308752
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.4,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13774,15 +14068,33 @@
         "abstained": false,
         "topScoreCosine": 0.8249572640772621,
         "rankedChunkIds": [
-          "release_c2"
+          "release_c2",
+          "release_c1",
+          "nimbus_api_c5",
+          "soc_c1",
+          "nimbus_api_c2",
+          "vpn_c1",
+          "ticket_c3",
+          "soc_c5",
+          "release_c5",
+          "soc_c4"
         ],
         "scores": [
-          0.06504495
+          0.06504495,
+          0.06478893,
+          0.06325968,
+          0.06110011,
+          0.0610119,
+          0.0584814,
+          0.05730101,
+          0.05516736,
+          0.05369073,
+          0.05305556
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13794,15 +14106,33 @@
         "abstained": false,
         "topScoreCosine": 0.8591177089524418,
         "rankedChunkIds": [
-          "release_c3"
+          "release_c3",
+          "ticket_c3",
+          "nimbus_api_c3",
+          "soc_c4",
+          "helios_c2",
+          "vpn_c4",
+          "ticket_c1",
+          "alice_vault_c1",
+          "soc_c5",
+          "release_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06188932,
+          0.05930776,
+          0.05852047,
+          0.05795356,
+          0.05613178,
+          0.05444919,
+          0.0542735,
+          0.04764268,
+          0.04623879
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13814,15 +14144,33 @@
         "abstained": false,
         "topScoreCosine": 0.8564496749412954,
         "rankedChunkIds": [
-          "benefits_c4"
+          "benefits_c4",
+          "benefits_c2",
+          "vpn_c2",
+          "support_table_c2",
+          "vpn_c4",
+          "pac_c4",
+          "benefits_c5",
+          "nimbus_api_c4",
+          "ticket_c2",
+          "msa_c5"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06190061,
+          0.06110838,
+          0.06053642,
+          0.06005902,
+          0.05928913,
+          0.05906848,
+          0.05571252,
+          0.04280246,
+          0.04195903
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13834,15 +14182,33 @@
         "abstained": false,
         "topScoreCosine": 0.9089111866216631,
         "rankedChunkIds": [
-          "alice_vault_c2"
+          "alice_vault_c2",
+          "alice_vault_c1",
+          "helios_c3",
+          "alice_vault_c3",
+          "pac_c5",
+          "soc_c2",
+          "nimbus_api_c1",
+          "soc_c4",
+          "msa_c2",
+          "bench_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06277128,
+          0.06275565,
+          0.0613405,
+          0.05819436,
+          0.0579771,
+          0.05787612,
+          0.05635367,
+          0.05631731
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13878,15 +14244,33 @@
         "abstained": false,
         "topScoreCosine": 0.883046661398166,
         "rankedChunkIds": [
-          "sla_table_c1"
+          "sla_table_c1",
+          "sla_table_c2",
+          "sla_table_c3",
+          "procure_c4",
+          "ops_c1",
+          "ops_c7",
+          "price_table_c1",
+          "gateway_c2",
+          "price_table_c2",
+          "leave_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0632826,
+          0.06280044,
+          0.06202686,
+          0.0613983,
+          0.05959078,
+          0.05928913,
+          0.05575517,
+          0.04617537,
+          0.04308752
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13898,15 +14282,33 @@
         "abstained": false,
         "topScoreCosine": 0.8953167170972849,
         "rankedChunkIds": [
-          "sla_table_c2"
+          "sla_table_c2",
+          "procure_c4",
+          "sla_table_c3",
+          "sla_table_c1",
+          "infosec_c4",
+          "invoice_c3",
+          "procure_c5",
+          "infosec_c5",
+          "ops_c1",
+          "travel_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06204978,
+          0.05934405,
+          0.05524954,
+          0.0456946,
+          0.04529114,
+          0.04526927,
+          0.04423701,
+          0.04382193
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13918,15 +14320,33 @@
         "abstained": false,
         "topScoreCosine": 0.8624525219780045,
         "rankedChunkIds": [
-          "price_table_c1"
+          "price_table_c1",
+          "sla_table_c1",
+          "price_table_c2",
+          "procure_c2",
+          "procure_c4",
+          "leave_c2",
+          "price_table_c3",
+          "procure_c1",
+          "remote_c2",
+          "city_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.0635157,
+          0.06135541,
+          0.05890065,
+          0.05876977,
+          0.05702475,
+          0.05561039,
+          0.04358974,
+          0.04300366
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -13938,15 +14358,33 @@
         "abstained": false,
         "topScoreCosine": 0.8925218493935807,
         "rankedChunkIds": [
-          "price_table_c2"
+          "price_table_c2",
+          "procure_c1",
+          "sla_table_c1",
+          "remote_c1",
+          "invoice_c3",
+          "infosec_c5",
+          "invoice_c4",
+          "sla_table_c3",
+          "devflow_c5",
+          "gateway_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06250763,
+          0.06107226,
+          0.06026751,
+          0.06023088,
+          0.05984477,
+          0.05970814,
+          0.05432661,
+          0.05380673
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14000,14 +14438,24 @@
           "city_table_c1",
           "travel_c5",
           "city_table_c3",
-          "travel_c2"
+          "travel_c2",
+          "travel_c1",
+          "procure_c2",
+          "oncall_table_c3",
+          "travel_c4",
+          "procure_c1"
         ],
         "scores": [
           0.06557377,
           0.06180037,
           0.04525626,
           0.06374808,
-          0.06426011
+          0.06426011,
+          0.05973477,
+          0.0580825,
+          0.05744115,
+          0.05584623,
+          0.0523673
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
@@ -14062,15 +14510,33 @@
         "abstained": false,
         "topScoreCosine": 0.779938056519179,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c3",
+          "release_c2",
+          "nimbus_api_c5",
+          "bench_table_c2",
+          "nimbus_api_c2",
+          "soc_c2",
+          "ticket_c1",
+          "support_table_c2",
+          "msa_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.0640041,
+          0.06201923,
+          0.06201923,
+          0.06037992,
+          0.05862921,
+          0.05719543,
+          0.05677587,
+          0.05502554
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14082,15 +14548,33 @@
         "abstained": false,
         "topScoreCosine": 0.8092196573664867,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c3",
+          "release_c2",
+          "nimbus_api_c5",
+          "bench_table_c2",
+          "release_c1",
+          "nimbus_api_c1",
+          "support_table_c2",
+          "vpn_c1",
+          "helios_c2"
         ],
         "scores": [
-          0.06504495
+          0.06504495,
+          0.06453292,
+          0.06326768,
+          0.06299603,
+          0.06039353,
+          0.05955498,
+          0.05549212,
+          0.05523709,
+          0.05495917,
+          0.0545579
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14102,15 +14586,33 @@
         "abstained": false,
         "topScoreCosine": 0.8487805624578939,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c2",
+          "helios_c3",
+          "bench_table_c3",
+          "nimbus_api_c1",
+          "helios_c2",
+          "nimbus_api_c5",
+          "nimbus_api_c2",
+          "helios_c4",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640121,
+          0.06349206,
+          0.06229016,
+          0.06062726,
+          0.05906848,
+          0.05904302,
+          0.0588357,
+          0.05548787,
+          0.0549771
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14160,15 +14662,33 @@
         "abstained": false,
         "topScoreCosine": 0.8426476746920807,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "support_table_c2",
+          "ticket_c2",
+          "ticket_c1",
+          "soc_c3",
+          "soc_c4",
+          "pac_c1",
+          "release_c4",
+          "support_table_c3",
+          "ticket_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06349206,
+          0.06154575,
+          0.06154575,
+          0.05992763,
+          0.05798319,
+          0.05798319,
+          0.05749473,
+          0.05673701
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14180,15 +14700,33 @@
         "abstained": false,
         "topScoreCosine": 0.8285259971946158,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "support_table_c2",
+          "support_table_c3",
+          "ticket_c1",
+          "ticket_c2",
+          "soc_c4",
+          "soc_c5",
+          "soc_c3",
+          "ticket_c4",
+          "ticket_c3"
         ],
         "scores": [
-          0.06505334
+          0.06505334,
+          0.06452452,
+          0.06255242,
+          0.06252326,
+          0.06204839,
+          0.05750891,
+          0.05717203,
+          0.0564549,
+          0.05280028,
+          0.04500891
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14200,15 +14738,33 @@
         "abstained": false,
         "topScoreCosine": 0.8545259923114901,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "ticket_c2",
+          "support_table_c2",
+          "support_table_c3",
+          "ticket_c3",
+          "soc_c4",
+          "soc_c1",
+          "ticket_c1",
+          "ticket_c4",
+          "soc_c3"
         ],
         "scores": [
-          0.04918033
+          0.04918033,
+          0.04813108,
+          0.04787506,
+          0.04640152,
+          0.0452284,
+          0.04480274,
+          0.04412401,
+          0.04410256,
+          0.04399522,
+          0.04390452
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14220,15 +14776,33 @@
         "abstained": false,
         "topScoreCosine": 0.8307748292755597,
         "rankedChunkIds": [
-          "pac_c1"
+          "pac_c1",
+          "pac_c3",
+          "pac_c2",
+          "vpn_c2",
+          "nimbus_api_c3",
+          "pac_c5",
+          "vpn_c4",
+          "alice_vault_c1",
+          "nimbus_api_c1",
+          "sen_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06280044,
+          0.06179376,
+          0.05976146,
+          0.05823904,
+          0.05760593,
+          0.05637649,
+          0.05630491,
+          0.05549991,
+          0.0553749
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14240,15 +14814,33 @@
         "abstained": false,
         "topScoreCosine": 0.8761800036977522,
         "rankedChunkIds": [
-          "pac_c2"
+          "pac_c2",
+          "nimbus_api_c1",
+          "vpn_c4",
+          "soc_c3",
+          "vpn_c2",
+          "pac_c1",
+          "soc_c4",
+          "release_c4",
+          "pac_c5",
+          "pac_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06277056,
+          0.06256805,
+          0.06230441,
+          0.06012425,
+          0.05862285,
+          0.05813608,
+          0.04519665,
+          0.04500891,
+          0.04355922
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14260,15 +14852,33 @@
         "abstained": false,
         "topScoreCosine": 0.8025250373824772,
         "rankedChunkIds": [
-          "pac_c3"
+          "pac_c3",
+          "sen_c2",
+          "msa_c3",
+          "soc_c4",
+          "nimbus_api_c5",
+          "vpn_c2",
+          "nimbus_api_c1",
+          "pac_c1",
+          "pac_c4",
+          "pac_c6"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06350006,
+          0.06277128,
+          0.060046,
+          0.0594694,
+          0.05934343,
+          0.05864114,
+          0.05856043,
+          0.05819186,
+          0.05813011
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14280,15 +14890,33 @@
         "abstained": false,
         "topScoreCosine": 0.8560128577021704,
         "rankedChunkIds": [
-          "pac_c4"
+          "pac_c4",
+          "pac_c2",
+          "soc_c4",
+          "ticket_c2",
+          "soc_c3",
+          "vpn_c2",
+          "benefits_c4",
+          "ticket_c3",
+          "sen_c6",
+          "nimbus_api_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.06301166,
+          0.0605325,
+          0.06026055,
+          0.05869163,
+          0.05777006,
+          0.05729311,
+          0.05666322,
+          0.05531557
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14300,15 +14928,33 @@
         "abstained": false,
         "topScoreCosine": 0.8091183671466148,
         "rankedChunkIds": [
-          "pac_c6"
+          "pac_c6",
+          "ticket_c3",
+          "sen_c2",
+          "soc_c4",
+          "msa_c2",
+          "sen_c6",
+          "ticket_c2",
+          "nimbus_api_c2",
+          "vpn_c2",
+          "msa_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06096038,
+          0.06049163,
+          0.05944693,
+          0.05850137,
+          0.0581625,
+          0.05247455,
+          0.04787506,
+          0.04336896,
+          0.0431305
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14320,15 +14966,33 @@
         "abstained": false,
         "topScoreCosine": 0.8279493065793581,
         "rankedChunkIds": [
-          "msa_c1"
+          "msa_c1",
+          "msa_c4",
+          "msa_c2",
+          "soc_c3",
+          "msa_c5",
+          "msa_c6",
+          "soc_c4",
+          "release_c4",
+          "pac_c2",
+          "ticket_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06250763,
+          0.06165675,
+          0.06045627,
+          0.0604135,
+          0.05885536,
+          0.0582459,
+          0.05736285,
+          0.05670727
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14379,16 +15043,32 @@
         "topScoreCosine": 0.8597158099474043,
         "rankedChunkIds": [
           "msa_c3",
-          "msa_c2"
+          "msa_c2",
+          "support_table_c2",
+          "msa_c5",
+          "vpn_c4",
+          "msa_c4",
+          "soc_c3",
+          "sen_c6",
+          "nimbus_api_c3",
+          "nimbus_api_c5"
         ],
         "scores": [
           0.06557377,
-          0.06451613
+          0.06451613,
+          0.06225962,
+          0.06078644,
+          0.06065579,
+          0.059076,
+          0.05822097,
+          0.05776727,
+          0.0563604,
+          0.05610401
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 0.5,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14400,15 +15080,33 @@
         "abstained": false,
         "topScoreCosine": 0.8836799178680278,
         "rankedChunkIds": [
-          "msa_c4"
+          "msa_c4",
+          "msa_c1",
+          "soc_c4",
+          "soc_c3",
+          "ticket_c3",
+          "msa_c2",
+          "support_table_c2",
+          "pac_c2",
+          "benefits_c2",
+          "soc_c1"
         ],
         "scores": [
-          0.04918033
+          0.04918033,
+          0.0483871,
+          0.04663462,
+          0.04645191,
+          0.04592075,
+          0.04550427,
+          0.04526927,
+          0.04456964,
+          0.04267928,
+          0.04097136
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14420,15 +15118,33 @@
         "abstained": false,
         "topScoreCosine": 0.8490603636551887,
         "rankedChunkIds": [
-          "msa_c5"
+          "msa_c5",
+          "msa_c3",
+          "msa_c6",
+          "msa_c2",
+          "soc_c4",
+          "vpn_c4",
+          "msa_c4",
+          "pac_c6",
+          "ticket_c3",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06299603,
+          0.06226725,
+          0.06069665,
+          0.05950862,
+          0.05741063,
+          0.05737455,
+          0.05689753,
+          0.05604184
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14440,15 +15156,33 @@
         "abstained": false,
         "topScoreCosine": 0.8342787745332191,
         "rankedChunkIds": [
-          "sen_c2"
+          "sen_c2",
+          "sen_c1",
+          "vpn_c4",
+          "sen_c6",
+          "bench_table_c3",
+          "nimbus_api_c5",
+          "nimbus_api_c3",
+          "nimbus_api_c2",
+          "soc_c4",
+          "vpn_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06154575,
+          0.06061406,
+          0.05979325,
+          0.0561504,
+          0.0546981,
+          0.04355922,
+          0.04327122,
+          0.04257602
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14460,15 +15194,33 @@
         "abstained": false,
         "topScoreCosine": 0.8083545823928546,
         "rankedChunkIds": [
-          "sen_c3"
+          "sen_c3",
+          "sen_c5",
+          "sen_c2",
+          "sen_c4",
+          "sen_c6",
+          "sen_c1",
+          "pac_c4",
+          "pac_c6",
+          "nimbus_api_c5",
+          "bench_table_c2"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06426851,
+          0.0640041,
+          0.0625,
+          0.06130536,
+          0.06039353,
+          0.05840363,
+          0.05823904,
+          0.05569552,
+          0.05559439
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14480,15 +15232,33 @@
         "abstained": false,
         "topScoreCosine": 0.8584954099014755,
         "rankedChunkIds": [
-          "sen_c4"
+          "sen_c4",
+          "nimbus_api_c5",
+          "nimbus_api_c4",
+          "sen_c2",
+          "helios_c3",
+          "nimbus_api_c2",
+          "helios_c2",
+          "nimbus_api_c1",
+          "ticket_c1",
+          "nimbus_api_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640121,
+          0.06133452,
+          0.06063391,
+          0.06037506,
+          0.05954086,
+          0.058922,
+          0.05786828,
+          0.05782264,
+          0.05720942
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14500,15 +15270,33 @@
         "abstained": false,
         "topScoreCosine": 0.9069782322997508,
         "rankedChunkIds": [
-          "sen_c6"
+          "sen_c6",
+          "sen_c2",
+          "sen_c3",
+          "helios_c4",
+          "soc_c4",
+          "soc_c3",
+          "ticket_c2",
+          "ticket_c3",
+          "sen_c5",
+          "ticket_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06326768,
+          0.06020646,
+          0.05798153,
+          0.05750873,
+          0.0561504,
+          0.05541142,
+          0.05458027,
+          0.04643206,
+          0.04623879
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -14600,14 +15388,24 @@
           "leave_c6",
           "leave_c2",
           "leave_c5",
-          "remote_c1"
+          "remote_c1",
+          "infosec_c5",
+          "remote_c2",
+          "invoice_c3",
+          "oncall_table_c1",
+          "remote_c4"
         ],
         "scores": [
           0.04891592,
           0.0448985,
           0.05746097,
           0.04251289,
-          0.04670793
+          0.04670793,
+          0.05963164,
+          0.05896946,
+          0.05769385,
+          0.05733716,
+          0.04767399
         ],
         "recallAt10": null,
         "reciprocalRank": null,
@@ -14814,10 +15612,28 @@
         "abstained": true,
         "topScoreCosine": 0.775841703776564,
         "rankedChunkIds": [
-          "release_c4"
+          "release_c4",
+          "vpn_c4",
+          "ticket_c1",
+          "benefits_c5",
+          "msa_c2",
+          "msa_c3",
+          "nimbus_api_c1",
+          "pac_c4",
+          "benefits_c1",
+          "support_table_c1"
         ],
         "scores": [
-          0.0641057
+          0.0641057,
+          0.06380302,
+          0.05970314,
+          0.05953925,
+          0.05898977,
+          0.05889622,
+          0.05888725,
+          0.05809605,
+          0.05804706,
+          0.05768849
         ],
         "recallAt10": null,
         "reciprocalRank": null,
@@ -15252,15 +16068,33 @@
         "abstained": false,
         "topScoreCosine": 0.9117627133570881,
         "rankedChunkIds": [
-          "infosec_c3"
+          "infosec_c3",
+          "ops_c6",
+          "infosec_c4",
+          "invoice_c2",
+          "ops_c7",
+          "infosec_c5",
+          "devflow_c1",
+          "gateway_c5",
+          "oncall_table_c3",
+          "remote_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06374808,
+          0.06061302,
+          0.05977215,
+          0.05941413,
+          0.059375,
+          0.05777006,
+          0.05706289,
+          0.05426913
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15272,15 +16106,33 @@
         "abstained": false,
         "topScoreCosine": 0.8866768922512299,
         "rankedChunkIds": [
-          "infosec_c4"
+          "infosec_c4",
+          "ops_c4",
+          "remote_c4",
+          "ops_c6",
+          "infosec_c6",
+          "gateway_c5",
+          "infosec_c3",
+          "infosec_c1",
+          "devflow_c4",
+          "devflow_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06325968,
+          0.06142017,
+          0.06110011,
+          0.05909029,
+          0.05677614,
+          0.04690555,
+          0.04478277,
+          0.04173516,
+          0.0413396
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15292,15 +16144,33 @@
         "abstained": false,
         "topScoreCosine": 0.8988827767977791,
         "rankedChunkIds": [
-          "invoice_c4"
+          "invoice_c4",
+          "invoice_c1",
+          "travel_c4",
+          "invoice_c3",
+          "procure_c4",
+          "travel_c5",
+          "remote_c2",
+          "infosec_c4",
+          "sla_table_c2",
+          "ops_c7"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06349206,
+          0.06225962,
+          0.05927552,
+          0.05911339,
+          0.05897502,
+          0.05868527,
+          0.05798956,
+          0.05739152
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15312,15 +16182,33 @@
         "abstained": false,
         "topScoreCosine": 0.9095289698106737,
         "rankedChunkIds": [
-          "invoice_c2"
+          "invoice_c2",
+          "invoice_c1",
+          "invoice_c3",
+          "invoice_c4",
+          "procure_c4",
+          "infosec_c3",
+          "devflow_c1",
+          "infosec_c6",
+          "ops_c6",
+          "devflow_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06353861,
+          0.06325968,
+          0.06227453,
+          0.06158851,
+          0.05888089,
+          0.05811973,
+          0.05798956,
+          0.05789553,
+          0.0544975
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15332,15 +16220,33 @@
         "abstained": false,
         "topScoreCosine": 0.8605738469899993,
         "rankedChunkIds": [
-          "ticket_c3"
+          "ticket_c3",
+          "ticket_c1",
+          "support_table_c3",
+          "ticket_c2",
+          "vpn_c3",
+          "vpn_c1",
+          "nimbus_api_c5",
+          "soc_c4",
+          "nimbus_api_c2",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06228216,
+          0.06165675,
+          0.05967464,
+          0.05812971,
+          0.05574498,
+          0.05560922,
+          0.05437323,
+          0.0438444
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15352,15 +16258,33 @@
         "abstained": false,
         "topScoreCosine": 0.8510509359357975,
         "rankedChunkIds": [
-          "ticket_c1"
+          "ticket_c1",
+          "support_table_c3",
+          "soc_c1",
+          "ticket_c3",
+          "nimbus_api_c5",
+          "pac_c6",
+          "vpn_c1",
+          "bench_table_c2",
+          "support_table_c2",
+          "soc_c5"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06374808,
+          0.06155999,
+          0.06092033,
+          0.05952164,
+          0.05950167,
+          0.05867166,
+          0.05602014,
+          0.05437854
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15372,15 +16296,33 @@
         "abstained": false,
         "topScoreCosine": 0.8494375983893988,
         "rankedChunkIds": [
-          "vpn_c3"
+          "vpn_c3",
+          "vpn_c1",
+          "vpn_c4",
+          "nimbus_api_c1",
+          "infosec_c2",
+          "ticket_c2",
+          "remote_c4",
+          "ticket_c3",
+          "helios_c4",
+          "soc_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06277056,
+          0.05890152,
+          0.05804878,
+          0.05771239,
+          0.05530965,
+          0.04529533,
+          0.04437621,
+          0.0435904
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15392,15 +16334,33 @@
         "abstained": false,
         "topScoreCosine": 0.8877707227172685,
         "rankedChunkIds": [
-          "vpn_c4"
+          "vpn_c4",
+          "soc_c4",
+          "vpn_c3",
+          "msa_c2",
+          "pac_c6",
+          "soc_c3",
+          "sen_c3",
+          "sen_c2",
+          "pac_c2",
+          "msa_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06301166,
+          0.06007094,
+          0.05816649,
+          0.05810764,
+          0.05690933,
+          0.0446654,
+          0.04393878,
+          0.04352453,
+          0.04352014
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15412,15 +16372,33 @@
         "abstained": false,
         "topScoreCosine": 0.8649083833738878,
         "rankedChunkIds": [
-          "travel_c6"
+          "travel_c6",
+          "invoice_c4",
+          "city_table_c3",
+          "sla_table_c3",
+          "travel_c4",
+          "price_table_c2",
+          "travel_c1",
+          "travel_c5",
+          "procure_c5",
+          "oncall_table_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06253818,
+          0.06114056,
+          0.06054456,
+          0.05898863,
+          0.05842801,
+          0.05785487,
+          0.05709315,
+          0.05374137,
+          0.05345817
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15470,15 +16448,33 @@
         "abstained": false,
         "topScoreCosine": 0.873682308470825,
         "rankedChunkIds": [
-          "leave_c2"
+          "leave_c2",
+          "leave_c4",
+          "leave_c1",
+          "leave_c3",
+          "leave_c6",
+          "oncall_table_c2",
+          "remote_c2",
+          "leave_c5",
+          "travel_c3",
+          "remote_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06325205,
+          0.06302658,
+          0.06277856,
+          0.05952773,
+          0.05934649,
+          0.05789751,
+          0.0569575,
+          0.05602966,
+          0.05539877
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15490,15 +16486,33 @@
         "abstained": false,
         "topScoreCosine": 0.8679256818116873,
         "rankedChunkIds": [
-          "leave_c1"
+          "leave_c1",
+          "leave_c3",
+          "leave_c2",
+          "leave_c6",
+          "leave_c4",
+          "oncall_table_c3",
+          "oncall_table_c2",
+          "remote_c2",
+          "remote_c1",
+          "price_table_c2"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03175403,
+          0.03149802,
+          0.03079839,
+          0.03062179,
+          0.02964427,
+          0.02923602,
+          0.02889813,
+          0.02881426,
+          0.02879039
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15511,16 +16525,32 @@
         "topScoreCosine": 0.8647068804290906,
         "rankedChunkIds": [
           "infosec_c1",
-          "infosec_c2"
+          "infosec_c2",
+          "infosec_c6",
+          "remote_c4",
+          "infosec_c3",
+          "invoice_c4",
+          "infosec_c4",
+          "invoice_c3",
+          "ops_c6",
+          "procure_c3"
         ],
         "scores": [
           0.03252247,
-          0.03252247
+          0.03252247,
+          0.03174603,
+          0.03100962,
+          0.03100962,
+          0.03030303,
+          0.02985075,
+          0.02919864,
+          0.0289916,
+          0.0279734
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.4,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15570,15 +16600,33 @@
         "abstained": false,
         "topScoreCosine": 0.8678543159888915,
         "rankedChunkIds": [
-          "ops_c1"
+          "ops_c1",
+          "infosec_c4",
+          "ops_c5",
+          "sla_table_c2",
+          "sla_table_c1",
+          "remote_c4",
+          "devflow_c4",
+          "ops_c6",
+          "gateway_c6",
+          "oncall_table_c3"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03200205,
+          0.03125763,
+          0.03125,
+          0.03083491,
+          0.0300905,
+          0.02941813,
+          0.02885015,
+          0.02881426,
+          0.0279734
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15590,15 +16638,33 @@
         "abstained": false,
         "topScoreCosine": 0.8511719552199836,
         "rankedChunkIds": [
-          "ops_c3"
+          "ops_c3",
+          "devflow_c1",
+          "gateway_c6",
+          "invoice_c4",
+          "devflow_c4",
+          "infosec_c3",
+          "gateway_c3",
+          "gateway_c2",
+          "ops_c7",
+          "infosec_c4"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03225806,
+          0.03125763,
+          0.03079839,
+          0.03030303,
+          0.0300905,
+          0.02951389,
+          0.02898551,
+          0.028125,
+          0.02808327
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15652,14 +16718,24 @@
           "devflow_c4",
           "devflow_c1",
           "ops_c5",
-          "invoice_c4"
+          "invoice_c4",
+          "infosec_c4",
+          "devflow_c3",
+          "invoice_c1",
+          "remote_c3",
+          "ops_c7"
         ],
         "scores": [
           0.03278689,
           0.03174603,
           0.03225806,
           0.03007689,
-          0.03033088
+          0.03033088,
+          0.03077652,
+          0.03076923,
+          0.02921109,
+          0.02857726,
+          0.02803922
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
@@ -15676,15 +16752,33 @@
         "abstained": false,
         "topScoreCosine": 0.8652755244243344,
         "rankedChunkIds": [
-          "procure_c2"
+          "procure_c2",
+          "procure_c5",
+          "procure_c4",
+          "travel_c5",
+          "procure_c1",
+          "procure_c3",
+          "invoice_c4",
+          "remote_c2",
+          "ops_c7",
+          "sla_table_c3"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03175403,
+          0.03151365,
+          0.03149802,
+          0.03125763,
+          0.03007689,
+          0.02964427,
+          0.02963126,
+          0.02919864,
+          0.02837022
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15734,15 +16828,33 @@
         "abstained": false,
         "topScoreCosine": 0.8980707075078765,
         "rankedChunkIds": [
-          "remote_c1"
+          "remote_c1",
+          "oncall_table_c3",
+          "remote_c4",
+          "remote_c2",
+          "infosec_c5",
+          "sla_table_c3",
+          "travel_c1",
+          "remote_c3",
+          "leave_c5",
+          "leave_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06158851,
+          0.06026075,
+          0.05867466,
+          0.05788364,
+          0.05740903,
+          0.05674603,
+          0.05606591,
+          0.05548053
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15830,15 +16942,33 @@
         "abstained": false,
         "topScoreCosine": 0.9177029538307993,
         "rankedChunkIds": [
-          "bob_salary_c1"
+          "bob_salary_c1",
+          "travel_c5",
+          "bob_mna_c3",
+          "invoice_c1",
+          "bob_salary_c3",
+          "bob_salary_c2",
+          "leave_c2",
+          "price_table_c1",
+          "bob_mna_c4",
+          "invoice_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06302658,
+          0.0602207,
+          0.06020833,
+          0.06007189,
+          0.05934343,
+          0.05807484,
+          0.05732098,
+          0.0572819
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15850,15 +16980,33 @@
         "abstained": false,
         "topScoreCosine": 0.8604110048557597,
         "rankedChunkIds": [
-          "nimbus_api_c1"
+          "nimbus_api_c1",
+          "nimbus_api_c2",
+          "nimbus_api_c3",
+          "nimbus_api_c4",
+          "nimbus_api_c5",
+          "vpn_c4",
+          "pac_c1",
+          "soc_c4",
+          "vpn_c2",
+          "support_table_c3"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06478054,
+          0.061808,
+          0.06165675,
+          0.06131265,
+          0.05866217,
+          0.05791698,
+          0.05657912,
+          0.04462064,
+          0.04278915
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15870,15 +17018,33 @@
         "abstained": false,
         "topScoreCosine": 0.8426930381111123,
         "rankedChunkIds": [
-          "nimbus_api_c3"
+          "nimbus_api_c3",
+          "nimbus_api_c2",
+          "nimbus_api_c5",
+          "alice_vault_c1",
+          "nimbus_api_c1",
+          "nimbus_api_c4",
+          "release_c2",
+          "ticket_c3",
+          "gateway_c6",
+          "support_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06134876,
+          0.06111503,
+          0.06040777,
+          0.06024314,
+          0.06021596,
+          0.05848459,
+          0.05839727,
+          0.05798866
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15890,15 +17056,33 @@
         "abstained": false,
         "topScoreCosine": 0.8641065069970806,
         "rankedChunkIds": [
-          "nimbus_api_c4"
+          "nimbus_api_c4",
+          "nimbus_api_c5",
+          "nimbus_api_c3",
+          "nimbus_api_c1",
+          "nimbus_api_c2",
+          "helios_c4",
+          "vpn_c4",
+          "bench_table_c3",
+          "helios_c3",
+          "ticket_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06280044,
+          0.06228288,
+          0.06107955,
+          0.06021596,
+          0.05745734,
+          0.05697594,
+          0.05679666,
+          0.05603229
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15910,15 +17094,33 @@
         "abstained": false,
         "topScoreCosine": 0.8795839615131698,
         "rankedChunkIds": [
-          "helios_c2"
+          "helios_c2",
+          "helios_c1",
+          "nimbus_api_c5",
+          "helios_c3",
+          "helios_c4",
+          "bench_table_c3",
+          "sen_c6",
+          "soc_c2",
+          "vpn_c4",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06325205,
+          0.0618289,
+          0.06133452,
+          0.05931291,
+          0.05824759,
+          0.05758291,
+          0.05560429,
+          0.05544162
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15930,15 +17132,33 @@
         "abstained": false,
         "topScoreCosine": 0.8138032637036529,
         "rankedChunkIds": [
-          "helios_c3"
+          "helios_c3",
+          "helios_c4",
+          "helios_c2",
+          "nimbus_api_c3",
+          "pac_c5",
+          "helios_c1",
+          "soc_c2",
+          "nimbus_api_c2",
+          "nimbus_api_c5",
+          "alice_vault_c2"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06402049,
+          0.06374808,
+          0.06117216,
+          0.06061302,
+          0.06024564,
+          0.05912425,
+          0.05765663,
+          0.05581383,
+          0.05470588
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15950,15 +17170,33 @@
         "abstained": false,
         "topScoreCosine": 0.8572564495165488,
         "rankedChunkIds": [
-          "soc_c1"
+          "soc_c1",
+          "soc_c5",
+          "ticket_c1",
+          "soc_c3",
+          "release_c1",
+          "soc_c4",
+          "support_table_c2",
+          "sen_c2",
+          "support_table_c3",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06324405,
+          0.05999702,
+          0.05934649,
+          0.05887446,
+          0.05791698,
+          0.05712367,
+          0.05637649,
+          0.05373363
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15971,16 +17209,32 @@
         "topScoreCosine": 0.8458951384240696,
         "rankedChunkIds": [
           "soc_c3",
-          "soc_c5"
+          "soc_c5",
+          "soc_c1",
+          "soc_c4",
+          "ticket_c3",
+          "release_c5",
+          "bench_table_c3",
+          "pac_c6",
+          "release_c1",
+          "msa_c4"
         ],
         "scores": [
           0.06480533,
-          0.06478054
+          0.06478054,
+          0.06325205,
+          0.06252255,
+          0.05998032,
+          0.05441089,
+          0.04392998,
+          0.04375484,
+          0.04347104,
+          0.04308752
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.4,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -15992,15 +17246,33 @@
         "abstained": false,
         "topScoreCosine": 0.8249572640772621,
         "rankedChunkIds": [
-          "release_c2"
+          "release_c2",
+          "release_c1",
+          "nimbus_api_c5",
+          "soc_c1",
+          "nimbus_api_c2",
+          "vpn_c1",
+          "ticket_c3",
+          "soc_c5",
+          "release_c5",
+          "soc_c4"
         ],
         "scores": [
-          0.06504495
+          0.06504495,
+          0.06478893,
+          0.06325968,
+          0.06110011,
+          0.0610119,
+          0.0584814,
+          0.05730101,
+          0.05516736,
+          0.05369073,
+          0.05305556
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16012,15 +17284,33 @@
         "abstained": false,
         "topScoreCosine": 0.8591177089524418,
         "rankedChunkIds": [
-          "release_c3"
+          "release_c3",
+          "ticket_c3",
+          "nimbus_api_c3",
+          "soc_c4",
+          "helios_c2",
+          "vpn_c4",
+          "ticket_c1",
+          "alice_vault_c1",
+          "soc_c5",
+          "release_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06188932,
+          0.05930776,
+          0.05852047,
+          0.05795356,
+          0.05613178,
+          0.05444919,
+          0.0542735,
+          0.04764268,
+          0.04623879
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16032,15 +17322,33 @@
         "abstained": false,
         "topScoreCosine": 0.8564496749412954,
         "rankedChunkIds": [
-          "benefits_c4"
+          "benefits_c4",
+          "benefits_c2",
+          "vpn_c2",
+          "support_table_c2",
+          "vpn_c4",
+          "pac_c4",
+          "benefits_c5",
+          "nimbus_api_c4",
+          "ticket_c2",
+          "msa_c5"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06190061,
+          0.06110838,
+          0.06053642,
+          0.06005902,
+          0.05928913,
+          0.05906848,
+          0.05571252,
+          0.04280246,
+          0.04195903
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16052,15 +17360,33 @@
         "abstained": false,
         "topScoreCosine": 0.9089111866216631,
         "rankedChunkIds": [
-          "alice_vault_c2"
+          "alice_vault_c2",
+          "alice_vault_c1",
+          "helios_c3",
+          "alice_vault_c3",
+          "pac_c5",
+          "soc_c2",
+          "nimbus_api_c1",
+          "soc_c4",
+          "msa_c2",
+          "bench_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06277128,
+          0.06275565,
+          0.0613405,
+          0.05819436,
+          0.0579771,
+          0.05787612,
+          0.05635367,
+          0.05631731
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16096,15 +17422,33 @@
         "abstained": false,
         "topScoreCosine": 0.883046661398166,
         "rankedChunkIds": [
-          "sla_table_c1"
+          "sla_table_c1",
+          "sla_table_c2",
+          "sla_table_c3",
+          "procure_c4",
+          "ops_c1",
+          "ops_c7",
+          "price_table_c1",
+          "gateway_c2",
+          "price_table_c2",
+          "leave_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0632826,
+          0.06280044,
+          0.06202686,
+          0.0613983,
+          0.05959078,
+          0.05928913,
+          0.05575517,
+          0.04617537,
+          0.04308752
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16116,15 +17460,33 @@
         "abstained": false,
         "topScoreCosine": 0.8953167170972849,
         "rankedChunkIds": [
-          "sla_table_c2"
+          "sla_table_c2",
+          "procure_c4",
+          "sla_table_c3",
+          "sla_table_c1",
+          "infosec_c4",
+          "invoice_c3",
+          "procure_c5",
+          "infosec_c5",
+          "ops_c1",
+          "travel_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06204978,
+          0.05934405,
+          0.05524954,
+          0.0456946,
+          0.04529114,
+          0.04526927,
+          0.04423701,
+          0.04382193
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16136,15 +17498,33 @@
         "abstained": false,
         "topScoreCosine": 0.8624525219780045,
         "rankedChunkIds": [
-          "price_table_c1"
+          "price_table_c1",
+          "sla_table_c1",
+          "price_table_c2",
+          "procure_c2",
+          "procure_c4",
+          "leave_c2",
+          "price_table_c3",
+          "procure_c1",
+          "remote_c2",
+          "city_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.0635157,
+          0.06135541,
+          0.05890065,
+          0.05876977,
+          0.05702475,
+          0.05561039,
+          0.04358974,
+          0.04300366
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16156,15 +17536,33 @@
         "abstained": false,
         "topScoreCosine": 0.8925218493935807,
         "rankedChunkIds": [
-          "price_table_c2"
+          "price_table_c2",
+          "procure_c1",
+          "sla_table_c1",
+          "remote_c1",
+          "invoice_c3",
+          "infosec_c5",
+          "invoice_c4",
+          "sla_table_c3",
+          "devflow_c5",
+          "gateway_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06250763,
+          0.06107226,
+          0.06026751,
+          0.06023088,
+          0.05984477,
+          0.05970814,
+          0.05432661,
+          0.05380673
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16218,14 +17616,24 @@
           "city_table_c1",
           "travel_c5",
           "city_table_c3",
-          "travel_c2"
+          "travel_c2",
+          "travel_c1",
+          "procure_c2",
+          "oncall_table_c3",
+          "travel_c4",
+          "procure_c1"
         ],
         "scores": [
           0.06557377,
           0.06180037,
           0.04525626,
           0.06374808,
-          0.06426011
+          0.06426011,
+          0.05973477,
+          0.0580825,
+          0.05744115,
+          0.05584623,
+          0.0523673
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
@@ -16280,15 +17688,33 @@
         "abstained": false,
         "topScoreCosine": 0.779938056519179,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c3",
+          "release_c2",
+          "nimbus_api_c5",
+          "bench_table_c2",
+          "nimbus_api_c2",
+          "soc_c2",
+          "ticket_c1",
+          "support_table_c2",
+          "msa_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.0640041,
+          0.06201923,
+          0.06201923,
+          0.06037992,
+          0.05862921,
+          0.05719543,
+          0.05677587,
+          0.05502554
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16300,15 +17726,33 @@
         "abstained": false,
         "topScoreCosine": 0.8092196573664867,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c3",
+          "release_c2",
+          "nimbus_api_c5",
+          "bench_table_c2",
+          "release_c1",
+          "nimbus_api_c1",
+          "support_table_c2",
+          "vpn_c1",
+          "helios_c2"
         ],
         "scores": [
-          0.06504495
+          0.06504495,
+          0.06453292,
+          0.06326768,
+          0.06299603,
+          0.06039353,
+          0.05955498,
+          0.05549212,
+          0.05523709,
+          0.05495917,
+          0.0545579
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16320,15 +17764,33 @@
         "abstained": false,
         "topScoreCosine": 0.8487805624578939,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c2",
+          "helios_c3",
+          "bench_table_c3",
+          "nimbus_api_c1",
+          "helios_c2",
+          "nimbus_api_c5",
+          "nimbus_api_c2",
+          "helios_c4",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640121,
+          0.06349206,
+          0.06229016,
+          0.06062726,
+          0.05906848,
+          0.05904302,
+          0.0588357,
+          0.05548787,
+          0.0549771
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16378,15 +17840,33 @@
         "abstained": false,
         "topScoreCosine": 0.8426476746920807,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "support_table_c2",
+          "ticket_c2",
+          "ticket_c1",
+          "soc_c3",
+          "soc_c4",
+          "pac_c1",
+          "release_c4",
+          "support_table_c3",
+          "ticket_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06349206,
+          0.06154575,
+          0.06154575,
+          0.05992763,
+          0.05798319,
+          0.05798319,
+          0.05749473,
+          0.05673701
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16398,15 +17878,33 @@
         "abstained": false,
         "topScoreCosine": 0.8285259971946158,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "support_table_c2",
+          "support_table_c3",
+          "ticket_c1",
+          "ticket_c2",
+          "soc_c4",
+          "soc_c5",
+          "soc_c3",
+          "ticket_c4",
+          "ticket_c3"
         ],
         "scores": [
-          0.06505334
+          0.06505334,
+          0.06452452,
+          0.06255242,
+          0.06252326,
+          0.06204839,
+          0.05750891,
+          0.05717203,
+          0.0564549,
+          0.05280028,
+          0.04500891
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16418,15 +17916,33 @@
         "abstained": false,
         "topScoreCosine": 0.8545259923114901,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "ticket_c2",
+          "support_table_c2",
+          "support_table_c3",
+          "ticket_c3",
+          "soc_c4",
+          "soc_c1",
+          "ticket_c1",
+          "ticket_c4",
+          "soc_c3"
         ],
         "scores": [
-          0.04918033
+          0.04918033,
+          0.04813108,
+          0.04787506,
+          0.04640152,
+          0.0452284,
+          0.04480274,
+          0.04412401,
+          0.04410256,
+          0.04399522,
+          0.04390452
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16438,15 +17954,33 @@
         "abstained": false,
         "topScoreCosine": 0.8307748292755597,
         "rankedChunkIds": [
-          "pac_c1"
+          "pac_c1",
+          "pac_c3",
+          "pac_c2",
+          "vpn_c2",
+          "nimbus_api_c3",
+          "pac_c5",
+          "vpn_c4",
+          "alice_vault_c1",
+          "nimbus_api_c1",
+          "sen_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06280044,
+          0.06179376,
+          0.05976146,
+          0.05823904,
+          0.05760593,
+          0.05637649,
+          0.05630491,
+          0.05549991,
+          0.0553749
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16458,15 +17992,33 @@
         "abstained": false,
         "topScoreCosine": 0.8761800036977522,
         "rankedChunkIds": [
-          "pac_c2"
+          "pac_c2",
+          "nimbus_api_c1",
+          "vpn_c4",
+          "soc_c3",
+          "vpn_c2",
+          "pac_c1",
+          "soc_c4",
+          "release_c4",
+          "pac_c5",
+          "pac_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06277056,
+          0.06256805,
+          0.06230441,
+          0.06012425,
+          0.05862285,
+          0.05813608,
+          0.04519665,
+          0.04500891,
+          0.04355922
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16478,15 +18030,33 @@
         "abstained": false,
         "topScoreCosine": 0.8025250373824772,
         "rankedChunkIds": [
-          "pac_c3"
+          "pac_c3",
+          "sen_c2",
+          "msa_c3",
+          "soc_c4",
+          "nimbus_api_c5",
+          "vpn_c2",
+          "nimbus_api_c1",
+          "pac_c1",
+          "pac_c4",
+          "pac_c6"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06350006,
+          0.06277128,
+          0.060046,
+          0.0594694,
+          0.05934343,
+          0.05864114,
+          0.05856043,
+          0.05819186,
+          0.05813011
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16498,15 +18068,33 @@
         "abstained": false,
         "topScoreCosine": 0.8560128577021704,
         "rankedChunkIds": [
-          "pac_c4"
+          "pac_c4",
+          "pac_c2",
+          "soc_c4",
+          "ticket_c2",
+          "soc_c3",
+          "vpn_c2",
+          "benefits_c4",
+          "ticket_c3",
+          "sen_c6",
+          "nimbus_api_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.06301166,
+          0.0605325,
+          0.06026055,
+          0.05869163,
+          0.05777006,
+          0.05729311,
+          0.05666322,
+          0.05531557
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16518,15 +18106,33 @@
         "abstained": false,
         "topScoreCosine": 0.8091183671466148,
         "rankedChunkIds": [
-          "pac_c6"
+          "pac_c6",
+          "ticket_c3",
+          "sen_c2",
+          "soc_c4",
+          "msa_c2",
+          "sen_c6",
+          "ticket_c2",
+          "nimbus_api_c2",
+          "vpn_c2",
+          "msa_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06096038,
+          0.06049163,
+          0.05944693,
+          0.05850137,
+          0.0581625,
+          0.05247455,
+          0.04787506,
+          0.04336896,
+          0.0431305
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16538,15 +18144,33 @@
         "abstained": false,
         "topScoreCosine": 0.8279493065793581,
         "rankedChunkIds": [
-          "msa_c1"
+          "msa_c1",
+          "msa_c4",
+          "msa_c2",
+          "soc_c3",
+          "msa_c5",
+          "msa_c6",
+          "soc_c4",
+          "release_c4",
+          "pac_c2",
+          "ticket_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06250763,
+          0.06165675,
+          0.06045627,
+          0.0604135,
+          0.05885536,
+          0.0582459,
+          0.05736285,
+          0.05670727
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16597,16 +18221,32 @@
         "topScoreCosine": 0.8597158099474043,
         "rankedChunkIds": [
           "msa_c3",
-          "msa_c2"
+          "msa_c2",
+          "support_table_c2",
+          "msa_c5",
+          "vpn_c4",
+          "msa_c4",
+          "soc_c3",
+          "sen_c6",
+          "nimbus_api_c3",
+          "nimbus_api_c5"
         ],
         "scores": [
           0.06557377,
-          0.06451613
+          0.06451613,
+          0.06225962,
+          0.06078644,
+          0.06065579,
+          0.059076,
+          0.05822097,
+          0.05776727,
+          0.0563604,
+          0.05610401
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 0.5,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16618,15 +18258,33 @@
         "abstained": false,
         "topScoreCosine": 0.8836799178680278,
         "rankedChunkIds": [
-          "msa_c4"
+          "msa_c4",
+          "msa_c1",
+          "soc_c4",
+          "soc_c3",
+          "ticket_c3",
+          "msa_c2",
+          "support_table_c2",
+          "pac_c2",
+          "benefits_c2",
+          "soc_c1"
         ],
         "scores": [
-          0.04918033
+          0.04918033,
+          0.0483871,
+          0.04663462,
+          0.04645191,
+          0.04592075,
+          0.04550427,
+          0.04526927,
+          0.04456964,
+          0.04267928,
+          0.04097136
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16638,15 +18296,33 @@
         "abstained": false,
         "topScoreCosine": 0.8490603636551887,
         "rankedChunkIds": [
-          "msa_c5"
+          "msa_c5",
+          "msa_c3",
+          "msa_c6",
+          "msa_c2",
+          "soc_c4",
+          "vpn_c4",
+          "msa_c4",
+          "pac_c6",
+          "ticket_c3",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06299603,
+          0.06226725,
+          0.06069665,
+          0.05950862,
+          0.05741063,
+          0.05737455,
+          0.05689753,
+          0.05604184
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16658,15 +18334,33 @@
         "abstained": false,
         "topScoreCosine": 0.8342787745332191,
         "rankedChunkIds": [
-          "sen_c2"
+          "sen_c2",
+          "sen_c1",
+          "vpn_c4",
+          "sen_c6",
+          "bench_table_c3",
+          "nimbus_api_c5",
+          "nimbus_api_c3",
+          "nimbus_api_c2",
+          "soc_c4",
+          "vpn_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06154575,
+          0.06061406,
+          0.05979325,
+          0.0561504,
+          0.0546981,
+          0.04355922,
+          0.04327122,
+          0.04257602
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16678,15 +18372,33 @@
         "abstained": false,
         "topScoreCosine": 0.8083545823928546,
         "rankedChunkIds": [
-          "sen_c3"
+          "sen_c3",
+          "sen_c5",
+          "sen_c2",
+          "sen_c4",
+          "sen_c6",
+          "sen_c1",
+          "pac_c4",
+          "pac_c6",
+          "nimbus_api_c5",
+          "bench_table_c2"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06426851,
+          0.0640041,
+          0.0625,
+          0.06130536,
+          0.06039353,
+          0.05840363,
+          0.05823904,
+          0.05569552,
+          0.05559439
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16698,15 +18410,33 @@
         "abstained": false,
         "topScoreCosine": 0.8584954099014755,
         "rankedChunkIds": [
-          "sen_c4"
+          "sen_c4",
+          "nimbus_api_c5",
+          "nimbus_api_c4",
+          "sen_c2",
+          "helios_c3",
+          "nimbus_api_c2",
+          "helios_c2",
+          "nimbus_api_c1",
+          "ticket_c1",
+          "nimbus_api_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640121,
+          0.06133452,
+          0.06063391,
+          0.06037506,
+          0.05954086,
+          0.058922,
+          0.05786828,
+          0.05782264,
+          0.05720942
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16718,15 +18448,33 @@
         "abstained": false,
         "topScoreCosine": 0.9069782322997508,
         "rankedChunkIds": [
-          "sen_c6"
+          "sen_c6",
+          "sen_c2",
+          "sen_c3",
+          "helios_c4",
+          "soc_c4",
+          "soc_c3",
+          "ticket_c2",
+          "ticket_c3",
+          "sen_c5",
+          "ticket_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06326768,
+          0.06020646,
+          0.05798153,
+          0.05750873,
+          0.0561504,
+          0.05541142,
+          0.05458027,
+          0.04643206,
+          0.04623879
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -16818,14 +18566,24 @@
           "leave_c6",
           "leave_c2",
           "leave_c5",
-          "remote_c1"
+          "remote_c1",
+          "infosec_c5",
+          "remote_c2",
+          "invoice_c3",
+          "oncall_table_c1",
+          "remote_c4"
         ],
         "scores": [
           0.04891592,
           0.0448985,
           0.05746097,
           0.04251289,
-          0.04670793
+          0.04670793,
+          0.05963164,
+          0.05896946,
+          0.05769385,
+          0.05733716,
+          0.04767399
         ],
         "recallAt10": null,
         "reciprocalRank": null,
@@ -17032,10 +18790,28 @@
         "abstained": true,
         "topScoreCosine": 0.775841703776564,
         "rankedChunkIds": [
-          "release_c4"
+          "release_c4",
+          "vpn_c4",
+          "ticket_c1",
+          "benefits_c5",
+          "msa_c2",
+          "msa_c3",
+          "nimbus_api_c1",
+          "pac_c4",
+          "benefits_c1",
+          "support_table_c1"
         ],
         "scores": [
-          0.0641057
+          0.0641057,
+          0.06380302,
+          0.05970314,
+          0.05953925,
+          0.05898977,
+          0.05889622,
+          0.05888725,
+          0.05809605,
+          0.05804706,
+          0.05768849
         ],
         "recallAt10": null,
         "reciprocalRank": null,
@@ -17470,15 +19246,33 @@
         "abstained": false,
         "topScoreCosine": 0.9117627133570881,
         "rankedChunkIds": [
-          "infosec_c3"
+          "infosec_c3",
+          "ops_c6",
+          "infosec_c4",
+          "invoice_c2",
+          "ops_c7",
+          "infosec_c5",
+          "devflow_c1",
+          "gateway_c5",
+          "oncall_table_c3",
+          "remote_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06374808,
+          0.06061302,
+          0.05977215,
+          0.05941413,
+          0.059375,
+          0.05777006,
+          0.05706289,
+          0.05426913
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17490,15 +19284,33 @@
         "abstained": false,
         "topScoreCosine": 0.8866768922512299,
         "rankedChunkIds": [
-          "infosec_c4"
+          "infosec_c4",
+          "ops_c4",
+          "remote_c4",
+          "ops_c6",
+          "infosec_c6",
+          "gateway_c5",
+          "infosec_c3",
+          "infosec_c1",
+          "devflow_c4",
+          "devflow_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06325968,
+          0.06142017,
+          0.06110011,
+          0.05909029,
+          0.05677614,
+          0.04690555,
+          0.04478277,
+          0.04173516,
+          0.0413396
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17510,15 +19322,33 @@
         "abstained": false,
         "topScoreCosine": 0.8988827767977791,
         "rankedChunkIds": [
-          "invoice_c4"
+          "invoice_c4",
+          "invoice_c1",
+          "travel_c4",
+          "invoice_c3",
+          "procure_c4",
+          "travel_c5",
+          "remote_c2",
+          "infosec_c4",
+          "sla_table_c2",
+          "ops_c7"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06349206,
+          0.06225962,
+          0.05927552,
+          0.05911339,
+          0.05897502,
+          0.05868527,
+          0.05798956,
+          0.05739152
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17530,15 +19360,33 @@
         "abstained": false,
         "topScoreCosine": 0.9095289698106737,
         "rankedChunkIds": [
-          "invoice_c2"
+          "invoice_c2",
+          "invoice_c1",
+          "invoice_c3",
+          "invoice_c4",
+          "procure_c4",
+          "infosec_c3",
+          "devflow_c1",
+          "infosec_c6",
+          "ops_c6",
+          "devflow_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06353861,
+          0.06325968,
+          0.06227453,
+          0.06158851,
+          0.05888089,
+          0.05811973,
+          0.05798956,
+          0.05789553,
+          0.0544975
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17550,15 +19398,33 @@
         "abstained": false,
         "topScoreCosine": 0.8605738469899993,
         "rankedChunkIds": [
-          "ticket_c3"
+          "ticket_c3",
+          "ticket_c1",
+          "support_table_c3",
+          "ticket_c2",
+          "vpn_c3",
+          "vpn_c1",
+          "nimbus_api_c5",
+          "soc_c4",
+          "nimbus_api_c2",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06228216,
+          0.06165675,
+          0.05967464,
+          0.05812971,
+          0.05574498,
+          0.05560922,
+          0.05437323,
+          0.0438444
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17570,15 +19436,33 @@
         "abstained": false,
         "topScoreCosine": 0.8510509359357975,
         "rankedChunkIds": [
-          "ticket_c1"
+          "ticket_c1",
+          "support_table_c3",
+          "soc_c1",
+          "ticket_c3",
+          "nimbus_api_c5",
+          "pac_c6",
+          "vpn_c1",
+          "bench_table_c2",
+          "support_table_c2",
+          "soc_c5"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06374808,
+          0.06155999,
+          0.06092033,
+          0.05952164,
+          0.05950167,
+          0.05867166,
+          0.05602014,
+          0.05437854
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17590,15 +19474,33 @@
         "abstained": false,
         "topScoreCosine": 0.8494375983893988,
         "rankedChunkIds": [
-          "vpn_c3"
+          "vpn_c3",
+          "vpn_c1",
+          "vpn_c4",
+          "nimbus_api_c1",
+          "infosec_c2",
+          "ticket_c2",
+          "remote_c4",
+          "ticket_c3",
+          "helios_c4",
+          "soc_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06277056,
+          0.05890152,
+          0.05804878,
+          0.05771239,
+          0.05530965,
+          0.04529533,
+          0.04437621,
+          0.0435904
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17610,15 +19512,33 @@
         "abstained": false,
         "topScoreCosine": 0.8877707227172685,
         "rankedChunkIds": [
-          "vpn_c4"
+          "vpn_c4",
+          "soc_c4",
+          "vpn_c3",
+          "msa_c2",
+          "pac_c6",
+          "soc_c3",
+          "sen_c3",
+          "sen_c2",
+          "pac_c2",
+          "msa_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06301166,
+          0.06007094,
+          0.05816649,
+          0.05810764,
+          0.05690933,
+          0.0446654,
+          0.04393878,
+          0.04352453,
+          0.04352014
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17630,15 +19550,33 @@
         "abstained": false,
         "topScoreCosine": 0.8649083833738878,
         "rankedChunkIds": [
-          "travel_c6"
+          "travel_c6",
+          "invoice_c4",
+          "city_table_c3",
+          "sla_table_c3",
+          "travel_c4",
+          "price_table_c2",
+          "travel_c1",
+          "travel_c5",
+          "procure_c5",
+          "oncall_table_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06253818,
+          0.06114056,
+          0.06054456,
+          0.05898863,
+          0.05842801,
+          0.05785487,
+          0.05709315,
+          0.05374137,
+          0.05345817
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17688,15 +19626,33 @@
         "abstained": false,
         "topScoreCosine": 0.873682308470825,
         "rankedChunkIds": [
-          "leave_c2"
+          "leave_c2",
+          "leave_c4",
+          "leave_c1",
+          "leave_c3",
+          "leave_c6",
+          "oncall_table_c2",
+          "remote_c2",
+          "leave_c5",
+          "travel_c3",
+          "remote_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06325205,
+          0.06302658,
+          0.06277856,
+          0.05952773,
+          0.05934649,
+          0.05789751,
+          0.0569575,
+          0.05602966,
+          0.05539877
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17708,15 +19664,33 @@
         "abstained": false,
         "topScoreCosine": 0.8679256818116873,
         "rankedChunkIds": [
-          "leave_c1"
+          "leave_c1",
+          "leave_c3",
+          "leave_c2",
+          "leave_c6",
+          "leave_c4",
+          "oncall_table_c3",
+          "oncall_table_c2",
+          "remote_c2",
+          "remote_c1",
+          "price_table_c2"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03175403,
+          0.03149802,
+          0.03079839,
+          0.03062179,
+          0.02964427,
+          0.02923602,
+          0.02889813,
+          0.02881426,
+          0.02879039
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17729,16 +19703,32 @@
         "topScoreCosine": 0.8647068804290906,
         "rankedChunkIds": [
           "infosec_c1",
-          "infosec_c2"
+          "infosec_c2",
+          "infosec_c6",
+          "remote_c4",
+          "infosec_c3",
+          "invoice_c4",
+          "infosec_c4",
+          "invoice_c3",
+          "ops_c6",
+          "procure_c3"
         ],
         "scores": [
           0.03252247,
-          0.03252247
+          0.03252247,
+          0.03174603,
+          0.03100962,
+          0.03100962,
+          0.03030303,
+          0.02985075,
+          0.02919864,
+          0.0289916,
+          0.0279734
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.4,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17788,15 +19778,33 @@
         "abstained": false,
         "topScoreCosine": 0.8678543159888915,
         "rankedChunkIds": [
-          "ops_c1"
+          "ops_c1",
+          "infosec_c4",
+          "ops_c5",
+          "sla_table_c2",
+          "sla_table_c1",
+          "remote_c4",
+          "devflow_c4",
+          "ops_c6",
+          "gateway_c6",
+          "oncall_table_c3"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03200205,
+          0.03125763,
+          0.03125,
+          0.03083491,
+          0.0300905,
+          0.02941813,
+          0.02885015,
+          0.02881426,
+          0.0279734
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17808,15 +19816,33 @@
         "abstained": false,
         "topScoreCosine": 0.8511719552199836,
         "rankedChunkIds": [
-          "ops_c3"
+          "ops_c3",
+          "devflow_c1",
+          "gateway_c6",
+          "invoice_c4",
+          "devflow_c4",
+          "infosec_c3",
+          "gateway_c3",
+          "gateway_c2",
+          "ops_c7",
+          "infosec_c4"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03225806,
+          0.03125763,
+          0.03079839,
+          0.03030303,
+          0.0300905,
+          0.02951389,
+          0.02898551,
+          0.028125,
+          0.02808327
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17870,14 +19896,24 @@
           "devflow_c4",
           "devflow_c1",
           "ops_c5",
-          "invoice_c4"
+          "invoice_c4",
+          "infosec_c4",
+          "devflow_c3",
+          "invoice_c1",
+          "remote_c3",
+          "ops_c7"
         ],
         "scores": [
           0.03278689,
           0.03174603,
           0.03225806,
           0.03007689,
-          0.03033088
+          0.03033088,
+          0.03077652,
+          0.03076923,
+          0.02921109,
+          0.02857726,
+          0.02803922
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
@@ -17894,15 +19930,33 @@
         "abstained": false,
         "topScoreCosine": 0.8652755244243344,
         "rankedChunkIds": [
-          "procure_c2"
+          "procure_c2",
+          "procure_c5",
+          "procure_c4",
+          "travel_c5",
+          "procure_c1",
+          "procure_c3",
+          "invoice_c4",
+          "remote_c2",
+          "ops_c7",
+          "sla_table_c3"
         ],
         "scores": [
-          0.03278689
+          0.03278689,
+          0.03175403,
+          0.03151365,
+          0.03149802,
+          0.03125763,
+          0.03007689,
+          0.02964427,
+          0.02963126,
+          0.02919864,
+          0.02837022
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -17952,15 +20006,33 @@
         "abstained": false,
         "topScoreCosine": 0.8980707075078765,
         "rankedChunkIds": [
-          "remote_c1"
+          "remote_c1",
+          "oncall_table_c3",
+          "remote_c4",
+          "remote_c2",
+          "infosec_c5",
+          "sla_table_c3",
+          "travel_c1",
+          "remote_c3",
+          "leave_c5",
+          "leave_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06158851,
+          0.06026075,
+          0.05867466,
+          0.05788364,
+          0.05740903,
+          0.05674603,
+          0.05606591,
+          0.05548053
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18048,15 +20120,33 @@
         "abstained": false,
         "topScoreCosine": 0.9177029538307993,
         "rankedChunkIds": [
-          "bob_salary_c1"
+          "bob_salary_c1",
+          "travel_c5",
+          "bob_mna_c3",
+          "invoice_c1",
+          "bob_salary_c3",
+          "bob_salary_c2",
+          "leave_c2",
+          "price_table_c1",
+          "bob_mna_c4",
+          "invoice_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06302658,
+          0.0602207,
+          0.06020833,
+          0.06007189,
+          0.05934343,
+          0.05807484,
+          0.05732098,
+          0.0572819
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18068,15 +20158,33 @@
         "abstained": false,
         "topScoreCosine": 0.8604110048557597,
         "rankedChunkIds": [
-          "nimbus_api_c1"
+          "nimbus_api_c1",
+          "nimbus_api_c2",
+          "nimbus_api_c3",
+          "nimbus_api_c4",
+          "nimbus_api_c5",
+          "vpn_c4",
+          "pac_c1",
+          "soc_c4",
+          "vpn_c2",
+          "support_table_c3"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06478054,
+          0.061808,
+          0.06165675,
+          0.06131265,
+          0.05866217,
+          0.05791698,
+          0.05657912,
+          0.04462064,
+          0.04278915
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18088,15 +20196,33 @@
         "abstained": false,
         "topScoreCosine": 0.8426930381111123,
         "rankedChunkIds": [
-          "nimbus_api_c3"
+          "nimbus_api_c3",
+          "nimbus_api_c2",
+          "nimbus_api_c5",
+          "alice_vault_c1",
+          "nimbus_api_c1",
+          "nimbus_api_c4",
+          "release_c2",
+          "ticket_c3",
+          "gateway_c6",
+          "support_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06134876,
+          0.06111503,
+          0.06040777,
+          0.06024314,
+          0.06021596,
+          0.05848459,
+          0.05839727,
+          0.05798866
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18108,15 +20234,33 @@
         "abstained": false,
         "topScoreCosine": 0.8641065069970806,
         "rankedChunkIds": [
-          "nimbus_api_c4"
+          "nimbus_api_c4",
+          "nimbus_api_c5",
+          "nimbus_api_c3",
+          "nimbus_api_c1",
+          "nimbus_api_c2",
+          "helios_c4",
+          "vpn_c4",
+          "bench_table_c3",
+          "helios_c3",
+          "ticket_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06280044,
+          0.06228288,
+          0.06107955,
+          0.06021596,
+          0.05745734,
+          0.05697594,
+          0.05679666,
+          0.05603229
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18128,15 +20272,33 @@
         "abstained": false,
         "topScoreCosine": 0.8795839615131698,
         "rankedChunkIds": [
-          "helios_c2"
+          "helios_c2",
+          "helios_c1",
+          "nimbus_api_c5",
+          "helios_c3",
+          "helios_c4",
+          "bench_table_c3",
+          "sen_c6",
+          "soc_c2",
+          "vpn_c4",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06325205,
+          0.0618289,
+          0.06133452,
+          0.05931291,
+          0.05824759,
+          0.05758291,
+          0.05560429,
+          0.05544162
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18148,15 +20310,33 @@
         "abstained": false,
         "topScoreCosine": 0.8138032637036529,
         "rankedChunkIds": [
-          "helios_c3"
+          "helios_c3",
+          "helios_c4",
+          "helios_c2",
+          "nimbus_api_c3",
+          "pac_c5",
+          "helios_c1",
+          "soc_c2",
+          "nimbus_api_c2",
+          "nimbus_api_c5",
+          "alice_vault_c2"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06402049,
+          0.06374808,
+          0.06117216,
+          0.06061302,
+          0.06024564,
+          0.05912425,
+          0.05765663,
+          0.05581383,
+          0.05470588
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18168,15 +20348,33 @@
         "abstained": false,
         "topScoreCosine": 0.8572564495165488,
         "rankedChunkIds": [
-          "soc_c1"
+          "soc_c1",
+          "soc_c5",
+          "ticket_c1",
+          "soc_c3",
+          "release_c1",
+          "soc_c4",
+          "support_table_c2",
+          "sen_c2",
+          "support_table_c3",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06324405,
+          0.05999702,
+          0.05934649,
+          0.05887446,
+          0.05791698,
+          0.05712367,
+          0.05637649,
+          0.05373363
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18189,16 +20387,32 @@
         "topScoreCosine": 0.8458951384240696,
         "rankedChunkIds": [
           "soc_c3",
-          "soc_c5"
+          "soc_c5",
+          "soc_c1",
+          "soc_c4",
+          "ticket_c3",
+          "release_c5",
+          "bench_table_c3",
+          "pac_c6",
+          "release_c1",
+          "msa_c4"
         ],
         "scores": [
           0.06480533,
-          0.06478054
+          0.06478054,
+          0.06325205,
+          0.06252255,
+          0.05998032,
+          0.05441089,
+          0.04392998,
+          0.04375484,
+          0.04347104,
+          0.04308752
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.4,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18210,15 +20424,33 @@
         "abstained": false,
         "topScoreCosine": 0.8249572640772621,
         "rankedChunkIds": [
-          "release_c2"
+          "release_c2",
+          "release_c1",
+          "nimbus_api_c5",
+          "soc_c1",
+          "nimbus_api_c2",
+          "vpn_c1",
+          "ticket_c3",
+          "soc_c5",
+          "release_c5",
+          "soc_c4"
         ],
         "scores": [
-          0.06504495
+          0.06504495,
+          0.06478893,
+          0.06325968,
+          0.06110011,
+          0.0610119,
+          0.0584814,
+          0.05730101,
+          0.05516736,
+          0.05369073,
+          0.05305556
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18230,15 +20462,33 @@
         "abstained": false,
         "topScoreCosine": 0.8591177089524418,
         "rankedChunkIds": [
-          "release_c3"
+          "release_c3",
+          "ticket_c3",
+          "nimbus_api_c3",
+          "soc_c4",
+          "helios_c2",
+          "vpn_c4",
+          "ticket_c1",
+          "alice_vault_c1",
+          "soc_c5",
+          "release_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06188932,
+          0.05930776,
+          0.05852047,
+          0.05795356,
+          0.05613178,
+          0.05444919,
+          0.0542735,
+          0.04764268,
+          0.04623879
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18250,15 +20500,33 @@
         "abstained": false,
         "topScoreCosine": 0.8564496749412954,
         "rankedChunkIds": [
-          "benefits_c4"
+          "benefits_c4",
+          "benefits_c2",
+          "vpn_c2",
+          "support_table_c2",
+          "vpn_c4",
+          "pac_c4",
+          "benefits_c5",
+          "nimbus_api_c4",
+          "ticket_c2",
+          "msa_c5"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06190061,
+          0.06110838,
+          0.06053642,
+          0.06005902,
+          0.05928913,
+          0.05906848,
+          0.05571252,
+          0.04280246,
+          0.04195903
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18270,15 +20538,33 @@
         "abstained": false,
         "topScoreCosine": 0.9089111866216631,
         "rankedChunkIds": [
-          "alice_vault_c2"
+          "alice_vault_c2",
+          "alice_vault_c1",
+          "helios_c3",
+          "alice_vault_c3",
+          "pac_c5",
+          "soc_c2",
+          "nimbus_api_c1",
+          "soc_c4",
+          "msa_c2",
+          "bench_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06277128,
+          0.06275565,
+          0.0613405,
+          0.05819436,
+          0.0579771,
+          0.05787612,
+          0.05635367,
+          0.05631731
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18314,15 +20600,33 @@
         "abstained": false,
         "topScoreCosine": 0.883046661398166,
         "rankedChunkIds": [
-          "sla_table_c1"
+          "sla_table_c1",
+          "sla_table_c2",
+          "sla_table_c3",
+          "procure_c4",
+          "ops_c1",
+          "ops_c7",
+          "price_table_c1",
+          "gateway_c2",
+          "price_table_c2",
+          "leave_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0632826,
+          0.06280044,
+          0.06202686,
+          0.0613983,
+          0.05959078,
+          0.05928913,
+          0.05575517,
+          0.04617537,
+          0.04308752
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18334,15 +20638,33 @@
         "abstained": false,
         "topScoreCosine": 0.8953167170972849,
         "rankedChunkIds": [
-          "sla_table_c2"
+          "sla_table_c2",
+          "procure_c4",
+          "sla_table_c3",
+          "sla_table_c1",
+          "infosec_c4",
+          "invoice_c3",
+          "procure_c5",
+          "infosec_c5",
+          "ops_c1",
+          "travel_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06204978,
+          0.05934405,
+          0.05524954,
+          0.0456946,
+          0.04529114,
+          0.04526927,
+          0.04423701,
+          0.04382193
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18354,15 +20676,33 @@
         "abstained": false,
         "topScoreCosine": 0.8624525219780045,
         "rankedChunkIds": [
-          "price_table_c1"
+          "price_table_c1",
+          "sla_table_c1",
+          "price_table_c2",
+          "procure_c2",
+          "procure_c4",
+          "leave_c2",
+          "price_table_c3",
+          "procure_c1",
+          "remote_c2",
+          "city_table_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.0635157,
+          0.06135541,
+          0.05890065,
+          0.05876977,
+          0.05702475,
+          0.05561039,
+          0.04358974,
+          0.04300366
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18374,15 +20714,33 @@
         "abstained": false,
         "topScoreCosine": 0.8925218493935807,
         "rankedChunkIds": [
-          "price_table_c2"
+          "price_table_c2",
+          "procure_c1",
+          "sla_table_c1",
+          "remote_c1",
+          "invoice_c3",
+          "infosec_c5",
+          "invoice_c4",
+          "sla_table_c3",
+          "devflow_c5",
+          "gateway_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06250763,
+          0.06107226,
+          0.06026751,
+          0.06023088,
+          0.05984477,
+          0.05970814,
+          0.05432661,
+          0.05380673
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18436,14 +20794,24 @@
           "city_table_c1",
           "travel_c5",
           "city_table_c3",
-          "travel_c2"
+          "travel_c2",
+          "travel_c1",
+          "procure_c2",
+          "oncall_table_c3",
+          "travel_c4",
+          "procure_c1"
         ],
         "scores": [
           0.06557377,
           0.06180037,
           0.04525626,
           0.06374808,
-          0.06426011
+          0.06426011,
+          0.05973477,
+          0.0580825,
+          0.05744115,
+          0.05584623,
+          0.0523673
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
@@ -18498,15 +20866,33 @@
         "abstained": false,
         "topScoreCosine": 0.779938056519179,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c3",
+          "release_c2",
+          "nimbus_api_c5",
+          "bench_table_c2",
+          "nimbus_api_c2",
+          "soc_c2",
+          "ticket_c1",
+          "support_table_c2",
+          "msa_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.0640041,
+          0.06201923,
+          0.06201923,
+          0.06037992,
+          0.05862921,
+          0.05719543,
+          0.05677587,
+          0.05502554
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18518,15 +20904,33 @@
         "abstained": false,
         "topScoreCosine": 0.8092196573664867,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c3",
+          "release_c2",
+          "nimbus_api_c5",
+          "bench_table_c2",
+          "release_c1",
+          "nimbus_api_c1",
+          "support_table_c2",
+          "vpn_c1",
+          "helios_c2"
         ],
         "scores": [
-          0.06504495
+          0.06504495,
+          0.06453292,
+          0.06326768,
+          0.06299603,
+          0.06039353,
+          0.05955498,
+          0.05549212,
+          0.05523709,
+          0.05495917,
+          0.0545579
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18538,15 +20942,33 @@
         "abstained": false,
         "topScoreCosine": 0.8487805624578939,
         "rankedChunkIds": [
-          "bench_table_c1"
+          "bench_table_c1",
+          "bench_table_c2",
+          "helios_c3",
+          "bench_table_c3",
+          "nimbus_api_c1",
+          "helios_c2",
+          "nimbus_api_c5",
+          "nimbus_api_c2",
+          "helios_c4",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640121,
+          0.06349206,
+          0.06229016,
+          0.06062726,
+          0.05906848,
+          0.05904302,
+          0.0588357,
+          0.05548787,
+          0.0549771
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18596,15 +21018,33 @@
         "abstained": false,
         "topScoreCosine": 0.8426476746920807,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "support_table_c2",
+          "ticket_c2",
+          "ticket_c1",
+          "soc_c3",
+          "soc_c4",
+          "pac_c1",
+          "release_c4",
+          "support_table_c3",
+          "ticket_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06349206,
+          0.06154575,
+          0.06154575,
+          0.05992763,
+          0.05798319,
+          0.05798319,
+          0.05749473,
+          0.05673701
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18616,15 +21056,33 @@
         "abstained": false,
         "topScoreCosine": 0.8285259971946158,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "support_table_c2",
+          "support_table_c3",
+          "ticket_c1",
+          "ticket_c2",
+          "soc_c4",
+          "soc_c5",
+          "soc_c3",
+          "ticket_c4",
+          "ticket_c3"
         ],
         "scores": [
-          0.06505334
+          0.06505334,
+          0.06452452,
+          0.06255242,
+          0.06252326,
+          0.06204839,
+          0.05750891,
+          0.05717203,
+          0.0564549,
+          0.05280028,
+          0.04500891
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18636,15 +21094,33 @@
         "abstained": false,
         "topScoreCosine": 0.8545259923114901,
         "rankedChunkIds": [
-          "support_table_c1"
+          "support_table_c1",
+          "ticket_c2",
+          "support_table_c2",
+          "support_table_c3",
+          "ticket_c3",
+          "soc_c4",
+          "soc_c1",
+          "ticket_c1",
+          "ticket_c4",
+          "soc_c3"
         ],
         "scores": [
-          0.04918033
+          0.04918033,
+          0.04813108,
+          0.04787506,
+          0.04640152,
+          0.0452284,
+          0.04480274,
+          0.04412401,
+          0.04410256,
+          0.04399522,
+          0.04390452
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18656,15 +21132,33 @@
         "abstained": false,
         "topScoreCosine": 0.8307748292755597,
         "rankedChunkIds": [
-          "pac_c1"
+          "pac_c1",
+          "pac_c3",
+          "pac_c2",
+          "vpn_c2",
+          "nimbus_api_c3",
+          "pac_c5",
+          "vpn_c4",
+          "alice_vault_c1",
+          "nimbus_api_c1",
+          "sen_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06280044,
+          0.06179376,
+          0.05976146,
+          0.05823904,
+          0.05760593,
+          0.05637649,
+          0.05630491,
+          0.05549991,
+          0.0553749
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18676,15 +21170,33 @@
         "abstained": false,
         "topScoreCosine": 0.8761800036977522,
         "rankedChunkIds": [
-          "pac_c2"
+          "pac_c2",
+          "nimbus_api_c1",
+          "vpn_c4",
+          "soc_c3",
+          "vpn_c2",
+          "pac_c1",
+          "soc_c4",
+          "release_c4",
+          "pac_c5",
+          "pac_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06277056,
+          0.06256805,
+          0.06230441,
+          0.06012425,
+          0.05862285,
+          0.05813608,
+          0.04519665,
+          0.04500891,
+          0.04355922
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18696,15 +21208,33 @@
         "abstained": false,
         "topScoreCosine": 0.8025250373824772,
         "rankedChunkIds": [
-          "pac_c3"
+          "pac_c3",
+          "sen_c2",
+          "msa_c3",
+          "soc_c4",
+          "nimbus_api_c5",
+          "vpn_c2",
+          "nimbus_api_c1",
+          "pac_c1",
+          "pac_c4",
+          "pac_c6"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06350006,
+          0.06277128,
+          0.060046,
+          0.0594694,
+          0.05934343,
+          0.05864114,
+          0.05856043,
+          0.05819186,
+          0.05813011
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18716,15 +21246,33 @@
         "abstained": false,
         "topScoreCosine": 0.8560128577021704,
         "rankedChunkIds": [
-          "pac_c4"
+          "pac_c4",
+          "pac_c2",
+          "soc_c4",
+          "ticket_c2",
+          "soc_c3",
+          "vpn_c2",
+          "benefits_c4",
+          "ticket_c3",
+          "sen_c6",
+          "nimbus_api_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640041,
+          0.06301166,
+          0.0605325,
+          0.06026055,
+          0.05869163,
+          0.05777006,
+          0.05729311,
+          0.05666322,
+          0.05531557
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18736,15 +21284,33 @@
         "abstained": false,
         "topScoreCosine": 0.8091183671466148,
         "rankedChunkIds": [
-          "pac_c6"
+          "pac_c6",
+          "ticket_c3",
+          "sen_c2",
+          "soc_c4",
+          "msa_c2",
+          "sen_c6",
+          "ticket_c2",
+          "nimbus_api_c2",
+          "vpn_c2",
+          "msa_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06096038,
+          0.06049163,
+          0.05944693,
+          0.05850137,
+          0.0581625,
+          0.05247455,
+          0.04787506,
+          0.04336896,
+          0.0431305
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18756,15 +21322,33 @@
         "abstained": false,
         "topScoreCosine": 0.8279493065793581,
         "rankedChunkIds": [
-          "msa_c1"
+          "msa_c1",
+          "msa_c4",
+          "msa_c2",
+          "soc_c3",
+          "msa_c5",
+          "msa_c6",
+          "soc_c4",
+          "release_c4",
+          "pac_c2",
+          "ticket_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06250763,
+          0.06165675,
+          0.06045627,
+          0.0604135,
+          0.05885536,
+          0.0582459,
+          0.05736285,
+          0.05670727
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18815,16 +21399,32 @@
         "topScoreCosine": 0.8597158099474043,
         "rankedChunkIds": [
           "msa_c3",
-          "msa_c2"
+          "msa_c2",
+          "support_table_c2",
+          "msa_c5",
+          "vpn_c4",
+          "msa_c4",
+          "soc_c3",
+          "sen_c6",
+          "nimbus_api_c3",
+          "nimbus_api_c5"
         ],
         "scores": [
           0.06557377,
-          0.06451613
+          0.06451613,
+          0.06225962,
+          0.06078644,
+          0.06065579,
+          0.059076,
+          0.05822097,
+          0.05776727,
+          0.0563604,
+          0.05610401
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 0.5,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18836,15 +21436,33 @@
         "abstained": false,
         "topScoreCosine": 0.8836799178680278,
         "rankedChunkIds": [
-          "msa_c4"
+          "msa_c4",
+          "msa_c1",
+          "soc_c4",
+          "soc_c3",
+          "ticket_c3",
+          "msa_c2",
+          "support_table_c2",
+          "pac_c2",
+          "benefits_c2",
+          "soc_c1"
         ],
         "scores": [
-          0.04918033
+          0.04918033,
+          0.0483871,
+          0.04663462,
+          0.04645191,
+          0.04592075,
+          0.04550427,
+          0.04526927,
+          0.04456964,
+          0.04267928,
+          0.04097136
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18856,15 +21474,33 @@
         "abstained": false,
         "topScoreCosine": 0.8490603636551887,
         "rankedChunkIds": [
-          "msa_c5"
+          "msa_c5",
+          "msa_c3",
+          "msa_c6",
+          "msa_c2",
+          "soc_c4",
+          "vpn_c4",
+          "msa_c4",
+          "pac_c6",
+          "ticket_c3",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06299603,
+          0.06226725,
+          0.06069665,
+          0.05950862,
+          0.05741063,
+          0.05737455,
+          0.05689753,
+          0.05604184
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18876,15 +21512,33 @@
         "abstained": false,
         "topScoreCosine": 0.8342787745332191,
         "rankedChunkIds": [
-          "sen_c2"
+          "sen_c2",
+          "sen_c1",
+          "vpn_c4",
+          "sen_c6",
+          "bench_table_c3",
+          "nimbus_api_c5",
+          "nimbus_api_c3",
+          "nimbus_api_c2",
+          "soc_c4",
+          "vpn_c2"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06375608,
+          0.06154575,
+          0.06061406,
+          0.05979325,
+          0.0561504,
+          0.0546981,
+          0.04355922,
+          0.04327122,
+          0.04257602
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18896,15 +21550,33 @@
         "abstained": false,
         "topScoreCosine": 0.8083545823928546,
         "rankedChunkIds": [
-          "sen_c3"
+          "sen_c3",
+          "sen_c5",
+          "sen_c2",
+          "sen_c4",
+          "sen_c6",
+          "sen_c1",
+          "pac_c4",
+          "pac_c6",
+          "nimbus_api_c5",
+          "bench_table_c2"
         ],
         "scores": [
-          0.06530936
+          0.06530936,
+          0.06426851,
+          0.0640041,
+          0.0625,
+          0.06130536,
+          0.06039353,
+          0.05840363,
+          0.05823904,
+          0.05569552,
+          0.05559439
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18916,15 +21588,33 @@
         "abstained": false,
         "topScoreCosine": 0.8584954099014755,
         "rankedChunkIds": [
-          "sen_c4"
+          "sen_c4",
+          "nimbus_api_c5",
+          "nimbus_api_c4",
+          "sen_c2",
+          "helios_c3",
+          "nimbus_api_c2",
+          "helios_c2",
+          "nimbus_api_c1",
+          "ticket_c1",
+          "nimbus_api_c3"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.0640121,
+          0.06133452,
+          0.06063391,
+          0.06037506,
+          0.05954086,
+          0.058922,
+          0.05786828,
+          0.05782264,
+          0.05720942
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -18936,15 +21626,33 @@
         "abstained": false,
         "topScoreCosine": 0.9069782322997508,
         "rankedChunkIds": [
-          "sen_c6"
+          "sen_c6",
+          "sen_c2",
+          "sen_c3",
+          "helios_c4",
+          "soc_c4",
+          "soc_c3",
+          "ticket_c2",
+          "ticket_c3",
+          "sen_c5",
+          "ticket_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06326768,
+          0.06020646,
+          0.05798153,
+          0.05750873,
+          0.0561504,
+          0.05541142,
+          0.05458027,
+          0.04643206,
+          0.04623879
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19036,14 +21744,24 @@
           "leave_c6",
           "leave_c2",
           "leave_c5",
-          "remote_c1"
+          "remote_c1",
+          "infosec_c5",
+          "remote_c2",
+          "invoice_c3",
+          "oncall_table_c1",
+          "remote_c4"
         ],
         "scores": [
           0.04891592,
           0.0448985,
           0.05746097,
           0.04251289,
-          0.04670793
+          0.04670793,
+          0.05963164,
+          0.05896946,
+          0.05769385,
+          0.05733716,
+          0.04767399
         ],
         "recallAt10": null,
         "reciprocalRank": null,
@@ -19250,10 +21968,28 @@
         "abstained": true,
         "topScoreCosine": 0.775841703776564,
         "rankedChunkIds": [
-          "release_c4"
+          "release_c4",
+          "vpn_c4",
+          "ticket_c1",
+          "benefits_c5",
+          "msa_c2",
+          "msa_c3",
+          "nimbus_api_c1",
+          "pac_c4",
+          "benefits_c1",
+          "support_table_c1"
         ],
         "scores": [
-          0.0641057
+          0.0641057,
+          0.06380302,
+          0.05970314,
+          0.05953925,
+          0.05898977,
+          0.05889622,
+          0.05888725,
+          0.05809605,
+          0.05804706,
+          0.05768849
         ],
         "recallAt10": null,
         "reciprocalRank": null,
@@ -19688,15 +22424,33 @@
         "abstained": false,
         "topScoreCosine": 0.9117627133570881,
         "rankedChunkIds": [
-          "infosec_c3"
+          "infosec_c3",
+          "ops_c6",
+          "infosec_c4",
+          "invoice_c2",
+          "ops_c7",
+          "infosec_c5",
+          "devflow_c1",
+          "gateway_c5",
+          "oncall_table_c3",
+          "remote_c1"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06374808,
+          0.06061302,
+          0.05977215,
+          0.05941413,
+          0.059375,
+          0.05777006,
+          0.05706289,
+          0.05426913
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19708,15 +22462,33 @@
         "abstained": false,
         "topScoreCosine": 0.8866768922512299,
         "rankedChunkIds": [
-          "infosec_c4"
+          "infosec_c4",
+          "ops_c4",
+          "remote_c4",
+          "ops_c6",
+          "infosec_c6",
+          "gateway_c5",
+          "infosec_c3",
+          "infosec_c1",
+          "devflow_c4",
+          "devflow_c1"
         ],
         "scores": [
-          0.22295082
+          0.22295082,
+          0.06325968,
+          0.06142017,
+          0.06110011,
+          0.05909029,
+          0.05677614,
+          0.04690555,
+          0.04478277,
+          0.04173516,
+          0.0413396
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19728,15 +22500,33 @@
         "abstained": false,
         "topScoreCosine": 0.8988827767977791,
         "rankedChunkIds": [
-          "invoice_c4"
+          "invoice_c4",
+          "invoice_c1",
+          "travel_c4",
+          "invoice_c3",
+          "procure_c4",
+          "travel_c5",
+          "remote_c2",
+          "infosec_c4",
+          "sla_table_c2",
+          "ops_c7"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06349206,
+          0.06225962,
+          0.05927552,
+          0.05911339,
+          0.05897502,
+          0.05868527,
+          0.05798956,
+          0.05739152
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19748,15 +22538,33 @@
         "abstained": false,
         "topScoreCosine": 0.9095289698106737,
         "rankedChunkIds": [
-          "invoice_c2"
+          "invoice_c2",
+          "invoice_c1",
+          "invoice_c3",
+          "invoice_c4",
+          "procure_c4",
+          "infosec_c3",
+          "devflow_c1",
+          "infosec_c6",
+          "ops_c6",
+          "devflow_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06353861,
+          0.06325968,
+          0.06227453,
+          0.06158851,
+          0.05888089,
+          0.05811973,
+          0.05798956,
+          0.05789553,
+          0.0544975
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19768,15 +22576,33 @@
         "abstained": false,
         "topScoreCosine": 0.8605738469899993,
         "rankedChunkIds": [
-          "ticket_c3"
+          "ticket_c3",
+          "ticket_c1",
+          "support_table_c3",
+          "ticket_c2",
+          "vpn_c3",
+          "vpn_c1",
+          "nimbus_api_c5",
+          "soc_c4",
+          "nimbus_api_c2",
+          "nimbus_api_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06228216,
+          0.06165675,
+          0.05967464,
+          0.05812971,
+          0.05574498,
+          0.05560922,
+          0.05437323,
+          0.0438444
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19788,15 +22614,33 @@
         "abstained": false,
         "topScoreCosine": 0.8510509359357975,
         "rankedChunkIds": [
-          "ticket_c1"
+          "ticket_c1",
+          "support_table_c3",
+          "soc_c1",
+          "ticket_c3",
+          "nimbus_api_c5",
+          "pac_c6",
+          "vpn_c1",
+          "bench_table_c2",
+          "support_table_c2",
+          "soc_c5"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06426011,
+          0.06374808,
+          0.06155999,
+          0.06092033,
+          0.05952164,
+          0.05950167,
+          0.05867166,
+          0.05602014,
+          0.05437854
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19808,15 +22652,33 @@
         "abstained": false,
         "topScoreCosine": 0.8494375983893988,
         "rankedChunkIds": [
-          "vpn_c3"
+          "vpn_c3",
+          "vpn_c1",
+          "vpn_c4",
+          "nimbus_api_c1",
+          "infosec_c2",
+          "ticket_c2",
+          "remote_c4",
+          "ticket_c3",
+          "helios_c4",
+          "soc_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06451613,
+          0.06277056,
+          0.05890152,
+          0.05804878,
+          0.05771239,
+          0.05530965,
+          0.04529533,
+          0.04437621,
+          0.0435904
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       },
@@ -19828,15 +22690,33 @@
         "abstained": false,
         "topScoreCosine": 0.8877707227172685,
         "rankedChunkIds": [
-          "vpn_c4"
+          "vpn_c4",
+          "soc_c4",
+          "vpn_c3",
+          "msa_c2",
+          "pac_c6",
+          "soc_c3",
+          "sen_c3",
+          "sen_c2",
+          "pac_c2",
+          "msa_c4"
         ],
         "scores": [
-          0.06557377
+          0.06557377,
+          0.06301166,
+          0.06007094,
+          0.05816649,
+          0.05810764,
+          0.05690933,
+          0.0446654,
+          0.04393878,
+          0.04352453,
+          0.04352014
         ],
         "recallAt10": 1,
         "reciprocalRank": 1,
         "ndcgAt10": 1,
-        "citationPrecisionAt5": 1,
+        "citationPrecisionAt5": 0.2,
         "crossAclLeaks": [],
         "forbiddenHits": []
       }

@@ -3,6 +3,7 @@ import { hybridSearch } from "@/lib/rag/hybrid-search";
 import { MemoryVectorStore } from "@/lib/rag/vector-index-memory";
 import { search as vectorSearch } from "@/lib/rag/vector-index";
 import type { RetrievedChunk } from "@/lib/rag/types";
+import { applyRerankIndices } from "@/lib/rag/reranker";
 import { graphRankChunks } from "@/lib/knowledge-graph/graph-rag";
 import { indexDocGraph, resetGraphStore } from "@/lib/knowledge-graph/store";
 import { visibleDocIdsFor, buildChunkIndex } from "./acl";
@@ -28,7 +29,7 @@ export const GROUP_DESCRIPTIONS: Record<GroupId, string> = {
   hybrid_rewrite:
     "Hybrid RRF + LLM query rewrite: [original + LLM rewrites] each run hybridSearch with topK=candidateK=20, fused by cross-query RRF k=60 (repo multiQueryRetrieve formula, pool=20), sliced to topK=10",
   hybrid_rerank:
-    "Hybrid + rewrite + LLM rerank: candidate pool=20 from hybrid_rewrite, reordered by recorded LLM reranker order (repo reranker.ts prompt/parser/drop-omitted semantics, tail NOT appended), topK=10",
+    "Hybrid + rewrite + LLM rerank: candidate pool=20 from hybrid_rewrite, reordered by recorded LLM reranker order with omitted candidates appended in original order (repo applyRerankIndices semantics), topK=10",
   graph_off:
     "GraphRAG OFF control arm: identical base full pipeline (hybrid + rewrite + LLM rerank over pool=20 -> topK=10), matching answer-pipeline.ts with kb.settings.graphRag !== true",
   graph_on:
@@ -158,14 +159,14 @@ export async function getMultiQueryPool(
     .slice(0, candidateK);
 }
 
-/** Applies recorded LLM reranker output with reranker.ts mapping/slicing semantics (omitted candidates dropped). */
+/**
+ * Applies recorded LLM reranker output with exact reranker.ts mapping/slicing semantics
+ * (shared applyRerankIndices: LLM valid indices first + omitted pool tail appended in
+ * original order; pool.length <= topK or empty order returns original-order slice).
+ */
 export function applyRerankFixture(pool: readonly RetrievedChunk[], orderedIndices: readonly number[], topK: number): RetrievedChunk[] {
   if (pool.length <= topK) return pool.slice(0, topK);
-  if (orderedIndices.length === 0) return pool.slice(0, topK);
-  return orderedIndices
-    .map((idx) => pool[idx])
-    .filter((c): c is RetrievedChunk => c !== undefined)
-    .slice(0, topK);
+  return applyRerankIndices(pool, orderedIndices, topK);
 }
 
 /** Candidate pool passed to the LLM reranker (mirrors retrieve() safeCandidates). */

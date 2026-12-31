@@ -90,7 +90,7 @@ describe("rerank cache isolation", () => {
         async (steps) => {
           rerankTest.clearCache();
           mocks.chatComplete.mockClear();
-          mocks.chatComplete.mockResolvedValue("1,0,2");
+          mocks.chatComplete.mockResolvedValue("[1,0,2]");
           const seen = new Set<string>();
 
           for (const [model, query, idxs] of steps) {
