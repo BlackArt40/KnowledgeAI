@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "vue-tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:visual": "VISUAL_REGRESSION=1 playwright test e2e/visual.spec.ts"
   },
@@ -31,6 +31,7 @@
     "@types/d3-force": "^3.0.10",
     "@types/markdown-it": "^14",
     "@types/node": "^24",
+    "@vitest/coverage-v8": "^4.1.12",
     "@vitejs/plugin-vue": "^6.1.1",
     "@vue/test-utils": "^2.6.0",
     "eslint": "^9",
