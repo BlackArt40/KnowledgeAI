@@ -80,7 +80,9 @@ const KbDetailSchema = z.object({
 });
 export type KbDetail = z.infer<typeof KbDetailSchema>;
 
-export const KbListResponseSchema = z.object({ kbs: z.array(KbListItemSchema).optional() });
+// GET /api/knowledge-base 始终返回 `{ kbs: [...] }`（路由不存在省略 kbs 的分支），
+// 因此 kbs 必填；前端 fetchKbs 的 `d.kbs ?? []` 依然兼容。
+export const KbListResponseSchema = z.object({ kbs: z.array(KbListItemSchema) });
 export const KbCreateResponseSchema = z.object({ kb: KbSchema });
 export const KbDetailResponseSchema = KbDetailSchema;
 export const KbDocUploadResponseSchema = z.object({

@@ -61,6 +61,7 @@ describe("kb response schemas", () => {
 
   it("rejects malformed kb payloads (renamed / missing fields surface at runtime)", () => {
     expect(() => KbListResponseSchema.parse({ kbs: [{ id: 1 }] })).toThrow();
+    expect(() => KbListResponseSchema.parse({})).toThrow();
   });
 });
 
