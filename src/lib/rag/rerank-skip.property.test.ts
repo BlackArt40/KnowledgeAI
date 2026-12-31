@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   isLLMEnabled: vi.fn(async () => true),
   // 覆盖 property 的 n 上界（12）：parseIndexList 会过滤越界索引，
   // 给足索引才能让「结果长度 == min(n, topK)」在该属性下可断言
-  chatComplete: vi.fn(async () => "0,1,2,3,4,5,6,7,8,9,10,11"),
+  chatComplete: vi.fn(async () => "[0,1,2,3,4,5,6,7,8,9,10,11]"),
   llmLabel: vi.fn(async () => "prop-model"),
 }));
 

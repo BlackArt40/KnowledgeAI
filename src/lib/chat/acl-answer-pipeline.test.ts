@@ -10,7 +10,7 @@ import type { RequestUser } from "@/lib/auth/guard";
 const llm = vi.hoisted(() => ({
   chatComplete: vi.fn(async (messages: Array<{ role: string; content: string }>) => {
     const sys = messages[0]?.content ?? "";
-    if (sys.includes("relevance ranking expert")) return "0,1,2,3,4";
+    if (sys.includes("relevance ranking expert")) return "[0,1,2,3,4]";
     return "追问问题一：公开流程是什么？\n追问问题二：需要哪些材料？";
   }),
   chatStream: vi.fn(async function* (_messages: unknown) {

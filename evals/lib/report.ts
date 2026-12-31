@@ -60,7 +60,7 @@ export function renderMarkdownReport(latest: LatestResult): string {
   }
   lines.push("");
   lines.push(
-    "\\* `Citation Precision@5`（JSON 字段 `citationSupportRate`）定义为有答案项上 `|top5 ∩ GT| / min(5, |ranked|)` 的均值（分母是实际返回条数而非固定补满 5）：衡量返回前 5 条上下文中标注为支撑文档的比例，**不是 NLI 忠实度**。注意 `hybrid_rerank`/`graph_*` 严格复刻仓库 `reranker.ts` 丢弃 LLM 未列出候选的行为（平均返回约 4.2 条而非 10 条），分母变小会抬高该比值，因此必须与「平均返回条数」列一起解读。"
+    "\\* `Citation Precision@5`（JSON 字段 `citationSupportRate`）定义为有答案项上 `|top5 ∩ GT| / min(5, |ranked|)` 的均值（分母是实际返回条数而非固定补满 5）：衡量返回前 5 条上下文中标注为支撑文档的比例，**不是 NLI 忠实度**。自 P1-6b 起，离线 `applyRerankFixture` 与 `reranker.ts` 一致地把 LLM 未列出的候选按原相对顺序补尾（候选池 20 → topK=10），`hybrid_rerank`/`graph_*` 平均返回条数由旧版的 4.20 条恢复为 9.92 条，`citationSupportRate` 也由小分母虚高（0.8349）回落为与 `hybrid_rewrite` 相同的真实 top-5 精度（0.2115）：回放 fixture 中 49/84 条 LLM 响应只列了 `[0]`，补尾后前 5 条即原池前 5 条（`[0]` 仍在首位，MRR 保持 1.0000）。另：生成端的 claim-evidence 词面支持度校验在 `generator.ts` 内完成，不在本离线检索指标中计量。"
   );
   lines.push("");
 
@@ -99,6 +99,7 @@ export function renderMarkdownReport(latest: LatestResult): string {
   } else {
     const a = liveGeneration.aggregate;
     lines.push(`- 录制时间（真实运行）：\`${liveGeneration.measuredAt}\`；模型：\`${liveGeneration.model}\`；网关主机：\`${liveGeneration.baseUrlHost}\``);
+    lines.push("- **归档时效说明**：本 `liveGeneration` 归档录制于 P1-6b（重排补尾、`RAG_CONTEXT_TOKEN_BUDGET` 预算组装、`RAG_MIN_RELEVANCE_SCORE` 拒答、claim-evidence 引用校验与边界隔离）之前，未在本次改动后重新跑真实在线生成；上述 TTFT/拒答/canary 数据反映的是改动前生成行为，离线重算不会刷新它。");
     lines.push(`- 上下文来源组：\`${liveGeneration.groupUsed}\` top-${5}；\`maxOutputTokens=${liveGeneration.maxOutputTokens}\`（含推理 token 余量）`);
     lines.push(`- 调用成功数：${a.successCount}/${a.requestedCalls}`);
     lines.push(`- 真实 TTFT（请求发出 → 首个正文 text delta）：p50 = **${a.ttftP50Ms === null ? "null" : `${Math.round(a.ttftP50Ms)} ms`}**，p95 = **${a.ttftP95Ms === null ? "null" : `${Math.round(a.ttftP95Ms)} ms`}**（不是检索延迟，也不是完整响应时间）`);
@@ -142,7 +143,7 @@ export function renderMarkdownReport(latest: LatestResult): string {
   lines.push("");
   lines.push("1. **合成语料来源**：30 篇文档全部为评测专门编写的合成企业制度/技术文档（非生产数据）；其中 3 篇英文 PDF 由脚本生成 PDF 二进制后经仓库真实 `parseDocument`（pdfjs-dist）解析切片，其余为 Markdown 风格文本块。英文 PDF 因 PDF Type1 Helvetica 字体仅支持 WinAnsi/Latin 而使用英文编写。");
   lines.push("2. **标注粒度**：GT 为人工编写的支撑 chunk 集合（部分问题有 2 个 GT），同一事实在其他改写段落出现但未被列入 GT 时会被计为未命中，可能低估真实可用性。");
-  lines.push("3. **改写与重排的离线复现**：`hybrid_rewrite`/`hybrid_rerank`/`graph_*` 使用真实 LLM 一次性生成并提交的 JSON 回放，离线运行零网络；不同 LLM 或新查询需要重新录制 fixture。重排严格复刻 `reranker.ts` 行为：LLM 未列出的候选会被丢弃（不追加到尾部），候选不足 topK 时全部保留。");
+  lines.push("3. **改写与重排的离线复现**：`hybrid_rewrite`/`hybrid_rerank`/`graph_*` 使用真实 LLM 一次性生成并提交的 JSON 回放（fixture 的 `orderedIndices` 录制于 P1-6b 之前的逗号分隔提示词，本次未重录），离线运行零网络；不同 LLM 或新查询需要重新录制 fixture。重排映射与 `reranker.ts` 的 `applyRerankIndices` 完全一致：有效索引去重排序在前，LLM 未列出的候选按原相对顺序补尾至 topK，候选不足 topK 时保留原序切片。");
   lines.push("4. **GraphRAG 回放方式**：离线使用仓库真实 `extractEntities`/`extractRelations`（正则离线实体抽取）+ `indexDocGraph` 建图、`graphRankChunks` 重排。线上 `answer-pipeline.ts` 也是只对已截断的 topK 结果重排，因此不扩展召回候选池。");
   lines.push("5. **Abstention 规则**：离线 abstention 用 query 向量与 top-1 返回 chunk 向量的余弦相似度阈值（仅在 dev split 上选阈值，在 test split 上报告），与真实 LLM 拒答行为不同；真实 LLM 拒答表现单独由 `liveGeneration` 测量。");
   lines.push("6. **向量来源**：E5 向量为开源预训练 `intfloat/multilingual-e5-base`（768 维）经本地 ONNX 推理生成，非 OpenAI 云端 API 向量；`passage: `/`query: ` 前缀已按 E5 模型要求添加。");

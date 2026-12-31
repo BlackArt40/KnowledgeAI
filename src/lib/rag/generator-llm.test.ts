@@ -56,12 +56,16 @@ describe("generateAsync with LLM", () => {
     expect(out.text).toContain("未在当前知识库中检索到相关内容");
   });
 
-  it("ignores out-of-range and duplicate citation markers", async () => {
-    vi.mocked(chatComplete).mockResolvedValue("见 [0] 与 [9] 与 [1][1] 与 [2]");
-    const out = await generateAsync("问题", [chunk("d1", "来源一"), chunk("d2", "来源二")]);
+  it("strips out-of-range citation markers, dedupes citations, and keeps supported markers", async () => {
+    vi.mocked(chatComplete).mockResolvedValue("来源一与来源二均提及：见 [0] 与 [9] 与 [1][1] 与 [2]");
+    const out = await generateAsync("问题", [chunk("d1", "来源一内容"), chunk("d2", "来源二内容")]);
 
     expect(out.citations.map((c) => c.n)).toEqual([1, 2]);
     expect(out.citations.map((c) => c.docId)).toEqual(["d1", "d2"]);
+    expect(out.text).not.toContain("[0]");
+    expect(out.text).not.toContain("[9]");
+    expect(out.text).toContain("[1]");
+    expect(out.text).toContain("[2]");
   });
 
   it("attaches uploaded images to the last user message", async () => {
@@ -76,16 +80,21 @@ describe("generateAsync with LLM", () => {
 });
 
 describe("generateStream with LLM", () => {
-  it("yields token events and returns citations", async () => {
+  it("yields token events and returns verified citations matching streamed text", async () => {
     const events: string[] = [];
-    let result;
-    const gen = generateStream("q", [chunk("d1", "来源一内容")]);
-    for await (const ev of gen) {
-      if (ev.type === "token") events.push(ev.text ?? "");
-      else result = ev;
+    let result: { text: string; citations: { n: number }[] } | undefined;
+    const gen = generateStream("q", [chunk("d1", "这是流式回答的来源内容。")]);
+    for (;;) {
+      const next = await gen.next();
+      if (next.done) {
+        result = next.value;
+        break;
+      }
+      if (next.value.type === "token") events.push(next.value.text ?? "");
     }
     expect(events.join("")).toBe("这是流式回答[1]");
-    expect(result).toBeUndefined();
+    expect(result?.text).toBe("这是流式回答[1]");
+    expect(result?.citations.map((c) => c.n)).toEqual([1]);
   });
 
   it("yields the friendly message for no chunks", async () => {

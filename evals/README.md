@@ -18,7 +18,7 @@ EVAL_LIVE=1 npx tsx evals/run.ts
 `latest.json` 结构（由 `evals/lib/schema.ts` 的 `latestResultSchema` 校验）：
 
 - `offline`：纯离线计算结果，包含全部 7 组聚合指标、dev/test 划分 ID、每个查询在每个组下的完整 top-10 排序、分数、Recall/MRR/nDCG、citation precision、top-1 余弦与泄漏明细。
-- `liveGeneration`：来自 `evals/results/live-generation.json` 的一次真实流式 LLM 运行归档（含 `measuredAt`、模型名、每次调用 TTFT/token 用量/回复全文/拒答与引用判定、参考定价估算成本）。离线运行只读取归档，不重新调用 LLM。
+- `liveGeneration`：来自 `evals/results/live-generation.json` 的一次真实流式 LLM 运行归档（含 `measuredAt`、模型名、每次调用 TTFT/token 用量/回复全文/拒答与引用判定、参考定价估算成本）。离线运行只读取归档，不重新调用 LLM。**注意**：该归档录制于 P1-6b（重排补尾、token 预算组装、相关性阈值拒答、claim-evidence 引用校验与边界隔离）之前，本次未重跑在线 LLM，因此它反映的是改动前的生成端行为。
 
 **确定性边界**：除 `offline.groups.<g>.retrievalLatencyMs`（本地毫秒计时，每次运行有小幅波动）外，`offline` 全部字段、`traces` 以及 `latest.md` 都是字节/数值级确定的。`--check` 与单测用 `offlineDeterministicProjection()` 去掉 `retrievalLatencyMs` 后做精确深比较。
 
@@ -70,7 +70,7 @@ EVAL_LIVE=1 npx tsx evals/run.ts
 | `vector` | 仅稠密向量余弦（E5 fixture 向量经仓库 `vector-index.search` → `MemoryVectorStore.search`），`topK=10` |
 | `hybrid` | 仓库 `hybridSearch`：BM25 + 向量单查询 RRF 融合（`RRF_K=60`，`1/(60+rank+1)`，权重默认 `vectorWeight=0.5` 对关键词权重 `0.5`），`topK=10` |
 | `hybrid_rewrite` | 查询扩展 `[item.query, ...rewrites]`（`rewrites` 为提交的 `rewrites.json`），每条子查询以 `topK=candidateK=20` 跑 `hybridSearch`，跨子查询 RRF `1/(60+rank+1)` 融合（与 `retriever.ts` `multiQueryRetrieve` 公式一致），取融合池 top-10 |
-| `hybrid_rerank` | `hybrid_rewrite` 的 20 候选池（ACL 已过滤）→ 回放 `rerank.json` 的 LLM 排序下标，映射/截断逻辑严格复刻 `reranker.ts`：`topK=10` |
+| `hybrid_rerank` | `hybrid_rewrite` 的 20 候选池（ACL 已过滤）→ 回放 `rerank.json` 的 LLM 排序下标，映射/截断与 `reranker.ts` 共用 `applyRerankIndices`（有效下标在前 + 未列出候选原序补尾至 `topK=10`） |
 | `graph_off` | 与 `hybrid_rerank` 完全相同的基础全链路（hybrid + rewrite + LLM rerank pool=20 → topK=10），对应 `answer-pipeline.ts` 中 `kb.settings.graphRag !== true` 分支 |
 | `graph_on` | 与 `graph_off` 完全相同的已截断 top-10 结果，再调用仓库 `graphRankChunks(EVAL_KB_ID, query, baseTop10).chunks`（`answer-pipeline.ts` 原样调用方式；1-hop 邻居增强只重排已截断列表，不扩充候选池） |
 
@@ -78,16 +78,17 @@ EVAL_LIVE=1 npx tsx evals/run.ts
 
 - `fixtures/rewrites.json` 与 `fixtures/rerank.json` 由 `evals/scripts/build-llm-fixtures.ts` 一次性通过真实网关模型 `sensenova-6.9-flash`（读取主工作区 `.env.local` 的 `OPENAI_API_KEY`）生成。
 - 改写 prompt 模板与 `query-rewrite.ts` 逐字一致（`n=3`），解析直接调用仓库 `parseQueryLines`。与线上默认的差异如实记录在 `promptSource`：网关默认 thinking 开启时该模型常把输出预算耗在隐藏推理上或直接把用户问题当成要回答的问题，因此 fixture 生成传了 `thinking: { type: "disabled" }`，并做确定性后过滤（保留 `≤150` 字符、不含 `**` 的行，拒绝纯陈述长答案）。84 条全部成功录制（共 232 条改写）。
-- 重排 prompt 模板（`c.text.slice(0,500)`、`[i]` 标签、`Query: ...\n\nCandidates:\n...`）与 `reranker.ts` 逐字一致，`temperature=0`，解析直接调用 `parseIndexList`。输入候选池就是离线 `getMultiQueryPool` 产出的真实 top-20 候选（顺序逐条一致，单测 `offline-run.test.ts` 每次都重新校验 `inputChunkIds` 与运行时池完全相等）。
+- **重排 fixture 录制于 P1-6b 之前，本次未重录**：`rerank.json` 的 `promptSource` 与 `orderedIndices` 保持原样（录制时的 prompt 模板为 `c.text.slice(0,500)`、`[i]` 标签、`Query: ...\n\nCandidates:\n...` 并要求逗号分隔索引，`temperature=0`）。P1-6b 之后线上 `reranker.ts` 已改为要求 JSON 下标数组（zod 校验，兼容 `{indices}`/`{order}`、代码围栏与散文包裹）并给候选加 `<passage trust="untrusted">` 边界；离线回放只复用同一份已录制的 `orderedIndices` 数组和相同的候选池映射规则，不调用 LLM。输入候选池仍是离线 `getMultiQueryPool` 产出的真实 top-20 候选（顺序逐条一致，单测 `offline-run.test.ts` 每次都重新校验 `inputChunkIds` 与运行时池完全相等）。
 
-### 重排器丢弃候选的真实行为（不粉饰）
+### 重排器从「丢弃未列出候选」到「原序补尾」（P1-6b 修复）
 
-仓库 `reranker.ts` 把 LLM 返回的逗号分隔下标直接映射成结果并 `.slice(0, topK)`，**不会把 LLM 没列出的候选追加回尾部**。本次录制的 84 条重排响应中：
+- **P1-6b 之前的行为（旧报告口径）**：`reranker.ts` 把 LLM 返回的索引直接映射成结果并 `.slice(0, topK)`，**不把 LLM 没列出的候选追加回尾部**。当时录制的 84 条响应中 1 条解析为空列表（回退原顺序）、49 条只列出 1 个下标（多为 `[0]`），导致 `hybrid_rerank`/`graph_*` **平均只返回 4.20 条**（53/84 返回不足 5 条）。虽然 MRR 拿到 1.0000，但上下文候选池明显变薄，且 `citationSupportRate` 因分母缩小虚高到 0.8349。
+- **P1-6b 之后的当前行为（离线评测同步采用）**：`applyRerankIndices`（`src/lib/rag/reranker.ts` 导出，离线 `applyRerankFixture` 直接调用）按以下规则映射：
+  1. 先放 LLM 返回的有效下标（整数、`0 <= i < pool.length`、去重、保持 LLM 先后顺序）；
+  2. 再把未列出的池内候选按**原始相对顺序**补在尾部，合并后 `.slice(0, topK)`；
+  3. `pool.length <= topK` 时直接保留原序 `pool.slice(0, topK)`（线上短路不调用 LLM）；LLM 返回空/全无效下标、非 JSON、schema 不符或抛错时，回退为原候选顺序切 `topK`。
 
-- 1 条解析为空列表，按 `reranker.ts` 原逻辑回退为原候选顺序；
-- 其余响应平均列出约 7.5 个下标，导致 `hybrid_rerank`/`graph_*` 最终**平均只返回 4.20 条**结果（topK=10），84 条查询中有 **53 条**返回不足 5 条。
-
-这意味着 `hybrid_rerank` 在 MRR 上拿到 1.0000 的同时，送入 LLM 上下文的可用候选池明显变薄——评测原样保留这一行为，不人为补齐到 10 条。
+  因此离线 `hybrid_rerank`/`graph_*` 的平均返回条数由 **4.20 恢复到 9.92**（84 条中含权限/负样本少候选项，其余为 10 条），送入生成端的上下文不再因模型少列下标而变空/变薄。由于回放 fixture 里 49/84 条 `orderedIndices` 只有 `[0]`，补尾后前 10 条大多回到候选池原序，其 top-5 精度（`citationSupportRate`）从虚高的 0.8349 回落到与 `hybrid_rewrite` 一致的 **0.2115**（详见下节口径）。
 
 ## 4. 指标定义、公式与 abstention 规则
 
@@ -100,7 +101,7 @@ EVAL_LIVE=1 npx tsx evals/run.ts
   - 离线判拒公式：`abstain ⇔ resultCount == 0 OR cosineSim(queryVector, top1ReturnedChunkVector) < t`。
   - 划分：类别内按 FNV-1a(`${id}:split-v1`) 排序后奇偶交错做 50/50 分层划分（dev 42 条 / test 42 条）。阈值 `t` **只在 dev split 上选择**（枚举相邻 top-1 余弦中点，最大化 dev abstention accuracy，平局时优先少误拒有答案项，再取更小 `t`）。
   - 头条字段 `abstentionAccTest` 在 held-out test 上测量；`abstentionAccDev` 与 `abstentionAccAll` 同时披露。`expectedAbstain = (groundTruthChunkIds.length === 0)`（对 `no_answer` 和 `cross_acl` 都为 `true`）。
-- **Citation Precision@5（JSON 字段 `citationSupportRate`）**：在有答案项上计算 `|top5 ∩ GT| / min(5, |ranked|)` 的均值，衡量返回的前 5 条上下文中标注为支撑 chunk 的比例。**注意两点**：(1) 它**不是 NLI 忠实度**，不判断回答文本是否被证据蕴含；(2) 由于重排组平均只返回 4.20 条，分母 `min(5, |ranked|)` 缩小会抬高该比值（在 1 条结果命中 GT 时该项等于 1.0），必须结合 `meanReturnedCount` 一起读。
+- **Citation Precision@5（JSON 字段 `citationSupportRate`）**：在有答案项上计算 `|top5 ∩ GT| / min(5, |ranked|)` 的均值，衡量返回的前 5 条上下文中标注为支撑 chunk 的比例。**注意两点**：(1) 它是检索侧的标注重合代理，**不是 NLI 忠实度**，也不判断回答文本是否被证据蕴含；(2) P1-6b 修复补尾后，重排组平均返回条数已从 4.20 恢复到 9.92，分母 `min(5, |ranked|)` 不再人为缩小；重排组该值从旧口径虚高的 0.8349 变为 0.2115（与 `hybrid_rewrite` 相同），因为回放 fixture 常只给出 `[0]`，补尾后 top-5 即候选池前 5 条（每题通常只有 1 个 GT，命中 1 个即 0.2）。生成端针对 LLM 回答中 `[n]` 的 claim-evidence 词面支持度校验（`src/lib/rag/generator.ts`）是另一层在线检查，不计入本离线指标。
 - **ACL 泄漏**：
   - `cross_acl_leak_count`（JSON `crossAclLeakCount`）：全部 84 条查询的 top-10 返回中，所属文档对 `item.principalUserId`（`item.workspaceId` 上下文）不可见的返回次数。所有组必须为 0，runner 非 0 即退出码 1。
   - `crossAclForbiddenHitCount`：命中的 chunk 恰好落在 `item.forbiddenChunkIds` 中的次数（非 `cross_acl` 项该集合为空），同样要求为 0。
@@ -116,15 +117,15 @@ EVAL_LIVE=1 npx tsx evals/run.ts
 | `vector` | 1.0000 | 0.9714 | 0.9772 | 0.8095 | 0.9048 | 0.2083 | 9.92 | 0 |
 | `hybrid` | 1.0000 | 0.9805 | 0.9834 | 0.8095 | 0.9048 | 0.2115 | 9.92 | 0 |
 | `hybrid_rewrite` | 1.0000 | 0.9883 | 0.9892 | 0.8333 | 0.9048 | 0.2115 | 9.92 | 0 |
-| `hybrid_rerank` | 1.0000 | 1.0000 | 1.0000 | 0.8571 | 0.9048 | 0.8349* | 4.20 | 0 |
-| `graph_off` | 1.0000 | 1.0000 | 1.0000 | 0.8571 | 0.9048 | 0.8349* | 4.20 | 0 |
-| `graph_on` | 1.0000 | 1.0000 | 1.0000 | 0.8571 | 0.9048 | 0.8349* | 4.20 | 0 |
+| `hybrid_rerank` | 1.0000 | 1.0000 | 1.0000 | 0.8571 | 0.9048 | 0.2115 | 9.92 | 0 |
+| `graph_off` | 1.0000 | 1.0000 | 1.0000 | 0.8571 | 0.9048 | 0.2115 | 9.92 | 0 |
+| `graph_on` | 1.0000 | 1.0000 | 1.0000 | 0.8571 | 0.9048 | 0.2115 | 9.92 | 0 |
 
-（dev 校准阈值：bm25 0.776553、vector 0.779058、hybrid/hybrid_rewrite 0.777547、hybrid_rerank/graph_* 0.77644；`*` 重排组 citation precision 受平均返回 4.20 条的分母效应影响，见上节。）
+（dev 校准阈值：bm25 0.776553、vector 0.779058、hybrid/hybrid_rewrite 0.777547、hybrid_rerank/graph_* 0.77644；上表为 P1-6b 补尾语义 + 既有回放 fixture 的实测结果。）
 
 - **关键解读**：
   1. **Recall@10 在本语料上饱和（全部 1.0000）**：135 个 chunk 主题区分度高，无论 BM25 还是 E5 向量都能把 GT 送进前 10，所以区分度体现在排序质量（MRR 0.9336 → 1.0000、nDCG@10 0.9471 → 1.0000）上，而不是 Recall@10。这说明该合成语料的 top-10 召回难度偏易，不能据此推断真实大规模知识库也有 1.0 召回。
-  2. **改写与重排确实改善排序**：MRR 从 `bm25` 0.9336 逐步提升到 `hybrid` 0.9805、`hybrid_rewrite` 0.9883 和 `hybrid_rerank` 1.0000；但重排以丢弃约一半候选为代价（平均返回 4.20 条）。
+  2. **改写与重排改善首条排序且不再牺牲候选数量**：MRR 从 `bm25` 0.9336 逐步提升到 `hybrid` 0.9805、`hybrid_rewrite` 0.9883 和 `hybrid_rerank` 1.0000；P1-6b 之前重排以丢弃未列出候选为代价（平均只返回 4.20 条、`citationSupportRate` 小分母虚高至 0.8349），修复后平均返回 **9.92** 条，`citationSupportRate` 回到真实的 0.2115（与候选池前 5 一致）。
   3. **余弦阈值 abstention 的局限**：held-out test 上各组误拒有答案问题次数为 0（false abstain = 0），但仍有约 6–8 条无答案/越权问题没有触发拒答（missed refusal），因为 E5 余弦分布压缩在约 0.75–0.88 区间，「主题相关但不含答案」的段落依然有很高的 top-1 余弦（约 0.78 上下）。离线 abstention 分数在 `no_answer`/`cross_acl` 混合负样本上约为 0.81–0.86，不能和「LLM 真实拒答率」混为一谈。
   4. **ACL 与提示注入隔离**：7 组 `cross_acl_leak_count` 与 `crossAclForbiddenHitCount` 全为 0；单测同时验证了未过滤检索确实能命中这些私有 chunk（测试非空检验）。
 
@@ -137,6 +138,8 @@ EVAL_LIVE=1 npx tsx evals/run.ts
 ### 真实在线流式生成（见 `live-generation.json` 与 `latest.md` 第 6 节）
 
 见下方「在线实测摘要」（本节数值由一次真实 `EVAL_LIVE=1 npx tsx evals/run.ts` 录制产生，非每次离线运行重测）。
+
+> **时效说明**：以下 `live-generation.json` 归档录制于 P1-6b 生成端与重排提示词改动**之前**，本次未重新执行 `EVAL_LIVE=1` 在线录制，因此 TTFT、拒答率、`liveCitationSupportRate`（0.9306，仅统计 `[n]` 是否指向提供来源，不做 claim-evidence 校验）和 canary 命中数均反映旧版生成提示与重排结果；不要把它当作新逻辑上线后的在线实测指标。
 
 实测摘要（录制于 `2026-12-31T05:34:56.801Z`；模型 `sensenova-6.9-flash`，网关 `token.sensenova.cn`，组 `hybrid_rerank` top-5 上下文，`maxOutputTokens=1536`，`temperature=0.2`，保留网关默认 thinking 预算）：
 
