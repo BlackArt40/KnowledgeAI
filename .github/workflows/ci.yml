@@ -592,7 +592,8 @@ jobs:
             return body;
           }
 
-          // 1. Wait for web liveness (proxy ensureHydrated / health short-circuit).
+          // 1. Wait for web liveness, then readiness (P1-2: DB mode /api/* returns
+          // 503 + Retry-After until background hydration reaches status=ready).
           const healthDeadline = Date.now() + 120_000;
           for (;;) {
             try {
@@ -602,7 +603,21 @@ jobs:
             if (Date.now() > healthDeadline) throw new Error("web /api/health not ready within 120s");
             await sleep(2000);
           }
-          console.log("[p01] web is healthy at", BASE_URL);
+          console.log("[p01] web is live at", BASE_URL);
+          const hydrationDeadline = Date.now() + 120_000;
+          for (;;) {
+            let state = "unreachable";
+            try {
+              const r = await req("/api/health/ready", { signal: AbortSignal.timeout(5_000) });
+              if (r.ok) break;
+              const body = await r.json().catch(() => ({}));
+              state = body.hydration ? `hydration=${body.hydration.state}` : `status=${r.status}`;
+            } catch {}
+            if (Date.now() > hydrationDeadline) throw new Error(`web /api/health/ready not ready within 120s (last=${state})`);
+            console.log(`[p01] waiting for readiness (${state})...`);
+            await sleep(2000);
+          }
+          console.log("[p01] web is ready at", BASE_URL);
 
           // 2. Register a fresh tenant user.
           const auth = await reqJson("/api/auth/register", {

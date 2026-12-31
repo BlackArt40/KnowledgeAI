@@ -1,7 +1,8 @@
-// Default tenant bootstrap (loaded in BOTH demo and DB modes).
+// Demo-only default tenant seed (never loaded implicitly by an empty store).
 //
-// `ws_default` is the fallback tenant required before DB hydration completes;
-// hydrateWorkspace merges persisted Workspace rows over this baseline.
+// `createEmptyWorkspaceStore()` is now genuinely empty; `src/lib/workspace/store.ts`
+// inserts this row only when `isDbEnabled()` is false (demo mode). DB mode relies
+// on persisted Workspace rows (and explicit registration `ensurePersonalWorkspace`).
 import type { Workspace } from "@/lib/workspace/store";
 
 export function createDefaultWorkspace(): Workspace {

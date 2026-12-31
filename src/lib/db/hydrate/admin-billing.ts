@@ -11,6 +11,7 @@
 
 import { getDb } from "../prisma";
 import { log } from "@/lib/observability/log";
+import { fetchAllByKeyset } from "./paginate";
 
 
 // Coalesce concurrent first-request calls (the proxy fires
@@ -32,22 +33,27 @@ export async function hydrateInviteReservations(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
   try {
-    const rows = await db.teamInviteReservation.findMany({
-      where: { expiresAt: { gt: new Date() } },
-    });
+    const where = { expiresAt: { gt: new Date() } };
     // 拆环：动态 import 领域 store（db 不再静态依赖领域 store）。
     const { hydrateInviteReservation } = await import("@/lib/team/invite-seats");
-    for (const row of rows) {
-      hydrateInviteReservation({
-        workspaceId: row.workspaceId,
-        email: row.email,
-        role: row.role.toLowerCase(),
-        expiresAt: row.expiresAt.getTime(),
-      });
-    }
-    return rows.length;
+    return await fetchAllByKeyset(
+      (args) => db.teamInviteReservation.findMany(args as Parameters<typeof db.teamInviteReservation.findMany>[0]),
+      {
+        where,
+        onBatch: (rows) => {
+          for (const row of rows) {
+            hydrateInviteReservation({
+              workspaceId: row.workspaceId,
+              email: row.email,
+              role: row.role.toLowerCase(),
+              expiresAt: row.expiresAt.getTime(),
+            });
+          }
+        },
+      }
+    );
   } catch (err) {
     log.error({ err }, "[db] hydrateInviteReservations error");
-    return 0;
+    throw err;
   }
 }

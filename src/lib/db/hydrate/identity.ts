@@ -17,6 +17,7 @@ import { decryptFromString } from "@/lib/crypto";
 import type { SecurityState } from "@/lib/security/types";
 import type { User, UserSecurity, KnowledgeBase, KbDocument, AgentTask } from "@prisma/client";
 import { getGlobalSlot } from "../global-slot";
+import { fetchAllByKeyset } from "./paginate";
 
 interface UserStoreSlot {
   users: Map<string, unknown>;
@@ -50,9 +51,15 @@ export async function hydrateSecurityStates(): Promise<number> {
   // 拆环：db 层不静态依赖领域 store（否则 store → db/persist 的回边成环）。
   // 水合只在 boot 期跑一次，动态 import 与 hydrateFromDb 里 kb/rag 同模式。
   const { hydrateSecurityState } = await import("@/lib/security/store");
-  const rows = await db.userSecurity.findMany({});
-  for (const row of rows) hydrateSecurityRow(row, hydrateSecurityState);
-  return rows.length;
+  return fetchAllByKeyset(
+    (args) => db.userSecurity.findMany(args as Parameters<typeof db.userSecurity.findMany>[0]),
+    {
+      keyField: "userId",
+      onBatch: (rows) => {
+        for (const row of rows) hydrateSecurityRow(row, hydrateSecurityState);
+      },
+    }
+  );
 }
 
 /** Decrypt a stored secret. A rotated AUTH_SECRET must not silently disable

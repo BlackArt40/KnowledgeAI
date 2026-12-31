@@ -27,7 +27,12 @@ export const dynamic = "force-dynamic";
 //   {}                                        -> defaults to enroll
 export const POST = withRoute("POST /api/security/2fa", handlePOST);
 async function handlePOST(req: Request) {
-  await ensureHydrated();
+  try {
+    await ensureHydrated();
+  } catch (err) {
+    log.error({ err }, "[security/2fa] hydration not ready");
+    return apiServiceUnavailable("数据初始化中，请稍后重试");
+  }
   const u = await getRequestUser(req);
   if (!u) return apiUnauthorized();
 

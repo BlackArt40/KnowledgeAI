@@ -11,6 +11,7 @@ import { startQueue, stopQueue } from "@/lib/queue";
 import { recoverInterruptedJobs } from "@/lib/queue/recovery";
 import { log } from "./src/lib/observability/log";
 import { assertNoProductionDemoUsers } from "@/lib/security/seed-guard";
+import { startBackgroundHydration } from "@/lib/db/hydrate";
 
 // P0-2 fail-fast: getAuthSecret() skips its throw during `next build`, so
 // production boot must assert the secret here - before any queue job can
@@ -40,6 +41,13 @@ if (consumerRole === "web") {
   void recoverInterruptedJobs().catch((err) => log.error({ err }, "[instrumentation] queue recovery failed"));
 } else {
   log.info("[instrumentation] Queue consumer delegated to worker process (QUEUE_CONSUMER=worker).");
+}
+
+// P1-2: warm in-memory stores from DB in the background at server startup so
+// readiness turns 200 without blocking request threads (and proxy/readiness
+// also kick it lazily). Never during `next build` or Vitest.
+if (process.env.NEXT_PHASE !== "phase-production-build" && process.env.VITEST !== "true") {
+  startBackgroundHydration();
 }
 
 const shutdown = async () => {

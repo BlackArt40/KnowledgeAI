@@ -14,6 +14,7 @@ import { getGlobalSlot, setGlobalSlot } from "../global-slot";
 import { mapModelConfigRow } from "../model-config-row";
 import type { UsagePoint } from "@kai/shared/billing/types";
 import { log } from "@/lib/observability/log";
+import { fetchAllByKeyset, hydrateBatchSize } from "./paginate";
 import { getAuthSecret } from "@/lib/secrets";
 import { getMasterKeyring } from "@/lib/keyring";
 import { parseV2Hash, setAuditWindowAnchor, verifyAuditEntryMac } from "@/lib/audit-chain";
@@ -30,18 +31,51 @@ export async function hydrateConversations(): Promise<number> {
   const db = await getDb();
   if (!db) return 0;
   try {
-    const convs = await db.conversation.findMany({
-      orderBy: { updatedAt: "desc" },
-      take: 500,
-    });
+    // Keyset-paginate conversation rows, then keep the 500 most recently
+    // updated (preserving the previous `take: 500, orderBy: updatedAt desc`
+    // in-memory contract without unbounded single-shot queries).
+    const allConvs: Awaited<ReturnType<typeof db.conversation.findMany>> = [];
+    await fetchAllByKeyset(
+      (args) => db.conversation.findMany(args as Parameters<typeof db.conversation.findMany>[0]),
+      {
+        batchSize: hydrateBatchSize(),
+        onBatch: (rows) => {
+          allConvs.push(...rows);
+        },
+      }
+    );
+    const convs = allConvs
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .slice(0, 500);
     const store = getGlobalSlot<{ conversations: Map<string, unknown> }>("__KAI_CHAT_STORE__");
     if (!store) return 0;
+
+    // Eliminate per-conversation message N+1: batch `conversationId IN (...)`
+    // (50 conversations per query chunk), keyset-paginated on message `id`.
+    type MsgRow = Awaited<ReturnType<typeof db.message.findMany>>[number];
+    const msgsByConv = new Map<string, MsgRow[]>();
+    const convIds = convs.map((c) => c.id);
+    for (let i = 0; i < convIds.length; i += 50) {
+      const idChunk = convIds.slice(i, i + 50);
+      await fetchAllByKeyset(
+        (args) => db.message.findMany(args as Parameters<typeof db.message.findMany>[0]),
+        {
+          where: { conversationId: { in: idChunk } },
+          onBatch: (rows) => {
+            for (const m of rows) {
+              const list = msgsByConv.get(m.conversationId) ?? [];
+              list.push(m);
+              msgsByConv.set(m.conversationId, list);
+            }
+          },
+        }
+      );
+    }
+
     for (const c of convs) {
-      // Load messages for this conversation
-      const msgs = await db.message.findMany({
-        where: { conversationId: c.id },
-        orderBy: { createdAt: "asc" },
-      });
+      const msgs = (msgsByConv.get(c.id) ?? []).sort(
+        (a, b) => a.createdAt.getTime() - b.createdAt.getTime()
+      );
       store.conversations.set(c.id, {
         id: c.id,
         kbId: c.kbId,

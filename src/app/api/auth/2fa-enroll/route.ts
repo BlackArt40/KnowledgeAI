@@ -23,7 +23,12 @@ export const dynamic = "force-dynamic";
 //   { preAuthToken, action: "verify", code: "123456" } -> activate 2FA + issue session
 export const POST = withRoute("POST /api/auth/2fa-enroll", handlePOST);
 async function handlePOST(req: Request) {
-  await ensureHydrated();
+  try {
+    await ensureHydrated();
+  } catch (err) {
+    log.error({ err }, "[auth/2fa-enroll] hydration not ready");
+    return apiServiceUnavailable("数据初始化中，请稍后重试");
+  }
   const parsed = await parseBody(req, TwoFactorEnrollRequest);
   if (!parsed.ok) return parsed.response;
   const { preAuthToken, code } = parsed.data;

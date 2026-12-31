@@ -33,11 +33,11 @@ function makeDb() {
   const db: Record<string, { findMany: ReturnType<typeof vi.fn>; findUnique?: ReturnType<typeof vi.fn>; upsert: ReturnType<typeof vi.fn> }> = {};
   // Every model used by hydrateFromDb(); empty rows except apiKey below.
   for (const m of [
-    "user", "knowledgeBase", "kbDocument", "agentTask", "conversation",
-    "modelConfig", "notification", "team", "systemConfig", "securityAudit",
-    "subscription", "invoice", "order", "workspace", "webhookSubscription",
-    "botIntegration", "kgEntity", "kgRelation", "userSecurity", "notificationPrefs",
-    "usageDaily", "userUsageDaily",
+    "user", "knowledgeBase", "kbDocument", "agentTask", "conversation", "message",
+    "modelConfig", "notification", "notificationPrefs", "team", "teamMember",
+    "auditLog", "systemConfig", "securityAudit", "workspace", "workspaceMember",
+    "webhookSubscription", "knowledgeEntity", "knowledgeRelation",
+    "userSecurity", "usageDaily", "userUsageDaily", "teamInviteReservation",
   ]) {
     // findUnique: some hydrators (team / systemConfig) read single rows -
     // Makes a missing method throw, so the fake must cover them.
@@ -59,7 +59,12 @@ beforeEach(() => {
   // recreates whatever is missing - a store left over from another test
   // would make the apiKey row a no-op or double-count).
   const g = globalThis as Record<string, unknown>;
-  g.__KAI_APIKEY_STORE__ = undefined;
+  for (const k of [
+    "__KAI_HYDRATE_STATE__", "__KAI_APIKEY_STORE__", "__KAI_USER_STORE__",
+    "__KAI_KB_STORE__", "__KAI_CHAT_STORE__", "__KAI_TEAM_STORE__",
+    "__KAI_WORKSPACE_STORE__", "__KAI_WORKSPACE_MEMBER_STORE__", "__KAI_NOTIF_STORE__",
+    "__KAI_SECURITY_STORE__", "__KAI_MODEL_STORE__", "__KAI_AGENT_STORE__",
+  ]) delete g[k];
 });
 
 describe("API key persist → hydrate round-trip", () => {

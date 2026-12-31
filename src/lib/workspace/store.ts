@@ -18,6 +18,8 @@
 import { recordAudit } from "@/lib/security/audit";
 import { DEFAULT_BRAND_COLOR } from "@kai/shared/theme/brand-colors";
 import { createEmptyWorkspaceStore } from "@/lib/db/store-factories";
+import { isDbEnabled } from "@/lib/db/prisma";
+import { createDefaultWorkspace } from "@/lib/seed/workspace";
 
 import { readRequestCookie } from "@/lib/http/cookies";
 import { uid } from "@/lib/ids";
@@ -99,6 +101,12 @@ function syncMemberIds(ws: Workspace): void {
 function store(): Store {
   if (!g.__KAI_WORKSPACE_STORE__) {
     g.__KAI_WORKSPACE_STORE__ = createEmptyWorkspaceStore();
+    // Demo-only seed: DB mode must never fall back to the in-memory demo tenant
+    // (WS seed previously masked missing DB workspace rows after restart).
+    if (!isDbEnabled()) {
+      const demo = createDefaultWorkspace();
+      g.__KAI_WORKSPACE_STORE__.set(demo.id, demo);
+    }
     rebuildMembersFromWorkspaces(g.__KAI_WORKSPACE_STORE__.values());
   }
   if (!hasWorkspaceMemberStore()) {
@@ -218,8 +226,8 @@ export function resolveWorkspace(userId: string, requestedId?: string | null): W
     if (ws && isMember(ws, userId)) return ws;
   }
 
-  const fallback = getDefaultWorkspace();
-  if (isMember(fallback, userId)) return fallback;
+  const fallback = s.get(DEFAULT_WORKSPACE_ID);
+  if (fallback && isMember(fallback, userId)) return fallback;
 
   const owned = [...s.values()]
     .filter((w) => w.ownerId === userId)

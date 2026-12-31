@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { ensureHydrated } from "@/lib/db/hydrate";
+import { getHydrationSnapshot, startBackgroundHydration } from "@/lib/db/hydrate";
+import { apiError } from "@/lib/http/errors";
 import { rateLimit, getRateLimitLimits } from "@/lib/rate-limit";
 import { validateApiKey } from "@/lib/api-keys/store";
 import { verifyToken } from "@/lib/auth/session";
@@ -121,11 +122,28 @@ export async function proxy(req: NextRequest) {
   // Start periodic cleanup timer (idempotent, auto-starts on first request)
   startCleanupTimer();
 
-  // Await hydration before serving the request. Fire-and-forget let the
-  // first requests after a restart read empty stores (and race writes against
-  // the rows being loaded). It is a one-time cost; later calls return at once.
-  // config.matcher limits this proxy to /api/* - no other path reaches here.
-  await ensureHydrated();
+  // P1-2: hydration is never awaited on the request critical path.
+  // DB mode kicks non-blocking background prewarm (single-flight) and fails
+  // closed with 503 + Retry-After until status === "ready", so requests never
+  // read half-hydrated stores. Rate-limit exemptions below do NOT bypass this;
+  // demo mode (`!required`) is always ready and never gated.
+  const hydration = getHydrationSnapshot();
+  if (!hydration.ready) {
+    startBackgroundHydration();
+    const retryAfter = hydration.retryAfterMs > 0
+      ? Math.max(1, Math.ceil(hydration.retryAfterMs / 1000))
+      : 2;
+    const res = apiError(503, "service_unavailable", "服务正在初始化数据，请稍后重试", {
+      retryAfter,
+      hydration: hydration.state,
+    });
+    res.headers.set("Retry-After", String(retryAfter));
+    res.headers.set("x-trace-id", traceId);
+    if (origin) {
+      for (const [k, v] of Object.entries(corsHeaders(origin))) res.headers.set(k, v);
+    }
+    return res;
+  }
 
   // config.matcher limits this proxy to /api/* only.
 
