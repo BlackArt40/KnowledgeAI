@@ -27,6 +27,7 @@ vi.mock("@/lib/observability/metrics", () => ({
 }));
 
 import { retrieve } from "./retriever";
+import { rerank } from "./reranker";
 import { hybridSearch } from "./hybrid-search";
 import { rewriteQuery } from "./query-rewrite";
 import { getParentText } from "./indexer";
@@ -57,6 +58,26 @@ describe("multi-query fusion", () => {
     expect(out.map((c) => c.docId)).toEqual(["a", "b", "c"]);
     expect(out.filter((c) => c.docId === "a")).toHaveLength(1);
     expect(out[0].score).toBeCloseTo(2 / 61, 5);
+  });
+
+  it("passes kbId and permission context scope to rerank", async () => {
+    fixture.single = [chunk("a"), chunk("b"), chunk("c")];
+    const visible = new Set(["a", "b", "c"]);
+    await retrieve("kb-scope", "single", 2, visible);
+    expect(rerank).toHaveBeenCalledWith(
+      "single",
+      expect.any(Array),
+      2,
+      { scope: { kbId: "kb-scope", visibleDocIds: visible } }
+    );
+
+    await retrieve("kb-scope", "single", 2);
+    expect(rerank).toHaveBeenLastCalledWith(
+      "single",
+      expect.any(Array),
+      2,
+      { scope: { kbId: "kb-scope" } }
+    );
   });
 
   it("asks hybrid search for the larger of the candidate pool and topK", async () => {

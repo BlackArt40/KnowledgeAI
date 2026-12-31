@@ -65,4 +65,4 @@ async function handlePOST(req: Request, { params }: Params) {
   return NextResponse.json({ doc: reset, queued: true });
 }
 
-export const POST = withRoute("api /api/knowledge-base/[id]/documents/[docId]/reindex", handlePOST);
+export const POST = withRoute("POST /api/knowledge-base/[id]/documents/[docId]/reindex", handlePOST);

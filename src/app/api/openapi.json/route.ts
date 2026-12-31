@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // Public (no auth) - it describes a public surface; the /docs page
 // fetches it. Exempt in proxy rules (src/lib/http/proxy-rules.ts, GET only)
 // so docs browsing is never rate-limited.
-export const GET = withRoute("api /api/openapi.json", () =>
+export const GET = withRoute("GET /api/openapi.json", () =>
   NextResponse.json(OPENAPI_SPEC, {
     headers: { "Cache-Control": "no-store" },
   })

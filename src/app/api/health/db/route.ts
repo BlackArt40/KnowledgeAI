@@ -13,4 +13,4 @@ async function handleGET() {
     { status: check.status === "degraded" ? 503 : 200 }
   );
 }
-export const GET = withRoute("api /api/health/db", handleGET);
+export const GET = withRoute("GET /api/health/db", handleGET);

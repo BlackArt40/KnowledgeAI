@@ -96,6 +96,6 @@ async function handleGET(req: Request, ctx: { params: Promise<{ id: string }> })
   return NextResponse.json({ webhook: sub, deliveries: listDeliveryRecords(u.workspaceId, id, 30) });
 }
 
-export const PATCH = withRoute("api /api/webhooks PATCH", handlePATCH);
-export const DELETE = withRoute("api /api/webhooks DELETE", handleDELETE);
-export const GET = withRoute("api /api/webhooks GET", handleGET);
+export const PATCH = withRoute("PATCH /api/webhooks/[id]", handlePATCH);
+export const DELETE = withRoute("DELETE /api/webhooks/[id]", handleDELETE);
+export const GET = withRoute("GET /api/webhooks/[id]", handleGET);

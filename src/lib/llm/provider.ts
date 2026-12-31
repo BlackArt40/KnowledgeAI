@@ -17,12 +17,33 @@ import { recordLlm } from "@/lib/observability/metrics";
 import { traceBegin, traceEnd } from "@/lib/observability/trace";
 import { log, redactText } from "@/lib/observability/log";
 import type { ChatMessage, ChatOptions } from "./types";
+import {
+  LlmCircuitOpenError,
+  acquireLlmConcurrency,
+  assertLlmBudget,
+  beginBreakerCall,
+  breakerSuccess,
+  computeRetryDelayMs,
+  createAttemptControl,
+  getLlmGovernanceConfig,
+  isLlmBudgetExceededError,
+  isRetryableLlmError,
+  recordBreakerFailure,
+  recordLlmBudgetUsage,
+  releaseBreakerProbe,
+  shouldTryFallbackModel,
+  sleepWithAbort,
+  throwIfAborted,
+  type LlmGovernanceConfig,
+} from "./governance";
 
 // Map ChatMessage (with optional base64 images) to the AI SDK message
 // format - a user message with images becomes a content array of text +
 // image parts (vision models only when a real LLM is configured). The SDK
 // converts the data-URL to the provider's wire format.
 type WirePart = { type: "text"; text: string } | { type: "image"; image: string };
+
+function noop(): void {}
 
 function wireMessages(messages: ChatMessage[]): ModelMessage[] {
   return messages.map((m) => {
@@ -233,6 +254,79 @@ function beginLlmSpan(spanName: string, model: string, meta: Record<string, unkn
   };
 }
 
+function candidateConfigs(cfg: ResolvedConfig, gov: LlmGovernanceConfig) {
+  const list = [
+    {
+      cfg,
+      key: `${cfg.baseUrl}|${cfg.chatModel}`,
+      maxAttempts: gov.maxRetries + 1,
+    },
+  ];
+  if (gov.fallbackModel && gov.fallbackModel !== cfg.chatModel) {
+    list.push({
+      cfg: { ...cfg, chatModel: gov.fallbackModel, label: gov.fallbackModel },
+      key: `${cfg.baseUrl}|${gov.fallbackModel}`,
+      maxAttempts: 1, // fallback is tried once per logical operation
+    });
+  }
+  return list;
+}
+
+async function runCompleteCandidate(
+  cfg: ResolvedConfig,
+  wire: ModelMessage[],
+  promptChars: number,
+  opts: ChatOptions | undefined,
+  maxAttempts: number,
+  gov: LlmGovernanceConfig,
+  userKey: string,
+  span: LlmSpan
+): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    throwIfAborted(opts?.signal);
+    assertLlmBudget(userKey);
+    const control = createAttemptControl(opts?.signal, gov.timeoutMs);
+    try {
+      const pending = generateText({
+        model: openai(cfg).chat(cfg.chatModel),
+        messages: wire,
+        temperature: opts?.temperature ?? 0.3,
+        maxOutputTokens: opts?.maxTokens,
+        maxRetries: 0, // governance owns retries; never let SDK bypass budget/breaker
+        // Linked per-attempt timeout signal (caller abort also forwards to it).
+        abortSignal: control.signal,
+        // generator.ts passes the system prompt as the first message
+        allowSystemInMessages: true,
+      });
+      const result = await control.race(pending);
+      throwIfAborted(opts?.signal);
+      const text = result.text;
+      recordLlmBudgetUsage(
+        userKey,
+        { promptTokens: result.usage?.inputTokens, completionTokens: result.usage?.outputTokens },
+        promptChars,
+        text.length
+      );
+      span.ctx.usage = {
+        prompt_tokens: result.usage?.inputTokens,
+        completion_tokens: result.usage?.outputTokens,
+      };
+      span.ctx.chars = text.length;
+      return text;
+    } catch (err) {
+      let failure: unknown = err;
+      if (opts?.signal?.aborted) failure = opts.signal.reason ?? err;
+      else if (control.timedOut()) failure = control.timeoutError;
+      if (opts?.signal?.aborted || !isRetryableLlmError(failure) || attempt >= maxAttempts - 1) {
+        throw failure;
+      }
+      await sleepWithAbort(computeRetryDelayMs(attempt, failure, gov.retryBaseDelayMs), opts?.signal);
+    } finally {
+      control.dispose();
+    }
+  }
+}
+
 export async function chatComplete(
   messages: ChatMessage[],
   opts?: ChatOptions
@@ -240,31 +334,50 @@ export async function chatComplete(
   const cfg = await resolveChatConfig();
   const span = beginLlmSpan("llm.chat", cfg?.chatModel ?? "demo");
   try {
-    if (!cfg) return ""; // demo mode (recorded below as a demo call)
-
-    const result = await generateText({
-      model: openai(cfg).chat(cfg.chatModel),
-      messages: wireMessages(messages),
-      temperature: opts?.temperature ?? 0.3,
-      maxOutputTokens: opts?.maxTokens,
-      // Propagate task/SSE cancellation to the upstream LLM fetch.
-      abortSignal: opts?.signal,
-      // generator.ts passes the system prompt as the first message
-      allowSystemInMessages: true,
-    });
-    const text = result.text;
-    span.ctx.usage = {
-      prompt_tokens: result.usage?.inputTokens,
-      completion_tokens: result.usage?.outputTokens,
-    };
-    span.ctx.chars = text.length;
-    return text;
+    if (!cfg) return ""; // demo mode: no semaphore/budget/breaker (recorded as demo call)
+    const userKey = getCurrentUserId() ?? "anonymous";
+    assertLlmBudget(userKey);
+    const release = await acquireLlmConcurrency(userKey, opts?.signal);
+    try {
+      const gov = getLlmGovernanceConfig();
+      const wire = wireMessages(messages);
+      const promptChars = messages.reduce((sum, m) => sum + m.content.length, 0);
+      const candidates = candidateConfigs(cfg, gov);
+      let lastFailure: unknown;
+      for (let ci = 0; ci < candidates.length; ci++) {
+        const cand = candidates[ci];
+        if (ci > 0 && !shouldTryFallbackModel(lastFailure, false)) break;
+        const permit = beginBreakerCall(cand.key);
+        if (permit === "denied") {
+          // Keep an earlier primary HTTP error so graceful "" still applies.
+          if (ci === 0) lastFailure = new LlmCircuitOpenError(cand.key);
+          continue;
+        }
+        try {
+          const text = await runCompleteCandidate(
+            cand.cfg, wire, promptChars, opts, cand.maxAttempts, gov, userKey, span
+          );
+          breakerSuccess(cand.key);
+          return text;
+        } catch (err) {
+          lastFailure = err;
+          if (opts?.signal?.aborted || isLlmBudgetExceededError(err)) throw err;
+          recordBreakerFailure(cand.key, err);
+        } finally {
+          releaseBreakerProbe(cand.key);
+        }
+      }
+      span.ctx.error = lastFailure;
+      if (isHttpError(lastFailure)) {
+        log.error({ status: lastFailure.statusCode, detail: redactText((lastFailure as { responseBody?: string }).responseBody ?? "") }, "[llm] chat failed");
+        return ""; // graceful HTTP degradation preserved after retries + fallback
+      }
+      throw lastFailure; // timeout / non-HTTP terminal / budget / circuit-open throws
+    } finally {
+      release();
+    }
   } catch (err) {
     span.ctx.error = err;
-    if (isHttpError(err)) {
-      log.error({ status: err.statusCode, detail: redactText((err as { responseBody?: string }).responseBody ?? "") }, "[llm] chat failed");
-      return "";
-    }
     throw err;
   } finally {
     span.finish();
@@ -279,52 +392,124 @@ export async function* chatStream(
   const span = beginLlmSpan("llm.chat.stream", cfg?.chatModel ?? "demo");
   try {
     if (!cfg) return;
-
-    const result = streamText({
-      model: openai(cfg).chat(cfg.chatModel),
-      messages: wireMessages(messages),
-      temperature: opts?.temperature ?? 0.3,
-      maxOutputTokens: opts?.maxTokens,
-      allowSystemInMessages: true,
-      // Abort the upstream fetch when the client disconnects (SSE).
-      abortSignal: opts?.signal,
-      // The SDK reports provider failures (APICallError with statusCode /
-      // responseBody) through onError and then closes the text stream; keeping
-      // the original error lets the caller classify quota vs auth instead of
-      // guessing from a generic "No output generated" wrapper.
-      onError: ({ error }: { error: unknown }) => {
-        span.ctx.error = error;
-      },
-    });
-
-    // textStream is an async iterable of deltas; usage resolves when the
-    // stream finishes.
-    for await (const delta of result.textStream) {
-      span.ctx.chars += delta.length;
-      yield delta;
+    const userKey = getCurrentUserId() ?? "anonymous";
+    assertLlmBudget(userKey);
+    // Permit held across pre-first-token retries and for the whole stream life;
+    // released on completion, error, AND consumer early return (SSE cancel).
+    const release = await acquireLlmConcurrency(userKey, opts?.signal);
+    try {
+      const gov = getLlmGovernanceConfig();
+      const wire = wireMessages(messages);
+      const promptChars = messages.reduce((sum, m) => sum + m.content.length, 0);
+      const candidates = candidateConfigs(cfg, gov);
+      let yieldedCount = 0;
+      let lastFailure: unknown;
+      for (let ci = 0; ci < candidates.length; ci++) {
+        const cand = candidates[ci];
+        // Hard rule: NEVER re-issue or fall back after the first yielded delta.
+        if (ci > 0 && !shouldTryFallbackModel(lastFailure, yieldedCount > 0)) break;
+        const permit = beginBreakerCall(cand.key);
+        if (permit === "denied") {
+          lastFailure = new LlmCircuitOpenError(cand.key);
+          continue;
+        }
+        try {
+          for (let attempt = 0; ; attempt++) {
+            throwIfAborted(opts?.signal);
+            assertLlmBudget(userKey);
+            const control = createAttemptControl(opts?.signal, gov.streamFirstTokenTimeoutMs);
+            let attemptError: unknown;
+            let completed = false;
+            let failure: unknown;
+            try {
+              const result = streamText({
+                model: openai(cand.cfg).chat(cand.cfg.chatModel),
+                messages: wire,
+                temperature: opts?.temperature ?? 0.3,
+                maxOutputTokens: opts?.maxTokens,
+                maxRetries: 0,
+                allowSystemInMessages: true,
+                // First-token deadline signal; timer is stopped once first delta
+                // arrives so long healthy streams are never cut mid-flight.
+                abortSignal: control.signal,
+                onError: ({ error }: { error: unknown }) => {
+                  attemptError = error;
+                },
+              });
+              // Prevent unhandled rejection of `usage` when textStream fails first.
+              const usagePromise = Promise.resolve(result.usage);
+              void usagePromise.catch(noop);
+              const iterator = result.textStream[Symbol.asyncIterator]();
+              try {
+                while (true) {
+                  // race() stays linked to caller abort; timer stops after first delta.
+                  const step = await control.race(iterator.next());
+                  control.stopTimer(); // idempotent; first delta or stream end disarms deadline
+                  if (step.done) break;
+                  yieldedCount++;
+                  span.ctx.chars += step.value.length;
+                  yield step.value;
+                }
+                const u = await control.race(usagePromise);
+                // Prefer onError's provider error over generic usage rejection.
+                if (attemptError !== undefined) throw attemptError;
+                recordLlmBudgetUsage(
+                  userKey,
+                  { promptTokens: u?.inputTokens, completionTokens: u?.outputTokens },
+                  promptChars,
+                  span.ctx.chars
+                );
+                span.ctx.usage = { prompt_tokens: u?.inputTokens, completion_tokens: u?.outputTokens };
+                completed = true;
+                breakerSuccess(cand.key);
+                return;
+              } finally {
+                if (!completed) {
+                  control.abortLocal();
+                  // Never await iterator.return(): an inner generator stuck on a
+                  // non-abortable await would block cleanup forever. Upstream fetch
+                  // is already cancelled via control.signal.
+                  try {
+                    void Promise.resolve(iterator.return?.()).catch(noop);
+                  } catch { /* ignore sync cleanup errors */ }
+                }
+              }
+            } catch (err) {
+              if (opts?.signal?.aborted) failure = opts.signal.reason ?? err;
+              else if (control.timedOut()) failure = control.timeoutError;
+              else failure = attemptError !== undefined ? attemptError : err;
+              lastFailure = failure;
+            } finally {
+              control.dispose();
+            }
+            if (opts?.signal?.aborted) throw failure;
+            const canRetry =
+              yieldedCount === 0 &&
+              !isLlmBudgetExceededError(failure) &&
+              isRetryableLlmError(failure) &&
+              attempt < cand.maxAttempts - 1;
+            if (!canRetry) break;
+            await sleepWithAbort(computeRetryDelayMs(attempt, failure, gov.retryBaseDelayMs), opts?.signal);
+          }
+          recordBreakerFailure(cand.key, lastFailure);
+        } finally {
+          releaseBreakerProbe(cand.key);
+        }
+      }
+      throw lastFailure;
+    } finally {
+      release();
     }
-    const u = await result.usage;
-    span.ctx.usage = {
-      prompt_tokens: u?.inputTokens,
-      completion_tokens: u?.outputTokens,
-    };
   } catch (err) {
-    // Prefer the error the SDK reported via onError: awaiting `usage` throws a
-    // generic AI_NoOutputGeneratedError that hides the provider's status/body.
-    const failure = span.ctx.error ?? err;
-    span.ctx.error = failure;
-    if (isHttpError(failure)) {
+    span.ctx.error = err;
+    if (isHttpError(err)) {
       log.error(
-        { status: failure.statusCode, detail: redactText((failure as { responseBody?: string }).responseBody ?? "") },
+        { status: err.statusCode, detail: redactText((err as { responseBody?: string }).responseBody ?? "") },
         "[llm] chat stream failed"
       );
     }
-    // Streaming cannot "gracefully" swallow a provider error: the caller would
-    // see a normal completion with zero tokens, persist an empty assistant
-    // message and count the question against the billing meter. Rethrow so
-    // ask.ts can classify it and close the SSE with an error frame.
-    // (chatComplete keeps the graceful "" return; it has no token stream.)
-    throw failure;
+    // Streaming never swallows provider errors into an empty normal completion.
+    throw err;
   } finally {
     span.finish();
   }

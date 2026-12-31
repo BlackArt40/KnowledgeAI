@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // Request tracing + SLI metrics (autoEnd - the SSE stream here only
 // relays bus events; the heavy work runs in the queue under the traceId).
 // Single API surface: API-key callers must hold `agent:run`.
-export const POST = withRoute("api /api/agent/run", async (req: Request) => {
+export const POST = withRoute("POST /api/agent/run", async (req: Request) => {
   const auth = await authorize(req, {
     allowApiKey: true,
     apiKeyScope: "agent:run",

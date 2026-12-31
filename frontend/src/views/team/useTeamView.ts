@@ -19,6 +19,11 @@ import {
 import { fetchCurrentUser } from "@/api/auth";
 import { removeWorkspaceMember, updateWorkspaceMemberRole } from "@/api/workspaces";
 import { errorMessage } from "@/api/client";
+import {
+  canAssignTeamRole,
+  canEditSharedKbAccess,
+  canManageTeamTarget,
+} from "@/lib/domain/team-permissions";
 
 export function useTeamView() {
   const { t } = useTranslation();
@@ -70,12 +75,11 @@ export function useTeamView() {
   const myRank = computed(() => ROLE_RANK[me.value?.role ?? ""] ?? 99);
   /** 只能管理严格低于自己的角色：同级/上级（含 Owner）不可动。 */
   function canManageTarget(m: TeamMember): boolean {
-    if (!canManage.value || m.email.toLowerCase() === me.value?.email.toLowerCase() || (m.userId != null && m.userId === me.value?.id)) return false;
-    return myRank.value < (ROLE_RANK[m.role] ?? 99);
+    return canManageTeamTarget(me.value, permissions.value, m);
   }
   /** 只能授予严格低于自己的角色（Owner 不在可授予范围内）。 */
   const assignableRoles = computed(() =>
-    ROLES.filter((r) => r !== "owner" && (ROLE_RANK[r] ?? 99) > myRank.value)
+    ROLES.filter((r) => canAssignTeamRole(me.value?.role ?? "", r))
   );
   const roleDialogMembers = computed(() =>
     (data.value?.members ?? []).filter((m) => m.role !== "owner")
@@ -92,7 +96,7 @@ export function useTeamView() {
 
   /** 管理者可改任意共享库；KB 所有者可改自己的库（后端同口径）。 */
   function canEditKbAccess(row: SharedKbRow): boolean {
-    return canManage.value || row.isOwner;
+    return canEditSharedKbAccess(permissions.value, row.isOwner);
   }
 
   async function refresh() {

@@ -45,4 +45,12 @@ describe("apiError helpers", () => {
     );
     await check(apiInternalError(), 500, "internal_error", "服务器内部错误，请稍后重试");
   });
+
+  it("rejects unregistered error codes at compile time", () => {
+    // @ts-expect-error 未登记在 API_ERROR_I18N_KEYS 的错误码不允许传入 apiError
+    void apiError(400, "unregistered_test_code", "测试未登记错误码");
+    const arbitrary: string = "conflict";
+    // @ts-expect-error 即使是 string 变量也不能绕过错误码联合类型
+    void apiError(409, arbitrary, "动态字符串不应绕过目录");
+  });
 });

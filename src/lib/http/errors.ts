@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import { NextResponse } from "next/server";
-import type { ApiErrorCode } from "@kai/shared/errors";
+import type { ApiErrorCode, ApiErrorPayload } from "@kai/shared/errors";
 
 /** 通用构造器：需要自定义状态码 / 具体中文原因 / 额外字段时使用。 */
 export function apiError(
@@ -22,7 +22,8 @@ export function apiError(
   error: string,
   extra?: Record<string, unknown>
 ): NextResponse {
-  return NextResponse.json({ error, code, ...(extra ?? {}) }, { status });
+  const payload: ApiErrorPayload = { error, code };
+  return NextResponse.json({ ...payload, ...(extra ?? {}) }, { status });
 }
 
 /** 401：未登录或会话失效（默认文案与既有路由一致）。 */

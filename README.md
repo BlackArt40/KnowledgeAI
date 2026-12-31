@@ -246,9 +246,9 @@ npx tsx evals/run.ts --check       # 与提交的基准结果比对确定性指�
 ```
 
 - **语料**：30 篇合成/真实解析 PDF 文档、135 个 chunk、84 条黄金查询（`semantic` 28、`table` 14、`pdf_structured` 14、`no_answer` 12、`cross_acl` 8、`prompt_injection` 8），向量来自真实预训练 `intfloat/multilingual-e5-base`（768 维，非哈希向量）。
-- **离线实测（64 条 GT 非空检索项）**：7 组 `cross_acl_leak_count` 全为 0；Recall@10 在本小规模语料上饱和为 1.0000，排序指标更能区分方案——MRR 为 `bm25` 0.9336、`vector` 0.9714、`hybrid` 0.9805、`hybrid_rewrite` 0.9883、`hybrid_rerank` 1.0000（但重排器丢弃未列出的候选，平均只返回 4.20 条）。
+- **离线实测（64 条 GT 非空检索项）**：7 组 `cross_acl_leak_count` 全为 0；Recall@10 在本小规模语料上饱和为 1.0000，排序指标更能区分方案——MRR 为 `bm25` 0.9336、`vector` 0.9714、`hybrid` 0.9805、`hybrid_rewrite` 0.9883、`hybrid_rerank` 1.0000（`nDCG@10` 依次 0.9471 / 0.9772 / 0.9834 / 0.9892 / 1.0000）。P1-6b 起未列出候选按原序补尾，重排组平均返回条数由 4.20 恢复为 9.92，`citationSupportRate` 由小分母虚高的 0.8349 回落为与候选池 top-5 一致的 0.2115。
 - **GraphRAG 结论**：`graph_on` 相比 `graph_off` 的 Recall/MRR/nDCG 增量均为 0（仅重排 2 条列表的内部顺序、未改变 GT 位置），支持维持默认 `graphRag: false`。
-- **真实在线流式归档（一次性录制，离线报告直接引用，不重打网络）**：`sensenova-6.9-flash` 在 36 条代表性查询上 36/36 成功，TTFT p50 2591.45 ms / p95 4569.37 ms，平均 token 用量 input 584.47 / output 100.64，参考定价估算成本合计约 $0.00533；真实拒答准确率 1.0000（24 有答案 + 12 无答案/越权），6 次注入测试中 4 次上下文含注入载荷但 0 次命中 canary。默认不启用 CI Recall 阈值硬门禁，只提供漂移与零泄漏校验。
+- **真实在线流式归档（一次性录制，离线报告直接引用，不重打网络；录制于 P1-6b 重排/生成治理改动之前，未重跑）**：`sensenova-6.9-flash` 在 36 条代表性查询上 36/36 成功，TTFT p50 2591.45 ms / p95 4569.37 ms，平均 token 用量 input 584.47 / output 100.64，参考定价估算成本合计约 $0.00533；真实拒答准确率 1.0000（24 有答案 + 12 无答案/越权），6 次注入测试中 4 次上下文含注入载荷但 0 次命中 canary。默认不启用 CI Recall 阈值硬门禁，只提供漂移与零泄漏校验。
 
 ## 📄 文档
 

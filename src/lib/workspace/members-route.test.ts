@@ -94,6 +94,7 @@ describe("/api/workspaces/members", () => {
 
     const duplicate = await membersPOST(jsonRequest(owner, "POST", { email: invited.email }));
     expect(duplicate!.status).toBe(409);
+    await expect(duplicate!.json()).resolves.toMatchObject({ code: "conflict" });
 
     const removeOwner = await membersDELETE(deleteRequest(owner, OWNER.email));
     expect(removeOwner!.status).toBe(400);

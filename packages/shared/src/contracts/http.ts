@@ -7,8 +7,9 @@
 // 400 语义统一为：{ error, code: "invalid_body", issues: [{ path, message }] }
 // `error` 取第一条 issue 的中文 message，保持既有 UI 直接展示 `json.error` 的行为。
 import { z } from "zod";
+import type { ApiErrorCode } from "../errors";
 
-export const INVALID_BODY_CODE = "invalid_body";
+export const INVALID_BODY_CODE = "invalid_body" satisfies ApiErrorCode;
 
 export interface ContractIssue {
   path: string;

@@ -40,5 +40,5 @@ async function handlePOST(req: Request) {
 }
 
 // Request tracing + SLI metrics.
-export const GET = withRoute("api /api/chat/conversations GET", handleGET);
-export const POST = withRoute("api /api/chat/conversations POST", handlePOST);
+export const GET = withRoute("GET /api/chat/conversations", handleGET);
+export const POST = withRoute("POST /api/chat/conversations", handlePOST);

@@ -97,6 +97,6 @@ async function handlePATCH(req: Request) {
 }
 
 // Request tracing + SLI metrics.
-export const GET = withRoute("api /api/workspaces GET", handleGET);
-export const POST = withRoute("api /api/workspaces POST", handlePOST);
-export const PATCH = withRoute("api /api/workspaces PATCH", handlePATCH);
+export const GET = withRoute("GET /api/workspaces", handleGET);
+export const POST = withRoute("POST /api/workspaces", handlePOST);
+export const PATCH = withRoute("PATCH /api/workspaces", handlePATCH);

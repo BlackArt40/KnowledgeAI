@@ -91,4 +91,4 @@ async function handleGET(req: Request) {
     }
   );
 }
-export const GET = withRoute("api /api/health/ready", handleGET);
+export const GET = withRoute("GET /api/health/ready", handleGET);

@@ -5,7 +5,7 @@ import { releaseInviteSeat } from "@/lib/team/invite-seats";
 import { addWorkspaceMember, getWorkspace } from "@/lib/workspace/store";
 import { getPlan } from "@kai/shared/billing/plans";
 import { withRoute } from "@/lib/http/route";
-import { apiNotFound } from "@/lib/http/errors";
+import { apiError, apiNotFound } from "@/lib/http/errors";
 
 export const dynamic = "force-dynamic";
 
@@ -24,9 +24,10 @@ async function handlePOST(req: Request) {
   if (ws && !ws.memberIds.includes(u.id)) {
     const seats = getPlan(ws.plan).seats;
     if (seats !== null && ws.memberIds.length >= seats) {
-      return NextResponse.json(
-        { error: `当前套餐席位已满（${ws.memberIds.length}/${seats}），请联系管理员升级`, code: "seats_full" },
-        { status: 409 }
+      return apiError(
+        409,
+        "seats_full",
+        `当前套餐席位已满（${ws.memberIds.length}/${seats}），请联系管理员升级`
       );
     }
   }
